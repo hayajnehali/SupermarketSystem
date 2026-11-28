@@ -82,3 +82,19 @@ Every PR must preserve this policy. Architecture tests must verify:
 6. BaseRepository, specialized repositories, and Unit of Work use the same scoped context registration.
 
 Any proposed exception requires explicit owner approval and an update to this document before implementation.
+
+## 9. Application Service Interface policy
+
+This section defines the complementary contract policy for Application Services. It does not alter the repository, DbContext-isolation, or Unit of Work rules above.
+
+- An Application Service does not require an interface by default. Avoid creating an interface for every service as boilerplate.
+- A concrete feature service (for example, `ProductService`) may be injected directly into its API/host consumer through Dependency Injection when there is one implementation and no meaningful architectural boundary requires a separate contract.
+- Create a service interface (for example, `IProductService`) only when there is a concrete architectural need for an independent application contract, such as multiple implementations, a genuine consumer boundary, or a test/design seam that cannot be addressed cleanly without it.
+- When justified, define the service interface in the owning feature's Application `Interfaces` folder and keep its implementation in that feature's `Services` folder. Never place an Application Service interface in Infrastructure.
+- Repository interfaces remain required at the Application persistence boundary. Service interfaces and repository interfaces serve different purposes; this policy does not make repository interfaces optional.
+- Application Services continue to depend on focused repository interfaces and the matching Unit of Work. They must not depend on DbContext, EF Core, Infrastructure repositories, or IQueryable.
+- This policy does not change business logic, feature boundaries, repository contracts, Unit of Work behavior, or the established feature-first organization.
+
+## 10. Relationship to other approved architecture guidance
+
+For Application Service interface decisions, this section is read together with the mandatory project-wide rules in `AGENTS.md`. If an interface is not justified by a concrete architectural need, use the concrete service class; do not add an interface solely to achieve naming symmetry.
