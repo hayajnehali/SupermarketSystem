@@ -268,7 +268,7 @@ public sealed class ArchitectureRulesTests
             var source = File.ReadAllText(sourceFile);
             var classDeclarations = Regex.Matches(
                 source,
-                @"(?m)^[ \\t]*(?:(?:public|internal|private|protected)\\s+)?(?:(?:abstract|sealed|static|partial|new)\\s+)*class\\s+\\w+");
+                @"(?m)^[ \t]*(?:(?:public|internal|private|protected)\s+)?(?:(?:abstract|sealed|static|partial|new)\s+)*class\s+\w+");
 
             foreach (Match declaration in classDeclarations)
             {
@@ -286,20 +286,15 @@ public sealed class ArchitectureRulesTests
                     string.IsNullOrWhiteSpace(afterSummary),
                     $"Class XML summary must appear immediately before the declaration: {Path.GetRelativePath(Root, sourceFile)}");
 
-                var summaryStart = precedingingSourceLastIndexOf(precedingSource, summaryStartTag, summaryEnd);
+                var summaryStart = precedingSource.LastIndexOf(summaryStartTag, summaryEnd, StringComparison.Ordinal);
                 Assert.True(
                     summaryStart >= 0,
                     $"Class is missing an XML summary opening tag: {Path.GetRelativePath(Root, sourceFile)}");
 
                 var summary = precedingSource[summaryStart..summaryEnd];
-                Assert.Matches(
-                    new Regex("[\\\\u0600-\\\\u06FF]"),
-                    summary);
+                Assert.Matches(new Regex("[\u0600-\u06FF]"), summary);
             }
         }
-
-        static int precedingingSourceLastIndexOf(string source, string value, int startIndex)
-            => source.LastIndexOf(value, startIndex, StringComparison.Ordinal);
     }
 
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
