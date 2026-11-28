@@ -437,3 +437,8 @@ Central also stores read-only, idempotent synchronized projections of Branch-aut
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
 
 SupplierPayments is a payment header with SupplierPaymentAllocations only; no invoice FK is stored on the header. SupplierInvoices carries a preserved SupplierInvoiceNumber plus required NormalizedSupplierInvoiceNumber. CategoryCode preserves user-entered casing while enforcing case-insensitive/accent-sensitive uniqueness as defined in TD-32B.
+
+
+Add Branch-owned `payments.RefundExecutions` as the immutable cash handover record. It references RefundId by GUID correlation (no cross-database FK), links to the local CashDrawerTransaction and Employee, and is unique by RefundId/OperationId. POS Refunds are Branch-authoritative; Central stores a read-only synchronized copy. Online Refunds are Central-authoritative for approval and are executed at the responsible Branch through a durable command using the same RefundId.
+
+TD-32L also defines Branch-originated `inventory.StockIncreaseRequests` with a Central review projection and Central-owned `inventory.StockIncreaseRequestDecisions`; the request source remains Branch and approval authority remains Central.
