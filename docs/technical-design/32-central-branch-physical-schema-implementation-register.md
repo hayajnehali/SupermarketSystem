@@ -81,7 +81,7 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 - `payments.PaymentTransactions` and `PaymentAttempts` for online transactions; Central-owned online refund/exception workflows and synchronized Branch refund facts as specified by TD-21.
 - `online.Carts`, `CartLines`, `Orders`, `OrderLines`, `OrderStatusHistory`, `OrderReservations`, `OrderDeliveryDetails`, `DeliveryCities`, `DeliveryAreas`, `DeliveryFeeRules`, `FreeDeliveryRules`, `StorePolicies`, `OrderCancellationRequests`, `OrderCancellationDecisions`, `OrderCancellationDecisionLines`, `OrderNotifications`, `NotificationDeliveryAttempts`.
 - `fulfillment.FulfillmentTasks`, `FulfillmentExceptionDecisions`, `FulfillmentExceptionDecisionLines`, `DeliveryShiftCoordinators`, `DeliveryAssignments`, `PickupRetentionPolicies`, `PickupNonCollectionCases`, `PickupNonCollectionDecisions`, `DeliveryDisputes`, `DeliveryDisputeDecisions`.
-- Central projections of Branch payment, sales, refund, picking, delivery and pickup execution evidence; Branch remains the source of physical execution.
+- Central projections of Branch POS sales history: `sales.SalesInvoices`, `sales.SalesInvoiceLines` and `sales.SalesInvoiceLineAttributeSnapshots`, plus Branch payment, refund, picking, delivery and pickup execution evidence. Branch remains the source of physical execution; these rows are immutable projections, not a second editable authority.
 
 ### 3.7 Customer, loyalty and complaints
 - `crm.Customers`, `CustomerPhoneVerifications`, `CustomerDuplicateResolutions`, `LoyaltyProgramRules`, `LoyaltyAccounts`, `LoyaltyPointTransactions`, `LoyaltyPointLots`, `LoyaltyPointLotAllocations`, `CustomerComplaints`, `ComplaintActions`, `ComplaintAssignments`.
@@ -159,7 +159,7 @@ These supplements refine or supersede earlier logical wording where explicitly s
 - TD-22 (`22-online-crm-fulfillment-detailed-schema.md`) and TD-23 (`23-operations-maintenance-alerts-audit-reporting-schema.md`) both exist and are detailed; TD-24 confirms 205 domain tables have detailed specifications. They must be reconciled against later decisions, not copied mechanically.
 - Exact Identity EF Core table mapping and required `auth.LoginAttempts` physical definition must be finalized before Identity migration.
 - Supplier payment allocations must be represented explicitly.
-- Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority.
+- Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
 - SQL Server integration/build validation is still required in an environment with the .NET 10 SDK and SQL Server 2025.
 
 ## 9. Approval record
