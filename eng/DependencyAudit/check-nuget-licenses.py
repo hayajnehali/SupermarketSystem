@@ -30,7 +30,7 @@ MANUAL_LICENSE_OVERRIDES = {
         "license": "LicenseRef-Microsoft-Proprietary",
         "disposition": "EXCEPTION",
         "reason": "Narrow runtime exception for the selected SQL Server provider; redistribution remains subject to Microsoft's license terms.",
-        "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License",
+        "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3/License",
     },
     "microsoft.identity.client.nativeinterop": {
         "license": "MIT",
