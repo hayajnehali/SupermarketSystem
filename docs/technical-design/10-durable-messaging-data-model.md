@@ -66,9 +66,12 @@ Create an Outbox in every database that originates durable messages: Central and
 | LastAttemptAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
 | AcknowledgedAtUtc | datetimeoffset, nullable | Set only after durable receiver acknowledgement |
 | LastErrorCode | nvarchar, nullable | Safe diagnostic code |
-| LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |\n| RowVersion | rowversion | Optimistic concurrency for mutable delivery metadata |
+| LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
+| RowVersion | rowversion | Optimistic concurrency for mutable delivery metadata |
 
-**Delivery-state interpretation:** TD-11's `Delivered` describes a transport-attempt observation, not an additional persisted Outbox state. `RetryScheduled` is represented as `Pending` with `AvailableAtUtc` set to the next eligible time. This preserves the persisted TD-12 state contract and keeps technical retry timing separate from business outcomes.\n\n### 3.2 Required constraints and indexes
+**Delivery-state interpretation:** TD-11's `Delivered` describes a transport-attempt observation, not an additional persisted Outbox state. `RetryScheduled` is represented as `Pending` with `AvailableAtUtc` set to the next eligible time. This preserves the persisted TD-12 state contract and keeps technical retry timing separate from business outcomes.
+
+### 3.2 Required constraints and indexes
 
 - Primary key on OutboxMessageId, matching the declared logical primary-key column and TD-12.
 - Unique index on MessageId.
@@ -99,12 +102,19 @@ Create an Inbox in every database that receives messages from another applicatio
 | CorrelationId | uniqueidentifier | Required |
 | CausationId | uniqueidentifier, nullable | Optional |
 | PayloadHash | binary/hash text | Required |
-| Payload | nvarchar(max), nullable | Persist only when asynchronous processing/replay requires it; immutable when present |\n| ReceivedAtUtc | datetimeoffset | Required |
+| Payload | nvarchar(max), nullable | Persist only when asynchronous processing/replay requires it; immutable when present |
+| ReceivedAtUtc | datetimeoffset | Required |
 | ProcessingStatus | tinyint | Received, Processing, Applied, Rejected, Quarantined |
 | ProcessedAtUtc | datetimeoffset, nullable | Set after durable outcome |
 | OutcomeCode | nvarchar, nullable | Stable result code |
 | OutcomePayload | nvarchar(max), nullable | Minimal safe acknowledgement result |
-| LastErrorCode | nvarchar, nullable | Diagnostic code |\n| LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |\n| LeaseOwner | nvarchar, nullable | Inbox processor holding a processing lease |\n| LeaseUntilUtc | datetimeoffset, nullable | Recovery lease expiry |\n| AttemptCount | int | Technical processing attempts only |\n| NextAttemptAtUtc | datetimeoffset, nullable | Technical retry eligibility |\n| RowVersion | rowversion | Optimistic concurrency for mutable processing metadata |
+| LastErrorCode | nvarchar, nullable | Diagnostic code |
+| LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
+| LeaseOwner | nvarchar, nullable | Inbox processor holding a processing lease |
+| LeaseUntilUtc | datetimeoffset, nullable | Recovery lease expiry |
+| AttemptCount | int | Technical processing attempts only |
+| NextAttemptAtUtc | datetimeoffset, nullable | Technical retry eligibility |
+| RowVersion | rowversion | Optimistic concurrency for mutable processing metadata |
 
 ### 4.2 Required constraints and indexes
 
@@ -135,7 +145,8 @@ Use a dedicated ProcessedOperations ledger for command/business-effect deduplica
 | ResultPayload | nvarchar(max), nullable | Minimal replayable result |
 | FirstMessageId | uniqueidentifier, nullable | Original triggering message |
 | CorrelationId | uniqueidentifier | Required |
-| CompletedAtUtc | datetimeoffset | Set when operation reaches durable outcome |\n| RowVersion | rowversion | Optimistic concurrency for mutable ledger metadata |
+| CompletedAtUtc | datetimeoffset | Set when operation reaches durable outcome |
+| RowVersion | rowversion | Optimistic concurrency for mutable ledger metadata |
 
 ### 5.2 Constraints
 
@@ -155,7 +166,8 @@ Logical table: BranchCommands.
 
 | Column | Logical type | Rules |
 |---|---|---|
-| BranchCommandId | uniqueidentifier | Internal primary key |\n| CommandId | uniqueidentifier | Required, unique stable command identity across delivery retries |
+| BranchCommandId | uniqueidentifier | Internal primary key |
+| CommandId | uniqueidentifier | Required, unique stable command identity across delivery retries |
 | BranchId | uniqueidentifier | Required target branch |
 | ReservationId | uniqueidentifier, nullable | Reservation reference when relevant |
 | OperationId | uniqueidentifier | Stable effect identity |
@@ -172,9 +184,12 @@ Logical table: BranchCommands.
 | LastDeliveredAtUtc | datetimeoffset, nullable | Diagnostic |
 | OutcomeCode | nvarchar, nullable | Durable Branch result |
 | OutcomePayload | nvarchar(max), nullable | Minimal acknowledgement |
-| AcknowledgedAtUtc | datetimeoffset, nullable | Durable acknowledgement time |\n| RowVersion | rowversion | Optimistic concurrency for command delivery metadata |
+| AcknowledgedAtUtc | datetimeoffset, nullable | Durable acknowledgement time |
+| RowVersion | rowversion | Optimistic concurrency for command delivery metadata |
 
-**Owner-review clarification required before implementation:** TD-11 states that a durably delivered command whose Branch business outcome is `Rejected` is still a successful transport acknowledgement, while TD-12 currently lists `Rejected` as a `CommandStatus` as well as storing `OutcomeCode`. The physical status/outcome interpretation must be explicitly reconciled and approved before implementing command-state transitions; do not infer that a business rejection means transport delivery failed.\n\nConstraints/indexes:
+**Owner-review clarification required before implementation:** TD-11 states that a durably delivered command whose Branch business outcome is `Rejected` is still a successful transport acknowledgement, while TD-12 currently lists `Rejected` as a `CommandStatus` as well as storing `OutcomeCode`. The physical status/outcome interpretation must be explicitly reconciled and approved before implementing command-state transitions; do not infer that a business rejection means transport delivery failed.
+
+Constraints/indexes:
 - Primary key on BranchCommandId and unique key on CommandId.
 - Unique BranchId + OperationId + CommandType for command types that must be emitted once.
 - Poll index on BranchId + CommandStatus + AvailableAtUtc + BranchCommandId.
