@@ -4,8 +4,7 @@ using Supermarket.Domain.Shared.ValueObjects;
 namespace Central.Domain.ProductCatalog;
 
 /// <summary>
-/// Central-owned Product aggregate. Product units are child entities and are changed
-/// through this aggregate so its invariants remain in one consistency boundary.
+/// يمثّل Aggregate المنتج في النظام المركزي؛ يجمع بيانات المنتج ووحدات المخزون والبيع التابعة له ويضمن تطبيق قواعدها من خلال جذر تجميع واحد.
 /// </summary>
 public sealed class Product : AggregateRoot
 {
