@@ -170,3 +170,6 @@ Add `RevisionNumber int NOT NULL` to PurchaseOrders, default 1, CHECK RevisionNu
 
 
 SupplierInvoices must expose alternate key (SupplierInvoiceId, SupplierId) in Central. SupplierPayments exposes alternate key (SupplierPaymentId, SupplierId). SupplierPaymentAllocations uses composite FKs to both alternate keys, preventing an allocation from linking a payment header and invoice that belong to different suppliers. The allocation's SupplierId is required and is not a user-editable independent value; it is validated against both parents.
+
+
+The SupplierInvoices alternate key (SupplierInvoiceId, SupplierId) is enforced in Central and is also present on the synchronized Central approval copy. SupplierPaymentAllocations has composite FKs (SupplierPaymentId, SupplierId) → SupplierPayments and (SupplierInvoiceId, SupplierId) → SupplierInvoices. This is a database-enforced same-supplier rule, not only an Application validation.
