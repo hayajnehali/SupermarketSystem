@@ -20,7 +20,8 @@ An unknown license, a license-file-only package without a reviewed classificatio
 ## Manually reviewed package licenses
 
 - `xunit.abstractions`: Apache-2.0, verified against the upstream project's license file: https://github.com/xunit/abstractions.xunit/blob/main/license.txt
-- `Microsoft.Data.SqlClient.SNI.runtime`: Microsoft's proprietary Software License Terms, not an OSI-approved open-source license. NuGet's license text: https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License. This package is therefore intentionally rejected by the project's open-source-only policy.
+- `Microsoft.Data.SqlClient.SNI.runtime`: Microsoft's proprietary Software License Terms, not an OSI-approved open-source license. NuGet's published terms allow distribution of object code under Microsoft's conditions but do not grant open-source rights: https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License. This package is therefore intentionally rejected by the project's open-source-only policy.
+- `Microsoft.Identity.Client.NativeInterop`: NuGet publishes only a license file, not an SPDX expression. The package contains broker binaries for public-client desktop applications. Its license file has not yet been independently reviewed, so it remains blocked as unverified rather than being treated as open source: https://www.nuget.org/packages/Microsoft.Identity.Client.NativeInterop/0.20.6
 
 ## Security servicing
 
@@ -33,7 +34,7 @@ The branch adds Central Package Management transitive pins for:
 - `System.Security.Cryptography.Pkcs 9.0.23`
 - `System.Security.Cryptography.Xml 9.0.23`
 
-The .NET 10 solution restore/build and vulnerability audit must pass before considering these remediations complete. Keep this file updated with the exact CI run and results; do not infer success from the version declarations alone.
+The .NET 10 solution restore/build and vulnerability audit must pass before considering these remediations complete. CI restore treats NU1901–NU1904 as errors. Keep this file updated with the exact CI run and results; do not infer success from the version declarations alone.
 
 ## Explicit limitations
 
