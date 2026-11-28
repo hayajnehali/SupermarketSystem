@@ -28,7 +28,6 @@ public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
         builder.Property(x => x.IsActive).IsRequired();
 
         builder.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2(3)").IsRequired();
-        builder.Property<Guid>("CreatedByUserId").IsRequired();
         builder.Property<byte[]>("RowVersion").IsRowVersion();
     }
 }
