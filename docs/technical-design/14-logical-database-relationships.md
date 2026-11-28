@@ -397,8 +397,6 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 | auth.Users | auth.LoginAttempts | 1:0..N | Central optional FK; UserId is NULL for unknown usernames, and attempts are append-only. |
 | payments.PaymentProviderAccounts | payments.PaymentTransactions | 1:0..N | Central FK for provider-integrated online payments only; POS cashier-recorded tender has no provider account. |
 | payments.PaymentProviderAccounts | payments.PaymentAttempts | 1:N | Central FK for online provider attempts only. |
-| inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
-| inventory.StocktakeLines | inventory.StocktakeRecounts | 1:0..N | Central FK; recounts preserve earlier count evidence. |
 
 
 ### 15.3 Central warehouse/location projection relationships
