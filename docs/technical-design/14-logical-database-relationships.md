@@ -115,7 +115,7 @@
 | `inventory.Stocktakes` | `inventory.StocktakeAssignments` | 1:N | Central employees assigned to session/scope. |
 | `inventory.Stocktakes` | `inventory.StocktakeLines` | 1:N | Central blind count entries; expected quantity is hidden from counters. |
 | `inventory.StocktakeLines` | `inventory.StocktakeRecounts` | 1:N | Second count and subsequent recounts are retained. |
-| `inventory.StocktakeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when a variance exists; each product/scope variance is tracked independently. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when the final count for that scope differs from the frozen expected quantity. |
 | `inventory.StocktakeVarianceCases` | `inventory.StocktakeVarianceDecisions` | 1:N | Central investigation and final adjustment approval/rejection. |
 | `inventory.Stocktakes` | `inventory.StocktakeSessionEvents` | 1:N | Start/cancel/close/freeze-release history. |
 | `inventory.Stocktakes` | `inventory.StocktakeFreezeAcknowledgements` | 1:N | Central records acknowledgement from the relevant Branch DB; freeze is applied locally for the scoped products. |
