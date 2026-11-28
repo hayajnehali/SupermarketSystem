@@ -126,6 +126,7 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 
 - TD-32A: Central Identity and Organization physical schema, including `auth.LoginAttempts` and unified Identity mapping.
 - TD-32B: Central Product Catalog physical decisions and indexes.
+- TD-32K: Bilingual Product Catalog physical mapping for Central and Branch, including paired Arabic/English columns, typed attribute text values, product request proposals, EF Core owned-value mapping and versioned projection requirements.
 - TD-32C: Central Suppliers, Purchasing, Receiving, invoice matching, supplier returns and multi-invoice payment allocations.
 - TD-32D: Branch access snapshots, local session state and Offline policy projection. Adds `org.BranchAccessSnapshotDevices` and `org.BranchEmployeeSessions` to the Branch physical inventory.
 - TD-32E: Branch inventory balances, batches, ledger, exact reservation allocations, stocktake freeze, quarantine and disposal.
