@@ -341,3 +341,31 @@ The following relationships are added/clarified by the later physical supplement
 | `audit.AuditEntries` | `audit.AuditChangeDetails` | 1:N | Central/Branch local FK within each database; secrets and sensitive credentials are excluded/redacted. |
 
 Cross-database relationships in this addendum are correlation GUIDs only. In particular, Central Orders and Branch StockReservations/Fulfillment execution rows are not connected by SQL foreign keys. TD-12 Outbox/Inbox/ProcessedOperations/BranchCommands remains the sole durable messaging model.
+
+
+## 15. Approved Central relationship reconciliation (2026-11-29)
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| auth.Users | auth.CustomerSessions | 1:N | Central FK; Customer account type only; employee sessions remain in org.EmployeeSessions. |
+| payments.PaymentProviders | payments.PaymentProviderAccounts | 1:N | Central FK; immutable provider/merchant account identity. |
+| payments.PaymentProviderAccounts | payments.PaymentProviderConfigurations | 1:N | Central FK; configuration versions and secret references are scoped to account/environment. |
+| payments.PaymentProviderAccounts | payments.PaymentProviderEvents | 1:N | Central FK; unique provider event ID per account. |
+| procurement.PurchaseOrders | procurement.PurchaseOrderRevisions | 1:N | Central FK; immutable approved revision history. |
+| procurement.Suppliers | procurement.SupplierPayments | 1:N | Central FK; one payment header per supplier. |
+| procurement.SupplierPayments | procurement.SupplierPaymentAllocations | 1:N | Central FK; each allocation references one invoice of the same supplier; no invoice FK on payment header. |
+| procurement.SupplierInvoices | procurement.SupplierPaymentAllocations | 1:N | Central FK; cumulative successful allocations cannot exceed invoice outstanding payable. |
+| inventory.Stocktakes | inventory.StocktakeScopeLines | 1:N | Central FK; explicit product/unit/location/batch scope. |
+| inventory.Stocktakes | inventory.StocktakeAssignments | 1:N | Central FK; Central employee assignments. |
+| inventory.Stocktakes | inventory.StocktakeLines | 1:N | Central FK; blind count facts and count sequence. |
+| inventory.Stocktakes | inventory.StocktakeFreezeAcknowledgements | 1:N | Central FK; Branch durable freeze acknowledgement correlated by command/operation GUID. |
+| inventory.Stocktakes | inventory.StocktakeVarianceCases | 1:N | Central FK; variance review/decision lifecycle. |
+| inventory.StockTransfers | inventory.StockTransferLines | 1:N | Central FK; source/destination Branch, Product, Unit and requested quantity. |
+| inventory.StockTransfers | inventory.StockTransferEvents | 1:N | Central FK; append-only Central lifecycle. |
+| inventory.StockTransfers | inventory.StockTransferBranchEvents | 1:N logical | Cross-database correlation by stable GUID; no cross-database FK. |
+| inventory.ReorderPolicies | inventory.StockIncreaseRequests | 1:N | Central policy and replenishment request; exact policy scope in TD-32L. |
+| payments.Refunds | Branch refund execution record | 1:0..1 logical per responsible Branch | POS refund is Branch-originated and synchronized; Online refund is Central-approved and Branch-executed with same RefundId/OperationId. No cross-database FK. |
+
+The first-release Online order cardinalities are normalized as follows: online.Orders to online.OrderReservations is 1:0..1 (unique OrderId); online.Orders to fulfillment.FulfillmentTasks is 1:0..1 active task. Repeated attempts/assignments are represented by event/history tables, not duplicate active reservation/task rows. This statement supersedes any earlier broader 1:N wording for the first-release active reservation/task relationships.
+
+AuditEntries uses the generic ActorId column consistently; ActorType identifies Employee, Customer, Service or System. No universal FK to auth.Users is added. Cross-database inventory projection links use SourceBranchId + SourceRecordId, never cross-database SQL FKs.
