@@ -259,3 +259,45 @@ TD-30 remains authoritative for the eight decisions it records. TD-31 adds the a
 | Retention schedule/legal validation | Required before production rollout |
 
 **Implementation boundary:** Logical design and architecture approval do not authorize immediate DDL, EF Core entities or migrations. The next design deliverable is the complete Central and Branch physical schema package, reviewed independently and then cross-checked for synchronization boundaries. No production database code is created by this approval record.
+
+
+## 11. Central physical-schema reconciliation status — 2026-11-29
+
+The owner-approved recommendations from the Central Database review are recorded in the current TD-32 physical supplements and cross-reconciled with TD-13, TD-14, TD-17, TD-21 and TD-23. This is a design reconciliation update; it does not change the approved logical business baseline or authorize migrations.
+
+### 11.1 Resolved or physically specified items from §7.2
+
+| Earlier item | Current status | Authoritative records |
+|---|---|---|
+| Identity/session persistence | Partially resolved: unified Identity mapping, LoginAttempts and separate CustomerSessions are specified. Employee Offline verifier cryptography, exact token format/lifetimes and remaining security lifecycle still require security review. | TD-29, TD-32A, TD-06 |
+| Payment-provider idempotency | Provider-account identity, account-scoped event uniqueness/idempotency and durable callback handling are specified. Provider-specific adapter signature/API details remain implementation gates. | TD-31, TD-32H |
+| Split-tender refund allocation | Resolved: proportional allocation and deterministic rounding remainder are specified. | TD-31, TD-32H |
+| Online-order cash refund handover | Approval authority, durable command, same RefundId/OperationId, Branch cash execution and acknowledgement are specified. Customer verification and receipt/evidence UX must be finalized in the fulfillment/API implementation contract before coding. | TD-31, TD-21, TD-32G, TD-32H |
+| Offline promotion/coupon limits | Resolved: finite Central-issued Branch quota is required for capped Offline redemption; otherwise reject. Physical quota columns/indexes are specified. | TD-31, TD-32F |
+| Offline loyalty redemption | Resolved: Offline earning may be pending; redemption is Online-only. | TD-31 |
+| Supplier payment allocation | Resolved: one Central payment header may allocate to multiple invoices of the same supplier; same-supplier composite keys and outstanding caps are specified. | TD-31, TD-32C, TD-17 |
+| JOD rounding | Resolved: AwayFromZero at the final two-decimal invoice boundary; no intermediate monetary rounding. | TD-30, TD-31 |
+| Promotion rule catalogue | Resolved for first release: allowlisted conditions/operators/rewards and deterministic stacking/precedence are specified. | TD-31, TD-32F |
+| Receiving/stocktake recovery | Durable commands, acknowledgements, restart recovery and stocktake lock lifecycle are specified. | TD-31, TD-32L |
+| Concurrency contracts | Application/SQL algorithms are specified for stock, refunds, supplier allocations, idempotency and governance; SQL Server integration proof remains required. | TD-30, TD-31, TD-32C, TD-32F, TD-32G, TD-32L |
+| POS operational details | Major approved rules are recorded; remaining invoice-number gap/reprint/retention and edge-case acceptance tests remain implementation specification items. | TD-31, TD-32G |
+| Reporting calculations | Source lineage and batch-cost basis are defined; exact formula examples and report-by-report acceptance tests remain before each report implementation. | TD-23, TD-31, TD-32J |
+
+### 11.2 Still open and intentionally gated
+
+1. Offline employee credential-verifier cryptographic construction, key custody/rotation, revocation and threat-model validation.
+2. Customer authentication token transport, access/refresh lifetime and revocation details beyond the approved CustomerSessions persistence boundary.
+3. Customer verification and receipt/evidence steps for online-order cash handover, before implementing the affected fulfillment experience.
+4. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
+5. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
+6. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
+7. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+
+### 11.3 Physical-schema readiness gate
+
+- Central physical design is now drafted across TD-32A–TD-32L, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
+- Four physical tables were added through the 2026-11-29 reconciliation: auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The prior TD-24 count of 205 detailed domain tables remains the 2026-11-28 TD-15–TD-23 baseline; the reconciled inventory therefore tracks 209 domain tables plus the five durable synchronization tables, subject to final inventory count verification.
+- Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G and Branch projections require cross-database validation against the Central definitions.
+- No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
+
+This update supersedes the earlier statement that no Central physical design exists yet. The current deliverable is a reviewed draft package, not migration authorization.
