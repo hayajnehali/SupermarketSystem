@@ -89,16 +89,7 @@ public sealed class CentralDbContext(
             }
         }
 
-        foreach (var entry in ChangeTracker.Entries<Brand>())
-        {
-            if (entry.State == EntityState.Added)
-            {
-                entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-                entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
-            }
-        }
-
-        foreach (var entry in ChangeTracker.Entries<Country>()
+        foreach (var entry in ChangeTracker.Entries<Brand>()
                      .Where(x => x.State == EntityState.Added))
         {
             entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
