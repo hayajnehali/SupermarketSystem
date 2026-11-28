@@ -3,7 +3,7 @@
 **Version:** 0.1  
 **Status:** Proposed for owner review  
 **Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.  
-**Depends on:** TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 is still marked proposed for owner review; final approval of this model must not imply that an upstream proposed contract has been approved.
+**Depends on:** TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09's document header says `Proposed for owner review`, while the technical-design README lists it as owner-approved (2026-11-06); that status discrepancy must be reconciled before final approval. This model does not imply approval of an upstream contract whose status is inconsistent.
 
 ## 1. Design objectives
 
