@@ -23,12 +23,41 @@ public sealed class ProductCategoryTests
         => Assert.Throws<ArgumentException>(() => ProductCategory.Create(null, categoryCode, "Grocery", null, 0));
 
     [Fact]
+    public void Create_WithCategoryCodeLongerThan50Characters_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ProductCategory.Create(null, new string('A', 51), "Grocery", null, 0));
+
+    [Fact]
+    public void Create_WithNameLongerThan150Characters_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ProductCategory.Create(null, "FOOD", new string('A', 151), null, 0));
+
+    [Fact]
+    public void Create_WithDescriptionLongerThan500Characters_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() =>
+            ProductCategory.Create(null, "FOOD", "Food", new string('A', 501), 0));
+
+    [Fact]
     public void Create_WithNegativeDisplayOrder_Throws()
         => Assert.Throws<ArgumentOutOfRangeException>(() => ProductCategory.Create(null, "FOOD", "Food", null, -1));
 
     [Fact]
     public void Create_WithEmptyParentId_Throws()
         => Assert.Throws<ArgumentException>(() => ProductCategory.Create(Guid.Empty, "FOOD", "Food", null, 0));
+
+    [Fact]
+    public void UpdateDetails_WithNameLongerThan150Characters_Throws()
+    {
+        var category = ProductCategory.Create(null, "FOOD", "Food", null, 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => category.UpdateDetails(new string('A', 151), null, 0));
+    }
+
+    [Fact]
+    public void UpdateDetails_WithDescriptionLongerThan500Characters_Throws()
+    {
+        var category = ProductCategory.Create(null, "FOOD", "Food", null, 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => category.UpdateDetails("Food", new string('A', 501), 0));
+    }
 
     [Fact]
     public void UpdateDetails_OnInactiveCategory_Throws()
