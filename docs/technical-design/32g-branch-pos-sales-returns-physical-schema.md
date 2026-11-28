@@ -113,7 +113,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 The owner delegated detailed design decisions on 2026-11-28. This Branch POS/Sales/Returns physical design is approved for mapping. SQL sequence allocation and refund/stock concurrency algorithms must be verified with SQL Server 2025 integration tests.
 
 
-## 12. Approved refund execution identity and ownership reconciliation (2026-11-29)
+## 12. Refund execution physical mapping based on approved ownership direction (2026-11-29)
 
 The Branch is the physical cash-payout authority. The refund aggregate ownership is channel-specific: POS Refunds originate and remain authoritative in Branch, while Online Refunds are approved and owned by Central. Central stores read-only synchronized copies of completed POS refunds; it does not initiate a second payout.
 
