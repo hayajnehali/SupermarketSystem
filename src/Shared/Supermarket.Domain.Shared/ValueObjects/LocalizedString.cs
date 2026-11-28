@@ -1,7 +1,7 @@
 namespace Supermarket.Domain.Shared.ValueObjects;
 
 /// <summary>
-/// Represents a required user-facing value available in Arabic and English.
+/// كائن قيمة غير قابل للتغيير يحمل النص نفسه باللغتين العربية والإنجليزية، ويقارن القيمتين معاً دون الاعتماد على هوية كائن.
 /// </summary>
 public sealed class LocalizedString : IEquatable<LocalizedString>
 {
