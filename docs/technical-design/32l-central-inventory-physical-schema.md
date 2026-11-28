@@ -216,6 +216,8 @@ When the first count differs from the frozen expected quantity, a second count i
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
+| RejectedByUserId | uniqueidentifier | Yes | Central decision actor FK → auth.Users |
+| RejectedAtUtc | datetime2(3) | Yes | UTC |
 | DispatchedByUserId | uniqueidentifier | Yes | Central employee authorizing/executing physical dispatch; FK → auth.Users |
 | DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
 | ReceivedByUserId | uniqueidentifier | Yes | Central employee authorizing/executing physical receipt; FK → auth.Users |
@@ -223,7 +225,7 @@ When the first count differs from the frozen expected quantity, a second count i
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
-Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK TransferStatus IN (1,2,3,4,5,6,7,8); CHECK (TransferStatus IN (2,3,4,5,6,7,8) AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL) OR TransferStatus=1; CHECK (TransferStatus IN (4,5,6,7,8) AND DispatchedByUserId IS NOT NULL AND DispatchedAtUtc IS NOT NULL) OR TransferStatus IN (1,2,3); CHECK (TransferStatus IN (5,6,7,8) AND ReceivedByUserId IS NOT NULL AND ReceivedAtUtc IS NOT NULL) OR TransferStatus IN (1,2,3,4); index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
+Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK TransferStatus IN (1,2,3,4,5,6,7,8); CHECK (TransferStatus=1 AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=2 AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=3 AND RejectedByUserId IS NOT NULL AND RejectedAtUtc IS NOT NULL AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (TransferStatus IN (4,5,6,7,8) AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL); CHECK (TransferStatus IN (4,5,6,7,8) AND DispatchedByUserId IS NOT NULL AND DispatchedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3) AND DispatchedByUserId IS NULL AND DispatchedAtUtc IS NULL); CHECK (TransferStatus IN (5,6,7,8) AND ReceivedByUserId IS NOT NULL AND ReceivedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3,4) AND ReceivedByUserId IS NULL AND ReceivedAtUtc IS NULL); index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
 
 ### 5.2 inventory.StockTransferLines
 
