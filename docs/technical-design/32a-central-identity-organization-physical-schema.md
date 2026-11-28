@@ -131,7 +131,7 @@ No `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, or `auth.RoleClaims`
 The design authority granted by the owner on 2026-11-28 is applied to this physical Identity/Organization specification. The decisions above are approved for implementation mapping. Migration generation remains gated on the complete Central and Branch schema packages.
 
 
-## 8. Approved customer-session persistence amendment (2026-11-29)
+## 8. Proposed physical mapping for the owner-approved customer-session direction (2026-11-29)
 
 The approved customer session boundary is separate from employee sessions. Add the following Central-only table; do not reuse `org.EmployeeSessions` for Customer accounts.
 
