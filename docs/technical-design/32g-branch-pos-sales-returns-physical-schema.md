@@ -143,3 +143,6 @@ The Branch is the physical cash-payout authority. The refund aggregate ownership
 - Central receives the same RefundId, SourceBranchId and OperationId as an idempotent execution acknowledgement. No cross-database FK is created.
 
 This table records the actual cash handover. It is not a provider refund attempt and does not call a bank/payment-provider API.
+
+
+Additional RefundExecutions constraints: unique CashDrawerTransactionId ensures one cash drawer event cannot pay two refunds. CHECK RefundAmount > 0. CHECK requires CentralCommandId IS NOT NULL for SourceType=OnlineOrderRefund and IS NULL for SourceType=POSRefund. The referenced CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
