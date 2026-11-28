@@ -23,7 +23,7 @@ public sealed class EntityBaseTests
         SetIdentity(first, id);
         SetIdentity(second, id);
 
-        Assert.Equal(first, second);
+        Assert.True(first.Equals(second));
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
     }
 
@@ -40,7 +40,7 @@ public sealed class EntityBaseTests
         SetIdentity(first, id);
         SetIdentity(second, id);
 
-        Assert.NotEqual(first, second);
+        Assert.False(first.Equals(second));
     }
 
     private static void SetIdentity(EntityBase entity, Guid id)
