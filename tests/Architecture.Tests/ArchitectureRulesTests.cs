@@ -9,14 +9,29 @@ public sealed class ArchitectureRulesTests
     private static readonly string Root = FindRepositoryRoot();
 
     [Fact]
-    public void Domain_projects_must_only_reference_building_blocks()
+    public void Domain_projects_must_reference_only_approved_shared_projects()
     {
         AssertProjectReferences(
             "src/Central/Central.Domain/Central.Domain.csproj",
-            "src/BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj");
+            "src/BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj",
+            "src/Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj");
         AssertProjectReferences(
             "src/Branch/Branch.Domain/Branch.Domain.csproj",
-            "src/BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj");
+            "src/BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj",
+            "src/Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj");
+    }
+
+    [Fact]
+    public void Shared_domain_project_must_have_no_project_or_package_dependencies()
+    {
+        AssertProjectReferences(
+            "src/Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj");
+
+        var project = XDocument.Load(FullPath(
+            "src/Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj"));
+
+        Assert.Empty(project.Descendants()
+            .Where(element => element.Name.LocalName == "PackageReference"));
     }
 
     [Fact]
