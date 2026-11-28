@@ -38,6 +38,7 @@
 | [TD-28 — Solution and Project Structure Blueprint](28-solution-project-structure-blueprint.md) | Exact .NET solution layout, Central/Branch project responsibilities, module folders, dependency rules, EF Core and test boundaries | Approved by owner (2026-11-28) |
 | [TD-29 — Unified Identity Account Model](29-identity-persistence-and-separation.md) | One ASP.NET Core Identity user store; exclusive Employee/Customer account type; separate business profiles; role and Offline boundaries | Approved by owner (2026-11-08) |\n| [TD-30 — Final Technical Decisions](30-final-technical-decisions.md) | Eight owner-approved decisions covering Offline Identity, stock/refund concurrency, Offline promotions, supplier payments, rounding, promotion stacking and data retention | Approved by owner (2026-11-28) |
 | [TD-31 — Owner-Approved Implementation Contracts](31-owner-approved-implementation-contracts.md) | Provider idempotency, split-tender refund allocation, online cash refund handover, Offline promotion/loyalty, supplier allocations, rounding, recovery, concurrency, POS and reporting contracts | Approved by owner (2026-11-28) |
+| [TD-32K — Bilingual Product Catalog Physical Schema](32k-bilingual-product-catalog-physical-schema.md) | Paired Arabic/English columns for Central and Branch catalogue projections, typed text attributes, product request proposals, EF Core owned-value mapping and versioned synchronization | Owner-approved design direction; pending physical schema reconciliation |
 
 ## Reviews
 
