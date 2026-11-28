@@ -132,3 +132,9 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - PaymentProviderEvents uses FK PaymentProviderAccountId and unique (PaymentProviderAccountId, ProviderEventId); ProviderId is derived through the account.
 - PaymentTransactions/PaymentAttempts retain the stable application OperationId and IdempotencyKey. For provider-integrated Central rows, enforce separate filtered unique indexes on (PaymentProviderAccountId, IdempotencyKey), (PaymentProviderAccountId, ExternalReference) and (PaymentProviderAccountId, ProviderTransactionReference), each only where its corresponding reference is non-null. POS cashier-recorded transactions use their Branch-local uniqueness boundary and have no PaymentProviderAccountId.
 - In PaymentProviderConfigurations, MerchantAccountReference is removed as an independent account identity field; the canonical non-secret merchant reference is owned by PaymentProviderAccounts. If a provider-specific configuration needs a different reference, it must be explicitly named as a configuration override and cannot replace the account identity.
+
+
+**Account and configuration integrity checks:**
+- CHECK Environment IN (1,2) on PaymentProviderAccounts; CHECK EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc on PaymentProviderConfigurations.
+- Provider-account configuration effective periods are checked for overlap inside a Central transaction using a serializable/range-locking strategy on the account's configuration rows. The unique (PaymentProviderAccountId, EffectiveFromUtc) index is the final duplicate-start guard, not a substitute for overlap validation.
+- PaymentProviderAccounts are deactivated rather than deleted after any configuration, payment, event, attempt or reconciliation record references them.
