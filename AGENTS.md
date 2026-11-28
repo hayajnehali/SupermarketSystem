@@ -94,3 +94,13 @@ Stop and ask the owner when:
 - A new package, architectural pattern, database migration, or cross-module dependency appears necessary.
 - A request appears to conflict with existing approved decisions.
 - The agent cannot verify the current branch or repository state safely.
+
+## 10. Feature-first folder organization
+- Organize Application and Infrastructure code by business feature/module, not by solution-wide global folders that mix unrelated features.
+- In Application, each feature owns its `Requests`, `Interfaces`, `Services`, and `Responses` folders as needed. Do not create empty or speculative folders/types.
+- Keep cross-feature application abstractions such as `ICentralUnitOfWork` or `IBranchUnitOfWork` in the layer-level `Abstractions` folder.
+- In Infrastructure, keep shared persistence primitives under `Persistence/Repositories/Base` and Unit of Work implementation under `Persistence/Repositories/UnitOfWork` (or the already-established equivalent where changing paths would add no value).
+- Keep specialized repository implementations under the owning feature/module, e.g. `ProductCatalog/Products/Repositories` and `ProductCatalog/Categories/Repositories` when the feature grows enough to justify sub-feature folders. For the current Product Catalog slice, the existing `ProductCatalog/Repositories` is valid and must not be moved merely for cosmetic symmetry.
+- Keep EF Core configurations grouped by owning module/feature. DbContext remains at the persistence boundary and is not injected into specialized repositories.
+- Apply the same convention to Central and Branch, but create only folders and code for approved, implemented responsibilities. Do not create empty BranchDbContext/repository scaffolding before the Branch persistence slice is authorized and designed.
+- Folder organization must not introduce CQRS, change behavior, alter aggregate boundaries, or authorize schema/migration work.
