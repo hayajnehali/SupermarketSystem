@@ -13,7 +13,7 @@ This document resolves the Product Catalog technical risks in TD-16 using the de
 
 ### 2.1 Product identity and SKU
 - SKU is globally unique across the company, centrally assigned, immutable after activation/operational use, and stored as `nvarchar(60)`.
-- Preserve the exact SKU text supplied by the user; never trim, uppercase, lowercase or otherwise normalize the stored value.
+- Preserve the exact SKU text supplied by the user; never trim, uppercase, lowercase or otherwise normalize.
 - Reject empty SKUs and any whitespace within the SKU rather than silently correcting the input.
 - Compare SKU values case-insensitively while preserving their original casing. The SQL Server SKU column uses an explicit case-insensitive, accent-sensitive collation, and a unique index enforces company-wide uniqueness.
 - A different size/type that is sold as a distinct product receives a distinct ProductId and SKU.
@@ -31,6 +31,8 @@ This document resolves the Product Catalog technical risks in TD-16 using the de
 - Every active product has exactly one inventory base unit. A draft product may be incomplete until activation.
 - Multiple selling units per product are allowed; each sellable unit has its own Pricing record.
 - Open-pack behavior is explicit per unit and validated against conversion rules. Fractional quantities are allowed only when unit configuration permits them; maximum quantity precision remains three decimal places.
+- Deactivation of a ProductUnit is a soft deactivation only: the row and its identity remain available for historical sale/stock references. An inactive unit cannot be selected for new sales; existing transaction snapshots and references remain readable.
+- The inventory base unit of an active Product cannot be deactivated. Replacing the base unit requires a separately controlled unit/conversion change; it must not silently rewrite historical quantities.
 - Conversion factors are positive decimal(18,6), directional and effective-dated. Do not infer or store inverse conversions automatically.
 - Changes to units/conversions that have historical stock or sales impact require controlled effective-dated changes; they must not rewrite historical transaction quantities.
 
