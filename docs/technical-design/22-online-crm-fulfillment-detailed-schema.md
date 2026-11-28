@@ -167,6 +167,7 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Orders exposes alternate key (OrderId, BranchId); OrderLines exposes alternate key (OrderId, OrderLineId) for same-order projection FKs.
 - Unique OrderNumber.
 - Order → Lines is 1:N; order must contain at least one line.
 - One BranchId per order; no split orders.
@@ -215,7 +216,7 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints**
-- Unique OrderId; one reservation per confirmed checkout. Reservation lifecycle changes are retained in OrderStatusHistory and synchronization events.
+- Unique OrderId; alternate key (OrderReservationId, OrderId); one reservation per confirmed checkout. Reservation lifecycle changes are retained in OrderStatusHistory and synchronization events.
 - The 15-minute deadline is centrally calculated. Branch does not independently extend the deadline.
 - If payment is not confirmed by expiry, Central cancels the order and sends an idempotent release command.
 - If payment is confirmed in time, the order proceeds to fulfillment; the 15-minute deadline no longer cancels it.
