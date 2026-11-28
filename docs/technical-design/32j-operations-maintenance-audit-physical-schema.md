@@ -73,10 +73,10 @@ Central tables:
 - `audit.SecurityEventReviews`
 
 Physical rules:
-- AuditEntries are append-only and include actor, actor type, action, module/entity identifiers, UTC timestamp, correlation/operation IDs, source and outcome.
+- AuditEntries are append-only and include ActorId, ActorType, action, module/entity identifiers, UTC timestamp, correlation/operation IDs, source and outcome. ActorId is a generic identity GUID and is not universally FK-constrained to auth.Users.
 - AuditChangeDetails store only approved before/after values. Secrets, password hashes, OTP values, access tokens, payment credentials and sensitive provider payloads must be excluded or redacted before persistence.
 - SecurityEvents are immutable detection facts; SecurityEventReviews record reviewer, classification, decision, notes and reviewed time without modifying the original event.
-- Use indexes on EntityType + EntityId + OccurredAtUtc, ActorUserId + OccurredAtUtc, CorrelationId and SecurityEventType + OccurredAtUtc.
+- Use indexes on EntityType + EntityId + OccurredAtUtc, ActorId + OccurredAtUtc, CorrelationId and SecurityEventType + OccurredAtUtc.
 - Application roles and service identities receive insert-only permissions for audit/event tables where practical; ordinary application workflows cannot update/delete historical rows.
 - Audit retention and archival duration must be configurable only through an approved retention policy and must preserve statutory/business requirements. No hard-coded destructive purge is introduced by this document.
 
@@ -104,3 +104,8 @@ Before DbContext/migrations:
 3. Confirm object-storage metadata contracts and access controls.
 4. Confirm retention periods and archival authority; do not invent a retention duration.
 5. Add SQL Server integration tests for approval-before-execution, duplicate execution, concurrent cash-deposit allocation, alert deduplication, append-only audit and retry-safe retention.
+
+
+## 9. Approved audit actor column name
+
+The generic audit actor column is `ActorId uniqueidentifier NULL` in both Central and Branch AuditEntries. This replaces any reference to `ActorUserId` in audit indexing or mapping. ActorType identifies the namespace; do not add a universal FK to auth.Users because Service/System actors are valid. The actor/time index is (ActorId, OccurredAtUtc).

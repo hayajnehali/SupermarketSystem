@@ -517,3 +517,13 @@ The project owner reviewed and approved the following TD-23 decisions. These dec
 - Cash handover logistics are outside this schema approval; Central receipt confirmation and shift-level deposit traceability are approved.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 14. Approved audit actor identifier reconciliation (2026-11-29)
+
+Use `ActorId uniqueidentifier NULL` consistently in `audit.AuditEntries` in Central and Branch. Do not use `ActorUserId` for the generic audit actor column because ActorType also supports Service and System actors and the ID is not guaranteed to reference auth.Users.
+
+- ActorType remains required and determines the identifier namespace (Employee, Customer, Service, System).
+- ActorId is the identifier in that namespace; nullable only for an unauthenticated/system event that has no stable actor identity.
+- Do not add a universal FK from ActorId to auth.Users. Where an actor is guaranteed to be a Central user, the Application Layer validates the identity; service/system identities use their own registered identity namespace.
+- TD-32J and the audit index use the same column name `ActorId`; index (ActorId, OccurredAtUtc).

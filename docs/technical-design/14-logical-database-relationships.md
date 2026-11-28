@@ -79,6 +79,8 @@
 | `procurement.PurchaseReceipts` | `procurement.PurchaseReceiptLines` | 1:N | Receipt execution is Branch-owned; Central receives synchronized projection. |
 | `procurement.PurchaseOrderLines` | `procurement.PurchaseReceiptLines` | 1:N or 0..N | Optional on exceptional receipt; a receipt line may map to an approved PO line. |
 | `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:N | Each accepted received batch retains its own cost and optional expiry. Excess quantity is not available until Central approval. |
+| `inventory.StockTransferLines` (Central) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:0..1 logical cross-site link | A received transfer line creates one destination Branch batch. The batch preserves the Central StockTransferLineId as its transfer-in provenance; the projection has a local FK to the Central transfer line, while Branch source identity remains separately recorded. |
+| `inventory.InventoryBatches` (Central projection) | `inventory.StockTransferLines` (Central) | 1:N logical | A projected batch may be selected as the source batch for multiple transfer lines; each line references one Central batch and validates it belongs to the transfer's SourceBranchId. |
 | `procurement.PurchaseReceiptLines` | `procurement.PurchaseReceiptDecisions` | 1:N | Central decisions for excess/difference handling. |
 | `procurement.PurchaseReceiptDecisions` | `procurement.PurchaseReceiptDecisionLines` | 1:N | Line-level approved excess quantity and stock eligibility outcome. |
 | `procurement.SupplierInvoices` | `procurement.SupplierInvoiceLines` | 1:N | Invoice header and supplier-stated line items; Branch registration and Central approval copy. |
@@ -99,13 +101,14 @@
 |---|---|---|---|
 | `inventory.Warehouses` | `inventory.WarehouseLocations` | 1:N | Branch-local FK. |
 | `inventory.Warehouses` | `inventory.InventoryBatches` | 1:N | Branch-local FK; each branch owns its physical batches. |
-| `inventory.WarehouseLocations` | `inventory.InventoryBatches` | 1:N | Branch-local FK. |
+
 | `catalog.Products` / `catalog.ProductUnits` | `inventory.InventoryBatches` | 1:N | Branch stores central product/unit GUID references as local projection relationships; use local FK only if local catalog projection tables are present in the same Branch DB. |
 | `inventory.InventoryBatches` | `inventory.InventoryBalances` | 1:N or 1:1 by balance grain | Balance grain is product + unit + warehouse/location + batch + stock state; define unique key in physical design. |
 | `inventory.InventoryMovements` | `inventory.InventoryMovementLines` | 1:N | Movement header and immutable stock effects. |
 | `inventory.InventoryBatches` | `inventory.InventoryMovementLines` | 1:N | Batch cost/quantity lineage for stock-in/out. |
 | `inventory.WarehouseLocations` | `inventory.InventoryMovementLines` | 1:N | Source/destination location references remain within Branch DB. |
-| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch) | 1:N logical link | Cross-database correlation by reservation/order GUID; no SQL FK. Branch reservation acceptance is persisted before Central acknowledgement. |
+| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch source) | 1:N logical link | Central creates one reservation per order; Branch creates one StockReservation per order line beneath it. Cross-database correlation by reservation/order/line GUIDs; no SQL FK. The Central read projection uses Central-local composite FKs to Orders, OrderLines and OrderReservations as defined in TD-32L. Branch acceptance is persisted before Central acknowledgement. |
+| `online.OrderLines` (Central) | `inventory.StockReservations` (Branch source) | 1:0..1 logical cross-site link | One Branch StockReservation per order line when the Branch receives the reservation command; correlation by GUID only, no cross-database FK. |
 | `inventory.StockReservations` | `inventory.InventoryBatches` | N:1 or N:M via reservation allocation | If a reservation is allocated to exact batches, use a separate allocation child table; do not assume one reservation consumes one batch. |
 | `inventory.StockReservations` | `inventory.StockReservationAllocations` | 1:N | Optional exact batch allocations when required; each allocation references one local batch. |
 | `inventory.ReorderPolicies` | `inventory.StockIncreaseRequests` | 1:N logical branch/product relationship | Central proactively monitors thresholds; branch requests are an additional input, not a prerequisite for replenishment. |
@@ -113,21 +116,24 @@
 | `inventory.StockIncreaseRequests` | `inventory.StockIncreaseRequestDecisions` | 1:N | Branch-originated request with Central decision history. |
 | `inventory.Stocktakes` | `inventory.StocktakeScopeLines` | 1:N | Central session and explicit full/partial scope. |
 | `inventory.Stocktakes` | `inventory.StocktakeAssignments` | 1:N | Central employees assigned to session/scope. |
-| `inventory.Stocktakes` | `inventory.StocktakeLines` | 1:N | Central blind count entries; expected quantity is hidden from counters. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeLines` | 1:0..1 | One immutable first-count row per frozen scope line; expected quantity is hidden from counters. |
 | `inventory.StocktakeLines` | `inventory.StocktakeRecounts` | 1:N | Second count and subsequent recounts are retained. |
-| `inventory.StocktakeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when a variance exists; each product/scope variance is tracked independently. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when the final count for that scope differs from the frozen expected quantity. |
 | `inventory.StocktakeVarianceCases` | `inventory.StocktakeVarianceDecisions` | 1:N | Central investigation and final adjustment approval/rejection. |
 | `inventory.Stocktakes` | `inventory.StocktakeSessionEvents` | 1:N | Start/cancel/close/freeze-release history. |
-| `inventory.Stocktakes` | `inventory.StocktakeFreezeAcknowledgements` | 1:N | Central records acknowledgement from the relevant Branch DB; freeze is applied locally for the scoped products. |
+| `inventory.Stocktakes` | `inventory.StocktakeFreezeAcknowledgements` | 1:0..1 | One current durable freeze/release acknowledgement per stocktake's single Branch; retries update the same row and session events preserve history. |
 | `inventory.Stocktakes` (via central freeze command) | `inventory.StocktakeLocks` (Branch) | 1:N logical link | Branch persists the active scoped lock locally; Central releases it only after authorized session closure/cancellation. |
 | `inventory.StockTransfers` | `inventory.StockTransferLines` | 1:N | Central request, approval and execution workflow. |
 | `inventory.StockTransfers` | `inventory.StockTransferEvents` | 1:N | Central lifecycle and command history. |
 | `inventory.StockTransfers` | `inventory.StockTransferBranchEvents` | 1:N logical link | Branch source/destination acknowledgements correlated by transfer/line GUID; no cross-database FK. |
-| `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequests` | 1:N | A quarantine record may be submitted for disposal; only the approved quantity can be disposed. |
+| `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequestLines` | 1:N | Each request line identifies the exact quarantined batch/quantity; only approved quantities can be disposed. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalRequestLines` | 1:N | Branch request to Central. |
-| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:N | Central approval/rejection history. |
+| `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalDecisionLines` | 1:0..1 | A final Central decision includes one line per requested quarantine line. |
+| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:0..1 | One final append-only Central approval/rejection decision per request; rejected requests require a new request for resubmission. |
 | `inventory.InventoryDisposalDecisions` | `inventory.InventoryDisposalDecisionLines` | 1:N | Approved quantity per requested quarantine line. |
-| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 0..1:N | Physical disposal follows approval and is recorded in Branch DB. |
+| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 1:0..N | Physical disposal follows approval and is recorded in Branch DB. |
+| `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalLines` | 1:0..N | Each execution line references the exact approved request line and its quarantine/batch. |
+| `inventory.InventoryDisposalDecisionLines` | `inventory.InventoryDisposalLines` | 1:0..N | Actual disposal quantities are capped by the approved decision-line quantity across executions. |
 | `inventory.InventoryDisposals` | `inventory.InventoryDisposalLines` | 1:N | Actual batch/quantity disposed and evidence references. |
 
 ## 6. Pricing and promotions
@@ -193,7 +199,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.Orders` | `online.OrderLines` | 1:N | Central FK; immutable confirmed snapshots. |
 | `online.Orders` | `online.OrderStatusHistory` | 1:N | Central append-only status transitions. |
 | `online.Orders` | `online.OrderReservations` | 1:1 | One 15-minute reservation per confirmed checkout; late-payment lifecycle is retained in status/payment events. |
-| `online.OrderReservations` | `inventory.StockReservations` | 1:N logical cross-site relationship | Central reservation and Branch stock reservation are correlated by GUID; Branch acceptance is authoritative for physical stock. |
+
 | `online.Orders` | `online.OrderDeliveryDetails` | 1:1 or 0..1:1 | One delivery/pickup destination detail set per order when applicable; city/area references are central. |
 | `online.DeliveryCities` | `online.DeliveryAreas` | 1:N | Central FK. |
 | `online.DeliveryAreas` | `online.DeliveryFeeRules` | 1:N | Central fee history/effective periods; a free-delivery rule is represented by the approved rule/configuration. |
@@ -329,7 +335,7 @@ The following relationships are added/clarified by the later physical supplement
 | `org.BranchAccessSnapshots` | `org.BranchEmployeeSessions` | 1:N logical association | Branch-local session references the active snapshot/version and employee correlation; exact FK shape follows TD-32D. It stores no Central Identity secret material. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central FK; quotas are finite and versioned by promotion/Branch/period as defined in TD-32F. Branch copies are local quota projections with no cross-database FK. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central FK; finite quota allocation for Branch offline use. Branch copies are projections; central/customer/global cap reconciliation remains authoritative. |
-| `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK. |
+| `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK; the Central read projection uses Central-local composite FKs to the assigned order and reservation. |
 | `online.Orders` | `fulfillment.FulfillmentTasks` | 1:0..1 active task | Central logical relationship; unique OrderId for the first-release task model. Retries are idempotent operations, not duplicate active tasks. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointTransactions` | 1:N | Central FK; immutable ledger. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointLots` | 1:N | Central FK; earning lots are consumed deterministically. |
@@ -341,3 +347,69 @@ The following relationships are added/clarified by the later physical supplement
 | `audit.AuditEntries` | `audit.AuditChangeDetails` | 1:N | Central/Branch local FK within each database; secrets and sensitive credentials are excluded/redacted. |
 
 Cross-database relationships in this addendum are correlation GUIDs only. In particular, Central Orders and Branch StockReservations/Fulfillment execution rows are not connected by SQL foreign keys. TD-12 Outbox/Inbox/ProcessedOperations/BranchCommands remains the sole durable messaging model.
+
+
+## 15. Approved Central relationship reconciliation (2026-11-29)
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| auth.Users | auth.CustomerSessions | 1:N | Central FK; Customer account type only; employee sessions remain in org.EmployeeSessions. |
+| payments.PaymentProviders | payments.PaymentProviderAccounts | 1:N | Central FK; immutable provider/merchant account identity. |
+| payments.PaymentProviderAccounts | payments.PaymentProviderConfigurations | 1:N | Central FK; configuration versions and secret references are scoped to account/environment. |
+| payments.PaymentProviderAccounts | payments.PaymentProviderEvents | 1:N | Central FK; unique provider event ID per account. |
+| payments.PaymentProviderAccounts | payments.PaymentMethods | 1:0..N | Central FK for provider-integrated methods; Branch projections carry the account GUID only, without cross-database FK. |
+| procurement.PurchaseOrders | procurement.PurchaseOrderRevisions | 1:N | Central FK; immutable approved revision history. |
+| procurement.Suppliers | procurement.SupplierPayments | 1:N | Central FK; one payment header per supplier. |
+| procurement.SupplierPayments | procurement.SupplierPaymentAllocations | 1:N | Central FK; each allocation references one invoice of the same supplier; no invoice FK on payment header. |
+| procurement.SupplierInvoices | procurement.SupplierPaymentAllocations | 1:N | Central FK; cumulative successful allocations cannot exceed invoice outstanding payable. |
+| inventory.Stocktakes | inventory.StocktakeScopeLines | 1:N | Central FK; explicit product/unit/location scope. |
+| inventory.Stocktakes | inventory.StocktakeAssignments | 1:N | Central FK; Central employee assignments. |
+| inventory.StocktakeScopeLines | inventory.StocktakeLines | 1:0..1 | Central FK; exactly one immutable first-count row per frozen scope line. |
+| inventory.StocktakeAssignments | inventory.StocktakeLines | 1:N logical | Each first count references the active assignment authorizing its employee. |
+| inventory.StocktakeAssignments | inventory.StocktakeRecounts | 1:N logical | Each recount references an active assignment for the same stocktake. |
+| inventory.StocktakeScopeLines | inventory.StocktakeAssignments | 1:0..N logical | Assignments may be session-wide (NULL scope line) or restricted to a scope line. |
+| inventory.Stocktakes | inventory.StocktakeFreezeAcknowledgements | 1:0..1 | Central FK; one current durable Branch acknowledgement for the single Branch in the stocktake. |
+| inventory.StocktakeScopeLines | inventory.StocktakeVarianceCases | 0..1:1 | Central FK; a variance case exists only when the final count differs from the frozen expected quantity. |
+| inventory.StockTransfers | inventory.StockTransferLines | 1:N | Central FK; source/destination Branch, Product, Unit and requested quantity. |
+| inventory.StockTransfers | inventory.StockTransferEvents | 1:N | Central FK; append-only Central lifecycle. |
+| inventory.StockTransfers | inventory.StockTransferBranchEvents | 1:N logical | Cross-database correlation by stable GUID; no cross-database FK. |
+| payments.Refunds | Branch refund execution record | 1:0..1 logical per responsible Branch | POS refund is Branch-originated and synchronized; Online refund is Central-approved and Branch-executed with same RefundId/OperationId. No cross-database FK. |
+
+The first-release Online order cardinalities are normalized as follows: online.Orders to online.OrderReservations is 1:0..1 (unique OrderId); online.Orders to fulfillment.FulfillmentTasks is 1:0..1 active task. Repeated attempts/assignments are represented by event/history tables, not duplicate active reservation/task rows. This statement supersedes any earlier broader 1:N wording for the first-release active reservation/task relationships.
+
+AuditEntries uses the generic ActorId column consistently; ActorType identifies Employee, Customer, Service or System. No universal FK to auth.Users is added. Cross-database inventory projection links use SourceBranchId + SourceRecordId, never cross-database SQL FKs.
+
+
+### 15.1 Additional operational relationships
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. |
+| sales.CashDrawerTransactions | payments.RefundExecutions | 1:0..1 | Branch-local FK; the cash drawer event is the actual cash handover and cannot be reused by another refund execution. |
+| inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
+| inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
+
+
+### 15.2 Additional Identity and provider relationships
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| auth.Users | auth.LoginAttempts | 1:0..N | Central optional FK; UserId is NULL for unknown usernames, and attempts are append-only. |
+| payments.PaymentProviderAccounts | payments.PaymentTransactions | 1:0..N | Central FK for provider-integrated online payments only; POS cashier-recorded tender has no provider account. |
+| payments.PaymentProviderAccounts | payments.PaymentAttempts | 1:N | Central FK for online provider attempts only. |
+
+
+### 15.3 Central warehouse/location projection relationships
+
+The following are Central-local relationships to the read-only Branch reference projections defined in TD-32L. They do not change Branch authority or introduce cross-database FKs.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| inventory.InventoryMovements (Central projection) | inventory.StockTransferBranchEvents (Central projection) | 1:N logical | A Branch movement may be referenced by synchronized transfer dispatch/receipt events; Central stores the CentralInventoryMovementId local FK after resolving the Branch source GUID. |
+| inventory.Warehouses (Central projection) | inventory.WarehouseLocations (Central projection) | 1:N | Central composite FK includes SourceBranchId; parent locations must belong to the same Branch and Warehouse. |
+| inventory.Warehouses (Central projection) | inventory.InventoryBatches | 1:N | Central batch projection references the CentralWarehouseId belonging to its SourceBranchId. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryBalances | 1:N | Central balance projection references a location from the same SourceBranchId. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryMovementLines | 1:N logical | Source and destination location IDs resolve to Central location projections for the same Branch. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryQuarantines | 1:N | Quarantine location belongs to the same Branch as the quarantined batch. |
+| inventory.WarehouseLocations (Central projection) | inventory.StocktakeScopeLines | 0..N | Nullable location means all eligible locations for the product/unit in the stocktake Branch. |
+| inventory.Warehouses (Central projection) | inventory.ReorderPolicies | 0..N | Optional warehouse-specific policy; company defaults and Branch-wide policies may have NULL warehouse. |

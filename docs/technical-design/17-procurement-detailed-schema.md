@@ -239,6 +239,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | OrderDate | date | No | Business date |
 | ExpectedDeliveryDate | date | Yes | Expected date if known |
 | PurchaseOrderStatus | tinyint | No | Draft / Approved / PartiallyReceived / FullyReceived / Cancelled |
+| CurrentRevisionNumber | int | Yes | NULL while Draft; points to current approved PurchaseOrderRevisions.RevisionNumber |
 | CurrencyCode | char(3) | No | Currency |
 | Subtotal | decimal(18,3) | No | Snapshot total |
 | CreatedByUserId | uniqueidentifier | No | Central creator |
@@ -308,6 +309,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 **Constraints and indexes**
 - Receipt → ReceiptLines is 1:N.
+- Expose alternate key (PurchaseReceiptLineId, ProductId, ProductUnitId) for Central inventory batch provenance; the same stable PurchaseReceiptLineId is used by the Branch row and Central synchronized projection.
 - PurchaseOrderLineId is optional only for centrally approved exceptional receiving.
 - ReceivedQuantity > 0; AcceptedQuantity >= 0; ExcessQuantity >= 0; AcceptedQuantity + pending/unaccepted amount must not exceed ReceivedQuantity.
 - AcceptedQuantity cannot exceed ReceivedQuantity. Excess is not sellable until Central approves it.
@@ -359,7 +361,8 @@ Branch registers the invoice; Central owns the match review and approval.
 | SupplierInvoiceId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
 | SupplierId | uniqueidentifier | No | Supplier GUID |
 | SourceBranchId | uniqueidentifier | No | Branch identity |
-| SupplierInvoiceNumber | nvarchar(80) | No | Supplier's invoice reference |
+| SupplierInvoiceNumber | nvarchar(80) | No | Supplier's invoice reference, preserved exactly as submitted |
+| NormalizedSupplierInvoiceNumber | nvarchar(80) | No | Required duplicate key; normalization contract in TD-32C |
 | InvoiceDate | date | No | Supplier invoice date |
 | CurrencyCode | char(3) | No | Currency |
 | Subtotal | decimal(18,3) | No | Snapshot amount |
@@ -430,16 +433,18 @@ Branch registers the invoice; Central owns the match review and approval.
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SupplierPaymentId | uniqueidentifier | No | PK; UUID v4 |
-| SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |
-| PaymentReference | nvarchar(100) | No | Unique payment/bank reference where supplied |
+| SupplierId | uniqueidentifier | No | One payment header belongs to exactly one supplier |
+| CreatedByUserId | uniqueidentifier | No | Central actor who created the payment |
+| PaymentReference | nvarchar(100) | No | Unique Central payment reference |
 | PaymentAmount | decimal(18,3) | No | Positive payment amount |
 | CurrencyCode | char(3) | No | Currency |
 | PaymentMethod | tinyint | No | Approved payment method |
-| PaymentStatus | tinyint | No | Approved / Executed / Failed / Reversed |
-| ApprovedByUserId | uniqueidentifier | No | Central approver |
-| ApprovedAtUtc | datetime2(3) | No | UTC |
-| ExecutedByUserId | uniqueidentifier | No | Central executor |
+| PaymentStatus | tinyint | No | Draft / Approved / Executed / Failed / Reversed |
+| ApprovedByUserId | uniqueidentifier | Yes | Central approver, required on approval |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC |
+| ExecutedByUserId | uniqueidentifier | Yes | Central executor, required on execution |
 | ExecutedAtUtc | datetime2(3) | Yes | UTC when executed |
+| CreatedAtUtc | datetime2(3) | No | UTC |
 | ExternalReference | nvarchar(150) | Yes | Bank/provider reference |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -561,3 +566,12 @@ TD-17 specifies Supplier & Procurement only. It does not create SQL tables, EF C
 The supplier payment model must support one Central-owned payment settling multiple supplier invoices. The logical schema is amended to use a payment header (SupplierPayments) and child allocation rows (SupplierPaymentAllocations), or equivalent names consistent with the final naming review. Each allocation references one supplier invoice. The sum of allocations cannot exceed the payment amount, and allocations cannot exceed each invoice's outstanding payable amount. Posting allocations and updating payment settlement state occur in one Central transaction.
 
 This amendment supersedes any earlier one-payment-to-one-invoice assumption in this document. Central remains the only authority for supplier payment recording and settlement. Branches may submit receiving facts and invoice evidence but cannot confirm supplier payment. The physical columns, constraints and indexes are part of the separate Central schema design; no DDL or migration is authorized here.
+
+
+## 12. Approved supplier invoice and supplier payment physical reconciliation (2026-11-29)
+
+The physical contract in TD-32C supersedes the earlier single-invoice SupplierPayments shape in section 7.4. The SupplierPayments header has no SupplierInvoiceId. One header belongs to one Supplier and has one or more SupplierPaymentAllocations; each allocation references exactly one SupplierInvoice belonging to that same supplier. Allocation totals equal the payment amount before execution, and cumulative invoice allocations cannot exceed the approved outstanding payable amount.
+
+SupplierPayments includes CreatedByUserId (required Central actor) and a unique PaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
+
+PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after initial approval) and a composite FK (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber). PurchaseOrderRevisions stores only immutable approved revisions with a unique (PurchaseOrderId, RevisionNumber); the initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. An approved amendment inserts the next revision and updates the pointer under PurchaseOrders.RowVersion; it never overwrites a prior approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.

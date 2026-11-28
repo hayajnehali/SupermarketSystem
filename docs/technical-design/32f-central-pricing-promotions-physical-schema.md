@@ -142,3 +142,35 @@ Required fields:
 ## 10. Approval record
 
 The owner delegated detailed design decisions on 2026-11-28. The pricing/promotion physical decisions and initial allowlisted operator/reward catalogue are approved for mapping. The quota tables must be reconciled into TD-13/TD-14 and branch projection inventory before migrations.
+
+
+## 11. Proposed quota physical column contract based on approved quota direction (2026-11-29)
+
+The quota table fields listed in sections 6.1 and 6.2 are implemented with these exact SQL Server types and rules.
+
+| Field | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PromotionUsageQuotaId / CouponUsageQuotaId | uniqueidentifier | No | Guid v4 PK |
+| PromotionId / CouponId | uniqueidentifier | No | Central FK |
+| BranchId | uniqueidentifier | No | Central FK → org.Branches |
+| CustomerId | uniqueidentifier | Yes | Central FK → crm.Customers; NULL means Branch-wide quota |
+| AllocatedUses | int | No | Default 0; >= 0 |
+| ConsumedUses | int | No | Default 0; >= 0 and <= AllocatedUses |
+| AllocatedQuantity | decimal(18,3) | No | Default 0; >= 0; promotion quotas only |
+| ConsumedQuantity | decimal(18,3) | No | Default 0; >= 0 and <= AllocatedQuantity; promotion quotas only |
+| ValidFromUtc / ValidToUtc | datetime2(3) | No | ValidToUtc > ValidFromUtc |
+| QuotaStatus | tinyint | No | Pending=1 / Active=2 / Exhausted=3 / Revoked=4 / Expired=5 |
+| IssuedAtUtc | datetime2(3) | No | UTC |
+| IssuedByUserId | uniqueidentifier | No | Central actor FK → auth.Users |
+| RowVersion | rowversion | No | Concurrency token |
+
+For CouponUsageQuotas, quantity columns are omitted; coupon quotas count redemptions only. For PromotionUsageQuotas, quantity columns are present only when the promotion's approved cap includes benefit quantity; otherwise both remain zero and the application contract does not treat them as a quota dimension.
+
+**Indexes and checks**
+- Unique branch-wide quota scope: filtered unique index on (PromotionId, BranchId, ValidFromUtc) WHERE CustomerId IS NULL, and equivalent for CouponId.
+- Unique customer quota scope: filtered unique index on (PromotionId, BranchId, CustomerId, ValidFromUtc) WHERE CustomerId IS NOT NULL, and equivalent for CouponId.
+- Index (BranchId, QuotaStatus, ValidToUtc) for local allocation/expiry and reconciliation.
+- CHECK AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses; quantity checks analogous.
+- CHECK ValidToUtc > ValidFromUtc and QuotaStatus IN (1,2,3,4,5).
+- Quota issuance/update uses rowversion plus an atomic conditional update so aggregate allocations cannot exceed configured global/customer caps. Unique scope indexes prevent duplicate quota rows for the same scope and validity start regardless of status; overlapping validity periods are rejected transactionally. A revoked/exhausted historical quota remains retained and a new quota uses a new ValidFromUtc.
+- Branch projection uses the same quota GUID, Central source version and payload hash, with no cross-database FK. Branch consumption is committed atomically with the redemption record.

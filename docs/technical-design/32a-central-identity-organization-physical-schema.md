@@ -93,7 +93,7 @@ This supplement resolves the physical implementation details for the first Centr
 - Index (UserId, AttemptedAtUtc).
 - Index (AttemptedUserName, AttemptedAtUtc).
 - Optional FK DeviceId → org.RegisteredDevices when the device is known and registered.
-- Append-only for ordinary application roles; no password, OTP, access token or secret columns.
+- Append-only for ordinary application roles; CHECK Result IN (1,2,3); no password, OTP, access token or secret columns.
 - Retention follows the approved Data Retention policy; no unapproved fixed retention period is introduced.
 
 ## 4. Existing Organization schema retained
@@ -129,3 +129,44 @@ No `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, or `auth.RoleClaims`
 ## 7. Approval record
 
 The design authority granted by the owner on 2026-11-28 is applied to this physical Identity/Organization specification. The decisions above are approved for implementation mapping. Migration generation remains gated on the complete Central and Branch schema packages.
+
+
+## 8. Proposed physical mapping for the owner-approved customer-session direction (2026-11-29)
+
+The approved customer session boundary is separate from employee sessions. Add the following Central-only table; do not reuse `org.EmployeeSessions` for Customer accounts.
+
+### 8.1 `auth.CustomerSessions`
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| CustomerSessionId | uniqueidentifier | No | PK; UUID v4 |
+| UserId | uniqueidentifier | No | FK → auth.Users; AccountType must be Customer |
+| SessionTokenHash | binary(32) | No | SHA-256 hash of opaque session/refresh secret; never persist raw token |
+| TokenFamilyId | uniqueidentifier | No | Stable token-rotation family identifier |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| LastActivityAtUtc | datetime2(3) | No | UTC; updated only after successful authenticated activity |
+| ExpiresAtUtc | datetime2(3) | No | Absolute expiry; must be later than CreatedAtUtc |
+| RevokedAtUtc | datetime2(3) | Yes | UTC |
+| RevocationReason | tinyint | Yes | Logout=1 / PasswordChanged=2 / AccountDisabled=3 / SecurityAction=4 / Rotation=5 |
+| DeviceReference | nvarchar(150) | Yes | Sanitized non-secret device reference |
+| IpAddress | nvarchar(45) | Yes | Optional IPv4/IPv6 audit value |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Indexes and constraints**
+- Unique SessionTokenHash.
+- Filtered unique index on TokenFamilyId WHERE RevokedAtUtc IS NULL, enforcing at most one unrevoked token row per rotation family; token rotation revokes the old row and inserts the replacement in one transaction.
+- Index (UserId, RevokedAtUtc, ExpiresAtUtc) for active-session lookup/revocation.
+- Index (TokenFamilyId) for token-family rotation/revocation.
+- CHECK ExpiresAtUtc > CreatedAtUtc and LastActivityAtUtc >= CreatedAtUtc; CHECK RevokedAtUtc IS NULL OR RevokedAtUtc >= CreatedAtUtc.
+- AccountType=Customer is validated in the Application Layer in the same transaction as session creation; SQL cannot enforce the cross-row Users.AccountType predicate with a row-local CHECK.
+- Application authentication enforces the approved 30-minute idle timeout and absolute ExpiresAtUtc; a session is invalid when revoked, expired, idle, or its UserId is inactive/not Customer.
+- Refresh/rotation is atomic: revoke/consume the prior hash and persist the replacement hash in one Central transaction. Reuse of a consumed token family is rejected and audited.
+- Password reset, account disablement and security revocation revoke all active CustomerSessions for the user.
+- The table stores no password, raw access token, raw refresh token, OTP or provider secret. Exact session cookie/JWT transport and token lifetimes remain governed by the authentication security design; this table is the persistence/revocation boundary, not a token-format decision.
+- Retention of expired/revoked session rows follows the centrally approved security retention policy; no unapproved fixed purge period is introduced.
+
+**Relationship:** auth.Users 1:N auth.CustomerSessions. Employee sessions remain in org.EmployeeSessions and are not represented in this table.
+
+## 9. Updated Identity table inventory
+
+The Central Identity physical inventory is `auth.Users`, `auth.UserRoles`, `auth.LoginAttempts` and `auth.CustomerSessions`, plus the existing `org.EmployeeSessions` for employees. The optional Identity claim/login/token tables remain excluded as specified in section 5.

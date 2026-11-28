@@ -43,6 +43,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 |---|---|---|
 | `auth.Users` | C | Single ASP.NET Core Identity user store for Employee and Customer accounts; stores shared credentials/security fields and required `AccountType` (Employee or Customer). Each account has exactly one matching business profile. |
 | `auth.UserRoles` | C | Employee role-membership join for the Identity role store; custom Guid PK, unique UserId/RoleId pair, and maps to the existing `org.Roles` catalogue. Employee accounts only. |
+| `auth.LoginAttempts` | C | Append-only successful/failed/locked-out login attempts; UserId nullable for unknown usernames. |
+| `auth.CustomerSessions` | C | Customer session/refresh-token hash and revocation persistence; separate from employee sessions. |
 | `org.Branches` | C | Branch master, branch code, activation/suspension and configuration identity. |
 | `org.Employees` | C | Employee business profile with a unique required UserId FK to auth.Users; no credentials are stored here. |
 | `org.EmployeeBranchAssignments` | C | Effective-dated employee-to-branch assignments and history. |
@@ -105,7 +107,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierInvoiceMatchLines` | C | Match invoice lines to approved purchase-order lines and actual receipt lines. |
 | `procurement.SupplierInvoiceDiscrepancies` | C | Quantity/price/terms mismatch requiring central review before invoice approval. |
 | `procurement.SupplierInvoiceDueDates` | C | Contractual due date/installment schedule used for central reminders. |
-| `procurement.SupplierPayments` | C | Central-approved and centrally executed supplier payment records; not a general ledger or accounts-payable subledger. |
+| `procurement.SupplierPayments` | C | Central-approved payment header; multiple same-supplier invoices are settled through child SupplierPaymentAllocations. |
+| `procurement.PurchaseOrderRevisions` | C | Immutable revision history for approved PurchaseOrder amendments. |
 | `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Supplier return request, approval and outcome. |
 | `procurement.SupplierReturnLines` | Same as parent | Product, batch, quantity, reason and compensation linkage. |
 | `procurement.SupplierReturnEvents` | B execution facts; C synchronized history | Preparation, handover, supplier response and completion evidence. |
@@ -116,9 +119,9 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | Candidate table | Placement | Purpose / notes |
 |---|---|---|
 | `inventory.Warehouses` | B; C synchronized reference/projection | Branch warehouses. |
-| `inventory.WarehouseLocations` | B; C projection if needed | Sales floor, backroom, fridges and other storage locations. |
+| `inventory.WarehouseLocations` | B; C required synchronized reference projection | Sales floor, backroom, fridges and other storage locations; Central uses the projection for stock facts and stocktake scope FKs. |
 | `inventory.InventoryBatches` | B authoritative; C projection | Batch-level remaining quantity, cost, source and expiry when applicable. |
-| `inventory.InventoryBalances` | B authoritative projection | Current quantity by product/unit/location/batch and stock state; derived from posted movements. |
+| `inventory.InventoryBalances` | B authoritative; C read-only projection | Current quantity by product/unit/location/batch and stock state; derived from posted movements. |
 | `inventory.InventoryMovements` | B authoritative; C immutable synchronized history | Receipts, issues, sales, returns, transfers, quarantine, adjustments and other stock events. |
 | `inventory.InventoryMovementLines` | Same as parent | Product/unit/batch/quantity/cost detail. |
 | `inventory.StockReservations` | B authoritative for physical reservation; C coordination record/projection | Website order reservations and other explicitly approved reserved quantities. The branch's atomic stock state remains final for acceptance and POS exclusion. |
@@ -200,14 +203,16 @@ Branch pricing data is an approved versioned snapshot. Expired promotions stop a
 | Candidate table | Placement | Purpose / notes |
 |---|---|---|
 | `payments.PaymentProviders` | C | Approved electronic payment provider definitions. |
-| `payments.PaymentProviderConfigurations` | C | Provider configuration metadata and protected secret references; never plaintext credentials. |
+| `payments.PaymentProviderAccounts` | C | Stable provider/merchant account identity; scopes configuration, webhook event IDs, idempotency keys and external references. |
+| `payments.PaymentProviderConfigurations` | C | Provider-account-scoped configuration metadata and protected secret references; never plaintext credentials. |
 | `payments.PaymentMethods` | C; B approved configuration projection | Centrally enabled cash/electronic tender types. |
 | `payments.PaymentTransactions` | B for POS tender; C for online payment | Financial transaction identity and final result by channel. |
-| `payments.PaymentAttempts` | Same authority as parent transaction | Provider/terminal attempts, pending/failed/success outcomes. |
+| `payments.PaymentAttempts` | C for online provider attempts | Branch does not use this table for independent POS bank-terminal outcomes; cashier records the observed terminal result on the POS tender transaction. |
 | `payments.PaymentProviderEvents` | C | Durable provider callbacks/webhook events and deduplication evidence. |
-| `payments.Refunds` | C for online and centrally approved cases; B execution record for permitted local cash refund | Refund decision and lifecycle, linked to original payment/sale. |
+| `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Refund aggregate linked to original payment/sale; cash payout only. |
+| `payments.RefundExecutions` | B | Immutable cash handover record linked to local CashDrawerTransaction; same RefundId correlates to Central Online approval or POS synchronized history. |
 | `payments.RefundLines` | Same as parent | Returned invoice lines/quantities/amounts where line allocation is required. |
-| `payments.RefundAttempts` | Same as parent | Provider refund attempts and outcomes; repeated notifications cannot duplicate the financial effect. |
+| `payments.RefundAttempts` | Excluded from first release; reserved proposal only | No customer cash refund invokes a provider refund attempt. Revisit only if a separately approved provider reversal use case is introduced. |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | Request to refund through a method other than the original payment method. |
 | `payments.RefundMethodExceptionDecisions` | C | Central approval/rejection and reason for refund-method exception. |
 | `payments.PaymentReconciliations` | C | Reconciliation batch header and provider settlement summary. |
@@ -416,6 +421,21 @@ This addendum updates the candidate inventory where later approved detailed phys
 | `pricing.PromotionUsageQuotas` | C authority; B finite quota projection | Central-issued finite per-Branch quota for offline promotion use where a global/cross-Branch cap exists. Branch consumption is locally atomic against its assigned quota and is synchronized idempotently. |
 | `pricing.CouponUsageQuotas` | C authority; B finite quota projection | Central-issued finite per-Branch coupon quota where a global/customer cap must be enforced offline. No unbounded local redemption is allowed. |
 
-The TD-32I/TD-32J physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
+The TD-32I/TD-32J/TD-32L physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
 
-**Authority rule:** where TD-32A–TD-32J gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
+**Authority rule:** where TD-32A–TD-32L gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
+
+
+## 9. Owner-approved Central schema reconciliation directions (2026-11-29)
+
+The added Identity tables auth.LoginAttempts and auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions are included in their owning module inventories in section 3; their detailed physical mappings remain subject to the TD-32 review/approval gate. The remaining Central/Branch projection and authority clarifications are recorded below.
+Central also stores read-only, idempotent synchronized projections of Branch-authoritative Warehouses/WarehouseLocations, InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations, InventoryQuarantines, InventoryDisposalRequests/Lines and InventoryDisposals/Lines. StockReservationAllocations remain Branch-only. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
+
+PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
+
+SupplierPayments is a payment header with SupplierPaymentAllocations only; no invoice FK is stored on the header. SupplierInvoices carries a preserved SupplierInvoiceNumber plus required NormalizedSupplierInvoiceNumber. CategoryCode preserves user-entered casing while enforcing case-insensitive/accent-sensitive uniqueness as defined in TD-32B.
+
+
+Add Branch-owned `payments.RefundExecutions` as the immutable cash handover record. It references RefundId by GUID correlation (no cross-database FK), links to the local CashDrawerTransaction and Employee, and is unique by RefundId/OperationId. POS Refunds are Branch-authoritative; Central stores a read-only synchronized copy. Online Refunds are Central-authoritative for approval and are executed at the responsible Branch through a durable command using the same RefundId.
+
+TD-32L also defines Branch-originated `inventory.StockIncreaseRequests` with a Central review projection and Central-owned `inventory.StockIncreaseRequestDecisions`; the request source remains Branch and approval authority remains Central.

@@ -111,3 +111,38 @@ A sale is completed only after confirmed tender allocations cover the final paya
 ## 10. Approval record
 
 The owner delegated detailed design decisions on 2026-11-28. This Branch POS/Sales/Returns physical design is approved for mapping. SQL sequence allocation and refund/stock concurrency algorithms must be verified with SQL Server 2025 integration tests.
+
+
+## 12. Refund execution physical mapping based on approved ownership direction (2026-11-29)
+
+The Branch is the physical cash-payout authority. The refund aggregate ownership is channel-specific: POS Refunds originate and remain authoritative in Branch, while Online Refunds are approved and owned by Central. Central stores read-only synchronized copies of completed POS refunds; it does not initiate a second payout.
+
+### 12.1 Branch table payments.RefundExecutions
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| RefundExecutionId | uniqueidentifier | No | PK; Guid v4 |
+| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no cross-database FK |
+| SourceType | tinyint | No | POSRefund=1 / OnlineOrderRefund=2 |
+| SourceTransactionId | uniqueidentifier | No | Local POS return/invoice or Online order correlation GUID |
+| RefundAmount | decimal(18,3) | No | Positive cash amount |
+| CurrencyCode | char(3) | No | JOD in first release |
+| CashDrawerTransactionId | uniqueidentifier | No | Local FK → sales.CashDrawerTransactions |
+| ExecutedByEmployeeId | uniqueidentifier | No | Local FK → org.Employees |
+| ExecutedAtUtc | datetime2(3) | No | UTC |
+| OperationId | uniqueidentifier | No | Stable idempotency identity |
+| CentralCommandId | uniqueidentifier | Yes | Required for Online refund; Central durable command GUID |
+
+**Constraints and transaction boundary**
+- Unique RefundId: one cash execution per refund record. A further partial refund is a new RefundId and new execution.
+- Unique OperationId; duplicate command/retry returns the original execution result.
+- RefundAmount > 0. RefundId/SourceType/SourceTransactionId must match the validated refund aggregate and source transaction before payout.
+- For OnlineOrderRefund, CentralCommandId is required and the command must be authenticated, approved, unexpired under the command contract and durably recorded before payout.
+- For POSRefund, CentralCommandId is NULL; Branch owns the refund aggregate and execution.
+- RefundExecution, CashDrawerTransaction, refund-control cap update, ProcessedOperations and Outbox effect commit in one Branch transaction. A successful execution row is immutable; reversal is a separate compensating cash-drawer/financial event.
+- Central receives the same RefundId, SourceBranchId and OperationId as an idempotent execution acknowledgement. No cross-database FK is created.
+
+This table records the actual cash handover. It is not a provider refund attempt and does not call a bank/payment-provider API.
+
+
+Additional RefundExecutions constraints: unique CashDrawerTransactionId ensures one cash drawer event cannot pay two refunds. CHECK RefundAmount > 0. CHECK requires CentralCommandId IS NOT NULL for SourceType=OnlineOrderRefund and IS NULL for SourceType=POSRefund. The referenced CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.

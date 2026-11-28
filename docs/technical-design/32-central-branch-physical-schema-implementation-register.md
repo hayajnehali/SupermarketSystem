@@ -33,7 +33,7 @@
 The following table groups are created only in Central unless explicitly marked as a synchronized Central projection.
 
 ### 3.1 Organization and Identity
-- `auth.Users`, `auth.UserRoles`
+- `auth.Users`, `auth.UserRoles`, `auth.LoginAttempts`, `auth.CustomerSessions`
 - `org.Branches`, `org.Employees`, `org.EmployeeBranchAssignments`
 - `org.Roles`, `org.Permissions`, `org.RolePermissions`, `org.EmployeePermissionGrants`
 - `org.RegisteredDevices`, `org.EmployeeSessions`, `org.RuntimePolicies`
@@ -55,7 +55,7 @@ Product decisions: globally unique immutable SKU; canonical active barcode canno
 - `procurement.PurchaseOrders`, `procurement.PurchaseOrderLines`
 - Central synchronized projections of `procurement.PurchaseReceipts` and `procurement.PurchaseReceiptLines`; Central-owned `PurchaseReceiptDecisions` and `PurchaseReceiptDecisionLines`
 - Central approval copies of `procurement.SupplierInvoices` and `procurement.SupplierInvoiceLines`; `SupplierInvoiceMatchLines`, `SupplierInvoiceDiscrepancies`, `SupplierInvoiceDueDates`
-- `procurement.SupplierPayments`, `procurement.SupplierPaymentAllocations`
+- `procurement.SupplierPayments`, `procurement.SupplierPaymentAllocations`, `procurement.PurchaseOrderRevisions`
 - Central workflow copies of `procurement.SupplierReturns`, `procurement.SupplierReturnLines`, `procurement.SupplierReturnSettlements`, and synchronized `SupplierReturnEvents`.
 
 Supplier decisions: centrally assigned immutable SupplierCode; one active primary contact per supplier; multiple suppliers per product; supplier product identifiers are unique within a supplier; supplier prices are effective-dated and do not rewrite PO snapshots; supplier return terms are versioned; statuses Pending/Approved/Suspended; no new PO for a non-Approved supplier; referenced suppliers are not deleted.
@@ -65,9 +65,9 @@ Purchasing/receiving decisions: a request may contain multiple lines; approval d
 ### 3.4 Inventory governance
 - Central stocktake workflow: `inventory.Stocktakes`, `StocktakeScopeLines`, `StocktakeFreezeAcknowledgements`, `StocktakeAssignments`, `StocktakeLines`, `StocktakeRecounts`, `StocktakeVarianceCases`, `StocktakeVarianceDecisions`, `StocktakeSessionEvents`.
 - Central transfer authority: `inventory.StockTransfers`, `StockTransferLines`, `StockTransferEvents`; synchronized `StockTransferBranchEvents`.
-- Central disposal authority: `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines`, `InventoryDisposalDecisions`, `InventoryDisposalDecisionLines`; synchronized `InventoryDisposals`, `InventoryDisposalLines`.
-- `inventory.ReorderPolicies`, `inventory.ExpiryAlertPolicies`, `inventory.StockIncreaseRequests`, `inventory.StockIncreaseRequestDecisions`.
-- Central synchronized projections of Branch warehouses, batches, balances, movements, reservations and quarantines where reporting/control requires them. They are not operational stock authority.
+- Branch-originated disposal requests and lines are synchronized to Central as read-only projections: `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines`. Central owns append-only `InventoryDisposalDecisions` and `InventoryDisposalDecisionLines`; Branch disposal executions/lines are synchronized to Central only after the physical movement commits.
+- Central owns `inventory.ReorderPolicies` and `inventory.ExpiryAlertPolicies`; Branch-originated `inventory.StockIncreaseRequests` are synchronized as read-only Central projections, and Central owns `StockIncreaseRequestDecisions`.
+- Central synchronized read-only projections of Branch warehouses/locations, batches, balances, movements, reservations, quarantines, disposal requests/lines, disposal execution/lines and stock-increase requests. Warehouse/location reference projections are required because Central stock facts and stocktake/reorder scopes use Central-local FKs; Branch remains authoritative for the source configuration.
 
 ### 3.5 Pricing and promotions
 - `pricing.PriceVersions`, `pricing.ProductPrices`, `pricing.PromotionVersions`, `pricing.Promotions`, `pricing.PromotionConditions`, `pricing.PromotionRewards`, `pricing.Coupons`, `pricing.PromotionUsageQuotas`, `pricing.CouponUsageQuotas`
@@ -77,7 +77,7 @@ Purchasing/receiving decisions: a request may contain multiple lines; approval d
 Promotion decisions: no stacking by default; explicit opt-in stacking only; priority descending then PromotionId ascending; allowlisted versioned condition/reward operators only; no executable SQL/C#/script stored in data; snapshots retained on invoices/orders.
 
 ### 3.6 Payments and online commerce
-- Central provider authority: `payments.PaymentProviders`, `PaymentProviderConfigurations`, `PaymentMethods`, `PaymentProviderEvents`, `PaymentReconciliations`, `PaymentReconciliationLines`.
+- Central provider authority: `payments.PaymentProviders`, `PaymentProviderAccounts`, `PaymentProviderConfigurations`, `PaymentMethods`, `PaymentProviderEvents`, `PaymentReconciliations`, `PaymentReconciliationLines`.
 - `payments.PaymentTransactions` and `PaymentAttempts` for online transactions; Central-owned online refund/exception workflows and synchronized Branch refund facts as specified by TD-21.
 - `online.Carts`, `CartLines`, `Orders`, `OrderLines`, `OrderStatusHistory`, `OrderReservations`, `OrderDeliveryDetails`, `DeliveryCities`, `DeliveryAreas`, `DeliveryFeeRules`, `FreeDeliveryRules`, `StorePolicies`, `OrderCancellationRequests`, `OrderCancellationDecisions`, `OrderCancellationDecisionLines`, `OrderNotifications`, `NotificationDeliveryAttempts`.
 - `fulfillment.FulfillmentTasks`, `FulfillmentExceptionDecisions`, `FulfillmentExceptionDecisionLines`, `DeliveryShiftCoordinators`, `DeliveryAssignments`, `PickupRetentionPolicies`, `PickupNonCollectionCases`, `PickupNonCollectionDecisions`, `DeliveryDisputes`, `DeliveryDisputeDecisions`.
@@ -114,9 +114,9 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 
 ### 4.3 Branch operational authority
 - Procurement: originating `PurchaseRequests` and lines; authoritative `PurchaseReceipts` and lines; originating supplier invoice registration and lines; physical supplier return execution events and request evidence.
-- Inventory: `inventory.Warehouses`, `WarehouseLocations`, `InventoryBatches`, `InventoryBalances`, `InventoryMovements`, `InventoryMovementLines`, `StockReservations`, `StockReservationAllocations`, `StocktakeLocks`, `InventoryQuarantines`, and physical disposal execution records/lines.
+- Inventory: `inventory.Warehouses`, `WarehouseLocations`, `InventoryBatches`, `InventoryBalances`, `InventoryMovements`, `InventoryMovementLines`, `StockReservations`, `StockReservationAllocations`, `StocktakeLocks`, `InventoryQuarantines`, Branch-originated `InventoryDisposalRequests`/`InventoryDisposalRequestLines` and their physical disposal execution records/lines, plus Branch-originated `StockIncreaseRequests`.
 - POS: `sales.CashierShifts`, `CashDrawerReconciliations`, `SuspendedSales`, `SuspendedSaleLines`, `CashDrawerTransactions`, `SalesInvoices`, `SalesInvoiceLines`, `SalesInvoiceLineAttributeSnapshots`, `SalesInvoiceDiscounts`, `SalesInvoiceBatchIssues`, `CompositeSaleComponentIssues`, `SalesReturns`, `SalesReturnLines`, `SalesReturnBatchAllocations`, `SalesReturnInspections`, `SalesReturnDispositions`, `ExchangeLinks`, `InvoiceSequences`, `SalePaymentAllocations`, `InvoicePrintRecords`.
-- Payments/refunds: local POS `PaymentTransactions`, `PaymentAttempts` (cashier-recorded independent terminal outcomes only), local cash refunds and refund execution records, and originating refund-method exception requests. No Branch provider authority or provider callback processing.
+- Payments/refunds: local POS `PaymentTransactions` (including cashier-recorded outcomes from independent bank terminals), local cash refunds and refund execution records, and originating refund-method exception requests. `PaymentAttempts` is Central-only for online provider attempts. No Branch provider authority or provider callback processing.
 - Fulfillment: `PickingSessions`, `PickingLines`, `PickingLineScans`, `DeliveryAttempts` (completion recorded on the attempt row; no separate proof entity), `FailedDeliveryReturns`, `FailedDeliveryReturnLines`, `DeliveryReturnInspections`, `PickupHandovers`; assigned Central tasks/exceptions/assignments are read-only projections.
 - Operations: originating `ExpenseRequests`, execution evidence `ExpenseExecutions`, originating `MaintenanceRequests`, and branch confirmation/evidence for maintenance work.
 - Audit: local `audit.AuditEntries`, `AuditChangeDetails`, `SecurityEvents`.
@@ -132,7 +132,10 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 - TD-32E: Branch inventory balances, batches, ledger, exact reservation allocations, stocktake freeze, quarantine and disposal.
 - TD-32F: Central pricing/promotions, deterministic rules, atomic Branch publication and offline quota allocation. Adds Central `pricing.PromotionUsageQuotas` and `pricing.CouponUsageQuotas` with Branch-local projections.
 - TD-32G: Branch POS, sales, invoice sequencing, cash shifts/drawer, returns, inspection, exchanges and cancellation compensation.
-- TD-32H: Central online provider payments, Branch POS tender evidence, cash-only customer refunds and concurrency-safe refund caps.\n- TD-32I: Central online commerce, customer, loyalty, complaints and fulfillment physical mapping aligned to TD-22; defines restricted Branch assigned-order projection and execution boundary.\n- TD-32J: Operations, expenses, maintenance, alerts, audit, reporting and Branch execution physical mapping aligned to TD-23; payroll remains a tracking placeholder.
+- TD-32H: Central online provider payments, Branch POS tender evidence, cash-only customer refunds and concurrency-safe refund caps.
+- TD-32I: Central online commerce, customer, loyalty, complaints and fulfillment physical mapping aligned to TD-22; defines restricted Branch assigned-order projection and execution boundary.
+- TD-32J: Operations, expenses, maintenance, alerts, audit, reporting and Branch execution physical mapping aligned to TD-23; payroll remains a tracking placeholder.
+- TD-32L: Central stocktake governance, transfer authority, replenishment/expiry policies and versioned read-only projections of Branch inventory state; movement/disposal facts remain append-only.
 
 These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. They must be reconciled back into TD-13/TD-14 and module specifications before migrations.
 
@@ -157,11 +160,28 @@ These supplements refine or supersede earlier logical wording where explicitly s
 ## 8. Known completion gates
 
 - TD-22 (`22-online-crm-fulfillment-detailed-schema.md`) and TD-23 (`23-operations-maintenance-alerts-audit-reporting-schema.md`) both exist and are detailed; TD-24 confirms 205 domain tables have detailed specifications. They must be reconciled against later decisions, not copied mechanically.
-- Exact Identity EF Core table mapping and required `auth.LoginAttempts` physical definition must be finalized before Identity migration.
-- Supplier payment allocations must be represented explicitly.
+- TD-32A now defines `auth.LoginAttempts` and `auth.CustomerSessions`; custom Identity EF Core mappings still require integration validation before Identity migration.
+- Supplier payment header/allocation structure and immutable PurchaseOrderRevisions are physically specified in TD-32C; integration tests must validate same-supplier allocation and outstanding-payable concurrency.
 - Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
 - SQL Server integration/build validation is still required in an environment with the .NET 10 SDK and SQL Server 2025.
+- TD-32L stocktake, transfer, projection idempotency and policy indexes require SQL Server integration tests before migrations are accepted.
 
 ## 9. Approval record
 
 This register applies the delegated design authority granted by the project owner on 2026-11-28. It records design decisions for implementation; it does not authorize merging a pull request or deploying a database.
+
+
+## 10. Approved Central reconciliation package — 2026-11-29
+
+The owner approved the following physical-design clarifications for incorporation before schema sign-off:
+
+- TD-32A adds Central auth.CustomerSessions, separate from org.EmployeeSessions; idle timeout is 30 minutes and only token hashes are persisted.
+- TD-32B preserves CategoryCode exactly as entered and enforces case-insensitive/accent-sensitive uniqueness in Application validation and SQL.
+- TD-32C removes SupplierInvoiceId from SupplierPayments header, requires CreatedByUserId, introduces SupplierInvoiceNumber normalization and immutable PurchaseOrderRevisions.
+- TD-32F specifies exact SQL types, quota status codes, checks and filtered unique indexes for promotion/coupon usage quotas.
+- TD-32H adds PaymentProviderAccounts; provider event identity/idempotency is scoped to that stable account.
+- TD-21/TD-32H define refund authority by channel: POS Branch authority with Central synchronized history; Online Central approval and Branch cash execution using the same RefundId/OperationId.
+- TD-23/TD-32J standardize audit actor identity as ActorId, interpreted through ActorType.
+- TD-32L specifies Central stocktaking, transfers, policy authority and Branch-originated stock projection schema.
+
+TD-32L is a physical design supplement only. It does not authorize DDL, EF Core entities or migrations. Central and Branch full schema approval remains a separate gate.

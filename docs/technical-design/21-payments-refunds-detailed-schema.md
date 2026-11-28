@@ -25,13 +25,13 @@
 
 | Table | Central DB | Each Branch DB |
 |---|---|---|
-| PaymentProviders, PaymentProviderConfigurations | Authoritative for online payments | No provider secrets/configuration authority |
+| PaymentProviders, PaymentProviderAccounts, PaymentProviderConfigurations | Authoritative for online payments | No provider secrets/configuration authority |
 | Independent POS bank terminal | No integration/configuration | No integration/configuration; operated manually outside the application |
 | PaymentMethods | Authoritative | Approved read-only method projection |
 | PaymentTransactions | Authoritative for online orders; consolidated history for POS | Authoritative POS transaction record |
 | PaymentAttempts | Authoritative online provider attempt history | Not used for independent POS bank-terminal transactions |
 | PaymentProviderEvents | Authoritative online webhook/callback inbox | No |
-| Refunds | Central approval and consolidated refund history | Authoritative Branch cash payout record for POS and online-order refunds |
+| Refunds | Central authority for Online; read-only synchronized history for POS | Branch authority for POS refunds and cash execution; Online refunds are Central-approved and Branch-executed using the same RefundId |
 | RefundLines | Same authority as Refunds | Same |
 | RefundAttempts | Reserved schema proposal only; not used for customer cash refunds | No customer refund provider execution |
 | RefundMethodExceptionRequests | Central review copy | Branch request origin where initiated at POS |
@@ -66,9 +66,8 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | PaymentProviderConfigurationId | uniqueidentifier | No | PK; UUID v4 |
-| PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
-| Environment | tinyint | No | Sandbox / Production |
-| MerchantAccountReference | nvarchar(150) | Yes | Non-secret merchant account reference |
+| PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts |
+| Environment | tinyint | No | Must match the owning provider account environment |
 | PublicConfiguration | nvarchar(max) | Yes | Validated non-secret settings |
 | CredentialSecretReference | nvarchar(300) | No | Reference to protected secret store |
 | WebhookSecretReference | nvarchar(300) | Yes | Reference to protected webhook secret |
@@ -79,8 +78,8 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints**
-- FK Provider; restrict delete.
-- Unique provider + environment + effective start.
+- FK PaymentProviderAccount; restrict delete.
+- Unique (PaymentProviderAccountId, EffectiveFromUtc); effective periods for one account cannot overlap.
 - Never store actual secret values in SQL. Rotate by creating a new configuration version and protected secret reference.
 
 ### 3.3 `payments.PaymentMethods` — Central; Branch projection
@@ -91,7 +90,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | PaymentMethodCode | nvarchar(40) | No | Unique stable code |
 | Name | nvarchar(120) | No | Display name |
 | MethodType | tinyint | No | Cash / Electronic |
-| PaymentProviderId | uniqueidentifier | Yes | FK → PaymentProviders for online provider-integrated electronic methods; null for cash and independent POS bank-terminal methods |
+| PaymentProviderAccountId | uniqueidentifier | Yes | FK → PaymentProviderAccounts for online provider-integrated electronic methods; null for cash and independent POS bank-terminal methods |
 | IntegrationMode | tinyint | No | CashierRecorded / CentralProvider; identifies whether the tender is manually confirmed at POS or integrated with a Central online provider |
 | IsAllowedOffline | bit | No | Centrally approved Offline capability |
 | IsActive | bit | No | Deactivation only |
@@ -102,7 +101,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 - Unique PaymentMethodCode.
 - Cash does not require a provider and uses CashierRecorded confirmation.
 - POS bank-card methods use CashierRecorded integration mode and do not reference a PaymentProvider.
-- Online electronic methods use CentralProvider integration mode and require an active PaymentProvider.
+- Online electronic methods use CentralProvider integration mode and require an active PaymentProviderAccount.
 - Branch cannot convert an independently operated POS bank terminal into a provider-integrated method by local configuration.
 - Offline use is controlled centrally; no Branch can enable an otherwise disallowed method.
 
@@ -114,7 +113,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 |---|---|---:|---|
 | PaymentTransactionId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentMethodId | uniqueidentifier | No | Approved method GUID |
-| PaymentProviderId | uniqueidentifier | Yes | Provider GUID for online provider-integrated electronic method; null for independent POS bank-terminal method |
+| PaymentProviderAccountId | uniqueidentifier | Yes | FK → Central PaymentProviderAccounts for provider-integrated online method; null for cash and independent POS bank-terminal method |
 | SourceType | tinyint | No | POSInvoice / OnlineOrder |
 | SourceTransactionId | uniqueidentifier | No | Invoice or Order GUID |
 | BranchId | uniqueidentifier | Yes | Branch origin for POS; central reference for online fulfillment branch |
@@ -133,7 +132,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints and indexes**
 - Unique IdempotencyKey within its transaction authority.
-- Unique filtered ProviderId + ExternalReference when ExternalReference is non-null.
+- Unique filtered (PaymentProviderAccountId, ExternalReference) for provider-integrated online rows when ExternalReference is non-null. POS cashier-recorded references use the Branch-local uniqueness boundary.
 - Amount > 0; currency must be enabled.
 - POS source links to Branch invoice; online source links to Central order. Cross-database copies use GUID correlation only.
 - Online provider-integrated transactions reach Confirmed only through trusted backend provider verification/callback.
@@ -148,7 +147,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | PaymentAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentTransactionId | uniqueidentifier | No | FK → local PaymentTransactions |
 | AttemptNumber | int | No | Positive sequence per transaction |
-| PaymentProviderId | uniqueidentifier | Yes | Provider GUID |
+| PaymentProviderAccountId | uniqueidentifier | Yes | FK → Central PaymentProviderAccounts for provider-integrated attempt; null otherwise |
 | ProviderRequestReference | nvarchar(150) | Yes | Provider request reference |
 | ProviderTransactionReference | nvarchar(150) | Yes | Provider transaction reference |
 | AttemptStatus | tinyint | No | Created / Pending / Confirmed / Failed / TimedOut |
@@ -160,7 +159,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints**
 - Unique PaymentTransactionId + AttemptNumber.
-- Unique IdempotencyKey.
+- Unique (PaymentProviderAccountId, IdempotencyKey) for provider-integrated attempts; the online provider account scopes the key.
 - Do not store sensitive cardholder data or raw authentication secrets.
 - Online provider retries create new attempt rows under the same PaymentTransactionId; they do not create a second financial transaction.
 - Independent POS bank-terminal operations do not create PaymentAttempts because the terminal is outside the application.
@@ -170,7 +169,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | PaymentProviderEventId | uniqueidentifier | No | PK; UUID v4 |
-| PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
+| PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts |
 | ProviderEventId | nvarchar(180) | No | Provider's unique event ID |
 | ProviderTransactionReference | nvarchar(150) | Yes | Provider transaction reference |
 | EventType | nvarchar(80) | No | Provider event type |
@@ -184,7 +183,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Unique PaymentProviderId + ProviderEventId; duplicate webhook events resolve to the original event result.
+- Unique PaymentProviderAccountId + ProviderEventId; duplicate webhook events resolve to the original event result.
 - Provider signature/authenticity verification occurs before the event can change a transaction.
 - Event processing is idempotent and correlated to PaymentTransactionId through provider references; no client callback is trusted by itself.
 
@@ -380,3 +379,33 @@ No distributed transaction is used. Each local transaction is atomic and cross-s
 TD-21 specifies Payments & Refunds only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Online Orders and Customer/Loyalty/Fulfillment, followed by Expenses/Maintenance, Alerts, Audit and Reporting.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 11. Provider-account identity and refund ownership amendment (2026-11-29)
+
+### 11.1 Provider account scope
+
+The physical payment provider model includes Central `payments.PaymentProviderAccounts` as defined in TD-32H. Add PaymentProviderAccountId to PaymentProviderConfigurations, PaymentProviderEvents and provider-integrated PaymentTransactions/PaymentAttempts. Provider event uniqueness is (PaymentProviderAccountId, ProviderEventId); idempotency and external transaction references are scoped to that same account. POS cashier-recorded terminal transactions have no provider account.
+
+### 11.2 Refund ownership by channel
+
+- POS refund request, refund record, cash drawer payout and execution evidence are Branch-authoritative. Central stores an immutable synchronized copy for consolidated financial/audit history; it does not create a duplicate editable refund authority.
+- Online order refund decision/approval is Central-authoritative. The Central RefundId and OperationId are sent as a durable command to the responsible Branch. Branch creates a local execution record with the same RefundId, performs the cash payout and returns a durable acknowledgement. Central marks the refund completed only after the valid Branch acknowledgement.
+- Electronic-source refunds require Central approval before Branch cash payout. Cash-source POS refunds may be completed under the normal Branch authority and local policy. The original payment transaction and per-tender caps remain the limit for every refund.
+- Central and Branch copies are correlated by RefundId, SourceBranchId and OperationId; no cross-database FK is created. A unique source identity prevents duplicate synchronization.
+- A Central synchronized POS refund copy is read-only and cannot independently initiate a second cash payout.
+
+
+### 11.3 Branch cash payout execution record
+
+TD-32G defines Branch table `payments.RefundExecutions` as the physical cash handover record. It stores the stable RefundId, source type/transaction, amount/currency, local CashDrawerTransactionId, executing EmployeeId, UTC time, OperationId and optional CentralCommandId. RefundId and OperationId are unique. It is not a provider refund attempt. POS Refunds originate in Branch and are synchronized read-only to Central; Online Refunds are Central-approved and Branch-executed using the same RefundId and durable command acknowledgement. See TD-32G section 12 for exact columns, constraints and transaction boundary.
+
+
+### 11.4 Provider account ownership
+
+The Central provider account entity is part of the provider configuration authority: PaymentProviderAccounts owns the stable provider/merchant account identity and environment. PaymentProviderConfigurations, PaymentProviderEvents and provider-integrated PaymentTransactions/PaymentAttempts reference PaymentProviderAccountId. POS cashier-recorded terminal tender has no provider account. Exact physical fields and composite keys are specified in TD-32H.
+
+
+### 11.5 Branch projection boundary
+
+For Branch projections of PaymentMethods, the Central PaymentProviderAccountId is not a cross-database FK. The POS receives only the approved local tender settings it needs; it does not receive provider credentials, webhook secrets or authority to initiate online provider operations. Branch POS bank-terminal methods remain CashierRecorded and have no PaymentProviderAccountId. Branch POS PaymentTransactions therefore keep PaymentProviderAccountId NULL; only Central provider-integrated online transactions/attempts/events reference the Central account row.

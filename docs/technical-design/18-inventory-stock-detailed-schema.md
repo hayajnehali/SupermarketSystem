@@ -107,6 +107,7 @@
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
+- Filtered unique index on SourceStockTransferLineId WHERE SourceStockTransferLineId IS NOT NULL; one Central StockTransferLine maps to at most one destination InventoryBatch. OriginalQuantity is immutable after batch creation. If one transfer line is physically received in multiple installments, the workflow for representing later installments without rewriting OriginalQuantity or violating one-batch-per-line remains an explicit design gate; resolve it before implementation.
 
 ### 4.2 `inventory.InventoryBalances` — Branch operational projection; Central reporting projection
 
@@ -211,8 +212,8 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Unique OnlineOrderReservationId within the Branch DB; retries cannot create a second accepted reservation.
-- Reservation → allocations is 1:N when exact batch allocation is used. One reservation may span multiple batches/locations.
+- Unique (OnlineOrderReservationId, OnlineOrderLineId) within the Branch DB; one Branch stock-reservation row exists per order line under the single Central order reservation. Unique (OperationId, OnlineOrderLineId) makes a retried checkout/reservation command idempotent without preventing one order operation from reserving multiple lines.
+- Central OrderReservations remains one per confirmed order; Branch StockReservations is 1:N from that Central reservation, with one row per OnlineOrderLineId. Each line reservation → StockReservationAllocations is 1:N when exact batch allocation is used; one line reservation may span multiple batches/locations.
 - Sum of active allocations cannot exceed reservation quantity; reservation quantity cannot exceed currently available stock.
 - Acceptance, reserved-balance update and durable reservation record commit in one Branch DB transaction before Central acknowledgement.
 - POS sale validation and website reservation acceptance serialize against the same Branch stock/reservation state.
