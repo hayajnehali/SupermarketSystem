@@ -6,10 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
 /// <summary>
-/// EF Core query implementation for the Product aggregate.
-/// SKU comparisons use the database column's case-insensitive collation.
+/// ينفذ استعلامات الوصول إلى Aggregate المنتج، ويترك مقارنة SKU لسياسة Collation المعتمدة في قاعدة البيانات.
 /// </summary>
-public sealed class ProductRepository(
     IBaseRepository<Product> repository) : IProductRepository
 {
     public Task<bool> ExistsBySkuAsync(

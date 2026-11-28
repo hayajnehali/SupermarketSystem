@@ -1,10 +1,8 @@
 namespace Central.Domain.Common;
 
 /// <summary>
-/// Base for domain entities with automatically generated UUID v4 identity.
-/// Equality is based on the concrete entity type and a non-empty identifier.
+/// يوفر الهوية UUID v4 والمساواة المعتمدة على نوع الكيان الفعلي ومعرّفه، ليكون أساس الكيانات داخل Domain.
 /// </summary>
-public abstract class EntityBase : IEquatable<EntityBase>
 {
     protected EntityBase()
     {

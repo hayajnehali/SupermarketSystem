@@ -5,10 +5,8 @@ using Supermarket.BuildingBlocks.Identity;
 namespace Central.Infrastructure.Execution;
 
 /// <summary>
-/// Reads the authenticated actor from the current HTTP principal.
-/// Background operations must provide an explicit system actor when they write audited data.
+/// يستخرج هوية المستخدم الحالي وبياناته من HTTP principal لتوفير سياق المنفذ للعمليات التي تُنفذ عبر الطلبات.
 /// </summary>
-public sealed class HttpCurrentActor(IHttpContextAccessor httpContextAccessor) : ICurrentActor
 {
     private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
     private bool IsPrincipalAuthenticated => Principal?.Identity?.IsAuthenticated == true;

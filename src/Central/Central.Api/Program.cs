@@ -18,4 +18,7 @@ app.MapControllers();
 
 app.Run();
 
+/// <summary>
+/// يمثل نقطة دخول تطبيق Central API، ويُتاح كنوع عام لتسهيل استضافة التطبيق واختباره باستخدام أدوات الاختبار.
+/// </summary>
 public partial class Program { }

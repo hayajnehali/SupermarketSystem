@@ -1,9 +1,8 @@
 namespace Supermarket.Domain.Shared.ValueObjects;
 
 /// <summary>
-/// Represents a required user-facing value available in Arabic and English.
+/// يمثل قيمة نصية واحدة مطلوبة باللغتين العربية والإنجليزية، ويقارن القيمتين معاً باعتباره Value Object immutable.
 /// </summary>
-public sealed class LocalizedString : IEquatable<LocalizedString>
 {
     public string Arabic { get; }
 

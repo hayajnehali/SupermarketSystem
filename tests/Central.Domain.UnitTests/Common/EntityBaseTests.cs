@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Common;
 
+/// <summary>
+/// تختبر إنشاء هوية UUID v4 ومساواة الكيانات بناءً على النوع الفعلي والمعرّف غير الفارغ.
+/// </summary>
 public sealed class EntityBaseTests
 {
     [Fact]
@@ -46,6 +49,12 @@ public sealed class EntityBaseTests
     private static void SetIdentity(EntityBase entity, Guid id)
         => typeof(EntityBase).GetProperty(nameof(EntityBase.Id))!.SetValue(entity, id);
 
+/// <summary>
+/// نوع تجريبي بسيط لاختبار سلوك الهوية والمساواة الموروث من EntityBase.
+/// </summary>
     private sealed class TestEntity : EntityBase { }
+/// <summary>
+/// نوع تجريبي مختلف للتحقق من أن كيانين من نوعين مختلفين لا يتساويان حتى عند تطابق المعرّف.
+/// </summary>
     private sealed class OtherTestEntity : EntityBase { }
 }

@@ -4,10 +4,8 @@ using Supermarket.BuildingBlocks.Operations;
 namespace Central.Infrastructure.Execution;
 
 /// <summary>
-/// Creates one operation context per DI scope. Incoming identifiers are accepted only as GUIDs;
-/// otherwise the server generates an operation ID and uses it as the correlation ID.
+/// ينشئ سياق تنفيذ للعملية ضمن نطاق DI الحالي، ويعتمد معرفات GUID الواردة أو يولد معرف العملية والارتباط عند غيابها.
 /// </summary>
-public sealed class HttpOperationContext : IOperationContext
 {
     public HttpOperationContext(IHttpContextAccessor httpContextAccessor)
     {

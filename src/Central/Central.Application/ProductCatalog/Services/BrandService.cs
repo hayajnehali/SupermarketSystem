@@ -6,6 +6,9 @@ using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Application.ProductCatalog.Services;
 
+/// <summary>
+/// ينسق حالات استخدام العلامات التجارية، مثل الإنشاء وتحديث الاسم والتعطيل، ويتعامل مع المستودع ويحفظ التغييرات عبر Unit of Work.
+/// </summary>
 public sealed class BrandService(IBrandRepository brands, ICentralUnitOfWork unitOfWork)
 {
     public async Task<Guid> CreateAsync(CreateBrandRequest request, CancellationToken cancellationToken = default)

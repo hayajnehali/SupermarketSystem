@@ -13,6 +13,9 @@ using Supermarket.BuildingBlocks.Time;
 
 namespace Central.Infrastructure;
 
+/// <summary>
+/// يجمع تسجيل خدمات ومكونات البنية التحتية الخاصة بـ Central، بما فيها DbContext والمستودعات والسياق التشغيلي والساعة.
+/// </summary>
 public static class DependencyInjection
 {
     public static IServiceCollection AddCentralInfrastructure(

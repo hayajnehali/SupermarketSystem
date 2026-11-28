@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// تختبر قواعد المنتج ووحداته، بما فيها SKU والوحدة الأساسية ودقة الكمية والتعطيل ومنع بيع الوحدة المعطلة.
+/// </summary>
 public sealed class ProductTests
 {
     private static LocalizedString L(string ar = "منتج", string en = "Product") => new(ar, en);

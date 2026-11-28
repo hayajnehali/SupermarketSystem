@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط Aggregate المنتج في SQL Server وعلاقاته وقيوده وحقوله متعددة اللغات ووحداته التابعة.
+/// </summary>
 public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
@@ -52,6 +55,9 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+/// <summary>
+/// يحدد تخطيط كيان ProductUnit التابع للمنتج، بما في ذلك نوع الوحدة ودقة الكمية والفهارس التي تضمن وحدات المنتج.
+/// </summary>
 public sealed class ProductUnitConfiguration : IEntityTypeConfiguration<ProductUnit>
 {
     public void Configure(EntityTypeBuilder<ProductUnit> builder)

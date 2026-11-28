@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط كيان Brand في SQL Server، بما في ذلك الجدول والمفتاح والرمز الفريد وحقول الاسم متعدد اللغات.
+/// </summary>
 public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
 {
     public void Configure(EntityTypeBuilder<Brand> builder)

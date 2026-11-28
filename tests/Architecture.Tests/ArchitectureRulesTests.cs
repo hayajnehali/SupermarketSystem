@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Architecture.Tests;
 
+/// <summary>
+/// تتحقق من التزام المشاريع بحدود Clean Architecture وقواعد الاعتماد والمستودعات وUnit of Work ومنع إدخال أنماط غير معتمدة.
+/// </summary>
 public sealed class ArchitectureRulesTests
 {
     private static readonly string Root = FindRepositoryRoot();

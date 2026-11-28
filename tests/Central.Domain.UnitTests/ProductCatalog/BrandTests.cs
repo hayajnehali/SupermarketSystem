@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// تختبر قواعد إنشاء العلامة التجارية ورمزها واسمها متعدد اللغات وتحديث الاسم وحالات التفعيل والتعطيل.
+/// </summary>
 public sealed class BrandTests
 {
     private static LocalizedString L(string ar = "أكمي", string en = "Acme") => new(ar, en);

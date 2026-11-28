@@ -4,9 +4,8 @@ using Supermarket.Domain.Shared.ValueObjects;
 namespace Central.Domain.ProductCatalog;
 
 /// <summary>
-/// Central-owned product-category aggregate. Category hierarchy is validated by the application service.
+/// يمثل Aggregate تصنيف المنتج، ويدير بيانات التصنيف وعلاقته بالتصنيف الأب وحالته ضمن كتالوج Central.
 /// </summary>
-public sealed class ProductCategory : AggregateRoot
 {
     private ProductCategory() { }
 

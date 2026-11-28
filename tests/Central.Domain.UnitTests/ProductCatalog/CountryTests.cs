@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// تختبر التحقق من رمز الدولة ISO alpha-2 وتخزينه والتحقق من الاسم متعدد اللغات وسلوك التحديث.
+/// </summary>
 public sealed class CountryTests
 {
     private static LocalizedString L(string ar = "الأردن", string en = "Jordan") => new(ar, en);

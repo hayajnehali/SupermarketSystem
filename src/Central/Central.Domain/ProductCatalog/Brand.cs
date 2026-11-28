@@ -4,9 +4,8 @@ using Supermarket.Domain.Shared.ValueObjects;
 namespace Central.Domain.ProductCatalog;
 
 /// <summary>
-/// Central-owned Brand aggregate. Brand codes preserve the exact supplied casing.
+/// يمثل Aggregate العلامة التجارية المملوك لـ Central، ويحافظ على رمز العلامة كما أدخله المستخدم ويدير حالة تفعيلها واسمها متعدد اللغات.
 /// </summary>
-public sealed class Brand : AggregateRoot
 {
     private Brand() { }
 

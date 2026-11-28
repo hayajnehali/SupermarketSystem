@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
 /// <summary>EF Core query implementation for the Brand aggregate.</summary>
+/// <summary>
+/// ينفذ استعلامات الوصول إلى Aggregate العلامة التجارية باستخدام BaseRepository دون امتلاك DbContext أو تنفيذ الحفظ.
+/// </summary>
 public sealed class BrandRepository(
     IBaseRepository<Brand> repository) : IBrandRepository
 {

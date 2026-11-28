@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Shared;
 
+/// <summary>
+/// تختبر صلاحية القيم العربية والإنجليزية في LocalizedString والمساواة بالقيمة والحفاظ على النص دون تعديل صامت.
+/// </summary>
 public sealed class LocalizedStringTests
 {
     [Fact]

@@ -9,6 +9,9 @@ using Xunit;
 
 namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 
+/// <summary>
+/// تتحقق على SQL Server من علاقات المنتج بالعلامة التجارية والدولة ومنع التكرار وسلوك قيود المفاتيح الأجنبية.
+/// </summary>
 public sealed class BrandCountrySqlServerTests
 {
     [Fact]
@@ -68,6 +71,9 @@ public sealed class BrandCountrySqlServerTests
 
     private static LocalizedString L(string ar, string en) => new(ar, en);
 
+/// <summary>
+/// يوفر هوية مستخدم تجريبية ثابتة يحتاجها CentralDbContext أثناء اختبارات التكامل.
+/// </summary>
     private sealed class TestCurrentActor(Guid userId) : ICurrentActor
     {
         public Guid? UserId { get; } = userId;
@@ -77,6 +83,9 @@ public sealed class BrandCountrySqlServerTests
         public bool IsAuthenticated => true;
     }
 
+/// <summary>
+/// يوفر قيمة الوقت الحالية بصيغة UTC لاستخدامها في اختبار تكامل قاعدة البيانات.
+/// </summary>
     private sealed class TestClock : IClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;

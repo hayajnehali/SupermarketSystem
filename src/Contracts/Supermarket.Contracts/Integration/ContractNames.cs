@@ -1,6 +1,9 @@
 namespace Supermarket.Contracts.Integration;
 
 /// <summary>Stable names for integration contracts; names are not localized.</summary>
+/// <summary>
+/// يجمع الأسماء الثابتة لعقود ورسائل التكامل بين Central وBranch حتى لا تتكرر القيم النصية في أجزاء النظام.
+/// </summary>
 public static class ContractNames
 {
     public const string BranchAccessSnapshotPublished = "branch.access-snapshot.published";

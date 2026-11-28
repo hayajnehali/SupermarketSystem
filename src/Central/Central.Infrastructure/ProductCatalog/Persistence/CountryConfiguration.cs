@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط كيان Country في SQL Server، بما في ذلك رمز الدولة الفريد وحقول الاسم العربي والإنجليزي.
+/// </summary>
 public sealed class CountryConfiguration : IEntityTypeConfiguration<Country>
 {
     public void Configure(EntityTypeBuilder<Country> builder)

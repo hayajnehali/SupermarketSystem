@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
 /// <summary>EF Core query implementation for the ProductCategory aggregate.</summary>
+/// <summary>
+/// ينفذ استعلامات الوصول إلى Aggregate تصنيف المنتج، بما فيها التحقق من وجود التصنيف ونشاطه.
+/// </summary>
 public sealed class ProductCategoryRepository(
     IBaseRepository<ProductCategory> repository) : IProductCategoryRepository
 {

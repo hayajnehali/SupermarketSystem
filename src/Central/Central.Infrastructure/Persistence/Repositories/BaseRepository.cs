@@ -4,11 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// EF Core implementation of common persistence operations for Central aggregate roots.
-/// This is the only repository implementation allowed to depend on CentralDbContext.
-/// It stages changes only; ICentralUnitOfWork owns the commit boundary.
+/// ينفذ عمليات الوصول والحفظ المرحلي المشتركة لجذور التجميع في Central باستخدام DbContext؛ ولا ينفذ SaveChanges لأن الحفظ مسؤولية Unit of Work.
 /// </summary>
-public sealed class BaseRepository<TEntity>(
     CentralDbContext dbContext)
     : IBaseRepository<TEntity>
     where TEntity : AggregateRoot

@@ -6,6 +6,9 @@ using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Application.ProductCatalog.Services;
 
+/// <summary>
+/// ينسق حالات استخدام الدول، مثل الإنشاء وتحديث الاسم والتعطيل، ويتعامل مع المستودع ويحفظ التغييرات عبر Unit of Work.
+/// </summary>
 public sealed class CountryService(ICountryRepository countries, ICentralUnitOfWork unitOfWork)
 {
     public async Task<Guid> CreateAsync(CreateCountryRequest request, CancellationToken cancellationToken = default)
