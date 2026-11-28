@@ -73,7 +73,7 @@ Central tables:
 - `audit.SecurityEventReviews`
 
 Physical rules:
-- AuditEntries are append-only and include actor, actor type, action, module/entity identifiers, UTC timestamp, correlation/operation IDs, source and outcome.
+- AuditEntries are append-only and include ActorId, ActorType, action, module/entity identifiers, UTC timestamp, correlation/operation IDs, source and outcome. ActorId is a generic identity GUID and is not universally FK-constrained to auth.Users.
 - AuditChangeDetails store only approved before/after values. Secrets, password hashes, OTP values, access tokens, payment credentials and sensitive provider payloads must be excluded or redacted before persistence.
 - SecurityEvents are immutable detection facts; SecurityEventReviews record reviewer, classification, decision, notes and reviewed time without modifying the original event.
 - Use indexes on EntityType + EntityId + OccurredAtUtc, ActorId + OccurredAtUtc, CorrelationId and SecurityEventType + OccurredAtUtc.
