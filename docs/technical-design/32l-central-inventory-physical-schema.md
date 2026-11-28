@@ -314,7 +314,7 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 ### 10.2 Stock transfer line identity
 
-StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, LineNumber), alternate key (StockTransferId, StockTransferLineId), and alternate key (StockTransferLineId, ProductId, ProductUnitId); LineNumber > 0. Application validation ensures SourceInventoryBatchId belongs to the transfer's SourceBranchId and the same ProductId/ProductUnitId. Multiple lines may reference the same Product/Unit when they represent different source batches; CentralSourceInventoryBatchId is required; the Branch batch GUID is resolved from the projection SourceRecordId only when constructing the durable Branch command. Do not rely on a unique index containing nullable batch IDs to identify transfer lines.
+StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, LineNumber), alternate key (StockTransferId, StockTransferLineId), and alternate key (StockTransferLineId, ProductId, ProductUnitId); LineNumber > 0. Application validation ensures CentralSourceInventoryBatchId belongs to the transfer's SourceBranchId and the same ProductId/ProductUnitId. Multiple lines may reference the same Product/Unit when they represent different source batches; CentralSourceInventoryBatchId is required; the Branch batch GUID is resolved from the projection SourceRecordId only when constructing the durable Branch command. Do not rely on a unique index containing nullable batch IDs to identify transfer lines.
 
 ### 10.3 Branch-originated StockIncreaseRequests
 
