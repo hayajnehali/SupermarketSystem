@@ -215,7 +215,7 @@ When the first count differs from the frozen expected quantity, a second count i
 | TransferNumber | nvarchar(50) | No | Unique Central reference |
 | SourceBranchId | uniqueidentifier | No | FK → org.Branches |
 | DestinationBranchId | uniqueidentifier | No | FK → org.Branches; different from source |
-| TransferStatus | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / Dispatched=4 / PartiallyReceived=5 / Received=6 / DifferenceReview=7 / Closed=8, preserving TD-18 lifecycle |
+| TransferStatus | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / Dispatched=4 / PartiallyReceived=5 (reserved/provisional; disabled pending TD-24 item 13) / Received=6 / DifferenceReview=7 / Closed=8, preserving TD-18 lifecycle |
 | RequestedByEmployeeId | uniqueidentifier | No | FK → Central org.Employees; requester must have an effective assignment to SourceBranchId |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver; FK → auth.Users |
@@ -229,7 +229,7 @@ When the first count differs from the frozen expected quantity, a second count i
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
-Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK TransferStatus IN (1,2,3,4,5,6,7,8); CHECK (TransferStatus=1 AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=2 AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=3 AND RejectedByUserId IS NOT NULL AND RejectedAtUtc IS NOT NULL AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (TransferStatus IN (4,5,6,7,8) AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL); CHECK (TransferStatus IN (4,5,6,7,8) AND DispatchedByUserId IS NOT NULL AND DispatchedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3) AND DispatchedByUserId IS NULL AND DispatchedAtUtc IS NULL); CHECK (TransferStatus IN (5,6,7,8) AND ReceivedByUserId IS NOT NULL AND ReceivedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3,4) AND ReceivedByUserId IS NULL AND ReceivedAtUtc IS NULL); index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
+Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK TransferStatus IN (1,2,3,4,6,7,8); -- PartiallyReceived=5 remains reserved until the installment/batch model is approved. CHECK (TransferStatus=1 AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=2 AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL) OR (TransferStatus=3 AND RejectedByUserId IS NOT NULL AND RejectedAtUtc IS NOT NULL AND ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (TransferStatus IN (4,5,6,7,8) AND ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL AND RejectedByUserId IS NULL AND RejectedAtUtc IS NULL); CHECK (TransferStatus IN (4,5,6,7,8) AND DispatchedByUserId IS NOT NULL AND DispatchedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3) AND DispatchedByUserId IS NULL AND DispatchedAtUtc IS NULL); CHECK (TransferStatus IN (5,6,7,8) AND ReceivedByUserId IS NOT NULL AND ReceivedAtUtc IS NOT NULL) OR (TransferStatus IN (1,2,3,4) AND ReceivedByUserId IS NULL AND ReceivedAtUtc IS NULL); index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
 
 ### 5.2 inventory.StockTransferLines
 
@@ -294,7 +294,7 @@ Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, SourceOperat
 - Blind counts do not expose expected quantity; duplicate count OperationId is idempotent.
 - Concurrent variance decisions and adjustment command replay do not post duplicate stock movements; count/assignment/variance rows cannot cross Stocktake sessions or Branch scope.
 - Disposal execution lines must match the approved decision line, request, quarantine and batch; concurrent partial executions cannot exceed the approved quantity.
-- Transfer cannot target the same Branch; duplicate dispatch/receipt messages do not duplicate movements; actor/status constraints and BranchRole-to-source/destination correlation are enforced.
+- Transfer cannot target the same Branch; duplicate dispatch/receipt messages do not duplicate movements; actor/status constraints and BranchRole-to-source/destination correlation are enforced. PartiallyReceived=5 is rejected by the physical CHECK until TD-24 item 13 is resolved.
 - Partial receipt, shortage and damaged quantity remain traceable and do not overstate destination stock.
 - Reorder policy overlapping validity and duplicate active scope are rejected.
 - Branch projection rows cannot be edited through ordinary Central application paths.
