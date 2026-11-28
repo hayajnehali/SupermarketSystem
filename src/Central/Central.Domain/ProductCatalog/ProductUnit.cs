@@ -32,6 +32,15 @@ public sealed class ProductUnit : EntityBase
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
+        var normalizedCode = code.Trim().ToUpperInvariant();
+        var normalizedName = name.Trim();
+
+        if (normalizedCode.Length > 30)
+            throw new ArgumentOutOfRangeException(nameof(code), "Product unit code cannot exceed 30 characters.");
+
+        if (normalizedName.Length > 80)
+            throw new ArgumentOutOfRangeException(nameof(name), "Product unit name cannot exceed 80 characters.");
+
         if (!Enum.IsDefined(kind))
             throw new ArgumentOutOfRangeException(nameof(kind));
 
@@ -43,8 +52,8 @@ public sealed class ProductUnit : EntityBase
 
         return new ProductUnit()
         {
-            Code = code.Trim().ToUpperInvariant(),
-            Name = name.Trim(),
+            Code = normalizedCode,
+            Name = normalizedName,
             Kind = kind,
             IsInventoryBaseUnit = isInventoryBaseUnit,
             IsSellable = isSellable,
