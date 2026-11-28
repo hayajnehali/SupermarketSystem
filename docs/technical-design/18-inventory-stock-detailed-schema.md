@@ -211,8 +211,8 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Unique OnlineOrderReservationId within the Branch DB; retries cannot create a second accepted reservation.
-- Reservation → allocations is 1:N when exact batch allocation is used. One reservation may span multiple batches/locations.
+- Unique (OnlineOrderReservationId, OnlineOrderLineId) within the Branch DB; one Branch stock-reservation row exists per order line under the single Central order reservation. Unique (OperationId, OnlineOrderLineId) makes a retried checkout/reservation command idempotent without preventing one order operation from reserving multiple lines.
+- Central OrderReservations remains one per confirmed order; Branch StockReservations is 1:N from that Central reservation, with one row per OnlineOrderLineId. Each line reservation → StockReservationAllocations is 1:N when exact batch allocation is used; one line reservation may span multiple batches/locations.
 - Sum of active allocations cannot exceed reservation quantity; reservation quantity cannot exceed currently available stock.
 - Acceptance, reserved-balance update and durable reservation record commit in one Branch DB transaction before Central acknowledgement.
 - POS sale validation and website reservation acceptance serialize against the same Branch stock/reservation state.
