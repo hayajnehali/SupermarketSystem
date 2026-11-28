@@ -377,3 +377,14 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 |---|---|---|---|
 | payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. Execution links to one local CashDrawerTransaction; no cross-database FK. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
+
+
+### 15.2 Additional Identity and provider relationships
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| auth.Users | auth.LoginAttempts | 1:0..N | Central optional FK; UserId is NULL for unknown usernames, and attempts are append-only. |
+| payments.PaymentProviderAccounts | payments.PaymentTransactions | 1:0..N | Central FK for provider-integrated online payments only; POS cashier-recorded tender has no provider account. |
+| payments.PaymentProviderAccounts | payments.PaymentAttempts | 1:N | Central FK for online provider attempts only. |
+| inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
+| inventory.StocktakeLines | inventory.StocktakeRecounts | 1:0..N | Central FK; recounts preserve earlier count evidence. |
