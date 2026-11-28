@@ -105,6 +105,6 @@ The owner delegated detailed design decisions on 2026-11-28. The decisions in th
 - Preserve the exact CategoryCode representation entered by the user; do not uppercase, lowercase, trim or otherwise rewrite the stored value silently.
 - Validate that the submitted value is non-empty and conforms to the category-code format before persistence.
 - Duplicate comparison is case-insensitive and accent-sensitive. Thus casing differences do not create distinct codes, while diacritic differences remain distinct.
-- Enforce the policy in SQL with a unique index using an explicit case-insensitive/accent-sensitive collation (for example, `Latin1_General_100_CI_AS`) on the stored CategoryCode. The selected collation must be verified on the target SQL Server 2025 instance.
+- Define the stored ProductCategories.CategoryCode column itself with an explicit case-insensitive/accent-sensitive column collation (for example, `Latin1_General_100_CI_AS`), then create a unique index on that column. This is a comparison collation only; SQL Server preserves the original stored character casing. Verify the selected collation on the target SQL Server 2025 instance.
 - Application validation must use the same comparison semantics as the database. A pre-check is for usability only; the unique index remains the final concurrency-safe guarantee.
 - Do not create an uppercase normalized code column unless a later approved requirement needs one; preserving user-entered casing is the display/storage rule.
