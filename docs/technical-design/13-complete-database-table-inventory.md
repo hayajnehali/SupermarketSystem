@@ -429,7 +429,7 @@ The TD-32I/TD-32J/TD-32L physical mappings also clarify ownership and implementa
 ## 9. Approved Central schema reconciliation additions (2026-11-29)
 
 The added Identity, provider-account, PO-revision and refund-execution rows are included in their owning module inventories in section 3. The remaining Central/Branch projection and authority clarifications are recorded below.
-Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations/Allocations, InventoryQuarantines and InventoryDisposals. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
+Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations, InventoryQuarantines, InventoryDisposalRequests/Lines and InventoryDisposals/Lines. StockReservationAllocations remain Branch-only. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
 
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
 
