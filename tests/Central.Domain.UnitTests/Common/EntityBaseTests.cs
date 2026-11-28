@@ -29,7 +29,7 @@ public sealed class EntityBaseTests
 
     [Fact]
     public void Entities_WithDifferentIds_AreNotEqual()
-        => Assert.NotEqual(new TestEntity(), new TestEntity());
+        => Assert.False(new TestEntity().Equals(new TestEntity()));
 
     [Fact]
     public void Entities_WithSameIdButDifferentConcreteTypes_AreNotEqual()
