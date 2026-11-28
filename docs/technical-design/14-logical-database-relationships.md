@@ -389,7 +389,6 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 | sales.CashDrawerTransactions | payments.RefundExecutions | 1:0..1 | Branch-local FK; the cash drawer event is the actual cash handover and cannot be reused by another refund execution. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
 | inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
-| inventory.StocktakeLines | inventory.StocktakeRecounts | 1:0..N | Central FK; recounts preserve earlier count evidence. |
 
 
 ### 15.2 Additional Identity and provider relationships
