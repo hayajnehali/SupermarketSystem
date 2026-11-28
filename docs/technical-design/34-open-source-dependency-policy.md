@@ -1,42 +1,50 @@
-# TD-34 — Free and Open-Source Dependency Policy
+# TD-34 — Free-to-Use Dependency Policy
 
-**Status:** Approved by owner (2026-11-28)  
+**Status:** Approved by owner (2026-11-28); policy clarified by owner (2026-11-28)  
 **Scope:** All project dependencies and bundled third-party assets across backend, frontend, tests, build, CI/CD and deployment.
 
 ## 1. Mandatory policy
 
-Every third-party library, package, SDK, tool, font, icon set, template, or reusable asset introduced into the project must be both free to use and genuinely open source under a clearly identified license.
+Every third-party dependency must be free of mandatory charges for the project's intended commercial use. It does **not** have to be open source. Proprietary/closed-source dependencies are acceptable when their license and supplemental terms grant the rights required by this project.
 
-A package being downloadable at no cost, source-available, free for evaluation, or popular is not sufficient evidence.
+Two independent questions must be answered for every dependency:
 
-## 2. License acceptance
+1. **Cost:** Can we develop, test, deploy, and distribute the project using this exact dependency/version without paying a purchase price, subscription, mandatory paid tier, per-seat/per-server fee, royalty, or other required charge?
+2. **Permission:** Do the applicable license, EULA, and supplemental terms permit our intended commercial use, production deployment, hosting, and (where applicable) redistribution/bundling?
 
-- Prefer permissive OSI-approved licenses compatible with commercial use, including MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause and ISC.
-- Preserve all applicable copyright, attribution, notice and license-text obligations.
-- Proprietary, paid, subscription-only, evaluation-only, source-available and non-commercial-only dependencies are not allowed.
-- Copyleft and network-copyleft licenses (including GPL, AGPL and LGPL), SSPL, Commons Clause, custom licenses, and other terms that may impose source-disclosure, linking, network-service or distribution obligations require the owner's explicit written approval before adoption.
-- Missing, ambiguous or unverifiable licenses are not approved. Stop and ask the owner; never infer a license from the publisher or package popularity.
+A zero-price download does not prove commercial-use permission. An open-source license does not, by itself, prove that all package assets or supplemental components have the same license.
+
+## 2. Accepted dependency types
+
+- Open-source dependencies are acceptable when their license permits the intended commercial use and the project can satisfy all obligations.
+- Proprietary/closed-source dependencies are also acceptable when they are free for the intended use and the applicable terms grant the required rights.
+- A free tier is acceptable only if its documented limits cover the project's expected use without requiring an upgrade. Limits must be recorded.
+- A dependency requiring payment, subscription, paid tier, royalty, or mandatory per-user/per-server fee for our intended use is not acceptable.
+- Copyleft, network-copyleft, source-available, custom, and other restrictive terms are evaluated by their actual obligations, not rejected merely by label. Material source-disclosure, linking, network-service, or distribution obligations require the owner's explicit written approval before adoption.
+- Unknown, ambiguous, conflicting, or unverified terms are blocked until reviewed.
 
 ## 3. Required review before adoption or upgrade
 
-For every new or upgraded dependency, the PR must record:
-1. Package/library name and exact version.
-2. Purpose and why existing platform capabilities or approved dependencies are insufficient.
-3. Exact SPDX license identifier.
-4. Authoritative license URL and official source repository/package metadata.
-5. Whether it is direct or transitive.
-6. Attribution, notice, redistribution and other license obligations.
-7. Review of relevant transitive dependencies and any license exceptions.
+For every new or upgraded direct or transitive dependency, the PR must record:
 
-Review the exact version being adopted, not merely the project's current default branch license. Re-check when upgrading versions, adding integrations/assets, or changing distribution/deployment models.
+1. Package/library name and exact version, purpose, and direct/transitive status.
+2. License classification and authoritative license/EULA/terms URL for that exact version.
+3. Cost basis: no-cost source, any free-tier conditions, and confirmation that no mandatory paid tier/fee is needed for our intended use.
+4. Commercial-use and production-use permission.
+5. Hosting/SaaS, user/device/seat/server/environment, territory, duration, and other usage limits.
+6. Redistribution/bundling rights and conditions, including end-user terms or distributor obligations.
+7. Required attribution, notices, license texts, indemnity, source-disclosure, and other obligations.
+8. Manual-review decision and rationale whenever the terms are proprietary, custom, missing SPDX metadata, or otherwise not fully captured by automated checks.
 
-The review must cover the complete dependency graph for the affected ecosystem (NuGet, npm, etc.). If tooling cannot reliably identify a transitive package's license, mark it unverified and do not silently approve it. Use lock files or equivalent reproducible dependency inventories where supported and appropriate.
+Review the exact version being adopted, not merely the project's current default-branch license. Re-check when upgrading versions, adding integrations/assets, or changing distribution/deployment models.
 
-## 4. Existing dependency baseline audit (2026-11-28)
+The complete dependency graph for the affected ecosystem (NuGet, npm, etc.) must be reviewed. If tooling cannot reliably identify a transitive package's license or terms, mark it unverified and do not silently approve it. Use lock files or equivalent reproducible dependency inventories where supported and appropriate.
 
-The current repository's direct NuGet PackageReferences were inspected from the project files and central package version file:
+## 4. Existing NuGet dependency baseline (2026-11-28)
 
-| Package | Pinned version | License |
+The repository's direct NuGet PackageReferences were inspected from project files and central package version management:
+
+| Package | Pinned version | Published license classification |
 |---|---:|---|
 | Microsoft.EntityFrameworkCore.SqlServer | 10.0.0 | MIT |
 | Microsoft.EntityFrameworkCore.Design | 10.0.0 | MIT |
@@ -46,16 +54,25 @@ The current repository's direct NuGet PackageReferences were inspected from the 
 | xunit | 2.9.3 | Apache-2.0 |
 | xunit.runner.visualstudio | 3.1.5 | Apache-2.0 |
 
-The listed direct package licenses were checked against their NuGet package pages. This is a direct-dependency license spot-check, not a complete software bill of materials (SBOM) or transitive dependency clearance.
+These license identifiers are not, on their own, a complete cost/terms review or software bill of materials. The full restored transitive dependency graph must be checked, including any package whose NuGet metadata exposes only a license file or points to supplemental terms.
 
-**Outstanding audit limitation:** The repository currently has no NuGet lock files. The full restored transitive dependency graph and every transitive package license have not yet been inventoried and cleared. In particular, transitive dependencies must be checked before declaring the repository's entire dependency tree fully compliant. Existing NuGet vulnerability warnings are a separate security issue and must also be triaged; a permissive license does not mean a package is secure.
+### Manually reviewed package terms
 
-A centrally declared version that has no corresponding PackageReference is not, by itself, an installed dependency. For example, Microsoft.Extensions.Hosting is currently listed in Directory.Packages.props but was not found as a direct PackageReference in the inspected project files.
+- `Microsoft.Data.SqlClient.SNI.runtime 6.0.3`: proprietary Microsoft .NET Library terms, not an open-source license. The package is available from NuGet without a package purchase/subscription. Microsoft's official SqlClient notice grants installation/use for development and testing and permits object-code redistribution as part of applications, subject to conditions: use only as part of the application (not standalone), pass through protective terms to distributors/end users, and indemnify Microsoft for distribution/use claims (subject to the stated exception). This is a documented proprietary approval for the current dependency role, **not** an open-source approval. Reassess if the package version, deployment model, or use changes. Evidence: [official SqlClient NOTICE.txt](https://github.com/dotnet/SqlClient/blob/main/NOTICE.txt) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3).
+- `Microsoft.Identity.Client.NativeInterop 0.20.6`: NuGet metadata exposes a license-file link rather than an SPDX expression. The package is part of Microsoft's MSAL for .NET project, whose upstream repository publishes the MIT License. It is manually classified as MIT based on that upstream evidence; the exact package terms and bundled broker binaries must be rechecked if the package/version changes. Evidence: [MSAL LICENSE](https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Identity.Client.NativeInterop/0.20.6).
+
+The previous `xunit.abstractions` manual classification has been removed from the script so each version is evaluated from its own package metadata unless a version-specific review is added.
+
+**Outstanding audit limitation:** The repository has no NuGet lock files. The full restored transitive graph and all package-specific cost/usage/redistribution terms have not yet been exhaustively inventoried. A successful SPDX-expression check is not a complete commercial-use or cost clearance. NuGet vulnerability warnings are a separate security issue and must also be triaged.
+
+A centrally declared version with no corresponding PackageReference is not, by itself, an installed dependency.
 
 ## 5. Ongoing enforcement
 
 - Apply TD-34 together with AGENTS.md before proposing any dependency addition or upgrade.
-- Include license review in PR review and dependency/security maintenance.
-- Do not merge a dependency change while a required license remains unknown or unapproved.
-- Prefer built-in .NET/ASP.NET Core functionality and already-approved packages where sufficient.
+- The CI script automatically accepts only a small set of known permissive SPDX expressions. This is a license-classification shortcut, not proof of zero cost or complete permission.
+- Proprietary/non-open-source or non-standard packages require an exact-version manual decision. They must not be rejected merely because they are proprietary, and must not be approved merely because they are free to download.
+- Keep manual decisions version-scoped and include authoritative evidence, cost basis, permitted use, and restrictions.
+- Missing or ambiguous terms fail the audit until resolved.
+- Keep security/vulnerability auditing separate from license and cost review.
 - This policy does not authorize new packages, architecture changes, or changes to approved business decisions.
