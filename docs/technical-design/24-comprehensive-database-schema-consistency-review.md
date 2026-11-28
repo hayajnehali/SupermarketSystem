@@ -200,11 +200,11 @@ This is the single current list of unresolved technical decisions after applying
 
 | Gate | State |
 |---|---|
-| Candidate table inventory and table count | Prepared; owner review pending |
-| Central/Branch ownership map | Prepared |
-| Logical relationships/cardinalities | Prepared; owner review pending |
+| Candidate table inventory and table count | Owner-approved logical baseline; 209 domain + five synchronization tables tracked provisionally after four TD-32 physical additions; final count verification remains |
+| Central/Branch ownership map | Owner-approved logical baseline; physical projection ownership refined in TD-32A–TD-32L |
+| Logical relationships/cardinalities | Owner-approved logical baseline; updated for physical additions and Central/Branch correlation boundaries |
 | Guid PK and local FK convention | Verified in design documents |
-| Module-level ERD baseline | Prepared; must be reconciled to final owner-approved logical schema |
+| Module-level ERD baseline | Owner-approved logical baseline; reconcile four physical additions and TD-32L projections before schema freeze |
 | Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; cross-reconcile later physical amendments |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
 | Approved business decisions through TD-29 and later decision records | Carried into this consolidated list |
