@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من قواعد Product Aggregate ووحداته، بما فيها SKU والحقول متعددة اللغات ووحدة المخزون الأساسية وإمكانية البيع والتعطيل.
+/// </summary>
 public sealed class ProductTests
 {
     private static LocalizedString L(string ar = "منتج", string en = "Product") => new(ar, en);
