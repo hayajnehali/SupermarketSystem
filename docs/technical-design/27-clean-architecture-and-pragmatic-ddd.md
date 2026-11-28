@@ -106,7 +106,7 @@ This decision does not introduce:
 - Event Sourcing.
 - Mandatory full CQRS or a mediator framework.
 - A universal repository for every entity.
-- A shared Domain model between Central and Branch.
+- A shared Domain model between Central and Branch. (A narrowly scoped, dependency-free shared Value Object kernel is allowed; no shared Aggregates or host business models.)
 - Cross-database EF transactions or direct cross-site database access.
 
 ## 10. Approval boundary and next step
