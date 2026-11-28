@@ -173,6 +173,8 @@ This is the current consolidated list of unresolved technical decisions after ap
 10. **Alerts and audit:** Immediate event alerts and scheduled threshold/periodic alerts are supported; retry/failure history is retained without changing the source event. Ordinary users cannot edit/delete audit records; Central controls protected archival.
 11. **Reporting:** Central relational read models are the initial reporting approach; no Data Warehouse is introduced in this scope.
 
+Additional owner-approved technical decisions from TD-30/TD-31 and physical clarifications TD-32A–TD-32L are consolidated in §11.1. Those resolved contracts supersede the earlier open-question wording and must not be reopened.
+
 ### 7.2 Remaining open technical and implementation gates
 
 1. **Offline employee credential verifier (High):** Complete the threat model, cryptographic construction, key custody/rotation, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
@@ -284,10 +286,14 @@ The owner-approved recommendations from the Central Database review are recorded
 1. Offline employee credential-verifier cryptographic construction, key custody/rotation, revocation and threat-model validation.
 2. Customer authentication token transport, access/refresh lifetime and revocation details beyond the approved CustomerSessions persistence boundary.
 3. Customer verification and receipt/evidence steps for online-order cash handover, before implementing the affected fulfillment experience.
-4. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
-5. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
-6. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
-7. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+4. SupplierPaymentMethod numeric code list and the exact SQL collation/comparison policy for PaymentReference before DDL.
+5. Non-monetary BaseQuantity/unit-conversion precision contract in TD-20; monetary rounding rules must not be reused.
+6. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
+7. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
+8. POS edge-case acceptance criteria for invoice-number gaps, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous shifts across devices.
+9. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
+10. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
 
 ### 11.3 Physical-schema readiness gate
 
