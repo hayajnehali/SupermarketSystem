@@ -310,3 +310,10 @@ This section resolves physical naming and lifecycle precedence against the estab
 - Stock transfer requests originate from Branch employee evidence; Central remains approval/orchestration authority. Dispatch and receipt are executed by Branch commands and Branch-local movements; Central does not directly post Branch inventory.
 
 Where TD-32L provides additional physical metadata (source identity, synchronization timestamps, concurrency, idempotency and Central projection keys), it supplements TD-18. Where a field or lifecycle is not explicitly changed here, TD-18 remains authoritative. These mappings remain design-only and do not authorize DDL or migrations.
+
+
+### 4.3.1 Exact stock snapshot capture boundary
+
+The Central freeze command carries the immutable requested scope, not a quantity inferred from a possibly stale Central InventoryBalances projection. The Branch applies the stocktake lock and returns the exact expected quantity for every requested scope line together with the scope hash and an inventory snapshot hash. Central verifies both hashes, then persists StocktakeScopeLines with their non-null ExpectedQuantitySnapshot values and records the acknowledgement as Frozen. Only after all scope rows and the acknowledgement are committed may StocktakeStatus advance to Counting. If the Branch cannot return a complete exact-scope snapshot, the acknowledgement is Failed and counting does not start.
+
+Add InventorySnapshotHash binary(32) NOT NULL to StocktakeFreezeAcknowledgements. It is the SHA-256 hash of the canonical ordered scope plus Branch quantities at the durable freeze boundary. The snapshot payload itself is validated and persisted as the individual StocktakeScopeLines; the hash is retained for integrity/replay verification. A duplicate acknowledgement with the same BranchOperationId and matching hashes returns the original result; a conflicting hash is quarantined and cannot replace the frozen snapshot.
