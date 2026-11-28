@@ -104,3 +104,8 @@ Before DbContext/migrations:
 3. Confirm object-storage metadata contracts and access controls.
 4. Confirm retention periods and archival authority; do not invent a retention duration.
 5. Add SQL Server integration tests for approval-before-execution, duplicate execution, concurrent cash-deposit allocation, alert deduplication, append-only audit and retry-safe retention.
+
+
+## 9. Approved audit actor column name
+
+The generic audit actor column is `ActorId uniqueidentifier NULL` in both Central and Branch AuditEntries. This replaces any reference to `ActorUserId` in audit indexing or mapping. ActorType identifies the namespace; do not add a universal FK to auth.Users because Service/System actors are valid. The actor/time index is (ActorId, OccurredAtUtc).
