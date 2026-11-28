@@ -27,7 +27,9 @@ Every Branch-originated Central projection header stores:
 
 A payload conflict for the same source identity is quarantined for reconciliation; it must not overwrite the existing projection silently. Cross-database correlation fields are GUIDs only.
 
-## 3. Branch-originated inventory projections in Central\n\n**Compact column-list type legend:** Guid = uniqueidentifier; nullable Guid = uniqueidentifier NULL; datetime2(3) and decimal(18,3) are SQL Server types exactly as written; all other types are SQL Server types exactly as named. PK/FK references are Central-local unless explicitly identified as GUID correlations.
+## 3. Branch-originated inventory projections in Central
+
+**Compact column-list type legend:** Guid = uniqueidentifier; nullable Guid = uniqueidentifier NULL; datetime2(3) and decimal(18,3) are SQL Server types exactly as written; all other types are SQL Server types exactly as named. PK/FK references are Central-local unless explicitly identified as GUID correlations.
 
 The following tables exist in both databases under the same logical names where required, but authority differs by table. Central copies are read-only and synchronized from Branch.
 
@@ -45,7 +47,8 @@ Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` pr
 | WarehouseId | uniqueidentifier | No | Branch warehouse GUID correlation; no cross-database FK |
 | SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Branch receipt-line GUID correlation |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Branch transfer-line GUID correlation |
-| BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |\n| ReceivedAtUtc | datetime2(3) | No | UTC |
+| BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
+| ReceivedAtUtc | datetime2(3) | No | UTC |
 | ExpiryDate | date | Yes | Product/batch expiry |
 | OriginalQuantity | decimal(18,3) | No | Positive received quantity |
 | UnitCost | decimal(18,3) | No | Actual batch cost snapshot |
@@ -125,7 +128,7 @@ Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). 
 
 ### 4.2 inventory.StocktakeScopeLines
 
-Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid; ProductUnitId Guid; nullable WarehouseLocationId Guid; nullable SourceInventoryBatchId Guid (Branch batch GUID correlation); ExpectedQuantitySnapshot decimal(18,3) NOT NULL; ScopeSequence int; CreatedAtUtc datetime2(3); RowVersion. ExpectedQuantitySnapshot is frozen before counting and never shown to counters.
+Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid; ProductUnitId Guid; nullable WarehouseLocationId Guid; nullable SourceInventoryBatchId Guid (Branch batch GUID correlation); ExpectedQuantitySnapshot decimal(18,3) NOT NULL; ScopeSequence int; CreatedAtUtc datetime2(3); RowVersion. ExpectedQuantitySnapshot is captured only after the Branch confirms that the exact-scope freeze is durably applied; it is never shown to counters.
 
 - Scope is explicit and immutable after freeze acknowledgement.
 - Unique (StocktakeId, ScopeSequence) and unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL uniqueness semantics are intentional for the nullable location/batch scope.
@@ -177,7 +180,8 @@ Central decision acceptance does not itself post inventory. It sends a durable a
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | DispatchedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded dispatch |
 | DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
-| ReceivedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded receipt |\n| ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
+| ReceivedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded receipt |
+| ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -188,7 +192,7 @@ Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; index (Sourc
 Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid; ProductUnitId Guid; SourceInventoryBatchId Guid NOT NULL (Branch source batch correlation); RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); nullable DispatchedQuantity decimal(18,3); DestinationInventoryBatchId Guid NULL (Branch destination batch correlation); nullable ReceivedQuantity decimal(18,3); UnitCostSnapshot decimal(18,3); nullable DifferenceQuantity decimal(18,3); RowVersion.
 
 - RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0.
-- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
+- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
 - Batch IDs are Branch correlation GUIDs; no cross-database FK.
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
@@ -205,7 +209,7 @@ Central approval/commands never mutate Branch inventory directly. Source Branch 
 
 Columns: ReorderPolicyId Guid PK; nullable BranchId Guid FK → org.Branches (NULL means company default); ProductId Guid FK → catalog.Products; ProductUnitId Guid FK → catalog.ProductUnits; nullable WarehouseId Guid correlation/reference; MinimumQuantity decimal(18,3); TargetQuantity decimal(18,3); ReorderQuantity decimal(18,3); IsActive bit; EffectiveFromUtc datetime2(3); nullable EffectiveToUtc; CreatedByUserId Guid FK → auth.Users; CreatedAtUtc datetime2(3); RowVersion.
 
-CHECK quantities >= 0; TargetQuantity >= MinimumQuantity; ReorderQuantity > 0; EffectiveToUtc > EffectiveFromUtc when supplied. Filtered unique active policy per Branch/Product/Unit, with separate company-default index for BranchId IS NULL. Branch receives approved read-only versioned projection; Central alone changes policy.
+CHECK quantities >= 0; TargetQuantity >= MinimumQuantity; ReorderQuantity > 0; EffectiveToUtc > EffectiveFromUtc when supplied. Use filtered unique current-policy indexes on (BranchId, ProductId, ProductUnitId) WHERE EffectiveToUtc IS NULL and a separate company-default index WHERE BranchId IS NULL AND EffectiveToUtc IS NULL. Future-dated and historical policy versions are allowed; overlapping effective periods for the same scope are rejected transactionally. Branch receives approved read-only versioned projection; Central alone changes policy.
 
 ### 6.2 inventory.ExpiryAlertPolicies
 
@@ -215,11 +219,11 @@ CHECK AlertDaysBeforeExpiry >= 0 and MinimumRemainingQuantity >= 0. Exactly one 
 
 ### 6.3 inventory.StockIncreaseRequests and StockIncreaseRequestDecisions
 
-StockIncreaseRequests: StockIncreaseRequestId Guid PK; BranchId Guid FK; ProductId Guid; ProductUnitId Guid; RequestedQuantity decimal(18,3); RequestReason nvarchar(500); RequestedByEmployeeId Guid; RequestedAtUtc datetime2(3); RequestStatus tinyint; OperationId Guid; RowVersion.
+StockIncreaseRequests: CentralStockIncreaseRequestId Guid PK (Central-generated); SourceBranchId Guid FK → org.Branches; SourceRecordId Guid (source Branch StockIncreaseRequestId); ProductId Guid FK → catalog.Products; ProductUnitId Guid FK → catalog.ProductUnits; RequestedQuantity decimal(18,3); RequestReason nvarchar(500); RequestedByEmployeeId Guid FK → org.Employees; RequestedAtUtc datetime2(3); RequestStatus tinyint; OperationId Guid; SourceOccurredAtUtc datetime2(3); SynchronizedAtUtc datetime2(3); RowVersion.
 
-StockIncreaseRequestDecisions: StockIncreaseRequestDecisionId Guid PK; StockIncreaseRequestId Guid FK; Decision tinyint (Approved=1 / Rejected=2 / MoreInformation=3); nullable ApprovedQuantity decimal(18,3); DecidedByUserId Guid FK → auth.Users; DecidedAtUtc datetime2(3); Reason nvarchar(1000); OperationId Guid; RowVersion.
+StockIncreaseRequestDecisions: StockIncreaseRequestDecisionId Guid PK; CentralStockIncreaseRequestId Guid FK → Central StockIncreaseRequests; Decision tinyint (Approved=1 / Rejected=2 / MoreInformation=3); nullable ApprovedQuantity decimal(18,3); DecidedByUserId Guid FK → auth.Users; DecidedAtUtc datetime2(3); Reason nvarchar(1000); OperationId Guid; RowVersion.
 
-Unique (BranchId, OperationId) for request creation; decisions are append-only and idempotent. Approval authorizes the relevant procurement/replenishment workflow but does not create stock or a receipt by itself.
+Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId) for request creation; decisions are append-only and idempotent with unique OperationId. Approval authorizes the relevant procurement/replenishment workflow but does not create stock or a receipt by itself.
 
 ## 7. Constraints, indexes and transaction boundaries
 
@@ -259,7 +263,7 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 - StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake.
 - StocktakeAssignments has two filtered unique indexes: (StocktakeId, AssignedEmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus=1; and (StocktakeId, AssignedEmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus=1.
-- StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (VarianceCaseId, DecisionSequence), and IsFinal bit NOT NULL. A filtered unique index on VarianceCaseId WHERE IsFinal = 1 permits one effective final decision while retaining append-only review history. A new decision supersedes the prior final decision in one Central transaction; prior rows remain unchanged.
+- StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (StocktakeVarianceCaseId, DecisionSequence), and IsFinal bit NOT NULL. A filtered unique index on StocktakeVarianceCaseId WHERE IsFinal = 1 permits one effective final decision while retaining append-only review history. A new decision supersedes the prior final decision in one Central transaction; prior rows remain unchanged.
 - StocktakeSessionEvents and StockTransferEvents use validated JSON payloads where payload is present (CHECK EventPayload IS NULL OR ISJSON(EventPayload)=1). Event rows are append-only and OperationId is unique within the parent aggregate.
 
 ### 10.2 Stock transfer line identity
