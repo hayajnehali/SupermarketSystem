@@ -66,7 +66,7 @@ The old single columns (`Name`, `Description`, `UnitName`, `UnitLabel`, `TextVal
 
 ## 4. Typed product attribute values
 
-`catalog.ProductAttributes` keeps one logical typed value per definition:
+`catalog.ProductAttributes` keeps one logical typed value per definition. Stable `ValueType` codes are shared by `catalog.ProductAttributeDefinitions`, `catalog.ProductAttributes` and POS invoice attribute snapshots: `1 = Text`, `2 = Number`, `3 = Boolean`, and `4 = Date`. These values are persisted contract codes and must never be silently reassigned.
 
 - Text: `TextValueAr` and `TextValueEn` are both populated.
 - Number: `NumberValue` is populated; numeric value remains language-neutral `decimal(18,6)`.
