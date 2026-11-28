@@ -1,7 +1,7 @@
 # TD-32L — Central Inventory Governance and Branch Stock Projection Physical Schema
 
 **Version:** 0.1  
-**Status:** Owner-approved design clarification — physical mapping; final TD-32 package gate still applies.  
+**Status:** Draft physical mapping based on owner-approved scope; detailed schema review and final TD-32 package approval remain pending.  
 **Date:** 2026-11-29  
 **Depends on:** TD-13, TD-14, TD-18, TD-24, TD-26, TD-30, TD-31 and TD-32.
 
