@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions
 
-1. Every PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. UTC event times use `datetime2(3)`; business/report periods use `date` where appropriate.
 3. JOD amounts use `decimal(18,3)`; no floating-point monetary values.
 4. Central owns approvals, policies, cash-deposit management, maintenance assignments/closure, alert definitions, security review and management reporting.

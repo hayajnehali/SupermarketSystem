@@ -32,7 +32,7 @@ Branch databases contain no cross-database foreign keys to Central. `BranchId` i
 - Mutable coordination rows include `rowversion` for optimistic concurrency.
 - No cascade delete on messaging records. Retention/purge is a separately controlled technical operation and must preserve the replay/audit horizon.
 
-Primary keys use application-generated UUID v4 values and are clustered. This preserves the system-wide GUID primary-key rule while reducing the page-split and fragmentation costs associated with fully random clustered GUIDs. Keep non-key message/operation identifiers separately unique where required.
+Primary keys use application-generated UUID v4 values and are clustered. UUID v4 values are random and may increase page splits and index fragmentation compared with sequential GUIDs; this performance trade-off is explicitly accepted by the project identity policy. Keep non-key message/operation identifiers separately unique where required.
 
 ## 3. Table definitions
 
@@ -228,7 +228,7 @@ SQL Server claim implementations should use a reviewed `UPDATE ... OUTPUT` patte
 ## 6. EF Core mapping requirements
 
 - Map each table to schema `sync`; do not rely on convention-generated table names.
-- Configure every primary key as `Guid` / SQL Server `uniqueidentifier`; generate UUID v4 values client-side with the EF Core SQL Server value generator. Do not configure integer identity primary keys or database-side `IDENTITY` generation.
+- Configure every primary key as `Guid` / SQL Server `uniqueidentifier`; generate UUID v4 values client-side with `Guid.NewGuid()` at the owning Application boundary for non-Domain infrastructure records. Do not configure EF Core sequential GUID generation, integer identity primary keys or database-side `IDENTITY` generation.
 - Configure all unique/filtered indexes explicitly in model configuration and migrations.
 - Map `rowversion` using `IsRowVersion()`.
 - Configure UTC timestamp handling consistently; reject unspecified/local DateTime values at application boundaries.

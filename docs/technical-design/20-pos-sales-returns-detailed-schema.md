@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions and invariants
 
-1. Every PK is application-generated sequential `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Quantities use `decimal(18,3)`; currency amounts use `decimal(18,3)` for internal JOD calculations. Final JOD invoice amounts are rounded to two decimals under the approved rule; the technical half-rounding tie-breaker remains to be fixed before implementation.
 3. All event timestamps use `datetime2(3)` UTC. `SequenceYear` is computed using the Branch's configured business time zone, not UTC year.
 4. The Branch database that executed the sale is authoritative for the invoice, shift, drawer, return and local cash operation. Central receives immutable synchronized history/projections.

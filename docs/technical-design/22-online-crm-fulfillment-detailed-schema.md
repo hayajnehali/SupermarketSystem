@@ -10,7 +10,7 @@
 
 ## 1. Shared rules and ownership
 
-1. Every PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Central owns customer identity/profile, online order lifecycle, delivery-area/fee policies, loyalty rules/ledger, complaint management, fulfillment assignments, delivery disputes and pickup non-collection decisions.
 3. Branch stores only the minimum assigned-order/customer data needed to execute its own picking, handover and delivery work. Branch/delivery employees cannot search customer profiles.
 4. One online order is assigned to exactly one branch. No split fulfillment across branches.

@@ -10,7 +10,7 @@
 
 ## 1. Payment invariants
 
-1. Every PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Monetary values use `decimal(18,3)` for JOD storage and internal calculations. Final JOD invoice amounts use the approved two-decimal rounding; the technical half-rounding tie-breaker remains open until implementation.
 3. An online electronic payment is successful only after trusted server-side provider verification/callback. A POS bank-terminal payment is not integrated: the cashier operates the bank terminal independently and records its successful result in POS. The system records the cashier's confirmation, not a bank-verified callback.
 4. An invoice/order cannot be marked paid or completed while any required payment remains pending, failed or unconfirmed.

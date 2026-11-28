@@ -23,7 +23,7 @@
 | Deletion | No cascade delete for employee, branch, role, permission, device, session or audit history. Deactivate/revoke and preserve references. |
 | Naming | Explicit schema and table names; explicit column names and constraints in EF Core configuration. |
 
-UUID v4 generation follows the approved TD-12 approach using the UUID v4 generation using Guid.NewGuid(). It is a Guid, not a numeric sequence.
+UUID v4 values are generated with `Guid.NewGuid()` at the owning application boundary before persistence. They are GUIDs, not numeric sequences.
 
 ## 2. Database placement
 

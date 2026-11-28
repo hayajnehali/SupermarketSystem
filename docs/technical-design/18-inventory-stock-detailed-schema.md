@@ -10,7 +10,7 @@
 
 ## 1. Shared inventory conventions
 
-1. Every table PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every table PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Quantities use `decimal(18,3)`; no float/double. Unit conversions are applied using the approved product-unit conversion rules.
 3. Batch cost and historical COGS use `decimal(18,3)` for JOD and are retained per batch/issue; no weighted-average costing.
 4. UTC event times use `datetime2(3)`; expiry dates use `date`.

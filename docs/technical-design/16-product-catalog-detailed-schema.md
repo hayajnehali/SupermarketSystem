@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions
 
-- Every PK is application-generated sequential `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+- Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 - All local FKs are `uniqueidentifier` and reference a table in the same database only.
 - Central catalogue tables are authoritative; Branch copies are read-only approved projections.
 - UTC instants use `datetime2(3)`; calendar-only values use `date`.
