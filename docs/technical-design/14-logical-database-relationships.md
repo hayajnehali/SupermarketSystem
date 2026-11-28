@@ -101,7 +101,6 @@
 |---|---|---|---|
 | `inventory.Warehouses` | `inventory.WarehouseLocations` | 1:N | Branch-local FK. |
 | `inventory.Warehouses` | `inventory.InventoryBatches` | 1:N | Branch-local FK; each branch owns its physical batches. |
-| `inventory.WarehouseLocations` | `inventory.InventoryBatches` | 1:N | Branch-local FK; every batch is held in a warehouse location. |
 
 | `catalog.Products` / `catalog.ProductUnits` | `inventory.InventoryBatches` | 1:N | Branch stores central product/unit GUID references as local projection relationships; use local FK only if local catalog projection tables are present in the same Branch DB. |
 | `inventory.InventoryBatches` | `inventory.InventoryBalances` | 1:N or 1:1 by balance grain | Balance grain is product + unit + warehouse/location + batch + stock state; define unique key in physical design. |
