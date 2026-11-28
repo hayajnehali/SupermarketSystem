@@ -371,5 +371,9 @@ The first-release Online order cardinalities are normalized as follows: online.O
 AuditEntries uses the generic ActorId column consistently; ActorType identifies Employee, Customer, Service or System. No universal FK to auth.Users is added. Cross-database inventory projection links use SourceBranchId + SourceRecordId, never cross-database SQL FKs.
 
 
-| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. The execution links to one local CashDrawerTransaction; no cross-database FK. |
+### 15.1 Additional operational relationships
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. Execution links to one local CashDrawerTransaction; no cross-database FK. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
