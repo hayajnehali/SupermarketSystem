@@ -125,3 +125,18 @@ Stop and ask the owner when:
 - Choose the narrowest scope that accurately represents the concept. Do not create a project-wide collection of unrelated Enums, duplicate an Enum across Features, or create empty/speculative folders.
 - This rule concerns Domain Enums. API/transport or persistence-specific representations must remain with their owning boundary and must not be moved into Domain unless they represent a genuine Domain concept.
 - This organizational policy does not authorize new domain concepts, business rules, schema changes, migrations, or unrelated file moves.
+
+
+## 13. Free and Open-Source Dependency Policy
+- Every third-party library, package, SDK, tool, font, icon set, template, or other reusable dependency introduced into the project must be both free to use and genuinely open source under a clearly identified license.
+- Verify the exact license for the exact package/version from its authoritative package metadata and/or official source repository before adoption. A package being downloadable at no cost, source-available, or free for evaluation is not sufficient.
+- Review both direct and transitive dependencies. Do not approve a dependency tree merely because the top-level package is open source.
+- Prefer permissive OSI-approved licenses compatible with commercial use, such as MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, and ISC. Preserve required copyright, attribution, notice, and license-text obligations.
+- Do not add dependencies under proprietary, paid, subscription-only, evaluation-only, source-available, or non-commercial-only terms.
+- Do not add copyleft or network-copyleft dependencies (including GPL, AGPL, or LGPL), SSPL, Commons Clause, or other licenses that may impose source-disclosure, linking, network-service, or distribution obligations without the owner's explicit written approval after review.
+- If a license is missing, ambiguous, custom, not OSI-approved, or its commercial-use compatibility cannot be established, stop and ask the owner. Never infer a license from the package publisher or project popularity.
+- Before adding or upgrading a dependency, document its name, exact version, purpose, license identifier, authoritative license URL, direct/transitive status, and any attribution or redistribution obligations in the PR.
+- Run and review dependency/license inventory for the affected ecosystem (NuGet, npm, etc.) and include transitive packages. If tooling cannot establish a package's license reliably, mark it as unverified and do not silently treat it as approved.
+- Re-check licenses when changing package versions, adding optional integrations, embedding assets, or changing distribution/deployment models.
+- Prefer built-in .NET/ASP.NET Core capabilities and existing approved dependencies when they meet the requirement; do not add packages without a demonstrated need.
+- This policy applies to backend, frontend, tests, build tooling, CI/CD, deployment tooling, and bundled third-party assets. It does not itself authorize adding a dependency or changing the approved architecture.
