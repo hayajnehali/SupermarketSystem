@@ -18,13 +18,13 @@
 ### 2.1 Central-owned configuration and provider events
 - `payments.PaymentProviders`: centrally approved provider identity/status and supported capabilities.
 - `payments.PaymentProviderConfigurations`: non-secret configuration plus protected secret references/key-vault identifiers. Never store plaintext credentials.
-- `payments.PaymentMethods`: centrally enabled cash/electronic methods and approved configuration; Branch receives a read-only approved projection.
+- `payments.PaymentMethods`: centrally enabled cash/electronic methods and approved configuration; Branch receives a read-only approved projection. PaymentProviderAccountId is a Central-local FK only; the Branch projection stores the GUID as a correlation value without a cross-database FK.
 - `payments.PaymentProviderEvents`: durable callback receipt, provider/account-scoped unique event ID, verified signature result, sanitized payload/hash, received/processed times and processing outcome. Never store PAN, CVV, track data or sensitive authentication data.
 
 ### 2.2 PaymentTransactions and PaymentAttempts
 - `PaymentTransactions` authority follows the channel: Branch for POS, Central for online.
 - A transaction records stable OperationId, channel, method, amount, currency, state, source invoice/order GUID, timestamps and final result.
-- `PaymentAttempts` records each attempt and its status/reference. For POS electronic terminal attempts, it stores only the cashier-entered outcome and optional bank reference; it is not a provider attempt and does not invoke provider APIs.
+- `PaymentAttempts` records only Central online provider attempts and their provider references/status. POS electronic terminal outcomes are recorded directly on the Branch `PaymentTransactions` row with cashier identity, confirmation time and optional bank receipt/reference; Branch does not create `PaymentAttempts` for the independent terminal.
 - One sale may have multiple successful tender allocations (split tender). The sale completes only when confirmed successful allocations cover the final invoice amount.
 - Amounts use decimal(18,3); JOD is the enabled first-release currency; final invoice payable uses TD-31 rounding.
 
@@ -44,7 +44,7 @@
 - Cash and independent electronic terminal tender are recorded at the Branch.
 - Cash tender and the related CashDrawerTransaction commit in the same transaction as invoice completion.
 - Electronic terminal tender requires an authorized cashier confirmation, amount/method, attempt time and optional bank receipt/reference. It does not call the Central provider adapter.
-- Payment transaction, attempt, allocation and invoice state are committed atomically. A failed/declined attempt leaves the sale incomplete and issues no stock.
+- Payment transaction, tender allocation and invoice state are committed atomically. A failed/declined cashier-recorded terminal result leaves the sale incomplete and issues no stock; it is retained on the Branch PaymentTransactions record, not in PaymentAttempts.
 - OperationId and source-purpose uniqueness prevent duplicate tender posting.
 
 ## 5. Customer refunds — cash payout only
@@ -121,7 +121,7 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - Unique (PaymentProviderId, AccountCode); filtered unique (PaymentProviderId, Environment, MerchantAccountReference) WHERE MerchantAccountReference IS NOT NULL.
 - PaymentProviderAccounts has alternate key (PaymentProviderAccountId, Environment). PaymentProviderConfigurations references PaymentProviderAccountId and Environment through a composite FK to the account; remove its standalone PaymentProviderId field because ProviderId is derived through the account. Its secret references remain external to SQL.
 - PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId). Do not duplicate PaymentProviderId on the event; derive it through PaymentProviderAccounts.
-- PaymentMethods, online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. Do not duplicate PaymentProviderId on these rows; derive it through PaymentProviderAccounts.
+- Central PaymentMethods, online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. Branch PaymentMethods projections carry the account GUID as correlation only, with no cross-database FK. Do not duplicate PaymentProviderId on these rows; derive it through PaymentProviderAccounts.
 - Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts. The provider-account scoped unique indexes are filtered to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
 - The provider-account ID is an internal immutable GUID; MerchantAccountReference remains non-secret metadata and is not used as a credential.
 - A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead.
