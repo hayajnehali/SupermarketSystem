@@ -399,3 +399,18 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 | inventory.StocktakeAssignments | inventory.StocktakeRecounts | 1:N logical | Each recount references an active assignment for the same stocktake. |
 | inventory.StocktakeScopeLines | inventory.StocktakeAssignments | 1:0..N logical | Assignments may be session-wide (NULL scope line) or restricted to a scope line. |
 | inventory.StocktakeLines | inventory.StocktakeRecounts | 1:0..N | Central FK; recounts preserve earlier count evidence. |
+
+
+### 15.3 Central warehouse/location projection relationships
+
+The following are Central-local relationships to the read-only Branch reference projections defined in TD-32L. They do not change Branch authority or introduce cross-database FKs.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| inventory.Warehouses (Central projection) | inventory.WarehouseLocations (Central projection) | 1:N | Central composite FK includes SourceBranchId; parent locations must belong to the same Branch and Warehouse. |
+| inventory.Warehouses (Central projection) | inventory.InventoryBatches | 1:N | Central batch projection references the CentralWarehouseId belonging to its SourceBranchId. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryBalances | 1:N | Central balance projection references a location from the same SourceBranchId. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryMovementLines | 1:N logical | Source and destination location IDs resolve to Central location projections for the same Branch. |
+| inventory.WarehouseLocations (Central projection) | inventory.InventoryQuarantines | 1:N | Quarantine location belongs to the same Branch as the quarantined batch. |
+| inventory.WarehouseLocations (Central projection) | inventory.StocktakeScopeLines | 0..N | Nullable location means all eligible locations for the product/unit in the stocktake Branch. |
+| inventory.Warehouses (Central projection) | inventory.ReorderPolicies | 0..N | Optional warehouse-specific policy; company defaults and Branch-wide policies may have NULL warehouse. |
