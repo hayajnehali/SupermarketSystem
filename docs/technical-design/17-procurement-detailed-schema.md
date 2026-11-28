@@ -543,7 +543,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 | PUR-09–PUR-11 | Discrepancy, invoice registration and due-date data used by centralized alerts |
 | PUR-02–PUR-03 / SUPP-01–SUPP-03 | SupplierProductPrices, SupplierProductIdentifiers and supplier relationships |
 
-## 10. Technical risks for review
+## 10. Remaining technical risks for review
 
 1. Supplier invoice-number uniqueness per supplier is resolved by TD-32C. SupplierCode global uniqueness scope remains to be confirmed; do not infer it from the invoice-number rule.
 2. Confirm whether one invoice line can be split across multiple receipt lines; this proposal supports it to handle partial receipts.
