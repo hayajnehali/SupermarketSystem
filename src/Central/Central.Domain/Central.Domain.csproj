@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj" />
+    <ProjectReference Include="../../Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj" /></ItemGroup>
 </Project>
