@@ -2,6 +2,7 @@ using Central.Application.Abstractions;
 using Central.Application.ProductCatalog.Interfaces;
 using Central.Infrastructure.Execution;
 using Central.Infrastructure.Persistence;
+using Central.Infrastructure.Persistence.Repositories;
 using Central.Infrastructure.ProductCatalog.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,8 @@ public static class DependencyInjection
         services.AddDbContext<CentralDbContext>(options =>
             options.UseSqlServer(connectionString));
 
+        // One scoped BaseRepository per aggregate type. All instances resolve the same scoped DbContext.
+        services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
         services.AddScoped<ICentralUnitOfWork>(provider => provider.GetRequiredService<CentralDbContext>());

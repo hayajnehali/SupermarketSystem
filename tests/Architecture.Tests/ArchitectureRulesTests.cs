@@ -158,6 +158,76 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+
+    [Fact]
+    public void Specialized_repositories_must_not_depend_on_a_DbContext()
+    {
+        var repositoryDirectories = Directory.EnumerateDirectories(
+            FullPath("src"), "Repositories", SearchOption.AllDirectories);
+
+        foreach (var directory in repositoryDirectories)
+        foreach (var sourceFile in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
+        {
+            if (Path.GetFileName(sourceFile).Equals("BaseRepository.cs", StringComparison.Ordinal))
+                continue;
+
+            var source = File.ReadAllText(sourceFile);
+            Assert.False(source.Contains("DbContext", StringComparison.Ordinal),
+                $"Specialized repository depends directly on a DbContext: {Path.GetRelativePath(Root, sourceFile)}");
+        }
+    }
+
+    [Fact]
+    public void IQueryable_and_EF_Core_must_not_leak_into_application_projects()
+    {
+        var applicationDirectories = new[]
+        {
+            FullPath("src/Central/Central.Application"),
+            FullPath("src/Branch/Branch.Application")
+        };
+
+        foreach (var directory in applicationDirectories)
+        foreach (var sourceFile in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(sourceFile);
+            Assert.False(Regex.IsMatch(source, @"\bIQueryable\s*<"),
+                $"IQueryable leaked into Application: {Path.GetRelativePath(Root, sourceFile)}");
+            Assert.False(source.Contains("Microsoft.EntityFrameworkCore", StringComparison.Ordinal),
+                $"EF Core leaked into Application: {Path.GetRelativePath(Root, sourceFile)}");
+            Assert.False(source.Contains("Central.Infrastructure", StringComparison.Ordinal)
+                         || source.Contains("Branch.Infrastructure", StringComparison.Ordinal),
+                $"Infrastructure dependency leaked into Application: {Path.GetRelativePath(Root, sourceFile)}");
+        }
+    }
+
+    [Fact]
+    public void Generic_base_repositories_must_be_constrained_to_aggregate_roots()
+    {
+        var baseRepositories = Directory.EnumerateFiles(
+            FullPath("src"), "BaseRepository.cs", SearchOption.AllDirectories);
+
+        foreach (var sourceFile in baseRepositories)
+        {
+            var source = File.ReadAllText(sourceFile);
+            Assert.Contains("where TEntity : AggregateRoot", source);
+            Assert.Contains("IBaseRepository<TEntity>", source);
+        }
+    }
+
+    [Fact]
+    public void Base_repository_must_not_commit_changes()
+    {
+        var baseRepositories = Directory.EnumerateFiles(
+            FullPath("src"), "BaseRepository.cs", SearchOption.AllDirectories);
+
+        foreach (var sourceFile in baseRepositories)
+        {
+            var source = File.ReadAllText(sourceFile);
+            Assert.False(Regex.IsMatch(source, @"\bSaveChanges(?:Async)?\s*\("),
+                $"Base repository commits persistence directly: {Path.GetRelativePath(Root, sourceFile)}");
+        }
+    }
+
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
     {
         var projectPath = FullPath(projectRelativePath);

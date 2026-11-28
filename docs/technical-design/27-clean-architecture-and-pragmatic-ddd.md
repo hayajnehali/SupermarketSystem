@@ -38,7 +38,7 @@ The dependency rule is about compile-time references; runtime control may flow t
 6. Use Domain Events for meaningful in-process facts when they reduce coupling. Use explicit versioned Integration Events/contracts for cross-module or cross-site communication.
 7. Keep cross-module interaction behind published Application contracts. No direct access to another module's EF entities, DbSets or tables.
 8. Keep Central and Branch as separate data authorities. Cross-site communication remains API/command/Outbox/Inbox based; no shared database context or cross-database transaction.
-9. Do not introduce Event Sourcing, CQRS infrastructure, a message broker, or a generic repository/unit-of-work framework by default. Adopt a pattern only for a documented use case and measurable benefit.
+9. Do not introduce Event Sourcing, CQRS infrastructure, or a message broker by default. The Infrastructure-only generic BaseRepository is explicitly approved by the owner in TD-33; it must not become an Application-level universal repository or replace focused Aggregate Root repository contracts.
 
 ## 5. Proposed solution/project boundaries
 
@@ -75,8 +75,8 @@ This is a proposed initial project map. Exact namespaces, folders, package refer
 - Module-owned configurations map only the owning module's entities.
 - DbContext and EF Core types remain in Infrastructure; Domain and Application do not reference EF Core.
 - Application use cases define transaction boundaries. Infrastructure implements the transaction mechanism.
-- Avoid exposing IQueryable or DbSet outside the owning persistence boundary.
-- Avoid generic repositories that merely wrap EF Core. Add repositories only for Aggregate Roots or persistence behavior that provides a meaningful domain boundary.
+- Keep IQueryable and DbSet inside Infrastructure; specialized repositories materialize results before returning through Application contracts.
+- Follow the owner-approved Infrastructure-only BaseRepository policy recorded in TD-33. The generic base is constrained to AggregateRoot and is used only behind focused aggregate repositories; it is not exposed as an Application contract.
 - Migrations remain separate for Central and Branch databases, as required by TD-26.
 
 ## 7. CQRS and validation policy
