@@ -6,6 +6,7 @@ namespace Central.Infrastructure.Persistence.Repositories;
 /// <summary>
 /// ينفذ عمليات الوصول والحفظ المرحلي المشتركة لجذور التجميع في Central باستخدام DbContext؛ ولا ينفذ SaveChanges لأن الحفظ مسؤولية Unit of Work.
 /// </summary>
+public sealed class BaseRepository<TEntity>(
     CentralDbContext dbContext)
     : IBaseRepository<TEntity>
     where TEntity : AggregateRoot

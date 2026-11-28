@@ -6,6 +6,7 @@ namespace Central.Infrastructure.Execution;
 /// <summary>
 /// ينشئ سياق تنفيذ للعملية ضمن نطاق DI الحالي، ويعتمد معرفات GUID الواردة أو يولد معرف العملية والارتباط عند غيابها.
 /// </summary>
+public sealed class HttpOperationContext : IOperationContext
 {
     public HttpOperationContext(IHttpContextAccessor httpContextAccessor)
     {

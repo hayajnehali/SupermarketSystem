@@ -6,6 +6,7 @@ namespace Central.Domain.ProductCatalog;
 /// <summary>
 /// يمثل Aggregate العلامة التجارية المملوك لـ Central، ويحافظ على رمز العلامة كما أدخله المستخدم ويدير حالة تفعيلها واسمها متعدد اللغات.
 /// </summary>
+public sealed class Brand : AggregateRoot
 {
     private Brand() { }
 

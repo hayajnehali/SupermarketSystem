@@ -6,6 +6,7 @@ namespace Central.Domain.ProductCatalog;
 /// <summary>
 /// يمثل وحدة قياس أو بيع تابعة للمنتج، وتُدار حصرياً من خلال Product ولا تملك Repository مستقلاً.
 /// </summary>
+public sealed class ProductUnit : EntityBase
 {
     private ProductUnit() { }
 

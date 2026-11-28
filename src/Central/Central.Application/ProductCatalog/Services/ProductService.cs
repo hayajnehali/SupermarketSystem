@@ -8,6 +8,7 @@ namespace Central.Application.ProductCatalog.Services;
 /// <summary>
 /// ينسق إنشاء المنتجات والتحقق من التصنيف والعلامة التجارية وبلد المنشأ والوحدات، بينما تبقى قواعد العمل داخل Product والكيانات التابعة له.
 /// </summary>
+public sealed class ProductService(
     IProductRepository products,
     IProductCategoryRepository categories,
     IBrandRepository brands,

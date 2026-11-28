@@ -8,6 +8,7 @@ namespace Central.Infrastructure.ProductCatalog.Repositories;
 /// <summary>
 /// ينفذ استعلامات الوصول إلى Aggregate المنتج، ويترك مقارنة SKU لسياسة Collation المعتمدة في قاعدة البيانات.
 /// </summary>
+public sealed class ProductRepository(
     IBaseRepository<Product> repository) : IProductRepository
 {
     public Task<bool> ExistsBySkuAsync(

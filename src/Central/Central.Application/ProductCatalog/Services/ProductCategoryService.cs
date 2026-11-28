@@ -8,6 +8,7 @@ namespace Central.Application.ProductCatalog.Services;
 /// <summary>
 /// ينسق حالات استخدام تصنيفات المنتجات، ويتحقق من المراجع المطلوبة ثم يحفظ التغييرات عند حدود حالة الاستخدام.
 /// </summary>
+public sealed class ProductCategoryService(
     IProductCategoryRepository categories,
     ICentralUnitOfWork unitOfWork)
 {

@@ -9,6 +9,7 @@ namespace Central.Infrastructure.Persistence;
 /// <summary>
 /// يمثل حد الاتصال والتتبع والحفظ لقاعدة بيانات Central، ويجمع إعدادات كيانات الوحدات من طبقة Infrastructure.
 /// </summary>
+public sealed class CentralDbContext(
     DbContextOptions<CentralDbContext> options,
     ICurrentActor currentActor,
     IClock clock)

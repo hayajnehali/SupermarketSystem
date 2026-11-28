@@ -6,6 +6,7 @@ namespace Central.Domain.ProductCatalog;
 /// <summary>
 /// يمثل Aggregate تصنيف المنتج، ويدير بيانات التصنيف وعلاقته بالتصنيف الأب وحالته ضمن كتالوج Central.
 /// </summary>
+public sealed class ProductCategory : AggregateRoot
 {
     private ProductCategory() { }
 

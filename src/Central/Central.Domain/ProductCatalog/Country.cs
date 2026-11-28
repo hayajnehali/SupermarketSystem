@@ -6,6 +6,7 @@ namespace Central.Domain.ProductCatalog;
 /// <summary>
 /// يمثل Aggregate مرجع الدولة المملوك لـ Central، ويتحقق من رمز ISO alpha-2 ويحفظه بصيغته القياسية بالأحرف الكبيرة.
 /// </summary>
+public sealed class Country : AggregateRoot
 {
     private Country() { }
 
