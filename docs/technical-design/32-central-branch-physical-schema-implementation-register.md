@@ -33,7 +33,7 @@
 The following table groups are created only in Central unless explicitly marked as a synchronized Central projection.
 
 ### 3.1 Organization and Identity
-- `auth.Users`, `auth.UserRoles`
+- `auth.Users`, `auth.UserRoles`, `auth.LoginAttempts`, `auth.CustomerSessions`
 - `org.Branches`, `org.Employees`, `org.EmployeeBranchAssignments`
 - `org.Roles`, `org.Permissions`, `org.RolePermissions`, `org.EmployeePermissionGrants`
 - `org.RegisteredDevices`, `org.EmployeeSessions`, `org.RuntimePolicies`
@@ -55,7 +55,7 @@ Product decisions: globally unique immutable SKU; canonical active barcode canno
 - `procurement.PurchaseOrders`, `procurement.PurchaseOrderLines`
 - Central synchronized projections of `procurement.PurchaseReceipts` and `procurement.PurchaseReceiptLines`; Central-owned `PurchaseReceiptDecisions` and `PurchaseReceiptDecisionLines`
 - Central approval copies of `procurement.SupplierInvoices` and `procurement.SupplierInvoiceLines`; `SupplierInvoiceMatchLines`, `SupplierInvoiceDiscrepancies`, `SupplierInvoiceDueDates`
-- `procurement.SupplierPayments`, `procurement.SupplierPaymentAllocations`
+- `procurement.SupplierPayments`, `procurement.SupplierPaymentAllocations`, `procurement.PurchaseOrderRevisions`
 - Central workflow copies of `procurement.SupplierReturns`, `procurement.SupplierReturnLines`, `procurement.SupplierReturnSettlements`, and synchronized `SupplierReturnEvents`.
 
 Supplier decisions: centrally assigned immutable SupplierCode; one active primary contact per supplier; multiple suppliers per product; supplier product identifiers are unique within a supplier; supplier prices are effective-dated and do not rewrite PO snapshots; supplier return terms are versioned; statuses Pending/Approved/Suspended; no new PO for a non-Approved supplier; referenced suppliers are not deleted.
@@ -77,7 +77,7 @@ Purchasing/receiving decisions: a request may contain multiple lines; approval d
 Promotion decisions: no stacking by default; explicit opt-in stacking only; priority descending then PromotionId ascending; allowlisted versioned condition/reward operators only; no executable SQL/C#/script stored in data; snapshots retained on invoices/orders.
 
 ### 3.6 Payments and online commerce
-- Central provider authority: `payments.PaymentProviders`, `PaymentProviderConfigurations`, `PaymentMethods`, `PaymentProviderEvents`, `PaymentReconciliations`, `PaymentReconciliationLines`.
+- Central provider authority: `payments.PaymentProviders`, `PaymentProviderAccounts`, `PaymentProviderConfigurations`, `PaymentMethods`, `PaymentProviderEvents`, `PaymentReconciliations`, `PaymentReconciliationLines`.
 - `payments.PaymentTransactions` and `PaymentAttempts` for online transactions; Central-owned online refund/exception workflows and synchronized Branch refund facts as specified by TD-21.
 - `online.Carts`, `CartLines`, `Orders`, `OrderLines`, `OrderStatusHistory`, `OrderReservations`, `OrderDeliveryDetails`, `DeliveryCities`, `DeliveryAreas`, `DeliveryFeeRules`, `FreeDeliveryRules`, `StorePolicies`, `OrderCancellationRequests`, `OrderCancellationDecisions`, `OrderCancellationDecisionLines`, `OrderNotifications`, `NotificationDeliveryAttempts`.
 - `fulfillment.FulfillmentTasks`, `FulfillmentExceptionDecisions`, `FulfillmentExceptionDecisionLines`, `DeliveryShiftCoordinators`, `DeliveryAssignments`, `PickupRetentionPolicies`, `PickupNonCollectionCases`, `PickupNonCollectionDecisions`, `DeliveryDisputes`, `DeliveryDisputeDecisions`.
