@@ -283,13 +283,15 @@ Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, SourceOperat
 ## 8. Required SQL Server integration tests
 
 - Duplicate source projection replay and same source identity with conflicting payload.
+- One Central OrderReservation correlates to multiple Branch StockReservations, exactly one per OrderLine; same-line retries are idempotent, and mismatched OrderId/BranchId/OrderLineId composite references are rejected.
 - Two Branches projecting same source record GUID without collision because SourceBranchId is part of the unique key.
 - Stocktake scope overlap and concurrent freeze attempts.
 - Stocktake cannot enter Counting before exact-scope Branch freeze acknowledgement.
 - Process restart does not release stocktake lock; release requires durable Central command/Branch acknowledgement.
 - Blind counts do not expose expected quantity; duplicate count OperationId is idempotent.
-- Concurrent variance decisions and adjustment command replay do not post duplicate stock movements.
-- Transfer cannot target the same Branch; duplicate dispatch/receipt messages do not duplicate movements.
+- Concurrent variance decisions and adjustment command replay do not post duplicate stock movements; count/assignment/variance rows cannot cross Stocktake sessions or Branch scope.
+- Disposal execution lines must match the approved decision line, request, quarantine and batch; concurrent partial executions cannot exceed the approved quantity.
+- Transfer cannot target the same Branch; duplicate dispatch/receipt messages do not duplicate movements; actor/status constraints and BranchRole-to-source/destination correlation are enforced.
 - Partial receipt, shortage and damaged quantity remain traceable and do not overstate destination stock.
 - Reorder policy overlapping validity and duplicate active scope are rejected.
 - Branch projection rows cannot be edited through ordinary Central application paths.
