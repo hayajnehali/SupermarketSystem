@@ -62,4 +62,12 @@ public sealed class ProductUnit : EntityBase
             QuantityPrecision = quantityPrecision
         };
     }
+
+    internal void Deactivate()
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("An inactive product unit cannot be deactivated again.");
+
+        IsActive = false;
+    }
 }
