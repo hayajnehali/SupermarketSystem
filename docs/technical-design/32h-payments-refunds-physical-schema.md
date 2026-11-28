@@ -101,7 +101,7 @@
 The owner delegated detailed design decisions on 2026-11-28. This Central/Branch payment and cash-refund physical design is approved for mapping. Provider-specific cryptographic and API details remain an adapter implementation gate.
 
 
-## 11. Approved provider-account identity amendment (2026-11-29)
+## 11. Provider-account physical mapping based on approved identity direction (2026-11-29)
 
 Provider event identity and idempotency must be scoped to a stable merchant/provider account, not merely to PaymentProviderId. Add Central table `payments.PaymentProviderAccounts`:
 
