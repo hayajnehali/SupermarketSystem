@@ -31,7 +31,7 @@ jobs:
           python-version: "3.12"
 
       - name: Restore solution
-        run: dotnet restore SupermarketSystem.sln
+        run: dotnet restore SupermarketSystem.sln -warnaserror:NU1901,NU1902,NU1903,NU1904
 
       - name: Audit all direct and transitive NuGet licenses
         run: python eng/DependencyAudit/check-nuget-licenses.py
