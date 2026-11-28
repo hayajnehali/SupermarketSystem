@@ -133,3 +133,37 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 - Branch is the authority for request origin, physical receipt, invoice registration origin, and physical return events.
 - Test multi-PO sourcing from one request, one-supplier-per-PO, approved amendment after partial receipt, exceptional receipt before inventory posting, excess approval command replay, duplicate supplier invoice across Branches, invoice-line split match, payment across multiple same-supplier invoices, allocation overpayment race, and reversal auditability.
 - This supplement does not generate EF Core mappings or migrations. They are added after the complete Central and Branch physical schema packages are reconciled.
+
+
+## 10. Approved supplier payment and invoice-number reconciliation (2026-11-29)
+
+### 10.1 Supplier payment header corrections
+
+The authoritative SupplierPayments model is a payment header plus SupplierPaymentAllocations. The header must not contain SupplierInvoiceId; the child allocation table is the only invoice relationship.
+
+Add/confirm these header fields:
+- `CreatedByUserId uniqueidentifier NOT NULL`: Central actor who created the payment.
+- `PaymentReference nvarchar(100) NOT NULL`: human/business reference, unique within Central payment records.
+- `NormalizedPaymentReference nvarchar(100) NOT NULL`: comparison key for duplicate prevention where references are entered externally; preserve PaymentReference as entered.
+
+Constraints:
+- Unique PaymentReference under the approved reference comparison collation, and unique NormalizedPaymentReference.
+- SupplierPayments has a composite alternate key `(SupplierPaymentId, SupplierId)`; SupplierPaymentAllocations carries SupplierId and references this key. Its invoice relationship uses `(SupplierInvoiceId, SupplierId)` to ensure same-supplier allocation.
+- Remove any single SupplierInvoiceId column/FK from SupplierPayments in the physical mapping. Invoice identity belongs only to SupplierPaymentAllocations.
+- Payment creation, approval, allocation validation and execution remain Central-only and transactionally enforce allocation totals and outstanding invoice caps.
+
+### 10.2 Supplier invoice duplicate key
+
+Add `NormalizedSupplierInvoiceNumber nvarchar(80) NOT NULL` to the Central SupplierInvoices record and its Central approval copy. Preserve `SupplierInvoiceNumber` exactly as submitted.
+
+Normalization contract:
+- Remove surrounding whitespace only.
+- Compare case-insensitively and accent-sensitively using an explicit SQL collation such as `Latin1_General_100_CI_AS`.
+- Preserve leading zeroes, internal whitespace, punctuation, separators and all other characters; do not strip hyphens or rewrite invoice numbering.
+- Compute the normalized value deterministically in the Application Layer and validate it against the database collation; the database unique index is authoritative.
+- Unique `(SupplierId, NormalizedSupplierInvoiceNumber)` across all Branch-originated invoice records synchronized to Central. This prevents the same supplier invoice from being registered by multiple Branches.
+- Reject empty normalized values. A duplicate is an integrity conflict requiring resolution; do not silently merge invoices.
+
+### 10.3 Purchase order revisions
+
+Add `RevisionNumber int NOT NULL` to PurchaseOrders, default 1, CHECK RevisionNumber >= 1. Add unique `(PurchaseOrderId, RevisionNumber)` to an append-only PurchaseOrderRevisions table containing RevisionId Guid PK, PurchaseOrderId, RevisionNumber, changed-by Central user, ChangedAtUtc, ChangeReason and immutable revision payload/reference. Approved amendments create a new revision; they never overwrite the approved historical order snapshot. The active PurchaseOrders header points to the current revision number under rowversion concurrency.
