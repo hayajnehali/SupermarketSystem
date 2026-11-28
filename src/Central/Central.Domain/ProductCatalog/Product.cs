@@ -34,14 +34,29 @@ public sealed class Product : AggregateRoot
         ValidateSku(sku);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
+        var normalizedName = name.Trim();
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
+        if (normalizedName.Length > 200)
+            throw new ArgumentOutOfRangeException(nameof(name), "Product name cannot exceed 200 characters.");
+
+        if (normalizedDescription?.Length > 2000)
+            throw new ArgumentOutOfRangeException(nameof(description), "Product description cannot exceed 2000 characters.");
+
         if (categoryId == Guid.Empty)
             throw new ArgumentException("Category ID cannot be empty.", nameof(categoryId));
+
+        if (brandId == Guid.Empty)
+            throw new ArgumentException("Brand ID cannot be empty when provided.", nameof(brandId));
+
+        if (countryOfOriginId == Guid.Empty)
+            throw new ArgumentException("Country of origin ID cannot be empty when provided.", nameof(countryOfOriginId));
 
         return new Product()
         {
             Sku = sku,
-            Name = name.Trim(),
-            Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim(),
+            Name = normalizedName,
+            Description = normalizedDescription,
             CategoryId = categoryId,
             BrandId = brandId,
             CountryOfOriginId = countryOfOriginId,
