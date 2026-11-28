@@ -64,6 +64,19 @@ public sealed class BrandCountrySqlServerTests
             Assert.Equal(brand.Id, storedProduct.BrandId);
             Assert.Equal(country.Id, storedProduct.CountryOfOriginId);
 
+            db.Brands.Add(Brand.Create("acme", "Duplicate brand code"));
+            var duplicateBrandException = await Assert.ThrowsAsync<DbUpdateException>(
+                () => db.SaveChangesAsync());
+            var duplicateBrandSqlException = Assert.IsType<SqlException>(duplicateBrandException.InnerException);
+            Assert.Contains(duplicateBrandSqlException.Number, new[] { 2601, 2627 });
+
+            db.ChangeTracker.Clear();
+            db.Countries.Add(Country.Create("JO", "Duplicate country code"));
+            var duplicateCountryException = await Assert.ThrowsAsync<DbUpdateException>(
+                () => db.SaveChangesAsync());
+            var duplicateCountrySqlException = Assert.IsType<SqlException>(duplicateCountryException.InnerException);
+            Assert.Contains(duplicateCountrySqlException.Number, new[] { 2601, 2627 });
+
             var brandForeignKey = db.Model.FindEntityType(typeof(Product))!
                 .GetForeignKeys()
                 .Single(x => x.Properties.Any(p => p.Name == nameof(Product.BrandId)));
