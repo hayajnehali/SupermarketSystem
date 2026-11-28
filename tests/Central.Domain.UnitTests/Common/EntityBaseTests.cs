@@ -15,15 +15,13 @@ public sealed class EntityBaseTests
     }
 
     [Fact]
-    public void EntityBase_RejectsEmptyExplicitIdentity()
-        => Assert.Throws<ArgumentException>(() => new TestEntity(Guid.Empty));
-
-    [Fact]
     public void Entities_WithSameConcreteTypeAndId_AreEqual()
     {
         var id = Guid.NewGuid();
-        var first = new TestEntity(id);
-        var second = new TestEntity(id);
+        var first = new TestEntity();
+        var second = new TestEntity();
+        SetIdentity(first, id);
+        SetIdentity(second, id);
 
         Assert.Equal(first, second);
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
@@ -37,13 +35,17 @@ public sealed class EntityBaseTests
     public void Entities_WithSameIdButDifferentConcreteTypes_AreNotEqual()
     {
         var id = Guid.NewGuid();
-        Assert.NotEqual(new TestEntity(id), new OtherTestEntity(id));
+        var first = new TestEntity();
+        var second = new OtherTestEntity();
+        SetIdentity(first, id);
+        SetIdentity(second, id);
+
+        Assert.NotEqual(first, second);
     }
 
-    private sealed class TestEntity(Guid id) : EntityBase(id)
-    {
-        public TestEntity() : this(Guid.NewGuid()) { }
-    }
+    private static void SetIdentity(EntityBase entity, Guid id)
+        => typeof(EntityBase).GetProperty(nameof(EntityBase.Id))!.SetValue(entity, id);
 
-    private sealed class OtherTestEntity(Guid id) : EntityBase(id) { }
+    private sealed class TestEntity : EntityBase { }
+    private sealed class OtherTestEntity : EntityBase { }
 }
