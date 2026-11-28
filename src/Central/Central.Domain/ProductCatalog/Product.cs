@@ -101,6 +101,27 @@ public sealed class Product : AggregateRoot
         Status = ProductStatus.Active;
     }
 
+    /// <summary>
+    /// Deactivates a product unit without deleting it, preserving historical references.
+    /// An active product must retain its inventory base unit.
+    /// </summary>
+    public void DeactivateUnit(Guid unitId)
+    {
+        if (Status != ProductStatus.Active)
+            throw new InvalidOperationException("A product unit can only be deactivated while its product is active.");
+
+        if (unitId == Guid.Empty)
+            throw new ArgumentException("Product unit ID cannot be empty.", nameof(unitId));
+
+        var unit = _units.SingleOrDefault(x => x.Id == unitId)
+            ?? throw new InvalidOperationException($"Product unit '{unitId}' does not belong to this product.");
+
+        if (unit.IsInventoryBaseUnit)
+            throw new InvalidOperationException("The inventory base unit of an active product cannot be deactivated.");
+
+        unit.Deactivate();
+    }
+
     public void Deactivate()
     {
         if (Status != ProductStatus.Active)
