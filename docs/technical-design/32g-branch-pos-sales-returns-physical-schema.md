@@ -83,10 +83,15 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Filtered unique active shift per Branch/Cashier.
 - Append-only CashDrawerTransactions and posted InventoryMovements.
 - Unique source OperationId/purpose keys for sale completion, return posting, refund posting and cancellation compensation.
-- `SalesInvoiceLineAttributeSnapshots` has a local FK to `SalesInvoiceLines`, a unique `(SalesInvoiceLineId, AttributeCode)` key and a typed-value CHECK treating the bilingual text pair as one logical group.
+- `SalesInvoiceLines` has a local FK to `SalesInvoices`, a unique `(SalesInvoiceId, LineNumber)` key, `LineNumber > 0`, and a composite FK `(ProductId, ProductUnitId)` to the Branch-local `catalog.ProductUnits(ProductId, ProductUnitId)` alternate key. The catalogue projection must expose that alternate unique key. All FKs use Restrict/No Action.
+- `SalesInvoiceLines` CHECK constraints enforce `Quantity > 0`, `BaseQuantity > 0`, `ConversionFactorSnapshot > 0`, non-negative unit/gross/discount/net amounts, `DiscountAmount <= GrossLineAmount`, and `NetLineAmount = GrossLineAmount - DiscountAmount`.
+- `WeightSource` is nullable with stable codes `1 = Scale`, `2 = Manual`; a named CHECK rejects all other values. A second CHECK requires `ManualWeightEnteredByEmployeeId` exactly for Manual and requires it to be NULL for NULL/Scale. Application validation enforces weighed-product compatibility and employee eligibility.
+- `SalesInvoiceLineAttributeSnapshots` has a local FK to `SalesInvoiceLines`, a unique `(SalesInvoiceLineId, AttributeCode)` key, `DisplayOrder >= 0`, and a typed-value CHECK that enforces both the one-group-only rule and exact `ValueType` mapping (`1 = Text`, `2 = Number`, `3 = Boolean`, `4 = Date`). The bilingual text pair is one logical group; partial pairs, mismatched groups and unknown type codes are rejected.
 - Positive invoice/return quantities, non-negative amounts and discount caps; stable status/type codes with named CHECK constraints.
 - RowVersion on mutable shift, invoice workflow, return workflow and refund-control rows; immutable ledger/event rows do not require update-oriented rowversion.
 - Local FKs only. Central approval IDs, online order IDs and external bank references are GUID/string correlations, not cross-database FKs.
+- Central maintains read-only synchronized projections named `sales.SalesInvoices`, `sales.SalesInvoiceLines` and `sales.SalesInvoiceLineAttributeSnapshots`. Every projected row stores `SourceBranchId` and `SourceRecordId` (the original Branch record GUID), with a unique `(SourceBranchId, SourceRecordId)` key. Parent-child relationships use local FKs between Central projection rows; source Branch identifiers are correlation data, never cross-database FKs. Central projections are immutable and cannot be edited as a second authority.
+- Quantity conversion uses the sale-time `ConversionFactorSnapshot`; `BaseQuantity` is the persisted converted inventory quantity. The exact quantity rounding/rejection boundary must follow the approved unit-precision contract and must not reuse JOD monetary rounding. Do not infer or introduce an independent SQL rounding rule in this POS schema.
 
 ## 9. Required tests
 
@@ -100,6 +105,8 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Paid cancellation replay and compensation idempotency.
 - Reprint does not create new financial or inventory effects.
 - Completed invoice lines preserve bilingual product/unit names and only populated product attributes as immutable snapshots, unaffected by later catalogue rename, deactivation or value changes.
+- SQL Server rejects duplicate/non-positive line numbers, a ProductUnit belonging to another Product, invalid quantity/amount/discount relationships, invalid WeightSource/actor combinations, negative attribute DisplayOrder, partial typed values and ValueType/value-group mismatches.
+- Replaying a synchronized invoice/line/attribute-snapshot source record for the same Branch cannot create a second Central projection row.
 
 ## 10. Approval record
 
