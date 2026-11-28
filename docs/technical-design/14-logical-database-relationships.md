@@ -407,7 +407,7 @@ The following are Central-local relationships to the read-only Branch reference 
 |---|---|---|---|
 | inventory.Warehouses (Central projection) | inventory.WarehouseLocations (Central projection) | 1:N | Central composite FK includes SourceBranchId; parent locations must belong to the same Branch and Warehouse. |
 | inventory.Warehouses (Central projection) | inventory.InventoryBatches | 1:N | Central batch projection references the CentralWarehouseId belonging to its SourceBranchId. |
-| inventory.StockTransferLines | inventory.InventoryBatches | 1:N logical | A transferred batch retains its source StockTransferLineId while preserving original purchase-receipt provenance. |
+| inventory.StockTransferLines | inventory.InventoryBatches | 1:0..1 logical | Each transfer line creates at most one destination Branch batch; the batch retains its source StockTransferLineId and original purchase-receipt provenance. |
 | inventory.WarehouseLocations (Central projection) | inventory.InventoryBalances | 1:N | Central balance projection references a location from the same SourceBranchId. |
 | inventory.WarehouseLocations (Central projection) | inventory.InventoryMovementLines | 1:N logical | Source and destination location IDs resolve to Central location projections for the same Branch. |
 | inventory.WarehouseLocations (Central projection) | inventory.InventoryQuarantines | 1:N | Quarantine location belongs to the same Branch as the quarantined batch. |
