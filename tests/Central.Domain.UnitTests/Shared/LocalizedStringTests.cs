@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Shared;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من إلزامية القيمتين العربية والإنجليزية، وثباتهما دون قصّ تلقائي، وصحة المقارنة بالقيمة.
+/// </summary>
 public sealed class LocalizedStringTests
 {
     [Fact]
