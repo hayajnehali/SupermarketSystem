@@ -38,7 +38,7 @@ The dependency rule is about compile-time references; runtime control may flow t
 6. Use Domain Events for meaningful in-process facts when they reduce coupling. Use explicit versioned Integration Events/contracts for cross-module or cross-site communication.
 7. Keep cross-module interaction behind published Application contracts. No direct access to another module's EF entities, DbSets or tables.
 8. Keep Central and Branch as separate data authorities. Cross-site communication remains API/command/Outbox/Inbox based; no shared database context or cross-database transaction.
-9. Do not introduce Event Sourcing, CQRS infrastructure, a message broker, or a generic repository/unit-of-work framework by default. Adopt a pattern only for a documented use case and measurable benefit.
+9. Do not introduce Event Sourcing, CQRS infrastructure, or a message broker by default. The Infrastructure-only generic BaseRepository is explicitly approved by the owner in TD-33; it must not become an Application-level universal repository or replace focused Aggregate Root repository contracts.
 
 ## 5. Proposed solution/project boundaries
 
