@@ -1,4 +1,5 @@
 using Central.Domain.Common;
+using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog;
 
@@ -10,48 +11,40 @@ public sealed class Brand : AggregateRoot
     private Brand() { }
 
     public string BrandCode { get; private set; } = string.Empty;
-    public string Name { get; private set; } = string.Empty;
+    public LocalizedString Name { get; private set; } = null!;
     public bool IsActive { get; private set; } = true;
 
-    public static Brand Create(string brandCode, string name)
+    public static Brand Create(string brandCode, LocalizedString name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(brandCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
+        ArgumentNullException.ThrowIfNull(name);
         if (!string.Equals(brandCode, brandCode.Trim(), StringComparison.Ordinal))
             throw new ArgumentException("Brand code cannot contain leading or trailing whitespace.", nameof(brandCode));
-
-        var normalizedName = name.Trim();
-
         if (brandCode.Length > 50)
             throw new ArgumentOutOfRangeException(nameof(brandCode), "Brand code cannot exceed 50 characters.");
+        ValidateName(name);
 
-        if (normalizedName.Length > 150)
-            throw new ArgumentOutOfRangeException(nameof(name), "Brand name cannot exceed 150 characters.");
-
-        return new Brand
-        {
-            BrandCode = brandCode,
-            Name = normalizedName
-        };
+        return new Brand { BrandCode = brandCode, Name = name };
     }
 
-    public void UpdateName(string name)
+    public void UpdateName(LocalizedString name)
     {
         EnsureActive();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        var normalizedName = name.Trim();
-        if (normalizedName.Length > 150)
-            throw new ArgumentOutOfRangeException(nameof(name), "Brand name cannot exceed 150 characters.");
-
-        Name = normalizedName;
+        ArgumentNullException.ThrowIfNull(name);
+        ValidateName(name);
+        Name = name;
     }
 
     public void Deactivate()
     {
         EnsureActive();
         IsActive = false;
+    }
+
+    private static void ValidateName(LocalizedString name)
+    {
+        if (name.Arabic.Length > 150 || name.English.Length > 150)
+            throw new ArgumentOutOfRangeException(nameof(name), "Each brand name language value cannot exceed 150 characters.");
     }
 
     private void EnsureActive()

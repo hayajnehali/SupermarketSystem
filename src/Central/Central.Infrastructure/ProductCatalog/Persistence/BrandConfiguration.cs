@@ -9,24 +9,18 @@ public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
     public void Configure(EntityTypeBuilder<Brand> builder)
     {
         builder.ToTable("Brands", "catalog");
-
         builder.HasKey(x => x.Id).HasName("PK_Brands");
-        builder.Property(x => x.Id)
-            .HasColumnName("BrandId")
-            .ValueGeneratedNever();
-
-        builder.Property(x => x.BrandCode)
-            .HasMaxLength(50)
-            .UseCollation("Latin1_General_100_CI_AS")
-            .IsRequired();
-
-        builder.HasIndex(x => x.BrandCode)
-            .IsUnique()
-            .HasDatabaseName("UX_Brands_BrandCode");
-
-        builder.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        builder.Property(x => x.Id).HasColumnName("BrandId").ValueGeneratedNever();
+        builder.Property(x => x.BrandCode).HasMaxLength(50)
+            .UseCollation("Latin1_General_100_CI_AS").IsRequired();
+        builder.HasIndex(x => x.BrandCode).IsUnique().HasDatabaseName("UX_Brands_BrandCode");
+        builder.OwnsOne(x => x.Name, owned =>
+        {
+            owned.Property(x => x.Arabic).HasColumnName("NameAr").HasMaxLength(150).IsRequired();
+            owned.Property(x => x.English).HasColumnName("NameEn").HasMaxLength(150).IsRequired();
+        });
+        builder.Navigation(x => x.Name).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
-
         builder.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2(3)").IsRequired();
         builder.Property<byte[]>("RowVersion").IsRowVersion();
     }

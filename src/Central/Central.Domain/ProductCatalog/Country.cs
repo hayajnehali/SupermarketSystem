@@ -1,4 +1,5 @@
 using Central.Domain.Common;
+using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog;
 
@@ -11,50 +12,39 @@ public sealed class Country : AggregateRoot
     private Country() { }
 
     public string CountryCode { get; private set; } = string.Empty;
-    public string Name { get; private set; } = string.Empty;
+    public LocalizedString Name { get; private set; } = null!;
     public bool IsActive { get; private set; } = true;
 
-    public static Country Create(string countryCode, string name)
+    public static Country Create(string countryCode, LocalizedString name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(countryCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
+        if (countryCode.Length != 2 || countryCode.Any(character =>
+            !((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z'))))
+            throw new ArgumentException("Country code must contain exactly two ASCII letters (ISO 3166-1 alpha-2).", nameof(countryCode));
 
-        if (countryCode.Length != 2
-            || countryCode.Any(character =>
-                !((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z'))))
-        {
-            throw new ArgumentException(
-                "Country code must contain exactly two ASCII letters (ISO 3166-1 alpha-2).",
-                nameof(countryCode));
-        }
-
-        var normalizedName = name.Trim();
-        if (normalizedName.Length > 100)
-            throw new ArgumentOutOfRangeException(nameof(name), "Country name cannot exceed 100 characters.");
-
-        return new Country
-        {
-            CountryCode = countryCode.ToUpperInvariant(),
-            Name = normalizedName
-        };
+        ValidateName(name);
+        return new Country { CountryCode = countryCode.ToUpperInvariant(), Name = name };
     }
 
-    public void UpdateName(string name)
+    public void UpdateName(LocalizedString name)
     {
         EnsureActive();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        var normalizedName = name.Trim();
-        if (normalizedName.Length > 100)
-            throw new ArgumentOutOfRangeException(nameof(name), "Country name cannot exceed 100 characters.");
-
-        Name = normalizedName;
+        ArgumentNullException.ThrowIfNull(name);
+        ValidateName(name);
+        Name = name;
     }
 
     public void Deactivate()
     {
         EnsureActive();
         IsActive = false;
+    }
+
+    private static void ValidateName(LocalizedString name)
+    {
+        if (name.Arabic.Length > 100 || name.English.Length > 100)
+            throw new ArgumentOutOfRangeException(nameof(name), "Each country name language value cannot exceed 100 characters.");
     }
 
     private void EnsureActive()
