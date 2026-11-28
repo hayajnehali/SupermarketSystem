@@ -75,8 +75,8 @@ This is a proposed initial project map. Exact namespaces, folders, package refer
 - Module-owned configurations map only the owning module's entities.
 - DbContext and EF Core types remain in Infrastructure; Domain and Application do not reference EF Core.
 - Application use cases define transaction boundaries. Infrastructure implements the transaction mechanism.
-- Avoid exposing IQueryable or DbSet outside the owning persistence boundary.
-- Avoid generic repositories that merely wrap EF Core. Add repositories only for Aggregate Roots or persistence behavior that provides a meaningful domain boundary.
+- Keep IQueryable and DbSet inside Infrastructure; specialized repositories materialize results before returning through Application contracts.
+- Follow the owner-approved Infrastructure-only BaseRepository policy recorded in TD-33. The generic base is constrained to AggregateRoot and is used only behind focused aggregate repositories; it is not exposed as an Application contract.
 - Migrations remain separate for Central and Branch databases, as required by TD-26.
 
 ## 7. CQRS and validation policy
