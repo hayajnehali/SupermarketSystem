@@ -289,12 +289,13 @@ The owner-approved recommendations from the Central Database review are recorded
 3. Customer verification and receipt/evidence steps for online-order cash handover, before implementing the affected fulfillment experience.
 4. SupplierPaymentMethod numeric code list and the exact SQL collation/comparison policy for PaymentReference before DDL.
 5. Non-monetary BaseQuantity/unit-conversion precision contract in TD-20; monetary rounding rules must not be reused.
-6. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
-7. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
-8. POS edge-case acceptance criteria for invoice-number gaps, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous shifts across devices.
-9. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
-10. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
-11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
+6. Stocktake variance batch posting: define how an approved product/unit/location-level variance is distributed across Branch inventory batches and valued when the scope covers multiple batches. TD-18 scope is not batch-specific; do not infer FIFO/FEFO or another allocation policy.
+7. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
+8. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
+9. POS edge-case acceptance criteria for invoice-number gaps, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous shifts across devices.
+10. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
+11. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+12. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
 
 ### 11.3 Physical-schema readiness gate
 
