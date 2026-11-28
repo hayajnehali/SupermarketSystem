@@ -239,6 +239,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | OrderDate | date | No | Business date |
 | ExpectedDeliveryDate | date | Yes | Expected date if known |
 | PurchaseOrderStatus | tinyint | No | Draft / Approved / PartiallyReceived / FullyReceived / Cancelled |
+| CurrentRevisionNumber | int | Yes | NULL while Draft; points to current approved PurchaseOrderRevisions.RevisionNumber |
 | CurrencyCode | char(3) | No | Currency |
 | Subtotal | decimal(18,3) | No | Snapshot total |
 | CreatedByUserId | uniqueidentifier | No | Central creator |
@@ -572,4 +573,4 @@ The physical contract in TD-32C supersedes the earlier single-invoice SupplierPa
 
 SupplierPayments includes CreatedByUserId (required Central actor) and a unique PaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
 
-PurchaseOrders has RevisionNumber (int, >=1) and immutable PurchaseOrderRevisions history. An approved amendment creates a new revision; it never overwrites the previous approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
+PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after initial approval) and a composite FK (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber). PurchaseOrderRevisions stores only immutable approved revisions with a unique (PurchaseOrderId, RevisionNumber); the initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. An approved amendment inserts the next revision and updates the pointer under PurchaseOrders.RowVersion; it never overwrites a prior approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
