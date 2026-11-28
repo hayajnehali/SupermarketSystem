@@ -178,7 +178,7 @@ Central decision acceptance does not itself post inventory. It sends a durable a
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
-| DispatchedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded dispatch |
+| DispatchedByEmployeeId | uniqueidentifier | Yes | Branch employee who physically executed/recorded dispatch; employee identity is centrally correlated |
 | DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
 | ReceivedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded receipt |
 | ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
@@ -268,7 +268,7 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 ### 10.2 Stock transfer line identity
 
-StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, LineNumber), and LineNumber > 0. Multiple lines may reference the same Product/Unit when they represent different source batches; optional SourceInventoryBatchId is preserved as a Branch GUID correlation. Do not rely on a unique index containing nullable batch IDs to identify transfer lines.
+StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, LineNumber), and LineNumber > 0. Multiple lines may reference the same Product/Unit when they represent different source batches; SourceInventoryBatchId is required and preserved as a Branch GUID correlation. Do not rely on a unique index containing nullable batch IDs to identify transfer lines.
 
 ### 10.3 Branch-originated StockIncreaseRequests
 
