@@ -264,7 +264,7 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 - StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake. Application validation also rejects overlapping broad (NULL location/batch) and narrower scopes within the same session.
 - StocktakeAssignments has two filtered unique indexes: (StocktakeId, AssignedEmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus=1; and (StocktakeId, AssignedEmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus=1.
-- StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (StocktakeVarianceCaseId, DecisionSequence), and a unique OperationId. The parent StocktakeVarianceCases.CurrentDecisionSequence points to the effective decision. Historical decision rows are never updated or deleted.
+- StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (StocktakeVarianceCaseId, DecisionSequence), and unique OperationId. The parent StocktakeVarianceCases.CurrentDecisionSequence points to the effective decision. Historical decision rows are never updated or deleted.
 - StocktakeSessionEvents and StockTransferEvents use validated JSON payloads where payload is present (CHECK EventPayload IS NULL OR ISJSON(EventPayload)=1). Event rows are append-only and OperationId is unique within the parent aggregate.
 
 ### 10.2 Stock transfer line identity
