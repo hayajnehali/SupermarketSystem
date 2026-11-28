@@ -111,6 +111,7 @@ Branch.Worker ────┘                 │                       │
 - Central projects must not reference Branch implementation projects; Branch projects must not reference Central implementation projects.
 - Neither side references the other's DbContext or persistence entities.
 - Shared projects must never reference Central or Branch projects.
+- `Supermarket.Domain.Shared` has no project or package dependencies; only Central.Domain and Branch.Domain may reference it. It must not become a home for cross-host Aggregates or feature-specific rules.
 
 ## 4. Module folder layout
 
