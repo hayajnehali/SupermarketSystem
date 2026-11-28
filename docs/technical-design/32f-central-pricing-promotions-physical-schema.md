@@ -144,7 +144,7 @@ Required fields:
 The owner delegated detailed design decisions on 2026-11-28. The pricing/promotion physical decisions and initial allowlisted operator/reward catalogue are approved for mapping. The quota tables must be reconciled into TD-13/TD-14 and branch projection inventory before migrations.
 
 
-## 11. Approved quota physical column contract (2026-11-29)
+## 11. Proposed quota physical column contract based on approved quota direction (2026-11-29)
 
 The quota table fields listed in sections 6.1 and 6.2 are implemented with these exact SQL Server types and rules.
 
