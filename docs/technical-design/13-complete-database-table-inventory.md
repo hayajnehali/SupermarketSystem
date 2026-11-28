@@ -421,7 +421,7 @@ This addendum updates the candidate inventory where later approved detailed phys
 | `pricing.PromotionUsageQuotas` | C authority; B finite quota projection | Central-issued finite per-Branch quota for offline promotion use where a global/cross-Branch cap exists. Branch consumption is locally atomic against its assigned quota and is synchronized idempotently. |
 | `pricing.CouponUsageQuotas` | C authority; B finite quota projection | Central-issued finite per-Branch coupon quota where a global/customer cap must be enforced offline. No unbounded local redemption is allowed. |
 
-The TD-32I/TD-32J physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
+The TD-32I/TD-32J/TD-32L physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
 
 **Authority rule:** where TD-32A–TD-32L gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
 
