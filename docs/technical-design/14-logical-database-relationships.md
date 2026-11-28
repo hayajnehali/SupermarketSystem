@@ -359,10 +359,12 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | procurement.Suppliers | procurement.SupplierPayments | 1:N | Central FK; one payment header per supplier. |
 | procurement.SupplierPayments | procurement.SupplierPaymentAllocations | 1:N | Central FK; each allocation references one invoice of the same supplier; no invoice FK on payment header. |
 | procurement.SupplierInvoices | procurement.SupplierPaymentAllocations | 1:N | Central FK; cumulative successful allocations cannot exceed invoice outstanding payable. |
-| inventory.Stocktakes | inventory.StocktakeScopeLines | 1:N | Central FK; explicit product/unit/location/batch scope. |
+| inventory.Stocktakes | inventory.StocktakeScopeLines | 1:N | Central FK; explicit product/unit/location scope. |
 | inventory.Stocktakes | inventory.StocktakeAssignments | 1:N | Central FK; Central employee assignments. |
 | inventory.StocktakeScopeLines | inventory.StocktakeLines | 1:0..1 | Central FK; exactly one immutable first-count row per frozen scope line. |
 | inventory.StocktakeAssignments | inventory.StocktakeLines | 1:N logical | Each first count references the active assignment authorizing its employee. |
+| inventory.StocktakeAssignments | inventory.StocktakeRecounts | 1:N logical | Each recount references an active assignment for the same stocktake. |
+| inventory.StocktakeScopeLines | inventory.StocktakeAssignments | 1:0..N logical | Assignments may be session-wide (NULL scope line) or restricted to a scope line. |
 | inventory.Stocktakes | inventory.StocktakeFreezeAcknowledgements | 1:0..1 | Central FK; one current durable Branch acknowledgement for the single Branch in the stocktake. |
 | inventory.StocktakeScopeLines | inventory.StocktakeVarianceCases | 0..1:1 | Central FK; a variance case exists only when the final count differs from the frozen expected quantity. |
 | inventory.StockTransfers | inventory.StockTransferLines | 1:N | Central FK; source/destination Branch, Product, Unit and requested quantity. |
