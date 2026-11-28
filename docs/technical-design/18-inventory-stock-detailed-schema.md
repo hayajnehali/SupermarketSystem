@@ -107,7 +107,7 @@
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
-- Filtered unique index on SourceStockTransferLineId WHERE SourceStockTransferLineId IS NOT NULL; one Central StockTransferLine creates at most one destination InventoryBatch. A partial receipt updates the same destination batch; another destination batch requires a separate transfer line.
+- Filtered unique index on SourceStockTransferLineId WHERE SourceStockTransferLineId IS NOT NULL; one Central StockTransferLine maps to at most one destination InventoryBatch. OriginalQuantity is immutable after batch creation. If one transfer line is physically received in multiple installments, the workflow for representing later installments without rewriting OriginalQuantity or violating one-batch-per-line remains an explicit design gate; resolve it before implementation.
 
 ### 4.2 `inventory.InventoryBalances` — Branch operational projection; Central reporting projection
 
