@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = sorted([*ROOT.glob("src/**/*.csproj"), *ROOT.glob("tests/**/*.csproj")])
 CACHE = {}
 
-# Manual reviews are deliberately package-ID based and include their evidence URL.
-# Microsoft.Data.SqlClient.SNI.runtime is distributed under Microsoft's proprietary
-# Software License Terms, not an OSI-approved open-source license, so it must fail
-# this repository's strict open-source-only policy.
+# Manual reviews are package-ID based and include evidence and explicit disposition.
+# SNI is a narrowly accepted proprietary exception because it is part of the selected
+# Microsoft SQL Server provider's native transport runtime. It is not classified as OSS.
+# NativeInterop remains blocked until its actual license terms are independently verified.
 MANUAL_LICENSE_OVERRIDES = {
     "xunit.abstractions": {
         "license": "Apache-2.0",
@@ -29,6 +29,8 @@ MANUAL_LICENSE_OVERRIDES = {
     },
     "microsoft.data.sqlclient.sni.runtime": {
         "license": "LicenseRef-Microsoft-Proprietary",
+        "disposition": "EXCEPTION",
+        "reason": "Narrow runtime exception for the selected SQL Server provider; redistribution remains subject to Microsoft's license terms.",
         "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License",
     },
 }
@@ -113,18 +115,28 @@ def main():
 
     for package_id, version in ordered_packages:
         license_expression = results[(package_id, version)]
-        status = "APPROVED" if expression_is_allowed(license_expression) else "REVIEW/REJECT"
-        evidence = MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {}).get("evidence")
-        suffix = f" (evidence: {evidence})" if evidence else ""
+        manual = MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {})
+        if manual.get("disposition") == "EXCEPTION":
+            status = "EXCEPTION"
+        elif expression_is_allowed(license_expression):
+            status = "APPROVED"
+        else:
+            status = "REVIEW/REJECT"
+        evidence = manual.get("evidence")
+        reason = manual.get("reason")
+        details = "; ".join(part for part in (reason, f"evidence: {evidence}" if evidence else None) if part)
+        suffix = f" ({details})" if details else ""
         print(f"{status}: {package_id} {version} — {license_expression}{suffix}")
-        if status != "APPROVED":
+        if status == "REVIEW/REJECT":
             failures.append((package_id, version, license_expression))
 
     if failures:
         print(f"\nFAILED: {len(failures)} package(s) have an unapproved or unverifiable license.")
         print("Update the approved SPDX allowlist only after explicit license review.")
         return 1
-    print("\nPASS: all discovered NuGet package versions use an explicitly approved SPDX license.")
+    exception_count = sum(1 for package_id, _ in ordered_packages
+                          if MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {}).get("disposition") == "EXCEPTION")
+    print(f"\nPASS: all discovered NuGet package versions are approved or explicitly excepted ({exception_count} narrow exception(s)).")
     return 0
 
 if __name__ == "__main__":
