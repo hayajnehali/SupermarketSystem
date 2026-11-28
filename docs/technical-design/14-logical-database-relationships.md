@@ -118,7 +118,7 @@
 | `inventory.StocktakeScopeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when the final count for that scope differs from the frozen expected quantity. |
 | `inventory.StocktakeVarianceCases` | `inventory.StocktakeVarianceDecisions` | 1:N | Central investigation and final adjustment approval/rejection. |
 | `inventory.Stocktakes` | `inventory.StocktakeSessionEvents` | 1:N | Start/cancel/close/freeze-release history. |
-| `inventory.Stocktakes` | `inventory.StocktakeFreezeAcknowledgements` | 1:N | Central records acknowledgement from the relevant Branch DB; freeze is applied locally for the scoped products. |
+| `inventory.Stocktakes` | `inventory.StocktakeFreezeAcknowledgements` | 1:0..1 | One current durable freeze/release acknowledgement per stocktake's single Branch; retries update the same row and session events preserve history. |
 | `inventory.Stocktakes` (via central freeze command) | `inventory.StocktakeLocks` (Branch) | 1:N logical link | Branch persists the active scoped lock locally; Central releases it only after authorized session closure/cancellation. |
 | `inventory.StockTransfers` | `inventory.StockTransferLines` | 1:N | Central request, approval and execution workflow. |
 | `inventory.StockTransfers` | `inventory.StockTransferEvents` | 1:N | Central lifecycle and command history. |
@@ -128,7 +128,7 @@
 | `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalDecisionLines` | 1:0..1 | A final Central decision includes one line per requested quarantine line. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:0..1 | One final append-only Central approval/rejection decision per request; rejected requests require a new request for resubmission. |
 | `inventory.InventoryDisposalDecisions` | `inventory.InventoryDisposalDecisionLines` | 1:N | Approved quantity per requested quarantine line. |
-| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 0..1:N | Physical disposal follows approval and is recorded in Branch DB. |
+| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 1:0..N | Physical disposal follows approval and is recorded in Branch DB. |
 | `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalLines` | 1:0..N | Each execution line references the exact approved request line and its quarantine/batch. |
 | `inventory.InventoryDisposalDecisionLines` | `inventory.InventoryDisposalLines` | 1:0..N | Actual disposal quantities are capped by the approved decision-line quantity across executions. |
 | `inventory.InventoryDisposals` | `inventory.InventoryDisposalLines` | 1:N | Actual batch/quantity disposed and evidence references. |
@@ -354,6 +354,7 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | payments.PaymentProviders | payments.PaymentProviderAccounts | 1:N | Central FK; immutable provider/merchant account identity. |
 | payments.PaymentProviderAccounts | payments.PaymentProviderConfigurations | 1:N | Central FK; configuration versions and secret references are scoped to account/environment. |
 | payments.PaymentProviderAccounts | payments.PaymentProviderEvents | 1:N | Central FK; unique provider event ID per account. |
+| payments.PaymentProviderAccounts | payments.PaymentMethods | 1:0..N | Central FK for provider-integrated methods; Branch projections carry the account GUID only, without cross-database FK. |
 | procurement.PurchaseOrders | procurement.PurchaseOrderRevisions | 1:N | Central FK; immutable approved revision history. |
 | procurement.Suppliers | procurement.SupplierPayments | 1:N | Central FK; one payment header per supplier. |
 | procurement.SupplierPayments | procurement.SupplierPaymentAllocations | 1:N | Central FK; each allocation references one invoice of the same supplier; no invoice FK on payment header. |
@@ -378,7 +379,8 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
-| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. Execution links to one local CashDrawerTransaction; no cross-database FK. |
+| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. |
+| sales.CashDrawerTransactions | payments.RefundExecutions | 1:0..1 | Branch-local FK; the cash drawer event is the actual cash handover and cannot be reused by another refund execution. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
 
 
