@@ -66,7 +66,7 @@ The old single columns (`Name`, `Description`, `UnitName`, `UnitLabel`, `TextVal
 
 ## 4. Typed product attribute values
 
-`catalog.ProductAttributes` keeps one logical typed value per definition:
+`catalog.ProductAttributes` keeps one logical typed value per definition. Stable `ValueType` codes are shared by `catalog.ProductAttributeDefinitions`, `catalog.ProductAttributes` and POS invoice attribute snapshots: `1 = Text`, `2 = Number`, `3 = Boolean`, and `4 = Date`. These values are persisted contract codes and must never be silently reassigned.
 
 - Text: `TextValueAr` and `TextValueEn` are both populated.
 - Number: `NumberValue` is populated; numeric value remains language-neutral `decimal(18,6)`.
@@ -128,6 +128,7 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 - Domain validation rejects whitespace-only values. Database pair checks are defense in depth and do not replace Domain validation.
 - No index is added to localized description or text columns by default. Search indexing is a separate query/performance decision.
 - Preserve existing SKU, CategoryCode, BrandCode, CountryCode and UnitCode comparison/casing policies; bilingual support does not alter identifiers.
+- The Branch-local read-only `catalog.ProductUnits` projection must expose a unique alternate key on `(ProductId, ProductUnitId)` in addition to its `ProductUnitId` primary key. This permits `sales.SalesInvoiceLines` to enforce a composite FK that proves the selected selling unit belongs to the selected product; it does not change catalogue ownership or permit Branch edits.
 
 ## 9. Required tests before schema approval
 

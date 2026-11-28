@@ -11,7 +11,7 @@
 ## 1. Shared conventions and invariants
 
 1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
-2. Quantities use `decimal(18,3)`; currency amounts use `decimal(18,3)` for internal JOD calculations. Final JOD invoice amounts are rounded to two decimals under the approved rule; the technical half-rounding tie-breaker remains to be fixed before implementation.
+2. Quantities use `decimal(18,3)`; currency amounts use `decimal(18,3)` for internal JOD calculations. Final JOD invoice payable/display amounts are rounded once to two decimals using .NET `MidpointRounding.AwayFromZero`, as approved in TD-31. Intermediate unit-price, discount and calculation values retain `decimal(18,3)` precision and are not rounded for display.
 3. All event timestamps use `datetime2(3)` UTC. `SequenceYear` is computed using the Branch's configured business time zone, not UTC year.
 4. The Branch database that executed the sale is authoritative for the invoice, shift, drawer, return and local cash operation. Central receives immutable synchronized history/projections.
 5. A completed invoice is an immutable financial/operational snapshot. Later changes to product, unit, price, promotion, customer or supplier master data do not rewrite it.
@@ -195,6 +195,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SalesInvoiceLineId | uniqueidentifier | No | PK; UUID v4 |
+| LineNumber | int | No | Positive, stable display/print order within the invoice |
 | SalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
@@ -217,9 +218,14 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 **Constraints and indexes**
 - Invoice → Lines is 1:N.
-- Quantity and BaseQuantity are positive; configured ProductUnit precision is enforced.
-- If WeightSource = Manual, ManualWeightEnteredByEmployeeId is required.
+- Unique `(SalesInvoiceId, LineNumber)`; `LineNumber > 0` and remains stable after invoice completion.
+- `ProductId` + `ProductUnitId` must identify the same row in the Branch-local read-only `catalog.ProductUnits` projection. Enforce this with a composite FK; the referenced projection exposes a unique alternate key on `(ProductId, ProductUnitId)`. Delete behavior is Restrict/No Action.
+- `Quantity > 0`, `BaseQuantity > 0`, and `ConversionFactorSnapshot > 0`.
+- `UnitPrice`, `GrossLineAmount`, `DiscountAmount` and `NetLineAmount` are non-negative; `DiscountAmount <= GrossLineAmount`; `NetLineAmount = GrossLineAmount - DiscountAmount`.
+- Configured ProductUnit quantity precision is enforced by the Domain/Application boundary; SQL checks enforce positive persisted quantities.
+- `WeightSource` is nullable; stable values are `1 = Scale` and `2 = Manual`. SQL CHECK permits only NULL, 1 or 2. `ManualWeightEnteredByEmployeeId` is required exactly when `WeightSource = 2`, and must be NULL for NULL/Scale. Application validation additionally ensures Scale/Manual is used only for a weighed product and that the actor is an eligible Branch employee.
 - Historical product name, SKU, unit name/code, conversion, price and discount values are snapshots; never recompute them from current Catalog/Pricing.
+- Central keeps an immutable synchronized projection of each Branch invoice and its lines. Each projected row retains `SourceBranchId` and the original source record GUID; a unique `(SourceBranchId, SourceRecordId)` key makes synchronization idempotent. Central is not an editable authority.
 
 ### 5.4 `sales.SalesInvoiceLineAttributeSnapshots` — Branch authoritative; Central immutable history
 
@@ -245,8 +251,12 @@ This table preserves only product attributes that have an actual value at the in
 - Unique `SalesInvoiceLineId + AttributeCode`; one snapshot per defined attribute on a sold line.
 - Snapshot only attributes whose product value is present and valid at sale completion; do not create rows for unset definitions.
 - Exactly one logical value group is populated: both TextValueAr and TextValueEn, or exactly one of NumberValue, BooleanValue or DateValue. A half-populated text pair is invalid.
-- Application validation ensures the populated logical group matches ValueType. Do not add an FK to the current ProductAttributeDefinitions table; current definitions may be renamed, deactivated or otherwise changed after sale.
+- Stable `ValueType` codes are `1 = Text`, `2 = Number`, `3 = Boolean`, and `4 = Date`; these codes are shared with the catalogue definition contract and must never be silently reassigned.
+- A SQL CHECK enforces the exact `ValueType`-to-value-group match in this row: 1 requires both text columns and all other groups NULL; 2 requires only NumberValue; 3 requires only BooleanValue; 4 requires only DateValue. Unknown codes and partial/multiple groups are rejected.
+- `DisplayOrder >= 0` is enforced by SQL CHECK.
+- Application/Domain validation repeats the type/value validation and validates the snapshot against the source product value at sale completion. Do not add an FK to the current ProductAttributeDefinitions table; current definitions may be renamed, deactivated or otherwise changed after sale.
 - Rows are immutable after invoice completion. Corrections use the approved invoice cancellation/return process; never rewrite historical snapshots.
+- Central keeps an immutable synchronized projection of these snapshots, retaining `SourceBranchId` and the original snapshot GUID with a unique `(SourceBranchId, SourceRecordId)` idempotency key. The Central projection has only local FKs to its own projected invoice-line row; it has no FK to the mutable Central product catalogue.
 
 ### 5.5 `sales.SalesInvoiceDiscounts` — Branch authoritative; Central immutable history
 
