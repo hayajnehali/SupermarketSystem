@@ -419,3 +419,21 @@ This addendum updates the candidate inventory where later approved detailed phys
 The TD-32I/TD-32J physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
 
 **Authority rule:** where TD-32A–TD-32J gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
+
+
+## 9. Approved Central schema reconciliation additions (2026-11-29)
+
+The Central table inventory is amended as follows:
+
+| Table | Placement | Purpose |
+|---|---|---|
+| `auth.LoginAttempts` | C | Append-only successful/failed/locked-out login attempts; UserId nullable for unknown usernames. |
+| `auth.CustomerSessions` | C | Customer session/refresh-token hash and revocation persistence; separate from employee sessions. |
+| `payments.PaymentProviderAccounts` | C | Stable merchant/provider account identity used to scope configuration, event IDs, idempotency keys and external references. |
+| `procurement.PurchaseOrderRevisions` | C | Immutable versioned history of approved PO amendments. |
+
+Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations/Allocations, InventoryQuarantines and InventoryDisposals. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
+
+PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
+
+SupplierPayments is a payment header with SupplierPaymentAllocations only; no invoice FK is stored on the header. SupplierInvoices carries a preserved SupplierInvoiceNumber plus required NormalizedSupplierInvoiceNumber. CategoryCode preserves user-entered casing while enforcing case-insensitive/accent-sensitive uniqueness as defined in TD-32B.
