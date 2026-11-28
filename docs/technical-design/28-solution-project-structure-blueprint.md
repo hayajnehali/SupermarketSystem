@@ -82,7 +82,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Branch.Domain` | Branch-owned domain models, value objects, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks only when genuinely required |
+| `Branch.Domain` | Branch-owned domain models, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Branch.Application` | Branch use cases, application ports, local authorization, transaction orchestration and module contracts | Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Infrastructure` | Branch EF Core mappings/context, local persistence, outbox/inbox, provider/device adapters and technical implementations | Branch.Application, Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Api` | Branch HTTP endpoints, local authentication/authorization validation, composition root and DI registration | Branch.Application, Branch.Infrastructure, Contracts |
