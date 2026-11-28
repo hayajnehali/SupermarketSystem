@@ -369,3 +369,7 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 The first-release Online order cardinalities are normalized as follows: online.Orders to online.OrderReservations is 1:0..1 (unique OrderId); online.Orders to fulfillment.FulfillmentTasks is 1:0..1 active task. Repeated attempts/assignments are represented by event/history tables, not duplicate active reservation/task rows. This statement supersedes any earlier broader 1:N wording for the first-release active reservation/task relationships.
 
 AuditEntries uses the generic ActorId column consistently; ActorType identifies Employee, Customer, Service or System. No universal FK to auth.Users is added. Cross-database inventory projection links use SourceBranchId + SourceRecordId, never cross-database SQL FKs.
+
+
+| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. The execution links to one local CashDrawerTransaction; no cross-database FK. |
+| inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
