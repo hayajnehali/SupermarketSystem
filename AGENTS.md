@@ -113,3 +113,12 @@ Stop and ask the owner when:
 - Repository interfaces remain mandatory for Application's persistence boundary and are not made optional by this policy. Service interfaces and repository interfaces solve different dependency-boundary concerns.
 - Application Services must still depend on focused repository interfaces and the Unit of Work; they must not depend on DbContext, EF Core, Infrastructure repositories, or IQueryable.
 - This policy does not change business logic, feature boundaries, repository contracts, Unit of Work behavior, or the established feature-first organization.
+
+## 12. Domain Enum placement
+- Keep Domain Enums in the Domain layer; do not place a Domain concept in Application or Infrastructure merely because those layers consume it.
+- An Enum that belongs exclusively to one Entity or one tightly scoped Domain type may live beside that type. Do not create an `Enums` folder solely to hold a single closely related Enum.
+- Enums shared by multiple types within one Feature belong in an `Enums` folder at that Feature's level.
+- Enums genuinely shared across multiple Domain Features belong in a Domain-level `Enums` folder.
+- Choose the narrowest scope that accurately represents the concept. Do not create a project-wide collection of unrelated Enums, duplicate an Enum across Features, or create empty/speculative folders.
+- This rule concerns Domain Enums. API/transport or persistence-specific representations must remain with their owning boundary and must not be moved into Domain unless they represent a genuine Domain concept.
+- This organizational policy does not authorize new domain concepts, business rules, schema changes, migrations, or unrelated file moves.
