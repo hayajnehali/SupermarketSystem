@@ -50,7 +50,17 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(x => x.BrandId);
+        builder.HasOne<Brand>()
+            .WithMany()
+            .HasForeignKey(x => x.BrandId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(x => x.CountryOfOriginId);
+        builder.HasOne<Country>()
+            .WithMany()
+            .HasForeignKey(x => x.CountryOfOriginId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(x => x.RequiresExpiryTracking).IsRequired();
 
         builder.Property(x => x.Status)

@@ -13,6 +13,8 @@ namespace Central.Application.ProductCatalog.Services;
 public sealed class ProductService(
     IProductRepository products,
     IProductCategoryRepository categories,
+    IBrandRepository brands,
+    ICountryRepository countries,
     ICentralUnitOfWork unitOfWork)
 {
     public async Task<Guid> CreateAsync(
@@ -24,6 +26,18 @@ public sealed class ProductService(
 
         if (!await categories.IsActiveByIdAsync(request.CategoryId, cancellationToken))
             throw new InvalidOperationException($"Active category '{request.CategoryId}' does not exist.");
+
+        if (request.BrandId is { } brandId
+            && !await brands.IsActiveByIdAsync(brandId, cancellationToken))
+        {
+            throw new InvalidOperationException($"Brand '{brandId}' does not exist or is inactive.");
+        }
+
+        if (request.CountryOfOriginId is { } countryId
+            && !await countries.IsActiveByIdAsync(countryId, cancellationToken))
+        {
+            throw new InvalidOperationException($"Country '{countryId}' does not exist or is inactive.");
+        }
 
         var product = Product.Create(
             request.Sku,

@@ -19,6 +19,8 @@ public sealed class CentralDbContext(
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
+    public DbSet<Brand> Brands => Set<Brand>();
+    public DbSet<Country> Countries => Set<Country>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -87,6 +89,12 @@ public sealed class CentralDbContext(
             }
         }
 
+        foreach (var entry in ChangeTracker.Entries<Brand>()
+                     .Where(x => x.State == EntityState.Added))
+        {
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+        }
+
         foreach (var entry in ChangeTracker.Entries<ProductUnit>()
                      .Where(x => x.State == EntityState.Added))
         {
@@ -105,5 +113,4 @@ public sealed class CentralDbContext(
 
         return userId;
     }
-
 }
