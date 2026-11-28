@@ -9,7 +9,7 @@ public sealed class ArchitectureRulesTests
     private static readonly string Root = FindRepositoryRoot();
 
     [Fact]
-    public void Domain_projects_must_only_reference_building_blocks()
+    public void Domain_projects_must_reference_only_approved_shared_projects()
     {
         AssertProjectReferences(
             "src/Central/Central.Domain/Central.Domain.csproj",
