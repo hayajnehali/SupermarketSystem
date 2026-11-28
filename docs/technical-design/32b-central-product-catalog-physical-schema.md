@@ -108,3 +108,8 @@ The owner delegated detailed design decisions on 2026-11-28. The decisions in th
 - Define the stored ProductCategories.CategoryCode column itself with an explicit case-insensitive/accent-sensitive column collation (for example, `Latin1_General_100_CI_AS`), then create a unique index on that column. This is a comparison collation only; SQL Server preserves the original stored character casing. Verify the selected collation on the target SQL Server 2025 instance.
 - Application duplicate pre-checks must execute with the same explicit SQL collation (for example, a query using EF.Functions.Collate); do not assume .NET OrdinalIgnoreCase is identical to SQL collation behavior. A pre-check is for usability only; the unique index remains the final concurrency-safe guarantee.
 - Do not create an uppercase normalized code column unless a later approved requirement needs one; preserving user-entered casing is the display/storage rule.
+
+
+### 2.3.1 Product-unit composite identity
+
+ProductUnits retains ProductUnitId as its Guid primary key and additionally exposes a unique alternate key (ProductId, ProductUnitId). Every dependent row that stores both ProductId and ProductUnitId must use a composite FK to this alternate key; separate single-column FKs are insufficient because they can pair a product with another product's unit. This is required for inventory batches/movements/balances/reservations, stocktake scope, stock transfers, reorder policies, stock-increase requests and any other product-unit dependent records.
