@@ -232,4 +232,4 @@ Those are resolved in their relevant technical design documents before the affec
 4. Create the empty .NET solution and projects, add architecture tests, and verify a clean Visual Studio build.
 5. Only then implement the first vertical slice and create migrations after its physical schema is approved.
 
-**No project code, database objects or migrations are created by this document.**
+**No database objects or migrations are created by this document.** The shared Domain kernel project is part of the approved source-code structure only.
