@@ -205,11 +205,11 @@ This is the single current list of unresolved technical decisions after applying
 | Logical relationships/cardinalities | Prepared; owner review pending |
 | Guid PK and local FK convention | Verified in design documents |
 | Module-level ERD baseline | Prepared; must be reconciled to final owner-approved logical schema |
-| Detailed domain schemas TD-15–TD-23 | Prepared; owner review pending |
+| Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; cross-reconcile later physical amendments |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
 | Approved business decisions through TD-29 and later decision records | Carried into this consolidated list |
 | Remaining implementation-impacting decisions | Listed in §7.2; require staged review |
-| SQL physical deployment design, indexes and concurrency proof | Not started |
+| SQL physical schema, indexes and concurrency proof | Central draft TD-32A–TD-32L prepared; SQL Server integration proof not started |
 | EF Core entities/configurations | Not started |
 | SQL migrations and integration tests | Not started |
 
@@ -252,9 +252,9 @@ TD-30 remains authoritative for the eight decisions it records. TD-31 adds the a
 | TD-29 unified Identity model | Owner-approved |
 | TD-30 final technical decisions | Owner-approved |
 | TD-31 implementation contracts | Owner-approved |
-| Central physical schema | Not yet produced; separate design and owner approval required |
-| Branch physical schema | Not yet produced; separate design and owner approval required |
-| EF Core entities/configurations and migrations | Not started; remain blocked pending physical schema approval |
+| Central physical schema | Draft TD-32A–TD-32L produced; final cross-document review and frozen-baseline approval pending |
+| Branch physical schema | Partial supplements exist (TD-32D/E/G); complete Branch package and Central/Branch reconciliation pending |
+| EF Core entities/configurations and migrations | Not started; remain blocked pending final Central and Branch physical schema approval |
 | Offline credential cryptographic implementation | Security specification and testing required before Offline login feature |
 | Retention schedule/legal validation | Required before production rollout |
 
