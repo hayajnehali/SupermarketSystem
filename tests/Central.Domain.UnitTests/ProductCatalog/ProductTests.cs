@@ -117,6 +117,70 @@ public sealed class ProductTests
     }
 
     [Fact]
+    public void DeactivateUnit_PreservesUnitButPreventsNewSales()
+    {
+        var product = CreateProduct();
+        product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
+        product.AddUnit("BOX", "Box", ProductUnitKind.Package, false, true, false, false, 0);
+        product.Activate();
+
+        var unit = product.Units.Single(x => x.Code == "BOX");
+        product.DeactivateUnit(unit.Id);
+
+        Assert.Contains(unit, product.Units);
+        Assert.False(unit.IsActive);
+        Assert.False(unit.CanBeSold);
+    }
+
+    [Fact]
+    public void DeactivateUnit_OnInventoryBaseUnit_Throws()
+    {
+        var product = CreateProduct();
+        product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
+        product.AddUnit("BOX", "Box", ProductUnitKind.Package, false, true, false, false, 0);
+        product.Activate();
+
+        var baseUnit = product.Units.Single(x => x.IsInventoryBaseUnit);
+
+        Assert.Throws<InvalidOperationException>(() => product.DeactivateUnit(baseUnit.Id));
+        Assert.True(baseUnit.IsActive);
+    }
+
+    [Fact]
+    public void DeactivateUnit_WithUnknownUnitId_Throws()
+    {
+        var product = CreateProduct();
+        product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
+        product.Activate();
+
+        Assert.Throws<InvalidOperationException>(() => product.DeactivateUnit(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void DeactivateUnit_WithEmptyId_Throws()
+    {
+        var product = CreateProduct();
+        product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
+        product.Activate();
+
+        Assert.Throws<ArgumentException>(() => product.DeactivateUnit(Guid.Empty));
+    }
+
+    [Fact]
+    public void DeactivateUnit_WhenAlreadyInactive_Throws()
+    {
+        var product = CreateProduct();
+        product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
+        product.AddUnit("BOX", "Box", ProductUnitKind.Package, false, true, false, false, 0);
+        product.Activate();
+
+        var unit = product.Units.Single(x => x.Code == "BOX");
+        product.DeactivateUnit(unit.Id);
+
+        Assert.Throws<InvalidOperationException>(() => product.DeactivateUnit(unit.Id));
+    }
+
+    [Fact]
     public void Create_WithDescription_PreservesTrimmedDescription()
     {
         var product = Product.Create("sku-002", "Sample product", Guid.NewGuid(), description: "  Product details  ");
