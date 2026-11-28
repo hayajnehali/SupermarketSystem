@@ -59,7 +59,7 @@ Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` pr
 | SourceVersion | binary(8) | Yes | Branch rowversion when exported |
 | RowVersion | rowversion | No | Central projection concurrency token |
 
-CHECK OriginalQuantity > 0 and UnitCost >= 0. ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). Central does not edit batch quantities or costs.
+CHECK OriginalQuantity > 0 and UnitCost >= 0; CHECK BatchStatus IN (1,2,3,4,5). ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). Central does not edit batch quantities or costs.
 
 ### 3.2 inventory.InventoryMovements and inventory.InventoryMovementLines
 
@@ -73,7 +73,7 @@ Constraints:
 - Unique (SourceBranchId, SourceRecordId) on movement headers and lines.
 - Unique (SourceBranchId, OperationId, SourceTransactionType) for each movement posting purpose; this allows one operation to produce distinct explicitly typed stock effects without duplicate replay.
 - Movement header → lines is 1:N using a local FK.
-- Positive line quantity; non-negative cost/value; source/destination requirements follow MovementType in TD-18.
+- Positive line quantity; non-negative cost/value; source/destination requirements follow MovementType in TD-18. Unique (SourceBranchId, MovementNumber) where MovementNumber is not null.
 - Central projections are append-only. Corrections arrive as new compensating movement records, never UPDATE/DELETE of posted movement facts.
 - Central does not create a second InventoryMovement for its own stocktake decision; Branch posts the physical adjustment and synchronizes the resulting source movement.
 
@@ -127,7 +127,7 @@ Central may retain read-only copies of inventory.StockReservations, StockReserva
 | CancellationReason | nvarchar(1000) | Yes | Required when cancelled |
 | RowVersion | rowversion | No | Concurrency token |
 
-Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). Add nullable CancelledAtUtc datetime2(3), required when StocktakeStatus=8. Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
+Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). Add nullable CancelledAtUtc datetime2(3), required when StocktakeStatus=8. CHECK StocktakeType IN (1,2,3) and StocktakeStatus IN (1,2,3,4,5,6,7,8). Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
 
 ### 4.2 inventory.StocktakeScopeLines
 
@@ -142,7 +142,7 @@ Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid; Prod
 
 Columns: StocktakeFreezeAcknowledgementId Guid PK; StocktakeId Guid FK; BranchId Guid FK; BranchOperationId Guid; ScopeHash binary(32); AcknowledgementStatus tinyint (Pending=1 / Frozen=2 / Failed=3 / Released=4); RequestedAtUtc datetime2(3); nullable AcknowledgedAtUtc; nullable ReleasedAtUtc; nullable RejectionCode nvarchar(80); RowVersion.
 
-Unique (StocktakeId, BranchId) and unique (BranchId, BranchOperationId). Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
+Unique (StocktakeId, BranchId) and unique (BranchId, BranchOperationId). Status values are Pending=1, Frozen=2, Failed=3, Released=4. Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
 
 ### 4.4 inventory.StocktakeAssignments
 
@@ -188,7 +188,7 @@ Central decision acceptance does not itself post inventory. It sends a durable a
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
-Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
+Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK TransferStatus IN (1,2,3,4,5,6,7,8); index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus).
 
 ### 5.2 inventory.StockTransferLines
 
@@ -200,7 +200,7 @@ Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NO
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
 
-Central StockTransferEvents: StockTransferEventId Guid PK; StockTransferId Guid FK; EventType tinyint; nullable ActorUserId Guid; OccurredAtUtc datetime2(3); OperationId Guid; nullable EventPayload nvarchar(2000); RowVersion. Unique OperationId within the transfer event authority.
+Central StockTransferEvents: StockTransferEventId Guid PK; StockTransferId Guid FK; EventType tinyint (Requested=1 / Approved=2 / Rejected=3 / DispatchAuthorized=4 / Dispatched=5 / ReceiptAuthorized=6 / Received=7 / DifferenceRecorded=8 / Closed=9); ActorUserId Guid NOT NULL FK → auth.Users; OccurredAtUtc datetime2(3); nullable Reason nvarchar(1000); OperationId Guid; nullable EventPayload nvarchar(2000); RowVersion. Unique (StockTransferId, OperationId) within the transfer event authority.
 
 StockTransferBranchEvents is a Central synchronized projection of source/destination Branch dispatch/receipt facts: CentralStockTransferBranchEventId Guid PK generated by Central; StockTransferId Guid local FK; StockTransferLineId Guid correlation to Central transfer line; SourceBranchId Guid FK; SourceRecordId Guid (source StockTransferBranchEventId); BranchRole tinyint (Source=1 / Destination=2); EventType tinyint; InventoryMovementId Guid (source Branch movement GUID correlation); OccurredAtUtc datetime2(3); OperationId Guid; SynchronizedAtUtc datetime2(3); unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId, StockTransferLineId, EventType).
 
