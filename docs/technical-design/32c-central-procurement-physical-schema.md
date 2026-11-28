@@ -144,7 +144,6 @@ The authoritative SupplierPayments model is a payment header plus SupplierPaymen
 Add/confirm these header fields:
 - `CreatedByUserId uniqueidentifier NOT NULL`: Central actor who created the payment.
 - `PaymentReference nvarchar(100) NOT NULL`: human/business reference, unique within Central payment records.
-- `NormalizedPaymentReference nvarchar(100) NOT NULL`: comparison key for duplicate prevention where references are entered externally; preserve PaymentReference as entered.
 
 Constraints:
 - Unique PaymentReference using the approved business-reference comparison policy.
