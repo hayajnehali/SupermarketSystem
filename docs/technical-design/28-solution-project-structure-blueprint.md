@@ -94,12 +94,12 @@ The permitted compile-time direction is:
 
 ```text
 Central.Api ───────┐
-                   ├──> Central.Infrastructure ──> Central.Application ──> Central.Domain
-Central.Worker ────┘                 │                       │
-                                    └───────────────────────┴──> BuildingBlocks / Contracts
-
-Branch.Api ────────┐
-                   ├──> Branch.Infrastructure ────> Branch.Application ────> Branch.Domain
+                   ├──> Central.Infrastructure ──> Central.Application ──> Central.Domain ──┐
+Central.Worker ────┘                 │                       │                                │
+                                    └───────────────────────┴──> BuildingBlocks / Contracts   │
+                                                                                              ├──> Supermarket.Domain.Shared
+Branch.Api ────────┐                                                                           │
+                   ├──> Branch.Infrastructure ───> Branch.Application ────> Branch.Domain ────┘
 Branch.Worker ────┘                 │                       │
                                     └───────────────────────┴──> BuildingBlocks / Contracts
 ```
