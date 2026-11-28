@@ -67,7 +67,7 @@ Purchasing/receiving decisions: a request may contain multiple lines; approval d
 - Central transfer authority: `inventory.StockTransfers`, `StockTransferLines`, `StockTransferEvents`; synchronized `StockTransferBranchEvents`.
 - Central disposal authority: `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines`, `InventoryDisposalDecisions`, `InventoryDisposalDecisionLines`; synchronized `InventoryDisposals`, `InventoryDisposalLines`.
 - `inventory.ReorderPolicies`, `inventory.ExpiryAlertPolicies`, `inventory.StockIncreaseRequests`, `inventory.StockIncreaseRequestDecisions`.
-- Central synchronized projections of Branch batches, balances, movements, reservations and quarantines where reporting/control requires them. Branch warehouse/location IDs remain GUID correlations; warehouse/location description projections are optional and not required for first-release stock authority.
+- Central synchronized projections of Branch warehouses/locations, batches, balances, movements, reservations and quarantines. Warehouse/location reference projections are required because Central stock facts and stocktake/reorder scopes use Central-local FKs; Branch remains authoritative for the source configuration.
 
 ### 3.5 Pricing and promotions
 - `pricing.PriceVersions`, `pricing.ProductPrices`, `pricing.PromotionVersions`, `pricing.Promotions`, `pricing.PromotionConditions`, `pricing.PromotionRewards`, `pricing.Coupons`, `pricing.PromotionUsageQuotas`, `pricing.CouponUsageQuotas`
