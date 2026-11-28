@@ -190,7 +190,7 @@ public sealed class ArchitectureRulesTests
         foreach (var sourceFile in Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
         {
             var source = File.ReadAllText(sourceFile);
-            Assert.False(Regex.IsMatch(source, @"\\bIQueryable\\s*<"),
+            Assert.False(Regex.IsMatch(source, @"\bIQueryable\s*<"),
                 $"IQueryable leaked into Application: {Path.GetRelativePath(Root, sourceFile)}");
             Assert.False(source.Contains("Microsoft.EntityFrameworkCore", StringComparison.Ordinal),
                 $"EF Core leaked into Application: {Path.GetRelativePath(Root, sourceFile)}");
@@ -223,7 +223,7 @@ public sealed class ArchitectureRulesTests
         foreach (var sourceFile in baseRepositories)
         {
             var source = File.ReadAllText(sourceFile);
-            Assert.False(Regex.IsMatch(source, @"\\bSaveChanges(?:Async)?\\s*\\("),
+            Assert.False(Regex.IsMatch(source, @"\bSaveChanges(?:Async)?\s*\("),
                 $"Base repository commits persistence directly: {Path.GetRelativePath(Root, sourceFile)}");
         }
     }
