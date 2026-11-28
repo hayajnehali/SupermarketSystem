@@ -13,6 +13,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 
 ## 2. Required architecture
 - Preserve the Modular Monolith and the established Central/Branch separation.
+- Keep `Supermarket.BuildingBlocks` technical-only. Genuinely shared, immutable, identity-free Domain Value Objects used by both Central and Branch belong in `Supermarket.Domain.Shared`; that project must not reference either Domain, BuildingBlocks, EF Core or outer frameworks. Do not put aggregates, entities, module rules or one-domain-only concepts there.
 - Preserve Clean Architecture dependency direction:
   - Domain has no dependency on Application, Infrastructure, API, EF Core, or external frameworks.
   - Application depends on Domain and defines persistence/application abstractions.
