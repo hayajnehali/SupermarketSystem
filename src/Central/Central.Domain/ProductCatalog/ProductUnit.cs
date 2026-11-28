@@ -17,6 +17,7 @@ public sealed class ProductUnit : EntityBase
     public bool IsOpenPackAllowed { get; private set; }
     public bool IsWeightBased { get; private set; }
     public bool IsActive { get; private set; } = true;
+    public bool CanBeSold => IsActive && IsSellable;
     public byte QuantityPrecision { get; private set; }
 
     internal static ProductUnit Create(
@@ -61,5 +62,13 @@ public sealed class ProductUnit : EntityBase
             IsWeightBased = isWeightBased,
             QuantityPrecision = quantityPrecision
         };
+    }
+
+    internal void Deactivate()
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("Product unit is already inactive.");
+
+        IsActive = false;
     }
 }
