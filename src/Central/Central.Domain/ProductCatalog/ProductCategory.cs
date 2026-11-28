@@ -1,4 +1,5 @@
 using Central.Domain.Common;
+using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog;
 
@@ -11,36 +12,31 @@ public sealed class ProductCategory : AggregateRoot
 
     public Guid? ParentCategoryId { get; private set; }
     public string CategoryCode { get; private set; } = string.Empty;
-    public string Name { get; private set; } = string.Empty;
-    public string? Description { get; private set; }
+    public LocalizedString Name { get; private set; } = null!;
+    public LocalizedString? Description { get; private set; }
     public int DisplayOrder { get; private set; }
     public bool IsActive { get; private set; } = true;
 
     public static ProductCategory Create(
         Guid? parentCategoryId,
         string categoryCode,
-        string name,
-        string? description,
+        LocalizedString name,
+        LocalizedString? description,
         int displayOrder)
     {
         if (parentCategoryId == Guid.Empty)
             throw new ArgumentException("Parent category ID is invalid.", nameof(parentCategoryId));
-
         ArgumentException.ThrowIfNullOrWhiteSpace(categoryCode);
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(name);
 
         if (!string.Equals(categoryCode, categoryCode.Trim(), StringComparison.Ordinal))
             throw new ArgumentException("Category code cannot contain leading or trailing whitespace.", nameof(categoryCode));
 
-        var normalizedName = name.Trim();
-        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        ValidateLocalizedLength(name, 150, nameof(name));
+        ValidateOptionalLocalizedLength(description, 500, nameof(description));
 
         if (categoryCode.Length > 50)
             throw new ArgumentOutOfRangeException(nameof(categoryCode), "Category code cannot exceed 50 characters.");
-        if (normalizedName.Length > 150)
-            throw new ArgumentOutOfRangeException(nameof(name), "Category name cannot exceed 150 characters.");
-        if (normalizedDescription?.Length > 500)
-            throw new ArgumentOutOfRangeException(nameof(description), "Category description cannot exceed 500 characters.");
         if (displayOrder < 0)
             throw new ArgumentOutOfRangeException(nameof(displayOrder), "Display order cannot be negative.");
 
@@ -48,29 +44,23 @@ public sealed class ProductCategory : AggregateRoot
         {
             ParentCategoryId = parentCategoryId,
             CategoryCode = categoryCode,
-            Name = normalizedName,
-            Description = normalizedDescription,
+            Name = name,
+            Description = description,
             DisplayOrder = displayOrder
         };
     }
 
-    public void UpdateDetails(string name, string? description, int displayOrder)
+    public void UpdateDetails(LocalizedString name, LocalizedString? description, int displayOrder)
     {
         EnsureActive();
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-        var normalizedName = name.Trim();
-        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-
-        if (normalizedName.Length > 150)
-            throw new ArgumentOutOfRangeException(nameof(name), "Category name cannot exceed 150 characters.");
-        if (normalizedDescription?.Length > 500)
-            throw new ArgumentOutOfRangeException(nameof(description), "Category description cannot exceed 500 characters.");
+        ArgumentNullException.ThrowIfNull(name);
+        ValidateLocalizedLength(name, 150, nameof(name));
+        ValidateOptionalLocalizedLength(description, 500, nameof(description));
         if (displayOrder < 0)
             throw new ArgumentOutOfRangeException(nameof(displayOrder), "Display order cannot be negative.");
 
-        Name = normalizedName;
-        Description = normalizedDescription;
+        Name = name;
+        Description = description;
         DisplayOrder = displayOrder;
     }
 
@@ -78,6 +68,18 @@ public sealed class ProductCategory : AggregateRoot
     {
         EnsureActive();
         IsActive = false;
+    }
+
+    private static void ValidateLocalizedLength(LocalizedString value, int maxLength, string parameterName)
+    {
+        if (value.Arabic.Length > maxLength || value.English.Length > maxLength)
+            throw new ArgumentOutOfRangeException(parameterName, $"Each language value cannot exceed {maxLength} characters.");
+    }
+
+    private static void ValidateOptionalLocalizedLength(LocalizedString? value, int maxLength, string parameterName)
+    {
+        if (value is not null)
+            ValidateLocalizedLength(value, maxLength, parameterName);
     }
 
     private void EnsureActive()
