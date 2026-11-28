@@ -147,7 +147,7 @@ The approved customer session boundary is separate from employee sessions. Add t
 | LastActivityAtUtc | datetime2(3) | No | UTC; updated only after successful authenticated activity |
 | ExpiresAtUtc | datetime2(3) | No | Absolute expiry; must be later than CreatedAtUtc |
 | RevokedAtUtc | datetime2(3) | Yes | UTC |
-| RevocationReason | tinyint | Yes | Logout / PasswordChanged / AccountDisabled / SecurityAction / Rotation |
+| RevocationReason | tinyint | Yes | Logout=1 / PasswordChanged=2 / AccountDisabled=3 / SecurityAction=4 / Rotation=5 |
 | DeviceReference | nvarchar(150) | Yes | Sanitized non-secret device reference |
 | IpAddress | nvarchar(45) | Yes | Optional IPv4/IPv6 audit value |
 | RowVersion | rowversion | No | Concurrency token |
