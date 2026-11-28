@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط تخزين Country Aggregate في SQL Server، بما يشمل رمز الدولة ISO والاسم متعدد اللغات وقيد التفرّد.
+/// </summary>
 public sealed class CountryConfiguration : IEntityTypeConfiguration<Country>
 {
     public void Configure(EntityTypeBuilder<Country> builder)
