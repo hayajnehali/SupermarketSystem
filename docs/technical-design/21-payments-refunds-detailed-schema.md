@@ -406,4 +406,6 @@ TD-32G defines Branch table `payments.RefundExecutions` as the physical cash han
 The Central provider account entity is part of the provider configuration authority: PaymentProviderAccounts owns the stable provider/merchant account identity and environment. PaymentProviderConfigurations, PaymentProviderEvents and provider-integrated PaymentTransactions/PaymentAttempts reference PaymentProviderAccountId. POS cashier-recorded terminal tender has no provider account. Exact physical fields and composite keys are specified in TD-32H.
 
 
+### 11.5 Branch projection boundary
+
 For Branch projections of PaymentMethods, the Central PaymentProviderAccountId is not a cross-database FK. The POS receives only the approved local tender settings it needs; it does not receive provider credentials, webhook secrets or authority to initiate online provider operations. Branch POS bank-terminal methods remain CashierRecorded and have no PaymentProviderAccountId. Branch POS PaymentTransactions therefore keep PaymentProviderAccountId NULL; only Central provider-integrated online transactions/attempts/events reference the Central account row.
