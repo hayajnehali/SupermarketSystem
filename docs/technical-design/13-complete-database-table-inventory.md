@@ -434,9 +434,6 @@ The Central table inventory is amended as follows:
 |---|---|---|
 | `auth.LoginAttempts` | C | Append-only successful/failed/locked-out login attempts; UserId nullable for unknown usernames. |
 | `auth.CustomerSessions` | C | Customer session/refresh-token hash and revocation persistence; separate from employee sessions. |
-| `payments.PaymentProviderAccounts` | C | Stable merchant/provider account identity used to scope configuration, event IDs, idempotency keys and external references. |
-| `procurement.PurchaseOrderRevisions` | C | Immutable versioned history of approved PO amendments. |
-
 Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations/Allocations, InventoryQuarantines and InventoryDisposals. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
 
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
