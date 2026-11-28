@@ -93,7 +93,7 @@ This supplement resolves the physical implementation details for the first Centr
 - Index (UserId, AttemptedAtUtc).
 - Index (AttemptedUserName, AttemptedAtUtc).
 - Optional FK DeviceId → org.RegisteredDevices when the device is known and registered.
-- Append-only for ordinary application roles; no password, OTP, access token or secret columns.
+- Append-only for ordinary application roles; CHECK Result IN (1,2,3); no password, OTP, access token or secret columns.
 - Retention follows the approved Data Retention policy; no unapproved fixed retention period is introduced.
 
 ## 4. Existing Organization schema retained
@@ -154,9 +154,11 @@ The approved customer session boundary is separate from employee sessions. Add t
 
 **Indexes and constraints**
 - Unique SessionTokenHash.
+- Filtered unique index on TokenFamilyId WHERE RevokedAtUtc IS NULL, enforcing at most one unrevoked token row per rotation family; token rotation revokes the old row and inserts the replacement in one transaction.
 - Index (UserId, RevokedAtUtc, ExpiresAtUtc) for active-session lookup/revocation.
 - Index (TokenFamilyId) for token-family rotation/revocation.
-- CHECK ExpiresAtUtc > CreatedAtUtc and LastActivityAtUtc >= CreatedAtUtc.
+- CHECK ExpiresAtUtc > CreatedAtUtc and LastActivityAtUtc >= CreatedAtUtc; CHECK RevokedAtUtc IS NULL OR RevokedAtUtc >= CreatedAtUtc.
+- AccountType=Customer is validated in the Application Layer in the same transaction as session creation; SQL cannot enforce the cross-row Users.AccountType predicate with a row-local CHECK.
 - Application authentication enforces the approved 30-minute idle timeout and absolute ExpiresAtUtc; a session is invalid when revoked, expired, idle, or its UserId is inactive/not Customer.
 - Refresh/rotation is atomic: revoke/consume the prior hash and persist the replacement hash in one Central transaction. Reuse of a consumed token family is rejected and audited.
 - Password reset, account disablement and security revocation revoke all active CustomerSessions for the user.
