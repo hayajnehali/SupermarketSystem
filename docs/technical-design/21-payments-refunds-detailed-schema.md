@@ -380,3 +380,18 @@ No distributed transaction is used. Each local transaction is atomic and cross-s
 TD-21 specifies Payments & Refunds only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Online Orders and Customer/Loyalty/Fulfillment, followed by Expenses/Maintenance, Alerts, Audit and Reporting.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 11. Provider-account identity and refund ownership amendment (2026-11-29)
+
+### 11.1 Provider account scope
+
+The physical payment provider model includes Central `payments.PaymentProviderAccounts` as defined in TD-32H. Add PaymentProviderAccountId to PaymentProviderConfigurations, PaymentProviderEvents and provider-integrated PaymentTransactions/PaymentAttempts. Provider event uniqueness is (PaymentProviderAccountId, ProviderEventId); idempotency and external transaction references are scoped to that same account. POS cashier-recorded terminal transactions have no provider account.
+
+### 11.2 Refund ownership by channel
+
+- POS refund request, refund record, cash drawer payout and execution evidence are Branch-authoritative. Central stores an immutable synchronized copy for consolidated financial/audit history; it does not create a duplicate editable refund authority.
+- Online order refund decision/approval is Central-authoritative. The Central RefundId and OperationId are sent as a durable command to the responsible Branch. Branch creates a local execution record with the same RefundId, performs the cash payout and returns a durable acknowledgement. Central marks the refund completed only after the valid Branch acknowledgement.
+- Electronic-source refunds require Central approval before Branch cash payout. Cash-source POS refunds may be completed under the normal Branch authority and local policy. The original payment transaction and per-tender caps remain the limit for every refund.
+- Central and Branch copies are correlated by RefundId, SourceBranchId and OperationId; no cross-database FK is created. A unique source identity prevents duplicate synchronization.
+- A Central synchronized POS refund copy is read-only and cannot independently initiate a second cash payout.
