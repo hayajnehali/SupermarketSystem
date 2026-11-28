@@ -1,6 +1,6 @@
 # TD-32G — Branch POS, Sales, Invoices, Returns and Shifts Physical Schema Decisions
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Delegated design approval — approved for physical mapping.  
 **Date:** 2026-11-28  
 **Depends on:** TD-20, TD-21, TD-26, TD-30, TD-31 and TD-32.
@@ -24,7 +24,8 @@
 ## 3. Atomic POS sale transaction
 
 The following must commit in one Branch database transaction:
-- invoice header and line snapshots;
+- invoice header and line snapshots, including `ProductNameAr`/`ProductNameEn`, `UnitNameAr`/`UnitNameEn` and `UnitCode` snapshots;
+- `SalesInvoiceLineAttributeSnapshots` for every actual product attribute value captured at sale completion;
 - promotion/coupon discount snapshots;
 - exact FEFO/FIFO inventory batch issues and InventoryMovement header/lines;
 - confirmed tender/payment transaction and SalePaymentAllocations;
@@ -50,7 +51,8 @@ A sale is completed only after confirmed tender allocations cover the final paya
 
 ## 5. Invoice snapshots and print/reprint
 
-- Invoice header/lines retain product name/SKU, unit name/code, quantity, base unit price, discounts, promotion/coupon IDs and versions, final amounts, currency and rounding result as immutable snapshots.
+- Invoice header/lines retain product name/SKU, bilingual product names (`ProductNameAr`, `ProductNameEn`), bilingual unit names (`UnitNameAr`, `UnitNameEn`), `UnitCode`, quantity, base unit price, discounts, promotion/coupon IDs and versions, final amounts, currency and rounding result as immutable snapshots.
+- `SalesInvoiceLineAttributeSnapshots` retains only product attributes with actual values at sale completion: AttributeCode, bilingual attribute names, ValueType and the matching typed value group (bilingual text pair or one language-neutral Number/Boolean/Date value). It has no FK to the current catalogue definition and is immutable with the completed invoice.
 - Batch issue records retain exact batch IDs and actual batch costs for COGS. Composite product sales retain each component issue and cost.
 - Reprint uses the retained invoice snapshot/document version. It never creates another invoice, sequence number, payment or stock movement.
 - `InvoicePrintRecords` is an operational audit record for print/reprint actor, device, time, document version and result; retention follows the approved retention schedule. No fixed retention duration is invented here.
@@ -81,6 +83,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Filtered unique active shift per Branch/Cashier.
 - Append-only CashDrawerTransactions and posted InventoryMovements.
 - Unique source OperationId/purpose keys for sale completion, return posting, refund posting and cancellation compensation.
+- `SalesInvoiceLineAttributeSnapshots` has a local FK to `SalesInvoiceLines`, a unique `(SalesInvoiceLineId, AttributeCode)` key and a typed-value CHECK treating the bilingual text pair as one logical group.
 - Positive invoice/return quantities, non-negative amounts and discount caps; stable status/type codes with named CHECK constraints.
 - RowVersion on mutable shift, invoice workflow, return workflow and refund-control rows; immutable ledger/event rows do not require update-oriented rowversion.
 - Local FKs only. Central approval IDs, online order IDs and external bank references are GUID/string correlations, not cross-database FKs.
@@ -96,6 +99,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Concurrent refunds against the same invoice and original tender cap.
 - Paid cancellation replay and compensation idempotency.
 - Reprint does not create new financial or inventory effects.
+- Completed invoice lines preserve bilingual product/unit names and only populated product attributes as immutable snapshots, unaffected by later catalogue rename, deactivation or value changes.
 
 ## 10. Approval record
 
