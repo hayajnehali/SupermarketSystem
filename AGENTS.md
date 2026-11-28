@@ -29,7 +29,14 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not expose mutable collections from aggregates. Expose read-only views and provide behavior methods that enforce invariants.
 - Put business invariants and state transitions in the Domain model, not in controllers, repositories, EF configurations, or application services.
 - Application services coordinate use cases, authorization/context, repository calls, and transaction boundaries; they must not become an alternate home for domain rules.
-- Do not add generic repositories or a generic Unit of Work implementation without an approved reason. Prefer focused aggregate repository contracts.
+- The owner-approved persistence pattern is mandatory: a generic BaseRepository is used internally by Infrastructure implementations, while Application exposes focused aggregate repository contracts.
+- The generic BaseRepository is constrained to AggregateRoot and is registered Scoped. It is the only repository implementation allowed to receive the relevant DbContext.
+- Specialized aggregate repositories receive IBaseRepository<AggregateRootType> through constructor injection. They contain aggregate-specific EF queries via Query() and delegate common persistence operations to the base repository. They must never receive CentralDbContext or BranchDbContext directly.
+- Keep IBaseRepository and its IQueryable-returning Query() method inside Infrastructure. Never reference, return, or expose IQueryable/DbSet/EF Core query types from Application or Domain.
+- BaseRepository provides common GetByIdAsync, GetByIdNoTrackingAsync, Query, Add, Update, Remove and ExistsAsync operations. Add/remove/update stage changes only; they never save.
+- Keep one scoped DbContext instance shared by all BaseRepository instances, specialized repositories and the matching Unit of Work in one use case.
+- Unit of Work remains the only commit boundary. Do not add SaveChanges to IBaseRepository or specialized repositories.
+- Create specialized repositories only for Aggregate Roots. Child entities such as ProductUnit remain accessible through Product and have no standalone repository.
 - Entity equality must use the same concrete entity type and a valid, non-empty identity. Do not use mutable business fields for entity equality.
 - Value Objects must be immutable and compare by value. Do not model a value object as an entity merely for EF convenience.
 - Cross-aggregate references use identity; do not navigate and mutate another aggregate's internals as if it were one aggregate.
