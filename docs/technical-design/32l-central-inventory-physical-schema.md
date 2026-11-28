@@ -237,7 +237,7 @@ Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NO
 
 - RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0; ApprovedQuantity <= RequestedQuantity.
 - DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded; CHECK (ReceivedQuantity IS NULL AND DestinationInventoryBatchId IS NULL AND DifferenceQuantity IS NULL) OR (ReceivedQuantity = 0 AND DestinationInventoryBatchId IS NULL AND DispatchedQuantity IS NOT NULL AND DifferenceQuantity = DispatchedQuantity) OR (ReceivedQuantity > 0 AND DestinationInventoryBatchId IS NOT NULL AND DispatchedQuantity IS NOT NULL AND DifferenceQuantity = DispatchedQuantity - ReceivedQuantity). Application validation ensures the source batch belongs to SourceBranchId and matches the line ProductId/ProductUnitId.
-- Unique (StockTransferId, LineNumber) and alternate key (StockTransferId, StockTransferLineId) support deterministic line identity and same-transfer composite FKs. Batch IDs are Branch correlation GUIDs; no cross-database FK.
+- Unique (StockTransferId, LineNumber), alternate key (StockTransferId, StockTransferLineId), and alternate key (StockTransferLineId, ProductId, ProductUnitId) support deterministic line identity, same-transfer composite FKs and InventoryBatch transfer-in provenance. Batch IDs are Branch correlation GUIDs; no cross-database FK.
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
 
