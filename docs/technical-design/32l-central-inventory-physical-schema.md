@@ -60,7 +60,7 @@ Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` pr
 | SourceVersion | binary(8) | No | Branch rowversion |
 | RowVersion | rowversion | No | Central projection concurrency token |
 
-CHECK OriginalQuantity > 0 and UnitCost >= 0; CHECK BatchStatus IN (1,2,3,4,5). ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). Central does not edit batch quantities or costs.
+CHECK OriginalQuantity > 0 and UnitCost >= 0; CHECK BatchStatus IN (1,2,3,4,5). ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); filtered unique (SourceBranchId, SourceStockTransferLineId) WHERE SourceStockTransferLineId IS NOT NULL; index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). A transfer line creates at most one destination batch. Central does not edit batch quantities or costs.
 
 ### 3.2 inventory.InventoryMovements and inventory.InventoryMovementLines
 
