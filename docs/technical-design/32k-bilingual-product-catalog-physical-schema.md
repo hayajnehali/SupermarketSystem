@@ -128,6 +128,7 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 - Domain validation rejects whitespace-only values. Database pair checks are defense in depth and do not replace Domain validation.
 - No index is added to localized description or text columns by default. Search indexing is a separate query/performance decision.
 - Preserve existing SKU, CategoryCode, BrandCode, CountryCode and UnitCode comparison/casing policies; bilingual support does not alter identifiers.
+- The Branch-local read-only `catalog.ProductUnits` projection must expose a unique alternate key on `(ProductId, ProductUnitId)` in addition to its `ProductUnitId` primary key. This permits `sales.SalesInvoiceLines` to enforce a composite FK that proves the selected selling unit belongs to the selected product; it does not change catalogue ownership or permit Branch edits.
 
 ## 9. Required tests before schema approval
 
