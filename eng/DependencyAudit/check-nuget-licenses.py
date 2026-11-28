@@ -18,6 +18,21 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = sorted([*ROOT.glob("src/**/*.csproj"), *ROOT.glob("tests/**/*.csproj")])
 CACHE = {}
 
+# Manual reviews are deliberately package-ID based and include their evidence URL.
+# Microsoft.Data.SqlClient.SNI.runtime is distributed under Microsoft's proprietary
+# Software License Terms, not an OSI-approved open-source license, so it must fail
+# this repository's strict open-source-only policy.
+MANUAL_LICENSE_OVERRIDES = {
+    "xunit.abstractions": {
+        "license": "Apache-2.0",
+        "evidence": "https://github.com/xunit/abstractions.xunit/blob/main/license.txt",
+    },
+    "microsoft.data.sqlclient.sni.runtime": {
+        "license": "LicenseRef-Microsoft-Proprietary",
+        "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License",
+    },
+}
+
 def packages_from_json(value, found):
     if isinstance(value, dict):
         package_id = value.get("id") or value.get("name")
@@ -36,6 +51,10 @@ def get_license(package_id, version):
     key = (package_id.lower(), version.lower())
     if key in CACHE:
         return CACHE[key]
+    manual = MANUAL_LICENSE_OVERRIDES.get(key[0])
+    if manual:
+        CACHE[key] = manual["license"]
+        return manual["license"]
     url = f"https://api.nuget.org/v3-flatcontainer/{key[0]}/{key[1]}/{key[0]}.nuspec"
     request = urllib.request.Request(url, headers={"User-Agent": "SupermarketSystem-LicenseAudit/1.0"})
     try:
@@ -95,7 +114,9 @@ def main():
     for package_id, version in ordered_packages:
         license_expression = results[(package_id, version)]
         status = "APPROVED" if expression_is_allowed(license_expression) else "REVIEW/REJECT"
-        print(f"{status}: {package_id} {version} — {license_expression}")
+        evidence = MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {}).get("evidence")
+        suffix = f" (evidence: {evidence})" if evidence else ""
+        print(f"{status}: {package_id} {version} — {license_expression}{suffix}")
         if status != "APPROVED":
             failures.append((package_id, version, license_expression))
 
