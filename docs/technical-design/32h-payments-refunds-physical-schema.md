@@ -125,3 +125,10 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts. The provider-account scoped unique indexes are filtered to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
 - The provider-account ID is an internal immutable GUID; MerchantAccountReference remains non-secret metadata and is not used as a credential.
 - A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead.
+
+
+**Provider-account uniqueness refinements:**
+- PaymentProviderConfigurations has unique (PaymentProviderAccountId, EffectiveFromUtc); effective periods for one account cannot overlap. Environment must equal the owning PaymentProviderAccounts.Environment.
+- PaymentProviderEvents uses composite FK (PaymentProviderAccountId, PaymentProviderId) and unique (PaymentProviderAccountId, ProviderEventId).
+- PaymentTransactions/PaymentAttempts retain the stable application OperationId/IdempotencyKey. For provider-integrated Central rows, enforce account-scoped uniqueness on (PaymentProviderAccountId, IdempotencyKey) and on (PaymentProviderAccountId, ExternalReference/ProviderTransactionReference) where the corresponding reference is non-null. POS cashier-recorded transactions use their Branch-local uniqueness boundary and have no PaymentProviderAccountId.
+- In PaymentProviderConfigurations, MerchantAccountReference is removed as an independent account identity field; the canonical non-secret merchant reference is owned by PaymentProviderAccounts. If a provider-specific configuration needs a different reference, it must be explicitly named as a configuration override and cannot replace the account identity.
