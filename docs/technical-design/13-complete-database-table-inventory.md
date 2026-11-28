@@ -426,9 +426,9 @@ The TD-32I/TD-32J/TD-32L physical mappings also clarify ownership and implementa
 **Authority rule:** where TD-32A–TD-32L gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
 
 
-## 9. Approved Central schema reconciliation additions (2026-11-29)
+## 9. Owner-approved Central schema reconciliation directions (2026-11-29)
 
-The added Identity, provider-account, PO-revision and refund-execution rows are included in their owning module inventories in section 3. The remaining Central/Branch projection and authority clarifications are recorded below.
+The added Identity tables auth.LoginAttempts and auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions are included in their owning module inventories in section 3; their detailed physical mappings remain subject to the TD-32 review/approval gate. The remaining Central/Branch projection and authority clarifications are recorded below.
 Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations, InventoryQuarantines, InventoryDisposalRequests/Lines and InventoryDisposals/Lines. StockReservationAllocations remain Branch-only. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
 
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
