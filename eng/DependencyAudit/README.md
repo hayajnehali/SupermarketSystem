@@ -44,10 +44,10 @@ The current SQL Server provider dependency chain includes `Microsoft.Data.SqlCli
 
 ## Latest verified CI result
 
-Commit `89436b204c6abd9661a2025f28df6811b41f6a50`:
-- .NET 10 Release build and all configured tests: passed (workflow run `46158985600`).
-- Architecture tests: passed (workflow run `46158985600`).
-- Restore with NU1901–NU1904 promoted to errors: passed; no NuGet vulnerability warnings were emitted.
-- License inventory before the exception: 79 unique package versions; 77 approved and 2 blocked (workflow run `46158985615`). The SNI package is now a documented exception; NativeInterop remains blocked pending license verification.
+Latest verified run for commit `4557e0c0fc66797f835e9a39230f1009270dfe0c`:
+- .NET 10 Release build, configured tests, and architecture tests: passed (workflow run `46159196301`).
+- Restore with NU1901–NU1904 promoted to errors: passed; no NuGet vulnerability warnings were emitted (workflow run `46159196319`).
+- License inventory: 79 unique package versions; 78 use approved open-source licenses, 1 is the explicitly approved SNI exception, and 1 remains blocked (`Microsoft.Identity.Client.NativeInterop 0.20.6`) because its license terms are not yet independently verified.
+- The audit correctly reports SNI as `EXCEPTION` and fails only on NativeInterop. This is an intentional remaining license-review blocker, not a build/test or vulnerability-audit failure.
 
-The license job is expected to fail while the two blocked packages remain. This is intentional enforcement, not a build/test failure.
+Do not merge this PR while the NativeInterop blocker remains unresolved.
