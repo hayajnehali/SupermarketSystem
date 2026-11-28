@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Architecture.Tests;
 
+/// <summary>
+/// اختبارات معمارية تفحص مراجع المشاريع واتجاه الاعتماديات وحدود الطبقات، وتمنع إدخال أنماط أو تبعيات تخالف قرارات هندسة المشروع.
+/// </summary>
 public sealed class ArchitectureRulesTests
 {
     private static readonly string Root = FindRepositoryRoot();
