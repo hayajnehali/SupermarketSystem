@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط تخزين ProductCategory Aggregate في SQL Server، بما يشمل العلاقة الهرمية والرمز الفريد والحقول متعددة اللغات وقيود سلامة البيانات.
+/// </summary>
 public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<ProductCategory>
 {
     public void Configure(EntityTypeBuilder<ProductCategory> builder)
