@@ -80,6 +80,7 @@
 | `procurement.PurchaseOrderLines` | `procurement.PurchaseReceiptLines` | 1:N or 0..N | Optional on exceptional receipt; a receipt line may map to an approved PO line. |
 | `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:N | Each accepted received batch retains its own cost and optional expiry. Excess quantity is not available until Central approval. |
 | `inventory.StockTransferLines` (Central) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:0..1 logical cross-site link | A received transfer line creates one destination Branch batch. The batch preserves the Central StockTransferLineId as its transfer-in provenance; the projection has a local FK to the Central transfer line, while Branch source identity remains separately recorded. |
+| `inventory.InventoryBatches` (Central projection) | `inventory.StockTransferLines` (Central) | 1:N logical | A projected batch may be selected as the source batch for multiple transfer lines; each line references one Central batch and validates it belongs to the transfer's SourceBranchId. |
 | `procurement.PurchaseReceiptLines` | `procurement.PurchaseReceiptDecisions` | 1:N | Central decisions for excess/difference handling. |
 | `procurement.PurchaseReceiptDecisions` | `procurement.PurchaseReceiptDecisionLines` | 1:N | Line-level approved excess quantity and stock eligibility outcome. |
 | `procurement.SupplierInvoices` | `procurement.SupplierInvoiceLines` | 1:N | Invoice header and supplier-stated line items; Branch registration and Central approval copy. |
@@ -405,6 +406,7 @@ The following are Central-local relationships to the read-only Branch reference 
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
+| inventory.InventoryMovements (Central projection) | inventory.StockTransferBranchEvents (Central projection) | 1:N logical | A Branch movement may be referenced by synchronized transfer dispatch/receipt events; Central stores the CentralInventoryMovementId local FK after resolving the Branch source GUID. |
 | inventory.Warehouses (Central projection) | inventory.WarehouseLocations (Central projection) | 1:N | Central composite FK includes SourceBranchId; parent locations must belong to the same Branch and Warehouse. |
 | inventory.Warehouses (Central projection) | inventory.InventoryBatches | 1:N | Central batch projection references the CentralWarehouseId belonging to its SourceBranchId. |
 | inventory.WarehouseLocations (Central projection) | inventory.InventoryBalances | 1:N | Central balance projection references a location from the same SourceBranchId. |
