@@ -3,7 +3,7 @@
 **Version:** 0.1  
 **Status:** Proposed for owner review  
 **Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.  
-**Depends on:** TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09's document header says `Proposed for owner review`, while the technical-design README lists it as owner-approved (2026-11-06); that status discrepancy must be reconciled before final approval. This model does not imply approval of an upstream contract whose status is inconsistent.
+**Depends on:** Approved TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 approval status is reconciled with the technical-design register. The owner-approved BranchCommands acknowledgement semantics and SyncCheckpoints direction codes are recorded below; the overall TD-10 model remains proposed pending its complete owner review.
 
 ## 1. Design objectives
 
@@ -175,7 +175,7 @@ Logical table: BranchCommands.
 | SchemaVersion | int | Required |
 | Payload | nvarchar(max) | Immutable command payload |
 | PayloadHash | binary/hash text | Integrity/reuse check |
-| CommandStatus | tinyint | Pending, Leased, Acknowledged, Rejected, Quarantined; stable numeric values defined by TD-12 |
+| CommandStatus | tinyint | Pending, Leased, Acknowledged, Quarantined; stable numeric values defined by TD-12 |
 | CreatedAtUtc | datetimeoffset | Durable enqueue time |
 | AvailableAtUtc | datetimeoffset | Technical eligibility for polling |
 | LeaseOwner | nvarchar, nullable | Worker instance |
@@ -187,7 +187,7 @@ Logical table: BranchCommands.
 | AcknowledgedAtUtc | datetimeoffset, nullable | Durable acknowledgement time |
 | RowVersion | rowversion | Optimistic concurrency for command delivery metadata |
 
-**Owner-review clarification required before implementation:** TD-11 states that a durably delivered command whose Branch business outcome is `Rejected` is still a successful transport acknowledgement, while TD-12 currently lists `Rejected` as a `CommandStatus` as well as storing `OutcomeCode`. The physical status/outcome interpretation must be explicitly reconciled and approved before implementing command-state transitions; do not infer that a business rejection means transport delivery failed.
+**Owner-approved transport/outcome separation:** `CommandStatus` represents command delivery only. A command transitions from `Pending` to `Leased`, then to `Acknowledged` once Branch has durably persisted and returned its business outcome. A business rejection is not a delivery failure and must be stored in `OutcomeCode` (with any safe details in `OutcomePayload`); it must not be represented as `CommandStatus = Rejected`. `AcknowledgedAtUtc` is set for both accepted and rejected business outcomes. Numeric code `3`, previously labelled `Rejected` in TD-12, is reserved and must not be written; `Quarantined` retains its existing code `4` to avoid silently reassigning a persisted code.
 
 Constraints/indexes:
 - Primary key on BranchCommandId and unique key on CommandId.
@@ -203,7 +203,7 @@ Logical table: SyncCheckpoints.
 | Column | Logical type | Rules |
 |---|---|---|
 | SyncCheckpointId | uniqueidentifier | Internal primary key (`Guid` in C#) |
-| Direction | tinyint | CentralToBranch or BranchToCentral; exact persisted numeric constants must be recorded before implementation because TD-12 currently requires a valid-value CHECK but does not enumerate these codes |
+| Direction | tinyint | `1 = CentralToBranch`; `2 = BranchToCentral`; all other values rejected by the database CHECK constraint |
 | BranchId | uniqueidentifier | Required for branch stream |
 | StreamName | nvarchar | Contract/message stream |
 | LastAcknowledgedSequence | bigint, nullable | Last contiguous confirmed sequence where sequencing applies |
@@ -211,7 +211,7 @@ Logical table: SyncCheckpoints.
 | UpdatedAtUtc | datetimeoffset | Required |
 | RowVersion | rowversion | Optimistic concurrency |
 
-Unique key: Direction + BranchId + StreamName.
+Unique key: Direction + BranchId + StreamName. The same numeric direction mapping is used in Central and Branch databases and in all API/worker persistence mappings.
 
 A checkpoint advances only when the receiver has durably acknowledged the relevant contiguous sequence. Do not advance a checkpoint past a failed prerequisite in an ordered stream. Independent streams may advance independently.
 
