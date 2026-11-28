@@ -105,7 +105,8 @@
 | `inventory.InventoryMovements` | `inventory.InventoryMovementLines` | 1:N | Movement header and immutable stock effects. |
 | `inventory.InventoryBatches` | `inventory.InventoryMovementLines` | 1:N | Batch cost/quantity lineage for stock-in/out. |
 | `inventory.WarehouseLocations` | `inventory.InventoryMovementLines` | 1:N | Source/destination location references remain within Branch DB. |
-| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch source) | 1:N logical link | Cross-database correlation by reservation/order GUID; no SQL FK. The Central read projection separately uses Central-local composite FKs to Orders, OrderLines and OrderReservations as defined in TD-32L. Branch reservation acceptance is persisted before Central acknowledgement. |
+| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch source) | 1:N logical link | Central creates one reservation per order; Branch creates one StockReservation per order line beneath it. Cross-database correlation by reservation/order/line GUIDs; no SQL FK. The Central read projection uses Central-local composite FKs to Orders, OrderLines and OrderReservations as defined in TD-32L. Branch acceptance is persisted before Central acknowledgement. |
+| `online.OrderLines` (Central) | `inventory.StockReservations` (Branch source) | 1:0..1 logical cross-site link | One Branch StockReservation per order line when the Branch receives the reservation command; correlation by GUID only, no cross-database FK. |
 | `inventory.StockReservations` | `inventory.InventoryBatches` | N:1 or N:M via reservation allocation | If a reservation is allocated to exact batches, use a separate allocation child table; do not assume one reservation consumes one batch. |
 | `inventory.StockReservations` | `inventory.StockReservationAllocations` | 1:N | Optional exact batch allocations when required; each allocation references one local batch. |
 | `inventory.ReorderPolicies` | `inventory.StockIncreaseRequests` | 1:N logical branch/product relationship | Central proactively monitors thresholds; branch requests are an additional input, not a prerequisite for replenishment. |
@@ -196,7 +197,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.Orders` | `online.OrderLines` | 1:N | Central FK; immutable confirmed snapshots. |
 | `online.Orders` | `online.OrderStatusHistory` | 1:N | Central append-only status transitions. |
 | `online.Orders` | `online.OrderReservations` | 1:1 | One 15-minute reservation per confirmed checkout; late-payment lifecycle is retained in status/payment events. |
-| `online.OrderReservations` | `inventory.StockReservations` | 1:N logical cross-site relationship | Central reservation and Branch source stock reservation are correlated by GUID; Branch acceptance is authoritative for physical stock. The Central read projection uses only Central-local composite FKs to its online order parents. |
+
 | `online.Orders` | `online.OrderDeliveryDetails` | 1:1 or 0..1:1 | One delivery/pickup destination detail set per order when applicable; city/area references are central. |
 | `online.DeliveryCities` | `online.DeliveryAreas` | 1:N | Central FK. |
 | `online.DeliveryAreas` | `online.DeliveryFeeRules` | 1:N | Central fee history/effective periods; a free-delivery rule is represented by the approved rule/configuration. |
