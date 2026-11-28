@@ -7,6 +7,7 @@ import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ALLOWED = {
@@ -81,9 +82,18 @@ def main():
         return 2
 
     failures = []
-    print(f"Auditing {len(all_packages)} unique direct/transitive NuGet package versions.")
-    for package_id, version in sorted(all_packages, key=lambda item: (item[0].lower(), item[1])):
-        license_expression = get_license(package_id, version)
+    ordered_packages = sorted(all_packages, key=lambda item: (item[0].lower(), item[1]))
+    print(f"Auditing {len(ordered_packages)} unique direct/transitive NuGet package versions.")
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        futures = {executor.submit(get_license, package_id, version): (package_id, version)
+                   for package_id, version in ordered_packages}
+        results = {}
+        for future in as_completed(futures):
+            package_id, version = futures[future]
+            results[(package_id, version)] = future.result()
+
+    for package_id, version in ordered_packages:
+        license_expression = results[(package_id, version)]
         status = "APPROVED" if expression_is_allowed(license_expression) else "REVIEW/REJECT"
         print(f"{status}: {package_id} {version} — {license_expression}")
         if status != "APPROVED":
