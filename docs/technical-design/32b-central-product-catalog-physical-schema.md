@@ -1,6 +1,6 @@
 # TD-32B — Central Product Catalog Physical Schema Decisions
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Delegated design approval — approved for physical mapping.  
 **Date:** 2026-11-28  
 **Depends on:** TD-16, TD-26, TD-27, TD-28, TD-30 and TD-31.
@@ -39,7 +39,8 @@ This document resolves the Product Catalog technical risks in TD-16 using the de
 
 ### 2.4 Product attributes
 - ValueType codes: Text=1, Number=2, Boolean=3, Date=4.
-- `ProductAttributes` contains exactly one populated typed value column matching the definition's ValueType.
+- `ProductAttributes` contains exactly one populated logical typed value group matching the definition's ValueType: `TextValueAr` + `TextValueEn` together for Text, or exactly one of `NumberValue`, `BooleanValue` or `DateValue` for the corresponding non-text type. The two text columns are one logical value group, not two independent typed values.
+- Required localized name pairs are NOT NULL. Optional localized pairs (including descriptions and unit labels) require both columns to be NULL or both NOT NULL. `ProductAttributeDefinitions.DescriptionAr` and `DescriptionEn` are optional as a pair.
 - Numeric attribute values use decimal(18,6); UnitLabel is metadata, not a conversion engine. Inventory/selling unit conversions remain ProductUnits/Conversions.
 - A definition with `ProductCategoryId = null` is global and is available to products in every category.
 - A category-scoped definition is automatically inherited by every descendant category at any depth. It is defined once at its owning category; no duplicate definition rows are created for descendants.
@@ -81,7 +82,8 @@ This document resolves the Product Catalog technical risks in TD-16 using the de
 - Unique conversion tuple `(ProductId, FromProductUnitId, ToProductUnitId, EffectiveFromUtc)`.
 - Composite FK `(ProductId, ProductUnitId)` for product barcodes where a unit-specific barcode is set; matching alternate key on ProductUnits.
 - Composite FK `(ComponentProductId, ComponentProductUnitId)` to ensure the component unit belongs to that product.
-- Typed attribute CHECK requires exactly one of TextValue, NumberValue, BooleanValue, DateValue; ValueType match is additionally validated in the application because SQL CHECK cannot read another row's definition.
+- Typed attribute CHECK requires exactly one logical value group: both `TextValueAr` and `TextValueEn`, or one of `NumberValue`, `BooleanValue`, `DateValue`; a half-populated text pair is invalid. The CHECK enforces group exclusivity, while ValueType match is additionally validated in the Application layer because SQL CHECK cannot read another row's definition.
+- Optional localized pairs have a pair CHECK requiring both columns NULL or both NOT NULL; required localized pairs are NOT NULL. Exact mappings and lengths are specified by TD-32K.
 - Effective-date overlap rules for product/branch availability and unit conversions are enforced transactionally in the Application layer; simple row-local CHECK constraints are insufficient.
 - All FKs are Central-local in Central and Branch-local in the projection database. No cross-database FK is created.
 
