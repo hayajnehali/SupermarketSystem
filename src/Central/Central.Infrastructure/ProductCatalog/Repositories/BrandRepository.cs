@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
-/// <summary>EF Core query implementation for the Brand aggregate.</summary>
 /// <summary>
 /// ينفّذ استعلامات EF Core الخاصة بـ Brand Aggregate من خلال المستودع العام، دون امتلاك DbContext أو تنفيذ عملية الحفظ.
 /// </summary>
