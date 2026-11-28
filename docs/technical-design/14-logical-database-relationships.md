@@ -105,7 +105,7 @@
 | `inventory.InventoryMovements` | `inventory.InventoryMovementLines` | 1:N | Movement header and immutable stock effects. |
 | `inventory.InventoryBatches` | `inventory.InventoryMovementLines` | 1:N | Batch cost/quantity lineage for stock-in/out. |
 | `inventory.WarehouseLocations` | `inventory.InventoryMovementLines` | 1:N | Source/destination location references remain within Branch DB. |
-| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch) | 1:N logical link | Cross-database correlation by reservation/order GUID; no SQL FK. Branch reservation acceptance is persisted before Central acknowledgement. |
+| `online.OrderReservations` (Central) | `inventory.StockReservations` (Branch source) | 1:N logical link | Cross-database correlation by reservation/order GUID; no SQL FK. The Central read projection separately uses Central-local composite FKs to Orders, OrderLines and OrderReservations as defined in TD-32L. Branch reservation acceptance is persisted before Central acknowledgement. |
 | `inventory.StockReservations` | `inventory.InventoryBatches` | N:1 or N:M via reservation allocation | If a reservation is allocated to exact batches, use a separate allocation child table; do not assume one reservation consumes one batch. |
 | `inventory.StockReservations` | `inventory.StockReservationAllocations` | 1:N | Optional exact batch allocations when required; each allocation references one local batch. |
 | `inventory.ReorderPolicies` | `inventory.StockIncreaseRequests` | 1:N logical branch/product relationship | Central proactively monitors thresholds; branch requests are an additional input, not a prerequisite for replenishment. |
@@ -196,7 +196,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.Orders` | `online.OrderLines` | 1:N | Central FK; immutable confirmed snapshots. |
 | `online.Orders` | `online.OrderStatusHistory` | 1:N | Central append-only status transitions. |
 | `online.Orders` | `online.OrderReservations` | 1:1 | One 15-minute reservation per confirmed checkout; late-payment lifecycle is retained in status/payment events. |
-| `online.OrderReservations` | `inventory.StockReservations` | 1:N logical cross-site relationship | Central reservation and Branch stock reservation are correlated by GUID; Branch acceptance is authoritative for physical stock. |
+| `online.OrderReservations` | `inventory.StockReservations` | 1:N logical cross-site relationship | Central reservation and Branch source stock reservation are correlated by GUID; Branch acceptance is authoritative for physical stock. The Central read projection uses only Central-local composite FKs to its online order parents. |
 | `online.Orders` | `online.OrderDeliveryDetails` | 1:1 or 0..1:1 | One delivery/pickup destination detail set per order when applicable; city/area references are central. |
 | `online.DeliveryCities` | `online.DeliveryAreas` | 1:N | Central FK. |
 | `online.DeliveryAreas` | `online.DeliveryFeeRules` | 1:N | Central fee history/effective periods; a free-delivery rule is represented by the approved rule/configuration. |
@@ -332,7 +332,7 @@ The following relationships are added/clarified by the later physical supplement
 | `org.BranchAccessSnapshots` | `org.BranchEmployeeSessions` | 1:N logical association | Branch-local session references the active snapshot/version and employee correlation; exact FK shape follows TD-32D. It stores no Central Identity secret material. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central FK; quotas are finite and versioned by promotion/Branch/period as defined in TD-32F. Branch copies are local quota projections with no cross-database FK. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central FK; finite quota allocation for Branch offline use. Branch copies are projections; central/customer/global cap reconciliation remains authoritative. |
-| `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK. |
+| `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK; the Central read projection uses Central-local composite FKs to the assigned order and reservation. |
 | `online.Orders` | `fulfillment.FulfillmentTasks` | 1:0..1 active task | Central logical relationship; unique OrderId for the first-release task model. Retries are idempotent operations, not duplicate active tasks. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointTransactions` | 1:N | Central FK; immutable ledger. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointLots` | 1:N | Central FK; earning lots are consumed deterministically. |
