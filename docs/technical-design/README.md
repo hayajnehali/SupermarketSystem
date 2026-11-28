@@ -56,3 +56,6 @@
 7. Generate SQL migrations/scripts only after the physical schema is approved; validate with SQL Server integration, concurrency, backup and recovery tests.
 
 TD-12 covers only the five durable synchronization infrastructure tables; it is not the complete supermarket database. No production SQL tables or migrations have been created by the design documents.
+
+
+| [TD-32L — Central Inventory Governance and Branch Stock Projection Physical Schema](32l-central-inventory-physical-schema.md) | Central stocktake governance, stock transfers, replenishment/expiry policies and immutable Branch inventory projections | Owner-approved design clarification; pending final Central/Branch schema package gate |
