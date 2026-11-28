@@ -75,7 +75,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 | PaymentAmount | decimal(18,3) | No | Positive amount |
 | CurrencyCode | char(3) | No | JOD in first release |
 | PaymentMethod | tinyint | No | Approved Central payment method |
-| PaymentStatus | tinyint | No | Draft / Approved / Executed / Failed / Reversed |
+| PaymentStatus | tinyint | No | Draft=1 / Approved=2 / Executed=3 / Failed=4 / Reversed=5 |
 | ApprovedByUserId | uniqueidentifier | Yes | Required on approval |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | ExecutedByUserId | uniqueidentifier | Yes | Required on execution |
@@ -83,6 +83,10 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 | ExternalReference | nvarchar(150) | Yes | Bank/provider reference |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
+
+CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central under the explicitly configured business-reference collation; do not normalize or rewrite the stored display value.
+
+`PaymentMethod` remains a tinyint referencing the approved SupplierPaymentMethod code list. That code list is not defined in the current approved TD-17 contract; its numeric values must be resolved before DDL/migration and must not be guessed.
 
 ### 6.2 `procurement.SupplierPaymentAllocations` — Central
 
@@ -147,7 +151,7 @@ Add/confirm these header fields:
 - `PaymentReference nvarchar(100) NOT NULL`: human/business reference, unique within Central payment records.
 
 Constraints:
-- Unique PaymentReference using the approved business-reference comparison policy.
+- Unique PaymentReference using the explicitly selected SQL Server collation for the approved business-reference comparison policy; the exact collation remains a schema-signoff item if not already configured.
 - SupplierPayments has a composite alternate key `(SupplierPaymentId, SupplierId)`; SupplierPaymentAllocations carries SupplierId and references this key. Its invoice relationship uses `(SupplierInvoiceId, SupplierId)` to ensure same-supplier allocation.
 - Remove any single SupplierInvoiceId column/FK from SupplierPayments in the physical mapping. Invoice identity belongs only to SupplierPaymentAllocations.
 - Payment creation, approval, allocation validation and execution remain Central-only and transactionally enforce allocation totals and outstanding invoice caps.
