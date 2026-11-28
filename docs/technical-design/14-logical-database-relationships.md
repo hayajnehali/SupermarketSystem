@@ -388,4 +388,6 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 | payments.PaymentProviderAccounts | payments.PaymentAttempts | 1:N | Central FK for online provider attempts only. |
 | inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
 | inventory.StocktakeAssignments | inventory.StocktakeLines | 1:N logical | Each first count references the active assignment authorizing its employee. |
+| inventory.StocktakeAssignments | inventory.StocktakeRecounts | 1:N logical | Each recount references an active assignment for the same stocktake. |
+| inventory.StocktakeScopeLines | inventory.StocktakeAssignments | 1:0..N logical | Assignments may be session-wide (NULL scope line) or restricted to a scope line. |
 | inventory.StocktakeLines | inventory.StocktakeRecounts | 1:0..N | Central FK; recounts preserve earlier count evidence. |
