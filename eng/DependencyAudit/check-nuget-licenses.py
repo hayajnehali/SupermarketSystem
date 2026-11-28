@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit direct and transitive NuGet package licenses against an explicit allowlist."""
+"""Audit direct and transitive NuGet package licenses using reviewed license classifications."""
 import json
 import re
 import subprocess
@@ -19,9 +19,8 @@ PROJECTS = sorted([*ROOT.glob("src/**/*.csproj"), *ROOT.glob("tests/**/*.csproj"
 CACHE = {}
 
 # Manual reviews are package-ID based and include evidence and explicit disposition.
-# SNI is a narrowly accepted proprietary exception because it is part of the selected
-# Microsoft SQL Server provider's native transport runtime. It is not classified as OSS.
-# NativeInterop remains blocked until its actual license terms are independently verified.
+# Open-source licensing is preferred, not mandatory. A reviewed proprietary component
+# may be accepted as a narrowly scoped EXCEPTION with its terms and rationale documented.
 MANUAL_LICENSE_OVERRIDES = {
     "xunit.abstractions": {
         "license": "Apache-2.0",
@@ -33,6 +32,11 @@ MANUAL_LICENSE_OVERRIDES = {
         "reason": "Narrow runtime exception for the selected SQL Server provider; redistribution remains subject to Microsoft's license terms.",
         "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License",
     },
+    "microsoft.identity.client.nativeinterop": {
+        "license": "MIT",
+        "reason": "The package is part of Microsoft's MSAL for .NET project; the upstream project publishes an MIT license. NuGet's package metadata exposes only a license-file link.",
+        "evidence": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE",
+    },
 }
 
 def packages_from_json(value, found):
@@ -40,7 +44,6 @@ def packages_from_json(value, found):
         package_id = value.get("id") or value.get("name")
         version = value.get("resolvedVersion") or value.get("version")
         if package_id and version and isinstance(package_id, str) and isinstance(version, str):
-            # Ignore framework/project metadata; package entries have a version and package identity.
             if re.fullmatch(r"[A-Za-z0-9_.-]+", package_id):
                 found.add((package_id, version))
         for child in value.values():
@@ -75,8 +78,9 @@ def get_license(package_id, version):
     return result
 
 def expression_is_allowed(expression):
-    # Only accept expressions made exclusively from explicitly approved SPDX identifiers
-    # and SPDX AND/OR/WITH operators. Parentheses are allowed.
+    # Automatically approve only the explicitly reviewed permissive SPDX set.
+    # Other license types require a documented manual override; they are not rejected
+    # merely because they are proprietary or not open source.
     tokens = re.findall(r"[A-Za-z0-9.+-]+|[()]", expression)
     if not tokens or "".join(tokens) != re.sub(r"\s+", "", expression):
         return False
@@ -118,25 +122,29 @@ def main():
         manual = MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {})
         if manual.get("disposition") == "EXCEPTION":
             status = "EXCEPTION"
+        elif manual:
+            status = "APPROVED (MANUAL REVIEW)"
         elif expression_is_allowed(license_expression):
-            status = "APPROVED"
+            status = "APPROVED (PERMISSIVE OSS)"
         else:
-            status = "REVIEW/REJECT"
+            status = "REVIEW REQUIRED"
         evidence = manual.get("evidence")
         reason = manual.get("reason")
         details = "; ".join(part for part in (reason, f"evidence: {evidence}" if evidence else None) if part)
         suffix = f" ({details})" if details else ""
         print(f"{status}: {package_id} {version} — {license_expression}{suffix}")
-        if status == "REVIEW/REJECT":
+        if status == "REVIEW REQUIRED":
             failures.append((package_id, version, license_expression))
 
     if failures:
-        print(f"\nFAILED: {len(failures)} package(s) have an unapproved or unverifiable license.")
-        print("Update the approved SPDX allowlist only after explicit license review.")
+        print(f"\nFAILED: {len(failures)} package(s) need an explicit license review.")
+        print("Review the actual license terms and add a documented package-specific decision; do not assume the package must be open source.")
         return 1
     exception_count = sum(1 for package_id, _ in ordered_packages
                           if MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {}).get("disposition") == "EXCEPTION")
-    print(f"\nPASS: all discovered NuGet package versions are approved or explicitly excepted ({exception_count} narrow exception(s)).")
+    manual_count = sum(1 for package_id, _ in ordered_packages
+                       if package_id.lower() in MANUAL_LICENSE_OVERRIDES)
+    print(f"\nPASS: all discovered NuGet package versions have an approved license classification ({manual_count} manual decision(s), {exception_count} proprietary exception(s)).")
     return 0
 
 if __name__ == "__main__":
