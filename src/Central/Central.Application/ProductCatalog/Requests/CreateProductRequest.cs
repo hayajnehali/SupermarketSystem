@@ -1,23 +1,22 @@
+using Supermarket.Domain.Shared.ValueObjects;
+
 namespace Central.Application.ProductCatalog.Requests;
 
-/// <summary>
-/// Input model for creating a product through the Product application service.
-/// This is a regular application request, not a CQRS command.
-/// </summary>
+/// <summary>Input model for creating a product; localized text requires Arabic and English values.</summary>
 public sealed record CreateProductRequest(
     string Sku,
-    string Name,
+    LocalizedString Name,
     Guid CategoryId,
     Guid? BrandId,
     Guid? CountryOfOriginId,
     bool RequiresExpiryTracking,
     bool Activate,
     IReadOnlyCollection<CreateProductUnitInput> Units,
-    string? Description = null);
+    LocalizedString? Description = null);
 
 public sealed record CreateProductUnitInput(
     string Code,
-    string Name,
+    LocalizedString Name,
     Central.Domain.ProductCatalog.ProductUnitKind Kind,
     bool IsInventoryBaseUnit,
     bool IsSellable,
