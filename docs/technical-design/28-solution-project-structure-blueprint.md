@@ -72,7 +72,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Central.Domain` | Central-owned domain models, value objects, aggregates, domain policies and domain events, grouped by module | BuildingBlocks only when genuinely required |
+| `Central.Domain` | Central-owned domain models, aggregates, domain policies and domain events, grouped by module | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Central.Application` | Central use cases, application ports, validation, authorization requirements, orchestration and module contracts | Central.Domain, BuildingBlocks, Contracts |
 | `Central.Infrastructure` | Central EF Core mappings/context, repositories where justified, provider adapters, persistence, messaging adapters, file storage and technical implementations | Central.Application, Central.Domain, BuildingBlocks, Contracts |
 | `Central.Api` | HTTP endpoints, authentication/authorization setup, API versioning, composition root and DI registration | Central.Application, Central.Infrastructure, Contracts |
