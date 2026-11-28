@@ -1,7 +1,7 @@
 # TD-09 — Detailed API Contracts: Online Reservation and Branch Synchronization
 
 **Version:** 0.1  
-**Status:** Proposed for owner review  
+**Status:** Approved by owner (2026-11-29)  
 **Scope:** Technical contract detail for the approved online reservation, payment coordination, and Branch.Worker command-polling design.  
 **Depends on:** Approved BRS and TD-01 through TD-08, especially TD-04, TD-05, TD-06, and TD-07.
 
