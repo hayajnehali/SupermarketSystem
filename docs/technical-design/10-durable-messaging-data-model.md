@@ -122,7 +122,7 @@ Create an Inbox in every database that receives messages from another applicatio
 - Index on OperationId and source scope for operation-level duplicate detection.
 - Filtered work index on ProcessingStatus + NextAttemptAtUtc + ReceivedAtUtc + InboxMessageId for non-terminal processing states.
 - Index on CorrelationId for traceability.
-- PayloadHash mismatch for an already-seen MessageId is a protocol/security conflict, not a duplicate success.
+- PayloadHash mismatch for an already-seen authenticated SourceSystem + MessageId is a protocol/security conflict, not a duplicate success.
 - Retain the immutable receipt and outcome for the configured recovery/audit horizon.
 
 The receiver must durably record the receipt before acknowledging transport receipt. For messages that cause a local business mutation, the Inbox outcome and business mutation must commit in the same local transaction.
@@ -203,7 +203,7 @@ Logical table: SyncCheckpoints.
 | Column | Logical type | Rules |
 |---|---|---|
 | SyncCheckpointId | uniqueidentifier | Internal primary key (`Guid` in C#) |
-| Direction | tinyint | Stable numeric direction: CentralToBranch or BranchToCentral, as defined by TD-12 |
+| Direction | tinyint | CentralToBranch or BranchToCentral; exact persisted numeric constants must be recorded before implementation because TD-12 currently requires a valid-value CHECK but does not enumerate these codes |
 | BranchId | uniqueidentifier | Required for branch stream |
 | StreamName | nvarchar | Contract/message stream |
 | LastAcknowledgedSequence | bigint, nullable | Last contiguous confirmed sequence where sequencing applies |
@@ -250,7 +250,7 @@ If processing requires asynchronous work, persist a durable Received state and a
 ## 9. Data integrity and operational safeguards
 
 - Enforce foreign keys where records share the same database boundary; do not create cross-database foreign keys.
-- Use UTC datetimeoffset values and a consistent clock source.
+- Use UTC timestamps and a consistent clock source; SQL Server physical storage is `datetime2(3)` as specified by TD-12, with UTC enforced at application boundaries.
 - Use rowversion or equivalent optimistic concurrency on mutable coordination records.
 - Store payload schema version and payload hash; never mutate a message payload after enqueue.
 - Encrypt databases/backups according to TD-08 and protect sensitive payload fields.
