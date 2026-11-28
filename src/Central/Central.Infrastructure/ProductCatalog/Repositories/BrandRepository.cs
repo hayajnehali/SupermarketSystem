@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
 /// <summary>
-/// ينفّذ استعلامات EF Core الخاصة بـ Brand Aggregate من خلال المستودع العام، دون امتلاك DbContext أو تنفيذ عملية الحفظ.
+/// ينفّذ استعلامات EF Core الخاصة بـ Brand Aggregate من خلال المستودع العام، دون الاعتماد مباشرة على سياق قاعدة البيانات أو تنفيذ عملية الحفظ.
 /// </summary>
 public sealed class BrandRepository(
     IBaseRepository<Brand> repository) : IBrandRepository
