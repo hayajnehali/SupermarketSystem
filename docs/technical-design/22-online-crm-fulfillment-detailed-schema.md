@@ -211,7 +211,6 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 | PaymentConfirmedAtUtc | datetime2(3) | Yes | UTC |
 | ReleasedAtUtc | datetime2(3) | Yes | UTC |
 | ReleaseReason | tinyint | Yes | PaymentExpired / Cancelled / FulfillmentConsumed / CentralDecision |
-| BranchStockReservationId | uniqueidentifier | Yes | Branch stock reservation GUID; no cross-db FK |
 | OperationId | uniqueidentifier | No | Idempotency key; unique within the OrderReservations authority |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -221,7 +220,7 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 - If payment is not confirmed by expiry, Central cancels the order and sends an idempotent release command.
 - If payment is confirmed in time, the order proceeds to fulfillment; the 15-minute deadline no longer cancels it.
 - Late payment is recorded against the original cancelled order, does not restore it or re-reserve stock, and follows the approved refund/Central follow-up path.
-- Branch stock reservation acceptance is authoritative for physical stock exclusion; GUID correlation only, no cross-database FK.
+- Branch stock reservation acceptance is authoritative for physical stock exclusion. Because Branch creates one StockReservation per OrderLine, the Central OrderReservations header does not store one singular BranchStockReservationId; Branch rows are correlated by OrderReservationId + OrderLineId + SourceBranchId, with no cross-database FK.
 
 ### 4.2 `online.OrderDeliveryDetails` — Central; minimal assigned projection to Branch
 
