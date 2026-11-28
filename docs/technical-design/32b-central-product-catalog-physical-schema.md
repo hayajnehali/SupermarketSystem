@@ -1,6 +1,6 @@
 # TD-32B — Central Product Catalog Physical Schema Decisions
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Delegated design approval — approved for physical mapping.  
 **Date:** 2026-11-28  
 **Depends on:** TD-16, TD-26, TD-27, TD-28, TD-30 and TD-31.
@@ -40,7 +40,13 @@ This document resolves the Product Catalog technical risks in TD-16 using the de
 - ValueType codes: Text=1, Number=2, Boolean=3, Date=4.
 - `ProductAttributes` contains exactly one populated typed value column matching the definition's ValueType.
 - Numeric attribute values use decimal(18,6); UnitLabel is metadata, not a conversion engine. Inventory/selling unit conversions remain ProductUnits/Conversions.
-- Category-scoped definitions are validated against the product category. Category changes are audited and must revalidate affected attributes without silently deleting their historical audit trail.
+- A definition with `ProductCategoryId = null` is global and is available to products in every category.
+- A category-scoped definition is automatically inherited by every descendant category at any depth. It is defined once at its owning category; no duplicate definition rows are created for descendants.
+- Each descendant category may define additional attributes. These are available to products in that category and its descendants, in addition to all inherited definitions.
+- Product attribute validation accepts only global definitions and definitions scoped to the product's category or one of its ancestors. Definitions scoped to unrelated categories or descendant categories are not valid for that product.
+- Inheritance applies to attribute definitions only. Attribute values remain specific to each Product and are never copied from a category, parent category, or another Product.
+- A product category change must revalidate its existing attribute definitions against the new category ancestry. Do not silently delete attribute values or erase their audit history.
+- Category-scoped definitions and their inherited availability remain centrally managed; Branch receives the resulting approved catalogue projection.
 
 ### 2.5 Product media
 - SQL stores metadata and a protected object-storage key, not image bytes and not arbitrary public URLs.
