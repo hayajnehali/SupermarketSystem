@@ -49,7 +49,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | CashierShiftId | uniqueidentifier | No | PK; UUID v4 |
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID; Branch authorization snapshot reference |
 | POSDeviceId | uniqueidentifier | No | Registered POS device GUID |
-| ShiftStatus | tinyint | No | Open / Closing / Closed |
+| ShiftStatus | tinyint | No | Open=1 / Closing=2 / Closed=3; CHECK ShiftStatus IN (1,2,3) |
 | OpenedAtUtc | datetime2(3) | No | UTC |
 | OpeningCashAmount | decimal(18,3) | No | Counted opening float |
 | ClosedAtUtc | datetime2(3) | Yes | UTC |
@@ -58,7 +58,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- At most one active shift per cashier per Branch, regardless of POS device, enforced by a filtered unique index on (BranchId, CashierEmployeeId) WHERE Status=Open.
+- At most one active shift per cashier per Branch, regardless of POS device, enforced within each Branch database by a filtered unique index on (CashierEmployeeId) WHERE ShiftStatus=1. BranchId is implicit in the database and POSDeviceId is intentionally excluded from the unique key.
 - Index CashierEmployeeId + ShiftStatus + OpenedAtUtc and POSDeviceId + ShiftStatus.
 - A POS sale requires a valid open shift associated with the active cashier and device.
 - Branch database identity supplies BranchId; no Central Branch FK.
