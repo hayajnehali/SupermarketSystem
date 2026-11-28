@@ -70,6 +70,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 |---|---|---:|---|
 | SupplierPaymentId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | One payment is for one supplier |
+| CreatedByUserId | uniqueidentifier | No | Central actor who created the payment |
 | PaymentReference | nvarchar(100) | No | Central unique reference |
 | PaymentAmount | decimal(18,3) | No | Positive amount |
 | CurrencyCode | char(3) | No | JOD in first release |
