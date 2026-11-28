@@ -104,3 +104,12 @@ Stop and ask the owner when:
 - Keep EF Core configurations grouped by owning module/feature. DbContext remains at the persistence boundary and is not injected into specialized repositories.
 - Apply the same convention to Central and Branch, but create only folders and code for approved, implemented responsibilities. Do not create empty BranchDbContext/repository scaffolding before the Branch persistence slice is authorized and designed.
 - Folder organization must not introduce CQRS, change behavior, alter aggregate boundaries, or authorize schema/migration work.
+
+## 11. Application Service Interface policy
+- An Application Service does not require an interface by default. Do not create an `I...` interface for every service as boilerplate.
+- A concrete feature service (for example, `ProductService`) may be injected directly into its API/host consumer through Dependency Injection when there is one implementation and no meaningful architectural boundary requires a separate contract.
+- Create a service interface (for example, `IProductService`) only when there is a concrete need for an independent application contract, such as multiple implementations, a genuine consumer boundary, or a test/design seam that cannot be addressed cleanly without it.
+- When an interface is justified, keep it in the owning feature's Application `Interfaces` folder and keep its implementation in that feature's `Services` folder. Do not place service interfaces in Infrastructure.
+- Repository interfaces remain mandatory for Application's persistence boundary and are not made optional by this policy. Service interfaces and repository interfaces solve different dependency-boundary concerns.
+- Application Services must still depend on focused repository interfaces and the Unit of Work; they must not depend on DbContext, EF Core, Infrastructure repositories, or IQueryable.
+- This policy does not change business logic, feature boundaries, repository contracts, Unit of Work behavior, or the established feature-first organization.
