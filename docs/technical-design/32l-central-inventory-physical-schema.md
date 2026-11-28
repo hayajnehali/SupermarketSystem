@@ -251,3 +251,25 @@ Unique (BranchId, OperationId) for request creation; decisions are append-only a
 ## 9. Approval boundary
 
 This supplement defines Central inventory physical mapping and synchronized read-only projections. It does not create SQL DDL, EF Core entities, migrations or implementation code. The complete Central and Branch physical packages must still pass cross-document reconciliation and owner approval before migration generation.
+
+
+## 10. Physical index clarifications and source ownership
+
+### 10.1 Count and variance history
+
+- StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, InventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake.
+- StocktakeAssignments has two filtered unique indexes: (StocktakeId, EmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus is active; and (StocktakeId, EmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus is active.
+- StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (VarianceCaseId, DecisionSequence), and IsFinal bit NOT NULL. A filtered unique index on VarianceCaseId WHERE IsFinal = 1 permits one effective final decision while retaining append-only review history. A new decision supersedes the prior final decision in one Central transaction; prior rows remain unchanged.
+- StocktakeSessionEvents and StockTransferEvents use validated JSON payloads where payload is present (CHECK EventPayload IS NULL OR ISJSON(EventPayload)=1). Event rows are append-only and OperationId is unique within the parent aggregate.
+
+### 10.2 Stock transfer line identity
+
+StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, LineNumber), and LineNumber > 0. Multiple lines may reference the same Product/Unit when they represent different source batches; optional SourceInventoryBatchId is preserved as a Branch GUID correlation. Do not rely on a unique index containing nullable batch IDs to identify transfer lines.
+
+### 10.3 Branch-originated StockIncreaseRequests
+
+The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy retains the same StockIncreaseRequestId and adds SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references the local Central copy through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
+
+### 10.4 Projection write ordering
+
+InventoryBatch projection must be available before a dependent InventoryMovementLine or InventoryBalance projection that uses its local Central FK. The synchronization consumer applies parent-before-child ordering within the same source stream and retains Inbox/ProcessedOperations idempotency. If a parent is missing or its source version is ahead, the dependent projection is deferred/retried; it is not written with a dangling GUID or silently dropped.
