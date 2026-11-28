@@ -140,7 +140,7 @@ CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId an
 - This supplement does not generate EF Core mappings or migrations. They are added after the complete Central and Branch physical schema packages are reconciled.
 
 
-## 10. Approved supplier payment and invoice-number reconciliation (2026-11-29)
+## 10. Supplier payment and invoice-number physical mapping based on approved direction (2026-11-29)
 
 ### 10.1 Supplier payment header corrections
 
