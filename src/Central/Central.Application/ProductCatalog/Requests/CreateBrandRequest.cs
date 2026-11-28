@@ -1,4 +1,6 @@
+using Supermarket.Domain.Shared.ValueObjects;
+
 namespace Central.Application.ProductCatalog.Requests;
 
-/// <summary>Application input for creating a Brand; this is not a CQRS command.</summary>
-public sealed record CreateBrandRequest(string BrandCode, string Name);
+/// <summary>Application input for creating a Brand.</summary>
+public sealed record CreateBrandRequest(string BrandCode, LocalizedString Name);
