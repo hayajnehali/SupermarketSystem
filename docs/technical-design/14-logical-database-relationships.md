@@ -113,7 +113,7 @@
 | `inventory.StockIncreaseRequests` | `inventory.StockIncreaseRequestDecisions` | 1:N | Branch-originated request with Central decision history. |
 | `inventory.Stocktakes` | `inventory.StocktakeScopeLines` | 1:N | Central session and explicit full/partial scope. |
 | `inventory.Stocktakes` | `inventory.StocktakeAssignments` | 1:N | Central employees assigned to session/scope. |
-| `inventory.Stocktakes` | `inventory.StocktakeLines` | 1:N | Central blind count entries; expected quantity is hidden from counters. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeLines` | 1:0..1 | One immutable first-count row per frozen scope line; expected quantity is hidden from counters. |
 | `inventory.StocktakeLines` | `inventory.StocktakeRecounts` | 1:N | Second count and subsequent recounts are retained. |
 | `inventory.StocktakeScopeLines` | `inventory.StocktakeVarianceCases` | 0..1:1 | Create a case only when the final count for that scope differs from the frozen expected quantity. |
 | `inventory.StocktakeVarianceCases` | `inventory.StocktakeVarianceDecisions` | 1:N | Central investigation and final adjustment approval/rejection. |
@@ -125,7 +125,7 @@
 | `inventory.StockTransfers` | `inventory.StockTransferBranchEvents` | 1:N logical link | Branch source/destination acknowledgements correlated by transfer/line GUID; no cross-database FK. |
 | `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequests` | 1:N | A quarantine record may be submitted for disposal; only the approved quantity can be disposed. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalRequestLines` | 1:N | Branch request to Central. |
-| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:N | Central approval/rejection history. |
+| `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:0..1 | One final append-only Central approval/rejection decision per request; rejected requests require a new request for resubmission. |
 | `inventory.InventoryDisposalDecisions` | `inventory.InventoryDisposalDecisionLines` | 1:N | Approved quantity per requested quarantine line. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 0..1:N | Physical disposal follows approval and is recorded in Branch DB. |
 | `inventory.InventoryDisposals` | `inventory.InventoryDisposalLines` | 1:N | Actual batch/quantity disposed and evidence references. |
