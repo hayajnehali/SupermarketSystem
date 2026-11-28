@@ -358,6 +358,7 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | inventory.Stocktakes | inventory.StocktakeScopeLines | 1:N | Central FK; explicit product/unit/location/batch scope. |
 | inventory.Stocktakes | inventory.StocktakeAssignments | 1:N | Central FK; Central employee assignments. |
 | inventory.StocktakeScopeLines | inventory.StocktakeLines | 1:0..1 | Central FK; exactly one immutable first-count row per frozen scope line. |
+| inventory.StocktakeAssignments | inventory.StocktakeLines | 1:N logical | Each first count references the active assignment authorizing its employee. |
 | inventory.Stocktakes | inventory.StocktakeFreezeAcknowledgements | 1:N | Central FK; Branch durable freeze acknowledgement correlated by command/operation GUID. |
 | inventory.StocktakeScopeLines | inventory.StocktakeVarianceCases | 0..1:1 | Central FK; a variance case exists only when the final count differs from the frozen expected quantity. |
 | inventory.StockTransfers | inventory.StockTransferLines | 1:N | Central FK; source/destination Branch, Product, Unit and requested quantity. |
