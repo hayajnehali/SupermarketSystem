@@ -162,7 +162,7 @@ Add `NormalizedSupplierInvoiceNumber nvarchar(80) NOT NULL` to the Central Suppl
 
 Normalization contract:
 - Remove surrounding whitespace only.
-- Compare case-insensitively and accent-sensitively using an explicit SQL collation such as `Latin1_General_100_CI_AS`.
+- Define the NormalizedSupplierInvoiceNumber column itself with an explicit case-insensitive/accent-sensitive column collation such as `Latin1_General_100_CI_AS`; then enforce unique (SupplierId, NormalizedSupplierInvoiceNumber). The collation controls comparison only and does not rewrite stored text.
 - Preserve leading zeroes, internal whitespace, punctuation, separators and all other characters; do not strip hyphens or rewrite invoice numbering.
 - Compute the normalized value deterministically in the Application Layer and validate it against the database collation; the database unique index is authoritative.
 - Unique `(SupplierId, NormalizedSupplierInvoiceNumber)` across all Branch-originated invoice records synchronized to Central. This prevents the same supplier invoice from being registered by multiple Branches.
