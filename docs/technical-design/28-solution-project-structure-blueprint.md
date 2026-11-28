@@ -23,6 +23,8 @@ SupermarketSystem/
 │   │   └── Supermarket.BuildingBlocks/
 │   ├── Contracts/
 │   │   └── Supermarket.Contracts/
+│   ├── Shared/
+│   │   └── Supermarket.Domain.Shared/
 │   ├── Central/
 │   │   ├── Central.Domain/
 │   │   ├── Central.Application/
