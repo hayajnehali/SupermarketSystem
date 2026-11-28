@@ -400,3 +400,6 @@ The physical payment provider model includes Central `payments.PaymentProviderAc
 ### 11.3 Branch cash payout execution record
 
 TD-32G defines Branch table `payments.RefundExecutions` as the physical cash handover record. It stores the stable RefundId, source type/transaction, amount/currency, local CashDrawerTransactionId, executing EmployeeId, UTC time, OperationId and optional CentralCommandId. RefundId and OperationId are unique. It is not a provider refund attempt. POS Refunds originate in Branch and are synchronized read-only to Central; Online Refunds are Central-approved and Branch-executed using the same RefundId and durable command acknowledgement. See TD-32G section 12 for exact columns, constraints and transaction boundary.
+
+
+The Central provider account entity is part of the provider configuration authority: PaymentProviderAccounts owns the stable provider/merchant account identity and environment. PaymentProviderConfigurations, PaymentProviderEvents and provider-integrated PaymentTransactions/PaymentAttempts reference PaymentProviderAccountId. POS cashier-recorded terminal tender has no provider account. Exact physical fields and composite keys are specified in TD-32H.
