@@ -1,0 +1,46 @@
+# Dependency license and security audit
+
+## Scope
+
+The CI audit enumerates direct and transitive NuGet package versions for every project under `src/` and `tests/` after restoring `SupermarketSystem.sln`. It reads the package's SPDX license expression from the official NuGet package metadata. Packages that publish only a license file are held for explicit manual review.
+
+The current allowlist is intentionally limited to permissive open-source licenses:
+- MIT
+- Apache-2.0
+- BSD-2-Clause
+- BSD-3-Clause
+- ISC
+- 0BSD
+- CC0-1.0
+- Unlicense
+- Zlib
+
+An unknown license, a license-file-only package without a reviewed classification, or a proprietary license fails the audit. Do not add a package to the allowlist merely to make CI pass.
+
+## Manually reviewed package licenses
+
+- `xunit.abstractions`: Apache-2.0, verified against the upstream project's license file: https://github.com/xunit/abstractions.xunit/blob/main/license.txt
+- `Microsoft.Data.SqlClient.SNI.runtime`: Microsoft's proprietary Software License Terms, not an OSI-approved open-source license. NuGet's license text: https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.2/License. This package is therefore intentionally rejected by the project's open-source-only policy.
+
+## Security servicing
+
+The first dependency inventory identified vulnerable transitive versions:
+- `System.Security.Cryptography.Pkcs 9.0.4`
+- `System.Security.Cryptography.Xml 9.0.0`
+
+The branch adds Central Package Management transitive pins for:
+- `Microsoft.Data.SqlClient 6.1.8` (LTS line)
+- `System.Security.Cryptography.Pkcs 9.0.23`
+- `System.Security.Cryptography.Xml 9.0.23`
+
+The .NET 10 solution restore/build and vulnerability audit must pass before considering these remediations complete. Keep this file updated with the exact CI run and results; do not infer success from the version declarations alone.
+
+## Explicit limitations
+
+This check covers NuGet packages only. It does not yet inventory the .NET SDK/runtime shared framework, GitHub Actions, runner images, container images, or external tools. Those need separate inventories and license/security review.
+
+The current SQL Server provider dependency chain includes `Microsoft.Data.SqlClient.SNI.runtime`, which is not open source under its published Microsoft license terms. The audit correctly fails until the project owner decides whether to:
+1. Revisit the SQL Server/provider constraint and select a fully open-source database/provider stack, or
+2. Explicitly revise the requirement to permit this particular proprietary, redistributable runtime component.
+
+Do not silently take option 2. The SQL Server architecture must not be changed without owner approval.
