@@ -24,6 +24,7 @@ Every Branch-originated Central projection header stores:
 - SourceVersion binary(8) NULL only when the source contract exports a rowversion token; it is opaque and is not a Central rowversion.
 - Unique (SourceBranchId, SourceRecordId); repeated delivery resolves to the existing projection.
 - Central child rows have local FKs to their Central projection parent and preserve their source child GUID. Use a unique (SourceBranchId, SourceRecordId) per projected child.
+- The SourceBranchId, SourceRecordId, SourceOperationId (where applicable), SourceOccurredAtUtc, SynchronizedAtUtc and optional SourceVersion fields are common projection metadata. They apply to every Branch-originated Central projection even when a compact column list below does not repeat them. SourceVersion is binary(8) when the Branch source exports rowversion; Central RowVersion is a separate locally generated concurrency token.
 
 A payload conflict for the same source identity is quarantined for reconciliation; it must not overwrite the existing projection silently. Cross-database correlation fields are GUIDs only.
 
