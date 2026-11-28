@@ -132,7 +132,9 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 - TD-32E: Branch inventory balances, batches, ledger, exact reservation allocations, stocktake freeze, quarantine and disposal.
 - TD-32F: Central pricing/promotions, deterministic rules, atomic Branch publication and offline quota allocation. Adds Central `pricing.PromotionUsageQuotas` and `pricing.CouponUsageQuotas` with Branch-local projections.
 - TD-32G: Branch POS, sales, invoice sequencing, cash shifts/drawer, returns, inspection, exchanges and cancellation compensation.
-- TD-32H: Central online provider payments, Branch POS tender evidence, cash-only customer refunds and concurrency-safe refund caps.\n- TD-32I: Central online commerce, customer, loyalty, complaints and fulfillment physical mapping aligned to TD-22; defines restricted Branch assigned-order projection and execution boundary.\n- TD-32J: Operations, expenses, maintenance, alerts, audit, reporting and Branch execution physical mapping aligned to TD-23; payroll remains a tracking placeholder.
+- TD-32H: Central online provider payments, Branch POS tender evidence, cash-only customer refunds and concurrency-safe refund caps.
+- TD-32I: Central online commerce, customer, loyalty, complaints and fulfillment physical mapping aligned to TD-22; defines restricted Branch assigned-order projection and execution boundary.
+- TD-32J: Operations, expenses, maintenance, alerts, audit, reporting and Branch execution physical mapping aligned to TD-23; payroll remains a tracking placeholder.
 - TD-32L: Central stocktake governance, transfer authority, replenishment/expiry policies and immutable Central projections of Branch inventory facts.
 
 These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. They must be reconciled back into TD-13/TD-14 and module specifications before migrations.
