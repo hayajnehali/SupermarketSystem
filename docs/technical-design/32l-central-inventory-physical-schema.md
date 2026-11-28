@@ -100,7 +100,7 @@ Central projection grain is one Branch + Product + ProductUnit + WarehouseLocati
 | SourceVersion | binary(8) | Yes | Branch rowversion when exported |
 | RowVersion | rowversion | No | Central projection concurrency |
 
-Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, ProductId, ProductUnitId, WarehouseLocationId, CentralInventoryBatchId). The source `InventoryBalanceId` is stored only as SourceRecordId; it is not the Central PK. Reserved + Quarantined + OtherUnavailable cannot exceed OnHandQuantity. Available quantity is derived, never stored as a second mutable total. This table is reporting-only; it cannot reserve, issue or adjust stock.
+Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, ProductId, ProductUnitId, WarehouseLocationId, CentralInventoryBatchId). The source `InventoryBalanceId` is stored only as SourceRecordId; it is not the Central PK. The balance-to-batch FK also verifies same Branch, Product and ProductUnit. Reserved + Quarantined + OtherUnavailable cannot exceed OnHandQuantity. Available quantity is derived, never stored as a second mutable total. This table is reporting-only; it cannot reserve, issue or adjust stock.
 
 ### 3.4 Other synchronized Branch facts
 
@@ -159,11 +159,11 @@ Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid FK �
 
 Columns: StocktakeFreezeAcknowledgementId Guid PK; StocktakeId Guid FK; BranchId Guid FK; BranchOperationId Guid; ScopeHash binary(32); InventorySnapshotHash binary(32); AcknowledgementStatus tinyint (Pending=1 / Frozen=2 / Failed=3 / Released=4); RequestedAtUtc datetime2(3); nullable AcknowledgedAtUtc; nullable ReleasedAtUtc; nullable RejectionCode nvarchar(80); RowVersion.
 
-Unique (StocktakeId, BranchId) and unique (BranchId, BranchOperationId). Status values are Pending=1, Frozen=2, Failed=3, Released=4. Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
+Unique (StocktakeId, BranchId) and unique (BranchId, BranchOperationId). CHECK AcknowledgementStatus IN (1,2,3,4). Status values are Pending=1, Frozen=2, Failed=3, Released=4. Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
 
 ### 4.3.1 Exact stock snapshot capture boundary
 
-The Central freeze command carries the immutable requested scope, not a quantity inferred from a possibly stale Central InventoryBalances projection. The Branch applies the stocktake lock and returns the exact expected quantity for every requested scope line together with the scope hash and an inventory snapshot hash. Central verifies both hashes, then persists StocktakeScopeLines with their non-null ExpectedQuantitySnapshot values and records the acknowledgement as Frozen. Only after all scope rows have non-null ExpectedQuantitySnapshot values and the acknowledgement are committed may StocktakeStatus advance to Counting. If the Branch cannot return a complete exact-scope snapshot, the acknowledgement is Failed and counting does not start.
+The Central freeze command carries the immutable requested scope, not a quantity inferred from a possibly stale Central InventoryBalances projection. The Branch applies the stocktake lock and returns the exact expected quantity for every requested scope line together with ScopeHash and InventorySnapshotHash. Central verifies both hashes, then persists StocktakeScopeLines with their non-null ExpectedQuantitySnapshot values and records both hashes plus the Branch operation identity in StocktakeFreezeAcknowledgements as Frozen. Only after all scope rows have non-null ExpectedQuantitySnapshot values and the acknowledgement are committed may StocktakeStatus advance to Counting. If the Branch cannot return a complete exact-scope snapshot, the acknowledgement is Failed and counting does not start.
 
 InventorySnapshotHash is required on StocktakeFreezeAcknowledgements. It is the SHA-256 hash of the canonical ordered scope plus Branch quantities at the durable freeze boundary. The snapshot payload itself is validated and persisted as the individual StocktakeScopeLines; the hash is retained for integrity/replay verification. A duplicate acknowledgement with the same BranchOperationId and matching hashes returns the original result; a conflicting hash is quarantined and cannot replace the frozen snapshot.
 
@@ -178,7 +178,7 @@ A unique active assignment per Stocktake/AssignedEmployee/scope is enforced with
 
 StocktakeLines: StocktakeLineId Guid PK; StocktakeScopeLineId Guid FK; StocktakeAssignmentId Guid FK; CountedQuantity decimal(18,3); CountedByEmployeeId Guid FK → org.Employees; CountedAtUtc datetime2(3); CountSequence tinyint (1 for first count); nullable DeviceId Guid; OperationId Guid; RowVersion. Exactly one first-count row is allowed per scope line; subsequent counts are StocktakeRecounts.
 
-StocktakeRecounts: StocktakeRecountId Guid PK; StocktakeLineId Guid FK; StocktakeAssignmentId Guid FK; RecountSequence tinyint (starts at 2); RecountedQuantity decimal(18,3); RecountedByEmployeeId Guid FK → org.Employees; RecountedAtUtc datetime2(3); nullable Reason nvarchar(500); OperationId Guid; RowVersion.
+StocktakeRecounts: StocktakeRecountId Guid PK; StocktakeLineId Guid FK; StocktakeAssignmentId Guid FK; RecountSequence tinyint (starts at 2); RecountedQuantity decimal(18,3); RecountedByEmployeeId Guid FK → org.Employees; RecountedAtUtc datetime2(3); nullable Reason nvarchar(500); OperationId Guid; RowVersion. CHECK RecountSequence >= 2; Reason is required for RecountSequence > 2.
 
 Unique StocktakeLines.StocktakeScopeLineId (one first count per scope line), unique (StocktakeLineId, RecountSequence), and unique OperationId in each table. CountedByEmployeeId must equal the AssignedEmployeeId on StocktakeAssignmentId and the assignment must be active at submission time. RecountedByEmployeeId must likewise match the referenced active StocktakeAssignmentId. Quantities are >= 0. Count submissions are immutable; corrections create a recount row.
 
@@ -188,7 +188,7 @@ Unique StocktakeLines.StocktakeScopeLineId (one first count per scope line), uni
 - VarianceDecisions: StocktakeVarianceDecisionId Guid PK; StocktakeVarianceCaseId Guid FK; Decision tinyint (ApproveAdjustment=1 / RejectAdjustment=2); nullable ApprovedAdjustmentQuantity decimal(18,3); DecidedByUserId Guid FK → auth.Users; DecidedAtUtc datetime2(3); Reason nvarchar(1000); OperationId Guid; DecisionSequence int; RowVersion. Unique (StocktakeVarianceCaseId, DecisionSequence) and unique OperationId. Decision rows are append-only; inserting a new decision and updating the parent VarianceCase.CurrentDecisionSequence occur in one Central transaction. CHECK Decision IN (1,2); CHECK DecisionSequence >= 1; ApprovedAdjustmentQuantity is required and > 0 for ApproveAdjustment and must be NULL for RejectAdjustment; it is an absolute quantity, and the stock movement direction is derived from the sign of VarianceQuantity. The approved quantity cannot exceed ABS(VarianceQuantity).
 - SessionEvents: StocktakeSessionEventId Guid PK; StocktakeId Guid FK; EventType tinyint (Started=1 / Cancelled=2 / Closed=3 / FreezeRequested=4 / FreezeReleased=5); ActorUserId Guid NOT NULL FK → auth.Users; OccurredAtUtc datetime2(3); Reason nvarchar(1000) NULL; CorrelationId Guid; OperationId Guid; nullable EventPayload nvarchar(2000); unique OperationId. Payload is validated and contains no secrets.
 
-Central decision acceptance does not itself post inventory. It sends a durable adjustment command to Branch; Branch posts the stocktake adjustment movement and acknowledges it. Stocktake closes only after all required adjustments and freeze-release acknowledgements are durably confirmed.
+When the first count differs from the frozen expected quantity, a second count is required. Matching first/second counts proceed to Central review; differing counts require investigation and are not automatically resolved. Central decision acceptance does not itself post inventory. It sends a durable adjustment command to Branch; Branch posts the stocktake adjustment movement and acknowledges it. Stocktake closes only after all required adjustments and freeze-release acknowledgements are durably confirmed.
 
 ## 5. Central stock transfer authority
 
@@ -205,9 +205,9 @@ Central decision acceptance does not itself post inventory. It sends a durable a
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
-| DispatchedByEmployeeId | uniqueidentifier | Yes | Branch employee who physically executed/recorded dispatch; employee identity is centrally correlated |
+| DispatchedByUserId | uniqueidentifier | Yes | Central employee authorizing/executing physical dispatch; FK → auth.Users |
 | DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
-| ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee who physically executed/recorded receipt; employee identity is centrally correlated |
+| ReceivedByUserId | uniqueidentifier | Yes | Central employee authorizing/executing physical receipt; FK → auth.Users |
 | ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
@@ -218,15 +218,15 @@ Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; CHECK Transf
 
 Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid FK → catalog.Products; ProductUnitId Guid FK → catalog.ProductUnits; SourceInventoryBatchId Guid NOT NULL (Branch source batch correlation); RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); nullable DispatchedQuantity decimal(18,3); DestinationInventoryBatchId Guid NULL (Branch destination batch correlation); nullable ReceivedQuantity decimal(18,3); UnitCostSnapshot decimal(18,3); nullable DifferenceQuantity decimal(18,3); RowVersion.
 
-- RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0.
-- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
+- RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0; ApprovedQuantity <= RequestedQuantity.
+- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded. Application validation ensures the source batch belongs to SourceBranchId and matches the line ProductId/ProductUnitId.
 - Batch IDs are Branch correlation GUIDs; no cross-database FK.
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
 
 Central StockTransferEvents: StockTransferEventId Guid PK; StockTransferId Guid FK; EventType tinyint (Requested=1 / Approved=2 / Rejected=3 / DispatchAuthorized=4 / Dispatched=5 / ReceiptAuthorized=6 / Received=7 / DifferenceRecorded=8 / Closed=9); ActorUserId Guid NOT NULL FK → auth.Users; OccurredAtUtc datetime2(3); nullable Reason nvarchar(1000); OperationId Guid; nullable EventPayload nvarchar(2000); RowVersion. Unique (StockTransferId, OperationId) within the transfer event authority.
 
-StockTransferBranchEvents is a Central synchronized projection of source/destination Branch dispatch/receipt facts: CentralStockTransferBranchEventId Guid PK generated by Central; StockTransferId Guid local FK; StockTransferLineId Guid local FK → Central StockTransferLines; SourceBranchId Guid FK → org.Branches; SourceRecordId Guid (source StockTransferBranchEventId); BranchRole tinyint (Source=1 / Destination=2); EventType tinyint (DispatchApplied=1 / ReceiptApplied=2 / DifferenceObserved=3); InventoryMovementId Guid (source Branch movement GUID correlation); OccurredAtUtc datetime2(3); OperationId Guid; SynchronizedAtUtc datetime2(3); unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId, StockTransferLineId, EventType).
+StockTransferBranchEvents is a Central synchronized projection of source/destination Branch dispatch/receipt facts: CentralStockTransferBranchEventId Guid PK generated by Central; StockTransferId Guid local FK; StockTransferLineId Guid local FK → Central StockTransferLines; SourceBranchId Guid FK → org.Branches; SourceRecordId Guid (source StockTransferBranchEventId); BranchRole tinyint (Source=1 / Destination=2); EventType tinyint (DispatchApplied=1 / ReceiptApplied=2 / DifferenceObserved=3); InventoryMovementId Guid (source Branch movement GUID correlation); OccurredAtUtc datetime2(3); OperationId Guid; SynchronizedAtUtc datetime2(3); unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId, StockTransferLineId, EventType). BranchRole must match the SourceBranchId/DestinationBranchId on StockTransfers; InventoryMovementId must resolve to an InventoryMovements projection from the same SourceBranchId.
 
 Central approval/commands never mutate Branch inventory directly. Source Branch dispatch and destination Branch receipt each post their own immutable inventory movements in local transactions. In-transit stock is not counted as available at either Branch. Partial receipt/shortage/damage is represented as explicit Branch event evidence and a Central exception decision.
 
@@ -257,7 +257,7 @@ Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, SourceOperat
 - Every Central mutable governance header has rowversion. Every Branch-originated projection has a unique source identity and is read-only.
 - All quantities use decimal(18,3); monetary rounding is never reused for stock quantity or unit conversion.
 - All status/type codes are tinyint with named CHECK constraints and a documented stable code mapping. Unknown values are rejected.
-- Product/ProductUnit/Branch references are Central-local FKs where the master exists in Central. Branch-specific location/batch/source transaction references remain GUID correlations unless a corresponding Central projection exists.
+- Every ProductId/ProductUnitId pair uses the composite FK to the approved `catalog.ProductUnits(ProductId, ProductUnitId)` alternate key; separate FKs alone are insufficient because they could pair a product with another product's unit. Branch-specific location/batch/source transaction references remain GUID correlations unless a corresponding Central projection exists. Where a projected batch exists, child projections must use a Central-local composite FK that verifies the batch belongs to the same SourceBranchId and ProductId/ProductUnitId.
 - No cascade delete for financial/stock history. Referenced masters are deactivated, not hard-deleted.
 - Stocktake approval/freeze, count/recount, variance decision, adjustment command, Branch movement and freeze release are separate durable state transitions.
 - Transfer approval, source dispatch, destination receipt, movement posting and exception handling are separate durable state transitions. Each Branch commits its local movement before acknowledging Central.
@@ -303,14 +303,14 @@ The authoritative StockIncreaseRequests row is created in the Branch DB. Its Cen
 
 ### 10.4 Projection write ordering
 
-InventoryBatch projection must be available before a dependent InventoryMovementLine or InventoryBalance projection that uses its local Central FK. The synchronization consumer applies parent-before-child ordering within the same source stream and retains Inbox/ProcessedOperations idempotency. If a parent is missing or its source version is ahead, the dependent projection is deferred/retried; it is not written with a dangling GUID or silently dropped.
+InventoryBatch projection must be available before a dependent InventoryMovementLine or InventoryBalance projection that uses its local Central FK. The synchronization consumer applies parent-before-child ordering within the same source stream and retains Inbox/ProcessedOperations idempotency. Movement-line and balance projections are rejected/quarantined if their projected batch belongs to another Branch or does not match the Product/ProductUnit pair. If a parent is missing or its source version is ahead, the dependent projection is deferred/retried; it is not written with a dangling GUID or silently dropped.
 
 
 ## 11. Reconciliation with TD-18 and source identity clarification
 
 This section resolves physical naming and lifecycle precedence against the established inventory execution contract in TD-18:
 
-- Branch-originated projection primary keys are generated Central GUIDs (`CentralInventoryBatchId`, `CentralInventoryMovementId`, `CentralInventoryMovementLineId`, `CentralInventoryBalanceId`, `CentralStockTransferBranchEventId`, and `CentralStockIncreaseRequestId`). The original Branch GUID is retained in `SourceRecordId`; uniqueness is always `(SourceBranchId, SourceRecordId)`. No Branch source GUID is used as a Central primary key. Child foreign keys point to the Central-generated parent projection key.
+- Branch-originated projection primary keys are generated Central GUIDs (`CentralInventoryBatchId`, `CentralInventoryMovementId`, `CentralInventoryMovementLineId`, `CentralInventoryBalanceId`, `CentralStockReservationId`, `CentralInventoryQuarantineId`, `CentralInventoryDisposalRequestId`, `CentralInventoryDisposalRequestLineId`, `CentralInventoryDisposalId`, `CentralInventoryDisposalLineId`, `CentralStockTransferBranchEventId`, and `CentralStockIncreaseRequestId`). The original Branch GUID is retained in `SourceRecordId`; uniqueness is always `(SourceBranchId, SourceRecordId)`. No Branch source GUID is used as a Central primary key. Child foreign keys point to the Central-generated parent projection key.
 - Inventory batch, movement and balance projections preserve the Branch source facts and TD-18 semantics. The Central `InventoryBalances` projection remains reporting-only; it never becomes the authority for sale/reservation/stock movement.
 - Stocktake status and type codes, count/recount structure, variance reason and decision semantics, and freeze acknowledgements retain TD-18 lifecycle meaning. In particular, a first count is stored once in `StocktakeLines`; all subsequent counts are `StocktakeRecounts`; an approved variance adjustment is executed only by a durable Branch command and Branch movement acknowledgement.
 - A Branch stocktake freeze lock remains a Branch-local enforcement record. Central `StocktakeFreezeAcknowledgements` records the Branch's durable result; a restart or timeout never releases the lock.
