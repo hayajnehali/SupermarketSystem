@@ -561,3 +561,12 @@ TD-17 specifies Supplier & Procurement only. It does not create SQL tables, EF C
 The supplier payment model must support one Central-owned payment settling multiple supplier invoices. The logical schema is amended to use a payment header (SupplierPayments) and child allocation rows (SupplierPaymentAllocations), or equivalent names consistent with the final naming review. Each allocation references one supplier invoice. The sum of allocations cannot exceed the payment amount, and allocations cannot exceed each invoice's outstanding payable amount. Posting allocations and updating payment settlement state occur in one Central transaction.
 
 This amendment supersedes any earlier one-payment-to-one-invoice assumption in this document. Central remains the only authority for supplier payment recording and settlement. Branches may submit receiving facts and invoice evidence but cannot confirm supplier payment. The physical columns, constraints and indexes are part of the separate Central schema design; no DDL or migration is authorized here.
+
+
+## 12. Approved supplier invoice and supplier payment physical reconciliation (2026-11-29)
+
+The physical contract in TD-32C supersedes the earlier single-invoice SupplierPayments shape in section 7.4. The SupplierPayments header has no SupplierInvoiceId. One header belongs to one Supplier and has one or more SupplierPaymentAllocations; each allocation references exactly one SupplierInvoice belonging to that same supplier. Allocation totals equal the payment amount before execution, and cumulative invoice allocations cannot exceed the approved outstanding payable amount.
+
+SupplierPayments includes CreatedByUserId (required Central actor), PaymentReference and NormalizedPaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
+
+PurchaseOrders has RevisionNumber (int, >=1) and immutable PurchaseOrderRevisions history. An approved amendment creates a new revision; it never overwrites the previous approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
