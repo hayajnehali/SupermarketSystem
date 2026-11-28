@@ -111,14 +111,14 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 | PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
 | AccountCode | nvarchar(80) | No | Stable internal account key |
 | Environment | tinyint | No | Sandbox=1 / Production=2 |
-| MerchantAccountReference | nvarchar(150) | No | Non-secret provider merchant/account identifier |
+| MerchantAccountReference | nvarchar(150) | Yes | Optional non-secret provider merchant/account identifier; AccountCode is the required internal stable identity |
 | IsActive | bit | No | Controls new payment initiation |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | UpdatedAtUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints**
-- Unique (PaymentProviderId, AccountCode) and unique (PaymentProviderId, Environment, MerchantAccountReference).
+- Unique (PaymentProviderId, AccountCode); filtered unique (PaymentProviderId, Environment, MerchantAccountReference) WHERE MerchantAccountReference IS NOT NULL.
 - PaymentProviderAccounts has alternate key (PaymentProviderAccountId, Environment). PaymentProviderConfigurations references PaymentProviderAccountId and Environment through a composite FK to the account; remove its standalone PaymentProviderId field because ProviderId is derived through the account. Its secret references remain external to SQL.
 - PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId). Do not duplicate PaymentProviderId on the event; derive it through PaymentProviderAccounts.
 - PaymentMethods, online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. Do not duplicate PaymentProviderId on these rows; derive it through PaymentProviderAccounts.
