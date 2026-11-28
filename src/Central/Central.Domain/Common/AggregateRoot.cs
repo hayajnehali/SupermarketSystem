@@ -9,8 +9,4 @@ public abstract class AggregateRoot : EntityBase
     protected AggregateRoot()
     {
     }
-
-    protected AggregateRoot(Guid id) : base(id)
-    {
-    }
 }
