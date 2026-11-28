@@ -207,12 +207,12 @@ Branch pricing data is an approved versioned snapshot. Expired promotions stop a
 | `payments.PaymentProviderConfigurations` | C | Provider-account-scoped configuration metadata and protected secret references; never plaintext credentials. |
 | `payments.PaymentMethods` | C; B approved configuration projection | Centrally enabled cash/electronic tender types. |
 | `payments.PaymentTransactions` | B for POS tender; C for online payment | Financial transaction identity and final result by channel. |
-| `payments.PaymentAttempts` | Same authority as parent transaction | Provider/terminal attempts, pending/failed/success outcomes. |
+| `payments.PaymentAttempts` | C for online provider attempts | Branch does not use this table for independent POS bank-terminal outcomes; cashier records the observed terminal result on the POS tender transaction. |
 | `payments.PaymentProviderEvents` | C | Durable provider callbacks/webhook events and deduplication evidence. |
 | `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Refund aggregate linked to original payment/sale; cash payout only. |
 | `payments.RefundExecutions` | B | Immutable cash handover record linked to local CashDrawerTransaction; same RefundId correlates to Central Online approval or POS synchronized history. |
 | `payments.RefundLines` | Same as parent | Returned invoice lines/quantities/amounts where line allocation is required. |
-| `payments.RefundAttempts` | Same as parent | Provider refund attempts and outcomes; repeated notifications cannot duplicate the financial effect. |
+| `payments.RefundAttempts` | Excluded from first release; reserved proposal only | No customer cash refund invokes a provider refund attempt. Revisit only if a separately approved provider reversal use case is introduced. |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | Request to refund through a method other than the original payment method. |
 | `payments.RefundMethodExceptionDecisions` | C | Central approval/rejection and reason for refund-method exception. |
 | `payments.PaymentReconciliations` | C | Reconciliation batch header and provider settlement summary. |
