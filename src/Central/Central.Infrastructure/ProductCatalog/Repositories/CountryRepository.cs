@@ -9,6 +9,9 @@ namespace Central.Infrastructure.ProductCatalog.Repositories;
 public sealed class CountryRepository(
     IBaseRepository<Country> repository) : ICountryRepository
 {
+    public Task<Country?> GetByIdAsync(Guid countryId, CancellationToken cancellationToken)
+        => repository.GetByIdAsync(countryId, cancellationToken);
+
     public Task<bool> ExistsByCodeAsync(string countryCode, CancellationToken cancellationToken)
         => repository.Query()
             .AsNoTracking()
