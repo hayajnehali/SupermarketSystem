@@ -543,12 +543,12 @@ Central owns approval and supplier communication; Branch prepares and physically
 | PUR-09–PUR-11 | Discrepancy, invoice registration and due-date data used by centralized alerts |
 | PUR-02–PUR-03 / SUPP-01–SUPP-03 | SupplierProductPrices, SupplierProductIdentifiers and supplier relationships |
 
-## 10. Technical risks for review
+## 10. Remaining technical risks for review
 
-1. Confirm supplier code and supplier invoice-number uniqueness scope; this proposal assumes SupplierCode is global and invoice number is unique per supplier.
+1. Supplier invoice-number uniqueness per supplier is resolved by TD-32C. SupplierCode global uniqueness scope remains to be confirmed; do not infer it from the invoice-number rule.
 2. Confirm whether one invoice line can be split across multiple receipt lines; this proposal supports it to handle partial receipts.
 3. Confirm currency/rounding treatment for supplier invoices; JOD uses three decimal places in the system, but external supplier currency remains explicit.
-4. Confirm whether supplier payment may cover multiple invoices in one bank transfer. This proposal links each payment to one invoice; if multi-invoice settlement is required, add a payment header and allocation child table.
+4. Superseded by the owner-approved TD-31 amendment and TD-32C: one Central SupplierPayments header may settle multiple invoices through SupplierPaymentAllocations. Do not retain the earlier one-payment-to-one-invoice assumption.
 5. Confirm the exact fields needed for supplier return terms and whether any terms vary by product in addition to supplier.
 6. Confirm how exceptional receipt approval is represented before physical receiving begins; the approval ID must be verifiable by Branch before recording an exceptional receipt.
 7. Confirm inventory batch creation/approval transaction with the Inventory module, especially accepted vs excess quantities.

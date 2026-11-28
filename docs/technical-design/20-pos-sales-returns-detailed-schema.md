@@ -49,7 +49,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | CashierShiftId | uniqueidentifier | No | PK; UUID v4 |
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID; Branch authorization snapshot reference |
 | POSDeviceId | uniqueidentifier | No | Registered POS device GUID |
-| ShiftStatus | tinyint | No | Open / Closing / Closed |
+| ShiftStatus | tinyint | No | Open=1 / Closing=2 / Closed=3; CHECK ShiftStatus IN (1,2,3) |
 | OpenedAtUtc | datetime2(3) | No | UTC |
 | OpeningCashAmount | decimal(18,3) | No | Counted opening float |
 | ClosedAtUtc | datetime2(3) | Yes | UTC |
@@ -58,7 +58,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- At most one active shift per cashier/device combination according to the approved operational context; exact uniqueness scope must be enforced transactionally.
+- At most one active shift per cashier per Branch, regardless of POS device, enforced within each Branch database by a filtered unique index on (CashierEmployeeId) WHERE ShiftStatus=1. BranchId is implicit in the database and POSDeviceId is intentionally excluded from the unique key.
 - Index CashierEmployeeId + ShiftStatus + OpenedAtUtc and POSDeviceId + ShiftStatus.
 - A POS sale requires a valid open shift associated with the active cashier and device.
 - Branch database identity supplies BranchId; no Central Branch FK.
@@ -515,16 +515,16 @@ A return without an original invoice is an exception and must be referred to Cen
 | GAP-08 | Pending inspection, quarantine, Central disposal approval and Branch execution evidence |
 | EXC-01 | ExchangeLinks with separate replacement invoice |
 
-## 10. Technical risks for review
+## 10. Implementation risks and acceptance tests
 
-1. Confirm the exact business sequence for assigning invoice numbers when a payment attempt fails; uniqueness and non-reuse are mandatory, but gap policy is not specified.
-2. Define atomic completion boundary across invoice, batch issues, inventory movements, payment allocations and Outbox.
-3. Define return allocation when the original invoice line was fulfilled from multiple batches and some of those batches have since been depleted or transferred.
-4. Define return inspection split quantities when part of one returned line is sellable and part quarantined.
-5. Define paid invoice cancellation compensation, payment reversal and inventory reversal contracts; no distributed transaction is assumed.
-6. Define the local representation of Central cancellation/exception decisions and recovery when a Branch is offline.
-7. Define print audit retention and invoice document rendering/version policy.
-8. Confirm whether a cashier shift can be open on more than one POS device; the database constraint must match the approved session/device operating model.
+1. Invoice-number gap policy is approved: gaps are allowed; a committed/allocated number is never reused. Verify transactional sequence allocation and failure recovery with SQL Server integration tests.
+2. Prove the local atomic completion boundary across invoice, batch issues, inventory movements, payment allocations and Outbox; sale state and its Outbox message must commit in the same Branch transaction.
+3. Define return stock disposition when original batches are depleted or transferred; preserve original invoice-line and batch-issue lineage as approved, and never silently reassign historical cost lineage.
+4. Implement the approved per-return-line/per-quantity inspection split (sellable versus quarantined) and prove quantity aggregation and disposition caps with tests.
+5. Implement the approved compensating/refund workflow for paid cancellation; the original sale/payment remains immutable, and reversal plus Outbox effects must be idempotent and recoverable.
+6. Complete local persistence/replay for Central cancellation and exception decisions when a Branch is offline; sensitive actions remain blocked until Central authorization is available.
+7. Define exact rendered-artifact storage/retention and print-audit details; the approved reprint uses the retained invoice snapshot/document version and never creates a new invoice.
+8. Enforce one active shift per cashier per Branch regardless of POS device; prove concurrent-start uniqueness and cross-device rejection with SQL Server integration tests.
 
 ## 11. Approval boundary and next step
 

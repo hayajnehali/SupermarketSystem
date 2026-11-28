@@ -11,7 +11,7 @@
 ## 1. Payment invariants
 
 1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
-2. Monetary values use `decimal(18,3)` for JOD storage and internal calculations. Final JOD invoice amounts use the approved two-decimal rounding; the technical half-rounding tie-breaker remains open until implementation.
+2. Monetary values use `decimal(18,3)` for JOD storage and internal calculations. Final JOD invoice amounts are rounded once to two decimals using `MidpointRounding.AwayFromZero`; no intermediate monetary rounding is permitted, per TD-31.
 3. An online electronic payment is successful only after trusted server-side provider verification/callback. A POS bank-terminal payment is not integrated: the cashier operates the bank terminal independently and records its successful result in POS. The system records the cashier's confirmation, not a bank-verified callback.
 4. An invoice/order cannot be marked paid or completed while any required payment remains pending, failed or unconfirmed.
 5. One invoice may have multiple payment allocations. Confirmed allocations must cover the entire invoice amount; no credit balance or unpaid remainder is created.
@@ -367,7 +367,7 @@ No distributed transaction is used. Each local transaction is atomic and cross-s
 
 1. POS bank-terminal topology is resolved: the bank terminal is independent and has no application integration; cashier records the successful result and optional bank reference. Online provider integration remains Central-owned.
 2. Define the online provider-specific idempotency key and external-reference uniqueness rules before integration.
-3. Define how the original payment method is resolved when one invoice used split tender and the return amount spans multiple tender allocations; each refund must be bounded by its own original payment.
+3. Split-tender refund allocation is resolved by TD-31: allocate proportionally across original tender allocations, apply a deterministic remainder and per-payment refund caps, then pay the customer in cash from the Branch drawer. Prove this with split-tender concurrency and replay tests.
 4. The approved customer refund rule is cash-only; confirm the detailed handover workflow for online-order cash refunds at the responsible Branch.
 5. Define the provider event retention and sanitized payload policy; do not retain sensitive cardholder data.
 6. Define partial refund retry/reconciliation behavior when provider confirmation is delayed or ambiguous.
