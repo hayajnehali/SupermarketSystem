@@ -13,4 +13,7 @@ app.MapControllers();
 
 app.Run();
 
+/// <summary>
+/// كلاس نقطة تشغيل واجهة الفرع؛ يهيّئ خدمات HTTP والاعتماديات الوسيطة ثم يشغّل تطبيق الفرع.
+/// </summary>
 public partial class Program { }
