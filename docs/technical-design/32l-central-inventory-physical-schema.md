@@ -124,7 +124,7 @@ Central may retain read-only copies of inventory.StockReservations, StockReserva
 | CancellationReason | nvarchar(1000) | Yes | Required when cancelled |
 | RowVersion | rowversion | No | Concurrency token |
 
-Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
+Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). Add nullable CancelledAtUtc datetime2(3), required when StocktakeStatus=8. Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
 
 ### 4.2 inventory.StocktakeScopeLines
 
@@ -139,7 +139,7 @@ Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid; Prod
 
 Columns: StocktakeFreezeAcknowledgementId Guid PK; StocktakeId Guid FK; BranchId Guid FK; BranchOperationId Guid; ScopeHash binary(32); AcknowledgementStatus tinyint (Pending=1 / Frozen=2 / Failed=3 / Released=4); RequestedAtUtc datetime2(3); nullable AcknowledgedAtUtc; nullable ReleasedAtUtc; nullable RejectionCode nvarchar(80); RowVersion.
 
-Unique (StocktakeId, BranchId) and unique BranchOperationId. Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
+Unique (StocktakeId, BranchId) and unique (BranchId, BranchOperationId). Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
 
 ### 4.4 inventory.StocktakeAssignments
 
@@ -219,7 +219,7 @@ CHECK AlertDaysBeforeExpiry >= 0 and MinimumRemainingQuantity >= 0. Exactly one 
 
 ### 6.3 inventory.StockIncreaseRequests and StockIncreaseRequestDecisions
 
-StockIncreaseRequests: CentralStockIncreaseRequestId Guid PK (Central-generated); SourceBranchId Guid FK → org.Branches; SourceRecordId Guid (source Branch StockIncreaseRequestId); ProductId Guid FK → catalog.Products; ProductUnitId Guid FK → catalog.ProductUnits; RequestedQuantity decimal(18,3); RequestReason nvarchar(500); RequestedByEmployeeId Guid FK → org.Employees; RequestedAtUtc datetime2(3); RequestStatus tinyint; OperationId Guid; SourceOccurredAtUtc datetime2(3); SynchronizedAtUtc datetime2(3); RowVersion.
+StockIncreaseRequests: CentralStockIncreaseRequestId Guid PK (Central-generated); SourceBranchId Guid FK → org.Branches; SourceRecordId Guid (source Branch StockIncreaseRequestId); ProductId Guid FK → catalog.Products; ProductUnitId Guid FK → catalog.ProductUnits; RequestedQuantity decimal(18,3); RequestReason nvarchar(500); RequestedByEmployeeId Guid FK → org.Employees; RequestedAtUtc datetime2(3); RequestStatus tinyint; SourceOperationId Guid; SourceOccurredAtUtc datetime2(3); SynchronizedAtUtc datetime2(3); RowVersion.
 
 StockIncreaseRequestDecisions: StockIncreaseRequestDecisionId Guid PK; CentralStockIncreaseRequestId Guid FK → Central StockIncreaseRequests; Decision tinyint (Approved=1 / Rejected=2 / MoreInformation=3); nullable ApprovedQuantity decimal(18,3); DecidedByUserId Guid FK → auth.Users; DecidedAtUtc datetime2(3); Reason nvarchar(1000); OperationId Guid; RowVersion.
 
@@ -261,7 +261,7 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 ### 10.1 Count and variance history
 
-- StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake.
+- StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake. Application validation also rejects overlapping broad (NULL location/batch) and narrower scopes within the same session.
 - StocktakeAssignments has two filtered unique indexes: (StocktakeId, AssignedEmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus=1; and (StocktakeId, AssignedEmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus=1.
 - StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (StocktakeVarianceCaseId, DecisionSequence), and IsFinal bit NOT NULL. A filtered unique index on StocktakeVarianceCaseId WHERE IsFinal = 1 permits one effective final decision while retaining append-only review history. A new decision supersedes the prior final decision in one Central transaction; prior rows remain unchanged.
 - StocktakeSessionEvents and StockTransferEvents use validated JSON payloads where payload is present (CHECK EventPayload IS NULL OR ISJSON(EventPayload)=1). Event rows are append-only and OperationId is unique within the parent aggregate.
@@ -272,7 +272,7 @@ StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, Li
 
 ### 10.3 Branch-originated StockIncreaseRequests
 
-The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy is read-only and has a Central-generated CentralStockIncreaseRequestId Guid PK; SourceRecordId preserves the Branch StockIncreaseRequestId. It adds SourceBranchId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references CentralStockIncreaseRequestId through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
+The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy is read-only and has a Central-generated CentralStockIncreaseRequestId Guid PK; SourceRecordId preserves the Branch StockIncreaseRequestId. It adds SourceBranchId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references CentralStockIncreaseRequestId through a Central FK; the decision is returned to Branch through a durable TD-12 command. SourceBranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
 
 ### 10.4 Projection write ordering
 
