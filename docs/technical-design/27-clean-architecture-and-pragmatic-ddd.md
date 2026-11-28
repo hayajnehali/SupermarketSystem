@@ -46,7 +46,8 @@ The initial solution should preserve strong boundaries without creating one proj
 
 ### Shared technical and contract projects
 
-- `Supermarket.BuildingBlocks`: minimal technical primitives only (result/error abstractions, clock/ID abstractions and similarly stable cross-cutting code). No business entities or module logic.
+- `Supermarket.BuildingBlocks`: minimal technical primitives only (clock/ID abstractions, current actor/context contracts and similarly stable technical cross-cutting code). No business entities, value objects or module logic.
+- `Supermarket.Domain.Shared`: only genuinely shared, identity-free Domain concepts and immutable Value Objects used by both Central and Branch (initially `LocalizedString`). It must not reference either Domain, BuildingBlocks, EF Core or outer-layer frameworks; keep it small and add concepts only when both Domains need the same semantics.
 - `Supermarket.Contracts`: versioned API/integration/synchronization contracts. No EF Core entities and no references to Central/Branch implementation projects.
 
 ### Central application
@@ -103,7 +104,7 @@ This decision does not introduce:
 - Event Sourcing.
 - Mandatory full CQRS or a mediator framework.
 - A universal repository for every entity.
-- A shared Domain model between Central and Branch.
+- A shared business model or aggregate between Central and Branch. The narrowly scoped `Supermarket.Domain.Shared` project may contain only reusable, identity-free Domain Value Objects; it does not merge the two Domain models.
 - Cross-database EF transactions or direct cross-site database access.
 
 ## 10. Approval boundary and next step
