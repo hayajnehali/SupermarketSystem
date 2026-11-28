@@ -1,4 +1,5 @@
 using Branch.Domain.Inventory.Warehouses;
+using Xunit;
 
 namespace Branch.Domain.UnitTests.Inventory.Warehouses;
 
