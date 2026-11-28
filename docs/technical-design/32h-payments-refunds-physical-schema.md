@@ -99,3 +99,29 @@
 ## 10. Approval record
 
 The owner delegated detailed design decisions on 2026-11-28. This Central/Branch payment and cash-refund physical design is approved for mapping. Provider-specific cryptographic and API details remain an adapter implementation gate.
+
+
+## 11. Approved provider-account identity amendment (2026-11-29)
+
+Provider event identity and idempotency must be scoped to a stable merchant/provider account, not merely to PaymentProviderId. Add Central table `payments.PaymentProviderAccounts`:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PaymentProviderAccountId | uniqueidentifier | No | PK; UUID v4 |
+| PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
+| AccountCode | nvarchar(80) | No | Stable internal account key |
+| Environment | tinyint | No | Sandbox=1 / Production=2 |
+| MerchantAccountReference | nvarchar(150) | No | Non-secret provider merchant/account identifier |
+| IsActive | bit | No | Controls new payment initiation |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| UpdatedAtUtc | datetime2(3) | Yes | UTC |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Constraints**
+- Unique (PaymentProviderId, AccountCode) and unique (PaymentProviderId, Environment, MerchantAccountReference).
+- PaymentProviderConfigurations references PaymentProviderAccountId; its secret references remain external to SQL. A configuration version is scoped to one provider account and environment.
+- PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId).
+- Online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL.
+- Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts.
+- The provider-account ID is an internal immutable GUID; MerchantAccountReference remains non-secret metadata and is not used as a credential.
+- A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead.
