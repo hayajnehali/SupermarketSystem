@@ -79,6 +79,7 @@
 | `procurement.PurchaseReceipts` | `procurement.PurchaseReceiptLines` | 1:N | Receipt execution is Branch-owned; Central receives synchronized projection. |
 | `procurement.PurchaseOrderLines` | `procurement.PurchaseReceiptLines` | 1:N or 0..N | Optional on exceptional receipt; a receipt line may map to an approved PO line. |
 | `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:N | Each accepted received batch retains its own cost and optional expiry. Excess quantity is not available until Central approval. |
+| `inventory.StockTransferLines` (Central) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:0..1 logical cross-site link | A received transfer line creates one destination Branch batch. The batch preserves the Central StockTransferLineId as its transfer-in provenance; the projection has a local FK to the Central transfer line, while Branch source identity remains separately recorded. |
 | `procurement.PurchaseReceiptLines` | `procurement.PurchaseReceiptDecisions` | 1:N | Central decisions for excess/difference handling. |
 | `procurement.PurchaseReceiptDecisions` | `procurement.PurchaseReceiptDecisionLines` | 1:N | Line-level approved excess quantity and stock eligibility outcome. |
 | `procurement.SupplierInvoices` | `procurement.SupplierInvoiceLines` | 1:N | Invoice header and supplier-stated line items; Branch registration and Central approval copy. |
