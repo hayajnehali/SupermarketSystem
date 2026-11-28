@@ -145,3 +145,10 @@ Stop and ask the owner when:
 - Re-check terms when changing package versions, enabling optional integrations, embedding assets, or changing distribution/deployment models.
 - Prefer built-in .NET/ASP.NET Core capabilities and already-approved dependencies when they meet the requirement; do not add packages without a demonstrated need.
 - This policy applies to backend, frontend, tests, build tooling, CI/CD, deployment tooling, and bundled third-party assets. It does not itself authorize adding a dependency or changing the approved architecture.
+
+## 14. Single-open-PR workflow
+- Keep at most one pull request open for this repository at any time.
+- Complete and merge the current pull request before creating, opening, or moving on to the next pull request.
+- Do not create a second PR while the current PR is open, including when the current PR is waiting for CI, review, or owner approval.
+- If the current PR cannot be merged, stop and resolve or explicitly close it before starting another PR. Do not work around this rule by opening parallel, stacked, or duplicate PRs.
+- The repository owner must explicitly authorize each merge. Once authorized, verify the latest PR head and required checks, then merge that PR before proceeding.
