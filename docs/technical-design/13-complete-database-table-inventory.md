@@ -119,7 +119,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | Candidate table | Placement | Purpose / notes |
 |---|---|---|
 | `inventory.Warehouses` | B; C synchronized reference/projection | Branch warehouses. |
-| `inventory.WarehouseLocations` | B; C projection if needed | Sales floor, backroom, fridges and other storage locations. |
+| `inventory.WarehouseLocations` | B; C required synchronized reference projection | Sales floor, backroom, fridges and other storage locations; Central uses the projection for stock facts and stocktake scope FKs. |
 | `inventory.InventoryBatches` | B authoritative; C projection | Batch-level remaining quantity, cost, source and expiry when applicable. |
 | `inventory.InventoryBalances` | B authoritative projection | Current quantity by product/unit/location/batch and stock state; derived from posted movements. |
 | `inventory.InventoryMovements` | B authoritative; C immutable synchronized history | Receipts, issues, sales, returns, transfers, quarantine, adjustments and other stock events. |
