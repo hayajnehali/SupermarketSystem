@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Central/Central.Domain/Central.Domain.csproj" />
+    <ProjectReference Include="../../src/Shared/Supermarket.Domain.Shared/Supermarket.Domain.Shared.csproj" />
   </ItemGroup>
 </Project>
