@@ -25,4 +25,27 @@ public sealed class CountryService(
 
         return country.Id;
     }
+
+    public async Task UpdateNameAsync(
+        Guid countryId,
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        var country = await countries.GetByIdAsync(countryId, cancellationToken)
+            ?? throw new InvalidOperationException($"Country '{countryId}' does not exist.");
+
+        country.UpdateName(name);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeactivateAsync(
+        Guid countryId,
+        CancellationToken cancellationToken = default)
+    {
+        var country = await countries.GetByIdAsync(countryId, cancellationToken)
+            ?? throw new InvalidOperationException($"Country '{countryId}' does not exist.");
+
+        country.Deactivate();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
 }
