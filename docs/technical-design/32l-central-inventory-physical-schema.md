@@ -56,9 +56,10 @@ Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` pr
 | BatchStatus | tinyint | No | Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5 |
 | SourceOccurredAtUtc | datetime2(3) | No | UTC |
 | SynchronizedAtUtc | datetime2(3) | No | UTC |
+| SourceVersion | binary(8) | Yes | Branch rowversion when exported |
 | RowVersion | rowversion | No | Central projection concurrency token |
 
-CHECK OriginalQuantity > 0 and UnitCost >= 0. Unique (SourceBranchId, SourceRecordId); index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). Central does not edit batch quantities or costs.
+CHECK OriginalQuantity > 0 and UnitCost >= 0. ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). Central does not edit batch quantities or costs.
 
 ### 3.2 inventory.InventoryMovements and inventory.InventoryMovementLines
 
@@ -95,6 +96,7 @@ Central projection grain is one Branch + Product + ProductUnit + WarehouseLocati
 | OtherUnavailableQuantity | decimal(18,3) | No | >= 0 |
 | SourceUpdatedAtUtc | datetime2(3) | No | Branch source update time |
 | SynchronizedAtUtc | datetime2(3) | No | Central receipt time |
+| SourceVersion | binary(8) | Yes | Branch rowversion when exported |
 | RowVersion | rowversion | No | Central projection concurrency |
 
 Unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, ProductId, ProductUnitId, WarehouseLocationId, CentralInventoryBatchId). The source `InventoryBalanceId` is stored only as SourceRecordId; it is not the Central PK. Reserved + Quarantined + OtherUnavailable cannot exceed OnHandQuantity. Available quantity is derived, never stored as a second mutable total. This table is reporting-only; it cannot reserve, issue or adjust stock.
@@ -118,6 +120,7 @@ Central may retain read-only copies of inventory.StockReservations, StockReserva
 | FreezeRequestedAtUtc | datetime2(3) | Yes | UTC |
 | StartedAtUtc | datetime2(3) | Yes | UTC after durable Branch freeze acknowledgement |
 | ClosedAtUtc | datetime2(3) | Yes | UTC |
+| CancelledAtUtc | datetime2(3) | Yes | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor FK → auth.Users |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
@@ -180,7 +183,7 @@ Central decision acceptance does not itself post inventory. It sends a durable a
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | DispatchedByEmployeeId | uniqueidentifier | Yes | Branch employee who physically executed/recorded dispatch; employee identity is centrally correlated |
 | DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
-| ReceivedByUserId | uniqueidentifier | Yes | Central employee who authorized/recorded receipt |
+| ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee who physically executed/recorded receipt; employee identity is centrally correlated |
 | ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
 | Reason | nvarchar(1000) | No | Business reason |
 | RowVersion | rowversion | No | Concurrency token |
@@ -192,14 +195,14 @@ Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; index (Sourc
 Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid; ProductUnitId Guid; SourceInventoryBatchId Guid NOT NULL (Branch source batch correlation); RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); nullable DispatchedQuantity decimal(18,3); DestinationInventoryBatchId Guid NULL (Branch destination batch correlation); nullable ReceivedQuantity decimal(18,3); UnitCostSnapshot decimal(18,3); nullable DifferenceQuantity decimal(18,3); RowVersion.
 
 - RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0.
-- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
+- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
 - Batch IDs are Branch correlation GUIDs; no cross-database FK.
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
 
 Central StockTransferEvents: StockTransferEventId Guid PK; StockTransferId Guid FK; EventType tinyint; nullable ActorUserId Guid; OccurredAtUtc datetime2(3); OperationId Guid; nullable EventPayload nvarchar(2000); RowVersion. Unique OperationId within the transfer event authority.
 
-StockTransferBranchEvents is a Central synchronized projection of source/destination Branch dispatch/receipt facts: CentralStockTransferBranchEventId Guid PK generated by Central; StockTransferId Guid local FK; StockTransferLineId Guid correlation to Central transfer line; SourceBranchId Guid FK; SourceRecordId Guid (source StockTransferBranchEventId); BranchRole tinyint (Source=1 / Destination=2); EventType tinyint; InventoryMovementId Guid (source Branch movement GUID correlation); OccurredAtUtc datetime2(3); OperationId Guid; SynchronizedAtUtc datetime2(3); unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId).
+StockTransferBranchEvents is a Central synchronized projection of source/destination Branch dispatch/receipt facts: CentralStockTransferBranchEventId Guid PK generated by Central; StockTransferId Guid local FK; StockTransferLineId Guid correlation to Central transfer line; SourceBranchId Guid FK; SourceRecordId Guid (source StockTransferBranchEventId); BranchRole tinyint (Source=1 / Destination=2); EventType tinyint; InventoryMovementId Guid (source Branch movement GUID correlation); OccurredAtUtc datetime2(3); OperationId Guid; SynchronizedAtUtc datetime2(3); unique (SourceBranchId, SourceRecordId) and unique (SourceBranchId, OperationId, StockTransferLineId, EventType).
 
 Central approval/commands never mutate Branch inventory directly. Source Branch dispatch and destination Branch receipt each post their own immutable inventory movements in local transactions. In-transit stock is not counted as available at either Branch. Partial receipt/shortage/damage is represented as explicit Branch event evidence and a Central exception decision.
 
