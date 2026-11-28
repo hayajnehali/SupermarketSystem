@@ -123,11 +123,14 @@
 | `inventory.StockTransfers` | `inventory.StockTransferLines` | 1:N | Central request, approval and execution workflow. |
 | `inventory.StockTransfers` | `inventory.StockTransferEvents` | 1:N | Central lifecycle and command history. |
 | `inventory.StockTransfers` | `inventory.StockTransferBranchEvents` | 1:N logical link | Branch source/destination acknowledgements correlated by transfer/line GUID; no cross-database FK. |
-| `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequests` | 1:N | A quarantine record may be submitted for disposal; only the approved quantity can be disposed. |
+| `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequestLines` | 1:N | Each request line identifies the exact quarantined batch/quantity; only approved quantities can be disposed. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalRequestLines` | 1:N | Branch request to Central. |
+| `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalDecisionLines` | 1:0..1 | A final Central decision includes one line per requested quarantine line. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:0..1 | One final append-only Central approval/rejection decision per request; rejected requests require a new request for resubmission. |
 | `inventory.InventoryDisposalDecisions` | `inventory.InventoryDisposalDecisionLines` | 1:N | Approved quantity per requested quarantine line. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposals` | 0..1:N | Physical disposal follows approval and is recorded in Branch DB. |
+| `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalLines` | 1:0..N | Each execution line references the exact approved request line and its quarantine/batch. |
+| `inventory.InventoryDisposalDecisionLines` | `inventory.InventoryDisposalLines` | 1:0..N | Actual disposal quantities are capped by the approved decision-line quantity across executions. |
 | `inventory.InventoryDisposals` | `inventory.InventoryDisposalLines` | 1:N | Actual batch/quantity disposed and evidence references. |
 
 ## 6. Pricing and promotions
