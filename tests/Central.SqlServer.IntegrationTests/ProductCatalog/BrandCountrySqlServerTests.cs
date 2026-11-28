@@ -9,6 +9,9 @@ using Xunit;
 
 namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات تكامل على SQL Server تتحقق من علاقات المنتج بالعلامة التجارية ودولة المنشأ، ومن قيود التفرّد وسلوك منع الحذف المتسلسل.
+/// </summary>
 public sealed class BrandCountrySqlServerTests
 {
     [Fact]
@@ -68,6 +71,9 @@ public sealed class BrandCountrySqlServerTests
 
     private static LocalizedString L(string ar, string en) => new(ar, en);
 
+/// <summary>
+/// فاعل اختباري يوفّر هوية مستخدم مصادق عليه لاستخدامه أثناء حفظ بيانات التدقيق في اختبارات SQL Server.
+/// </summary>
     private sealed class TestCurrentActor(Guid userId) : ICurrentActor
     {
         public Guid? UserId { get; } = userId;
@@ -77,6 +83,9 @@ public sealed class BrandCountrySqlServerTests
         public bool IsAuthenticated => true;
     }
 
+/// <summary>
+/// ساعة اختبارية تعيد الوقت الحالي بتوقيت UTC لاستخدامها في بيانات التدقيق.
+/// </summary>
     private sealed class TestClock : IClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
