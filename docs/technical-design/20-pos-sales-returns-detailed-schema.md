@@ -1,6 +1,6 @@
 # TD-20 — Detailed Logical Schema: POS, Sales, Invoices, Returns and Exchanges
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Approved by owner (2026-11-28)  
 **Date:** 2026-11-07  
 **Scope:** Cashier shifts and drawers, suspended carts, POS invoices and snapshots, invoice numbering/printing, cancellation approvals, returns/inspection/disposition and exchanges.  
@@ -199,7 +199,11 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
 | SKU | nvarchar(60) | No | Historical SKU snapshot |
-| ProductName | nvarchar(200) | No | Historical name snapshot |
+| ProductNameAr | nvarchar(200) | No | Historical Arabic product name snapshot |
+| ProductNameEn | nvarchar(200) | No | Historical English product name snapshot |
+| UnitNameAr | nvarchar(80) | No | Historical Arabic selling-unit name snapshot |
+| UnitNameEn | nvarchar(80) | No | Historical English selling-unit name snapshot |
+| UnitCode | nvarchar(30) | No | Historical selling-unit code snapshot |
 | Quantity | decimal(18,3) | No | Sold quantity |
 | BaseQuantity | decimal(18,3) | No | Converted inventory quantity |
 | ConversionFactorSnapshot | decimal(18,6) | No | Conversion used at sale |
@@ -215,9 +219,36 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 - Invoice → Lines is 1:N.
 - Quantity and BaseQuantity are positive; configured ProductUnit precision is enforced.
 - If WeightSource = Manual, ManualWeightEnteredByEmployeeId is required.
-- Historical product name, SKU, unit, conversion, price and discount values are snapshots; never recompute them from current Catalog/Pricing.
+- Historical product name, SKU, unit name/code, conversion, price and discount values are snapshots; never recompute them from current Catalog/Pricing.
 
-### 5.4 `sales.SalesInvoiceDiscounts` — Branch authoritative; Central immutable history
+### 5.4 `sales.SalesInvoiceLineAttributeSnapshots` — Branch authoritative; Central immutable history
+
+This table preserves only product attributes that have an actual value at the instant the sale is completed. It is historical invoice data, not a live link to the current product catalogue.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SalesInvoiceLineAttributeSnapshotId | uniqueidentifier | No | PK; UUID v4 |
+| SalesInvoiceLineId | uniqueidentifier | No | FK → SalesInvoiceLines |
+| AttributeCode | nvarchar(80) | No | Stable attribute code snapshot |
+| AttributeNameAr | nvarchar(120) | No | Historical Arabic attribute name |
+| AttributeNameEn | nvarchar(120) | No | Historical English attribute name |
+| ValueType | tinyint | No | Text / Number / Boolean / Date snapshot |
+| TextValueAr | nvarchar(2000) | Yes | Arabic text snapshot; paired with TextValueEn |
+| TextValueEn | nvarchar(2000) | Yes | English text snapshot; paired with TextValueAr |
+| NumberValue | decimal(18,6) | Yes | Numeric value snapshot |
+| BooleanValue | bit | Yes | Boolean value snapshot |
+| DateValue | date | Yes | Date value snapshot |
+| DisplayOrder | int | No | Non-negative invoice display order |
+
+**Constraints and invariants**
+- Invoice line → attribute snapshots is 1:N; every snapshot belongs to exactly one local SalesInvoiceLine.
+- Unique `SalesInvoiceLineId + AttributeCode`; one snapshot per defined attribute on a sold line.
+- Snapshot only attributes whose product value is present and valid at sale completion; do not create rows for unset definitions.
+- Exactly one logical value group is populated: both TextValueAr and TextValueEn, or exactly one of NumberValue, BooleanValue or DateValue. A half-populated text pair is invalid.
+- Application validation ensures the populated logical group matches ValueType. Do not add an FK to the current ProductAttributeDefinitions table; current definitions may be renamed, deactivated or otherwise changed after sale.
+- Rows are immutable after invoice completion. Corrections use the approved invoice cancellation/return process; never rewrite historical snapshots.
+
+### 5.5 `sales.SalesInvoiceDiscounts` — Branch authoritative; Central immutable history
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
@@ -237,7 +268,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 - Sum of discount components must reconcile to invoice/line discount totals.
 - Duplicate application of the same discount to the same transaction scope is prohibited.
 
-### 5.5 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
+### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
 
 **`SalesInvoiceBatchIssues`**
 
@@ -269,7 +300,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 - FIFO applies to non-expiry-tracked products; FEFO applies to expiry-tracked products. Expired/quarantined/reserved stock cannot be issued.
 - COGS is derived from actual batch issue costs and never from average product cost.
 
-### 5.6 `sales.SalePaymentAllocations` — Branch authoritative; Central financial history
+### 5.7 `sales.SalePaymentAllocations` — Branch authoritative; Central financial history
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
@@ -289,7 +320,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 - Split cash/electronic tender is supported; no remaining balance/credit record is created.
 - Payment transaction details and provider confirmation remain owned by Payments & Refunds.
 
-### 5.7 `sales.InvoicePrintRecords` — Branch
+### 5.8 `sales.InvoicePrintRecords` — Branch
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|

@@ -1,12 +1,14 @@
 # TD-16 — Detailed Logical Schema: Product Catalog
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Approved by owner (2026-11-28)  
 **Date:** 2026-11-07  
 **Scope:** Central product catalogue, categories, brands, origin countries, SKU, barcodes, selling units, conversions, composite definitions, product information/media, branch availability and branch product requests.  
 **Depends on:** Approved BRS Unit 02 and decisions PDI-01–PDI-04, UNT-01–UNT-03, BAR-01–BAR-03, PRD-STATUS-01/02, TD-02, TD-03, TD-04, TD-13 and TD-14.
 
 > This is a table-level schema proposal, not executable DDL, EF Core code or a migration. Product pricing remains owned by Pricing & Promotions and is specified separately. No business rule is changed here.
+>
+> Bilingual fields follow TD-32K and map to the approved `LocalizedString` contract. Physical columns use paired Arabic/English names; old single-language columns are not retained.
 
 ## 1. Shared conventions
 
@@ -49,8 +51,10 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductCategoryId | uniqueidentifier | No | PK; UUID v4 |
 | ParentCategoryId | uniqueidentifier | Yes | Self-FK → ProductCategories |
 | CategoryCode | nvarchar(50) | No | Unique stable code |
-| Name | nvarchar(150) | No | Category name |
-| Description | nvarchar(500) | Yes | Optional description |
+| NameAr | nvarchar(150) | No | Arabic category name |
+| NameEn | nvarchar(150) | No | English category name |
+| DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
+| DescriptionEn | nvarchar(500) | Yes | Optional English description; paired with DescriptionAr |
 | DisplayOrder | int | No | Default 0; non-negative |
 | IsActive | bit | No | Deactivation only |
 | CreatedAtUtc | datetime2(3) | No | UTC |
@@ -75,7 +79,10 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | BrandId | uniqueidentifier | No | PK; UUID v4 |
 | BrandCode | nvarchar(50) | No | Unique stable code |
-| Name | nvarchar(150) | No | Brand name |
+| NameAr | nvarchar(150) | No | Arabic brand name |
+| NameEn | nvarchar(150) | No | English brand name |
+| DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
+| DescriptionEn | nvarchar(500) | Yes | Optional English description; paired with DescriptionAr |
 | IsActive | bit | No | Deactivation only |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
@@ -86,7 +93,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | CountryId | uniqueidentifier | No | PK; UUID v4 |
 | CountryCode | char(2) | No | Unique ISO 3166-1 alpha-2 code |
-| Name | nvarchar(100) | No | Country display name |
+| NameAr | nvarchar(100) | No | Arabic country display name |
+| NameEn | nvarchar(100) | No | English country display name |
 | IsActive | bit | No | Reference status |
 
 **Constraints and indexes**
@@ -100,8 +108,10 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | ProductId | uniqueidentifier | No | PK; UUID v4 |
 | SKU | nvarchar(60) | No | Unique; distinct size/type is a distinct product/SKU |
-| Name | nvarchar(200) | No | Product name |
-| Description | nvarchar(2000) | Yes | Optional display description |
+| NameAr | nvarchar(200) | No | Arabic product name |
+| NameEn | nvarchar(200) | No | English product name |
+| DescriptionAr | nvarchar(2000) | Yes | Optional Arabic display description; paired with DescriptionEn |
+| DescriptionEn | nvarchar(2000) | Yes | Optional English display description; paired with DescriptionAr |
 | ProductCategoryId | uniqueidentifier | No | FK → ProductCategories |
 | BrandId | uniqueidentifier | Yes | FK → Brands |
 | CountryOfOriginId | uniqueidentifier | Yes | FK → Countries |
@@ -174,7 +184,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductUnitId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | UnitCode | nvarchar(30) | No | Unique within Product |
-| UnitName | nvarchar(80) | No | Unit display name |
+| UnitNameAr | nvarchar(80) | No | Arabic unit display name |
+| UnitNameEn | nvarchar(80) | No | English unit display name |
 | UnitKind | tinyint | No | Piece / Weight / Volume / Length / Package or approved stable kinds |
 | IsInventoryBaseUnit | bit | No | Exactly one base unit per active product |
 | IsSellable | bit | No | Whether POS/site may sell in this unit |
@@ -244,9 +255,13 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | ProductAttributeDefinitionId | uniqueidentifier | No | PK; UUID v4 |
 | AttributeCode | nvarchar(80) | No | Unique stable code |
-| Name | nvarchar(120) | No | Display label |
+| NameAr | nvarchar(120) | No | Arabic display label |
+| NameEn | nvarchar(120) | No | English display label |
+| DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
+| DescriptionEn | nvarchar(500) | Yes | Optional English description; paired with DescriptionAr |
 | ValueType | tinyint | No | Text / Number / Boolean / Date; stable constants |
-| UnitLabel | nvarchar(40) | Yes | Display unit where relevant |
+| UnitLabelAr | nvarchar(40) | Yes | Optional Arabic display unit label; paired with UnitLabelEn |
+| UnitLabelEn | nvarchar(40) | Yes | Optional English display unit label; paired with UnitLabelAr |
 | ProductCategoryId | uniqueidentifier | Yes | Optional category scope FK |
 | IsSearchable | bit | No | Whether the attribute participates in approved search/filtering |
 | IsVisibleOnStore | bit | No | Whether shown in product details |
@@ -261,7 +276,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductAttributeId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductAttributeDefinitionId | uniqueidentifier | No | FK → ProductAttributeDefinitions |
-| TextValue | nvarchar(2000) | Yes | Used for text attributes |
+| TextValueAr | nvarchar(2000) | Yes | Arabic text value; populated together with TextValueEn for Text ValueType |
+| TextValueEn | nvarchar(2000) | Yes | English text value; populated together with TextValueAr for Text ValueType |
 | NumberValue | decimal(18,6) | Yes | Used for numeric attributes/measurements |
 | BooleanValue | bit | Yes | Used for boolean attributes |
 | DateValue | date | Yes | Used for date attributes |
@@ -271,7 +287,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 **Constraints and indexes**
 - Unique AttributeCode.
 - Unique ProductId + ProductAttributeDefinitionId.
-- Check that exactly one value column is populated and matches the definition ValueType.
+- Check that exactly one logical typed value group is populated: the pair (TextValueAr, TextValueEn), NumberValue, BooleanValue or DateValue. For Text, both language columns are populated together; the other three groups remain null.
+- Application validation additionally confirms that the populated logical group matches the referenced definition ValueType; SQL CHECK cannot inspect another row.
 - A definition with ProductCategoryId = null is global and is available to products in every category.
 - A category-scoped definition is available to products assigned to its specified category and to products assigned to any descendant category at any depth. Category inheritance is automatic; the definition is stored once at the category where it is defined and is not copied to descendants.
 - A descendant category may define additional attributes of its own. Those definitions are available to products in that category and its descendants, without replacing or duplicating inherited definitions.
@@ -289,7 +306,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductId | uniqueidentifier | No | FK → Products |
 | StorageKey | nvarchar(500) | No | Protected storage/object key; not a public arbitrary URL |
 | MediaType | tinyint | No | Image type code |
-| AltText | nvarchar(300) | Yes | Accessible description |
+| AltTextAr | nvarchar(300) | Yes | Optional Arabic accessible description; paired with AltTextEn |
+| AltTextEn | nvarchar(300) | Yes | Optional English accessible description; paired with AltTextAr |
 | DisplayOrder | int | No | Non-negative order |
 | IsPrimary | bit | No | At most one active primary image per product |
 | IsActive | bit | No | Deactivation only |
@@ -326,12 +344,16 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductRequestLineId | uniqueidentifier | No | PK; UUID v4 |
 | ProductRequestId | uniqueidentifier | No | FK to local ProductRequests copy |
 | ProposedSKU | nvarchar(60) | Yes | Optional proposed SKU; Central validates uniqueness |
-| ProposedName | nvarchar(200) | No | Proposed product name |
-| ProposedDescription | nvarchar(2000) | Yes | Optional description |
+| ProposedNameAr | nvarchar(200) | No | Proposed Arabic product name |
+| ProposedNameEn | nvarchar(200) | No | Proposed English product name |
+| ProposedDescriptionAr | nvarchar(2000) | Yes | Optional Arabic proposed description; paired with ProposedDescriptionEn |
+| ProposedDescriptionEn | nvarchar(2000) | Yes | Optional English proposed description; paired with ProposedDescriptionAr |
 | ProposedCategoryId | uniqueidentifier | Yes | Central category reference; no FK at Branch origin |
-| ProposedBrandName | nvarchar(150) | Yes | Text proposal if no central BrandId exists |
+| ProposedBrandNameAr | nvarchar(150) | Yes | Optional proposed Arabic brand name; paired with ProposedBrandNameEn |
+| ProposedBrandNameEn | nvarchar(150) | Yes | Optional proposed English brand name; paired with ProposedBrandNameAr |
 | ProposedCountryCode | char(2) | Yes | Proposed origin code |
-| ProposedUnitDescription | nvarchar(300) | Yes | Proposed units/packaging |
+| ProposedUnitDescriptionAr | nvarchar(300) | Yes | Optional Arabic unit/packaging description; paired with ProposedUnitDescriptionEn |
+| ProposedUnitDescriptionEn | nvarchar(300) | Yes | Optional English unit/packaging description; paired with ProposedUnitDescriptionAr |
 | ProposedAdditionalInfo | nvarchar(max) | Yes | Structured proposal data validated at Central |
 
 **`catalog.ProductRequestDecisions`** — Central
@@ -352,6 +374,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Branch-originated request and Central received copy use the same ProductRequestId and line IDs; no cross-database FK.
 - An approved request does not itself create or activate a product. Central creates the actual Product and selects its branch availability after approval.
 - Product requests and decisions are audited.
+- Required localized pairs are NOT NULL. Every optional localized pair has a CHECK constraint requiring both columns to be NULL or both to be NOT NULL; whitespace-only validation remains in Domain.
+- Column names, lengths and nullability for bilingual fields must match TD-32K identically in Central and Branch projections.
 
 ## 4. Pricing and supplier boundaries
 

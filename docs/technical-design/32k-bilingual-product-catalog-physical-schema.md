@@ -1,6 +1,6 @@
 # TD-32K — Bilingual Product Catalog Physical Schema
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Owner-approved design direction — pending PR review and cross-schema reconciliation  
 **Date:** 2026-11-28  
 **Depends on:** TD-16, TD-26, TD-27, TD-28, TD-32B and the approved `LocalizedString` Value Object in `Supermarket.Domain.Shared`.
@@ -47,11 +47,13 @@ The same column names, SQL types, lengths, nullability and pair constraints must
 | `catalog.ProductCategories` | `NameAr`, `NameEn` | `nvarchar(150)` each | NOT NULL |
 | `catalog.ProductCategories` | `DescriptionAr`, `DescriptionEn` | `nvarchar(500)` each | Both NULL or both NOT NULL |
 | `catalog.Brands` | `NameAr`, `NameEn` | `nvarchar(150)` each | NOT NULL |
+| `catalog.Brands` | `DescriptionAr`, `DescriptionEn` | `nvarchar(500)` each | Both NULL or both NOT NULL |
 | `catalog.Countries` | `NameAr`, `NameEn` | `nvarchar(100)` each | NOT NULL |
 | `catalog.Products` | `NameAr`, `NameEn` | `nvarchar(200)` each | NOT NULL |
 | `catalog.Products` | `DescriptionAr`, `DescriptionEn` | `nvarchar(2000)` each | Both NULL or both NOT NULL |
 | `catalog.ProductUnits` | `UnitNameAr`, `UnitNameEn` | `nvarchar(80)` each | NOT NULL |
 | `catalog.ProductAttributeDefinitions` | `NameAr`, `NameEn` | `nvarchar(120)` each | NOT NULL |
+| `catalog.ProductAttributeDefinitions` | `DescriptionAr`, `DescriptionEn` | `nvarchar(500)` each | Both NULL or both NOT NULL |
 | `catalog.ProductAttributeDefinitions` | `UnitLabelAr`, `UnitLabelEn` | `nvarchar(40)` each | Both NULL or both NOT NULL |
 | `catalog.ProductAttributes` | `TextValueAr`, `TextValueEn` | `nvarchar(2000)` each | Both NULL or both NOT NULL; populated as a pair for Text ValueType |
 | `catalog.ProductMedia` | `AltTextAr`, `AltTextEn` | `nvarchar(300)` each | Both NULL or both NOT NULL |
@@ -138,6 +140,7 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 7. Central publication tests prove both languages are included in the versioned payload.
 8. Branch projection tests prove both languages are applied atomically and cannot be locally edited.
 9. Product request tests prove Arabic/English proposal values and stable IDs survive Branch-to-Central synchronization unchanged.
+10. Brand and ProductAttributeDefinition optional description pairs reject half-populated states in SQL Server and accept both-null/both-valid states.
 
 ## 10. Approval and migration boundary
 
