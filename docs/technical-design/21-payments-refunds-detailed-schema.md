@@ -395,3 +395,8 @@ The physical payment provider model includes Central `payments.PaymentProviderAc
 - Electronic-source refunds require Central approval before Branch cash payout. Cash-source POS refunds may be completed under the normal Branch authority and local policy. The original payment transaction and per-tender caps remain the limit for every refund.
 - Central and Branch copies are correlated by RefundId, SourceBranchId and OperationId; no cross-database FK is created. A unique source identity prevents duplicate synchronization.
 - A Central synchronized POS refund copy is read-only and cannot independently initiate a second cash payout.
+
+
+### 11.3 Branch cash payout execution record
+
+TD-32G defines Branch table `payments.RefundExecutions` as the physical cash handover record. It stores the stable RefundId, source type/transaction, amount/currency, local CashDrawerTransactionId, executing EmployeeId, UTC time, OperationId and optional CentralCommandId. RefundId and OperationId are unique. It is not a provider refund attempt. POS Refunds originate in Branch and are synchronized read-only to Central; Online Refunds are Central-approved and Branch-executed using the same RefundId and durable command acknowledgement. See TD-32G section 12 for exact columns, constraints and transaction boundary.
