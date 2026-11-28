@@ -1,6 +1,6 @@
 # TD-16 — Detailed Logical Schema: Product Catalog
 
-**Version:** 0.1  
+**Version:** 0.2  
 **Status:** Approved by owner (2026-11-28)  
 **Date:** 2026-11-07  
 **Scope:** Central product catalogue, categories, brands, origin countries, SKU, barcodes, selling units, conversions, composite definitions, product information/media, branch availability and branch product requests.  
@@ -272,8 +272,13 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Unique AttributeCode.
 - Unique ProductId + ProductAttributeDefinitionId.
 - Check that exactly one value column is populated and matches the definition ValueType.
-- Optional category scope must match the Product's category or an approved inherited category rule.
+- A definition with ProductCategoryId = null is global and is available to products in every category.
+- A category-scoped definition is available to products assigned to its specified category and to products assigned to any descendant category at any depth. Category inheritance is automatic; the definition is stored once at the category where it is defined and is not copied to descendants.
+- A descendant category may define additional attributes of its own. Those definitions are available to products in that category and its descendants, without replacing or duplicating inherited definitions.
+- When validating a product attribute, accept a global definition or a category-scoped definition whose category is the product's category or one of its ancestors. Reject definitions scoped to unrelated categories or descendants.
+- Category changes must revalidate the product's existing attribute definitions against the new category ancestry. Do not silently delete attribute values or erase their audit history.
 - Supports optional ingredients, nutritional values, warnings, weight, size and measurements without hardcoding every product-specific field into Products.
+- Attribute values are product-specific; category inheritance makes definitions available, not values.
 - Attribute values are not a replacement for ProductUnits or inventory conversion rules.
 
 ### 3.10 `catalog.ProductMedia` — Central
