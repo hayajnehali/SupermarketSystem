@@ -40,6 +40,7 @@
 | [TD-30 — Final Technical Decisions](30-final-technical-decisions.md) | Eight owner-approved decisions covering Offline Identity, stock/refund concurrency, Offline promotions, supplier payments, rounding, promotion stacking and data retention | Approved by owner (2026-11-28) |
 | [TD-31 — Owner-Approved Implementation Contracts](31-owner-approved-implementation-contracts.md) | Provider idempotency, split-tender refund allocation, online cash refund handover, Offline promotion/loyalty, supplier allocations, rounding, recovery, concurrency, POS and reporting contracts | Approved by owner (2026-11-28) |
 | [TD-32K — Bilingual Product Catalog Physical Schema](32k-bilingual-product-catalog-physical-schema.md) | Paired Arabic/English columns for Central and Branch catalogue projections, typed text attributes, product request proposals, EF Core owned-value mapping and versioned synchronization | Owner-approved design direction; pending physical schema reconciliation |
+| [TD-32L — Central Inventory Governance and Branch Stock Projection Physical Schema](32l-central-inventory-physical-schema.md) | Central stocktake governance, stock transfers, replenishment/expiry policies and immutable Branch inventory projections | Owner-approved design clarification; pending final Central/Branch schema package gate |
 
 ## Reviews
 
@@ -56,6 +57,3 @@
 7. Generate SQL migrations/scripts only after the physical schema is approved; validate with SQL Server integration, concurrency, backup and recovery tests.
 
 TD-12 covers only the five durable synchronization infrastructure tables; it is not the complete supermarket database. No production SQL tables or migrations have been created by the design documents.
-
-
-| [TD-32L — Central Inventory Governance and Branch Stock Projection Physical Schema](32l-central-inventory-physical-schema.md) | Central stocktake governance, stock transfers, replenishment/expiry policies and immutable Branch inventory projections | Owner-approved design clarification; pending final Central/Branch schema package gate |
