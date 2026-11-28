@@ -16,13 +16,36 @@ public sealed class BrandService(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        if (await brands.ExistsByCodeAsync(request.BrandCode, cancellationToken))
-            throw new InvalidOperationException($"Brand code '{request.BrandCode}' is already in use.");
-
         var brand = Brand.Create(request.BrandCode, request.Name);
+        if (await brands.ExistsByCodeAsync(brand.BrandCode, cancellationToken))
+            throw new InvalidOperationException($"Brand code '{brand.BrandCode}' is already in use.");
+
         brands.Add(brand);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return brand.Id;
+    }
+
+    public async Task UpdateNameAsync(
+        Guid brandId,
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        var brand = await brands.GetByIdAsync(brandId, cancellationToken)
+            ?? throw new InvalidOperationException($"Brand '{brandId}' does not exist.");
+
+        brand.UpdateName(name);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeactivateAsync(
+        Guid brandId,
+        CancellationToken cancellationToken = default)
+    {
+        var brand = await brands.GetByIdAsync(brandId, cancellationToken)
+            ?? throw new InvalidOperationException($"Brand '{brandId}' does not exist.");
+
+        brand.Deactivate();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }
