@@ -4,8 +4,7 @@ using Supermarket.Domain.Shared.ValueObjects;
 namespace Central.Domain.ProductCatalog;
 
 /// <summary>
-/// Central-owned ISO 3166-1 alpha-2 country reference aggregate.
-/// Country codes are stored in their canonical uppercase form.
+/// يمثّل مرجع دولة في النظام المركزي وفق ISO 3166-1 alpha-2، ويضبط رمز الدولة بصيغته القياسية ويدير اسمها متعدد اللغات.
 /// </summary>
 public sealed class Country : AggregateRoot
 {

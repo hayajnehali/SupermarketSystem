@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
-/// <summary>EF Core query implementation for the ProductCategory aggregate.</summary>
+/// <summary>
+/// ينفّذ استعلامات EF Core الخاصة بتصنيفات المنتجات، مثل التحقق من الرمز وحالة التصنيف الأب، عبر المستودع العام.
+/// </summary>
 public sealed class ProductCategoryRepository(
     IBaseRepository<ProductCategory> repository) : IProductCategoryRepository
 {

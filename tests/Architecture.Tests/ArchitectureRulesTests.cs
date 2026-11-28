@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Architecture.Tests;
 
+/// <summary>
+/// اختبارات معمارية تفحص مراجع المشاريع واتجاه الاعتماديات وحدود الطبقات، وتمنع إدخال أنماط أو تبعيات تخالف قرارات هندسة المشروع.
+/// </summary>
 public sealed class ArchitectureRulesTests
 {
     private static readonly string Root = FindRepositoryRoot();
@@ -247,6 +250,50 @@ public sealed class ArchitectureRulesTests
             var source = File.ReadAllText(sourceFile);
             Assert.False(Regex.IsMatch(source, @"\bSaveChanges(?:Async)?\s*\("),
                 $"Base repository commits persistence directly: {Path.GetRelativePath(Root, sourceFile)}");
+        }
+    }
+
+    [Fact]
+    public void Every_class_must_have_an_Arabic_xml_summary()
+    {
+        var sourceRoots = new[]
+        {
+            FullPath("src"),
+            FullPath("tests")
+        };
+
+        foreach (var sourceRoot in sourceRoots)
+        foreach (var sourceFile in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(sourceFile);
+            var classDeclarations = Regex.Matches(
+                source,
+                @"(?m)^[ \t]*(?:(?:public|internal|private|protected)\s+)?(?:(?:abstract|sealed|static|partial|new)\s+)*class\s+\w+");
+
+            foreach (Match declaration in classDeclarations)
+            {
+                var precedingSource = source[..declaration.Index];
+                const string summaryEndTag = "/// </summary>";
+                const string summaryStartTag = "/// <summary>";
+
+                var summaryEnd = precedingSource.LastIndexOf(summaryEndTag, StringComparison.Ordinal);
+                Assert.True(
+                    summaryEnd >= 0,
+                    $"Class is missing an XML summary: {Path.GetRelativePath(Root, sourceFile)}");
+
+                var afterSummary = precedingSource[(summaryEnd + summaryEndTag.Length)..];
+                Assert.True(
+                    string.IsNullOrWhiteSpace(afterSummary),
+                    $"Class XML summary must appear immediately before the declaration: {Path.GetRelativePath(Root, sourceFile)}");
+
+                var summaryStart = precedingSource.LastIndexOf(summaryStartTag, summaryEnd, StringComparison.Ordinal);
+                Assert.True(
+                    summaryStart >= 0,
+                    $"Class is missing an XML summary opening tag: {Path.GetRelativePath(Root, sourceFile)}");
+
+                var summary = precedingSource[summaryStart..summaryEnd];
+                Assert.Matches(new Regex("[\u0600-\u06FF]"), summary);
+            }
         }
     }
 

@@ -4,7 +4,7 @@ using Supermarket.Domain.Shared.ValueObjects;
 namespace Central.Domain.ProductCatalog;
 
 /// <summary>
-/// ProductUnit is an entity inside the Product aggregate; it is not an independent repository boundary.
+/// يمثّل وحدة قياس أو بيع تابعة لـ Product Aggregate؛ لا يملك مستودعاً مستقلاً وتُدار دورة حياته من خلال المنتج لضمان قواعد وحدة المخزون والبيع.
 /// </summary>
 public sealed class ProductUnit : EntityBase
 {

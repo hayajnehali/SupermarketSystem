@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من صحة رمز الدولة وتحويله إلى الصيغة القياسية، ومن التحقق من الاسم وسلوك تعطيل الدولة.
+/// </summary>
 public sealed class CountryTests
 {
     private static LocalizedString L(string ar = "الأردن", string en = "Jordan") => new(ar, en);

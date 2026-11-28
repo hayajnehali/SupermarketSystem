@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Common;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من توليد Guid v4 للكيانات ومن قواعد المساواة بين الكيانات حسب النوع والمعرّف.
+/// </summary>
 public sealed class EntityBaseTests
 {
     [Fact]
@@ -46,6 +49,12 @@ public sealed class EntityBaseTests
     private static void SetIdentity(EntityBase entity, Guid id)
         => typeof(EntityBase).GetProperty(nameof(EntityBase.Id))!.SetValue(entity, id);
 
+/// <summary>
+/// كيان تجريبي بسيط يُستخدم للتحقق من سلوك EntityBase داخل الاختبارات.
+/// </summary>
     private sealed class TestEntity : EntityBase { }
+/// <summary>
+/// نوع كيان تجريبي مختلف لإثبات أن الكيانات ذات الأنواع المختلفة لا تتساوى حتى عند تطابق المعرّف.
+/// </summary>
     private sealed class OtherTestEntity : EntityBase { }
 }

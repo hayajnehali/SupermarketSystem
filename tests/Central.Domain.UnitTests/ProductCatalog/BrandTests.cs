@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من إنشاء العلامة التجارية والحفاظ على الرمز والاسم كما أُدخلا، ومن تطبيق حدود الطول وقواعد التعديل.
+/// </summary>
 public sealed class BrandTests
 {
     private static LocalizedString L(string ar = "أكمي", string en = "Acme") => new(ar, en);

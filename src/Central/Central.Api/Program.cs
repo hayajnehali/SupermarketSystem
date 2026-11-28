@@ -18,4 +18,7 @@ app.MapControllers();
 
 app.Run();
 
+/// <summary>
+/// كلاس نقطة تشغيل واجهة النظام المركزي؛ يسجّل خدمات التطبيق والبنية التحتية ويهيّئ مسار معالجة طلبات HTTP.
+/// </summary>
 public partial class Program { }

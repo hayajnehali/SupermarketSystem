@@ -6,9 +6,7 @@ using Central.Domain.ProductCatalog;
 namespace Central.Application.ProductCatalog.Services;
 
 /// <summary>
-/// Application service for Product Catalog use cases.
-/// It coordinates repositories and commits once at the use-case boundary.
-/// Domain invariants remain inside Product and its child entities.
+/// ينسّق إنشاء المنتج؛ يتحقق من المراجع المرتبطة، ويضيف وحداته ويفعّله عند الطلب، ثم يحفظ Aggregate مرة واحدة عبر Unit of Work.
 /// </summary>
 public sealed class ProductService(
     IProductRepository products,

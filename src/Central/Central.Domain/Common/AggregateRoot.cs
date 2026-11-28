@@ -1,8 +1,7 @@
 namespace Central.Domain.Common;
 
 /// <summary>
-/// Marks an entity as the consistency and repository boundary of an aggregate.
-/// Only aggregate roots receive repositories; child entities are changed through their root.
+/// يمثّل جذر Aggregate وحدّ الاتساق في النطاق؛ تُحمّل المستودعات جذور التجميع فقط وتُدار الكيانات التابعة من خلاله.
 /// </summary>
 public abstract class AggregateRoot : EntityBase
 {

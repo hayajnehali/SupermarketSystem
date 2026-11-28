@@ -4,6 +4,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات وحدة تتحقق من قواعد إنشاء تصنيف المنتجات، والحفاظ على القيم المدخلة، والتحقق من الرمز والاسم والوصف والترتيب وحالة التصنيف.
+/// </summary>
 public sealed class ProductCategoryTests
 {
     private static LocalizedString L(string ar = "بقالة", string en = "Grocery") => new(ar, en);

@@ -6,8 +6,7 @@ using Central.Domain.ProductCatalog;
 namespace Central.Application.ProductCatalog.Services;
 
 /// <summary>
-/// Application service for ProductCategory use cases.
-/// It coordinates validation, repository access and the single commit boundary.
+/// ينسّق حالات استخدام تصنيفات المنتجات؛ يتحقق من الرمز والتصنيف الأب، وينشئ Aggregate ثم يحفظ مرة واحدة عند حدود حالة الاستخدام.
 /// </summary>
 public sealed class ProductCategoryService(
     IProductCategoryRepository categories,

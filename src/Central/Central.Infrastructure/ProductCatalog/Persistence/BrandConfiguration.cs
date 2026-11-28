@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط تخزين Brand Aggregate في SQL Server، بما يشمل المفتاح والرمز الفريد والاسم متعدد اللغات وحقول التدقيق والتزامن.
+/// </summary>
 public sealed class BrandConfiguration : IEntityTypeConfiguration<Brand>
 {
     public void Configure(EntityTypeBuilder<Brand> builder)
