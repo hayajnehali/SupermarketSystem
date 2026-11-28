@@ -98,3 +98,15 @@ This section defines the complementary contract policy for Application Services.
 ## 10. Relationship to other approved architecture guidance
 
 For Application Service interface decisions, this section is read together with the mandatory project-wide rules in `AGENTS.md`. If an interface is not justified by a concrete architectural need, use the concrete service class; do not add an interface solely to achieve naming symmetry.
+
+## 11. Domain Enum placement
+
+This section defines where Domain Enums belong within the feature-first Domain structure. It does not authorize new domain concepts or change business behavior.
+
+- Keep Enums that represent Domain concepts in the Domain layer. Do not place a Domain Enum in Application or Infrastructure merely because those layers consume it.
+- An Enum that belongs exclusively to one Entity or one tightly scoped Domain type may be placed beside that type. Do not create an `Enums` folder solely to hold one closely related Enum.
+- Enums shared by multiple types within the same Feature belong in an `Enums` folder at that Feature's level.
+- Enums genuinely shared across multiple Domain Features belong in a Domain-level `Enums` folder.
+- Always choose the narrowest scope that accurately represents the concept. Do not create a project-wide collection of unrelated Enums, duplicate an Enum across Features, or create empty/speculative folders.
+- This rule applies to Domain Enums. API/transport and persistence-specific representations stay with their owning boundary; they must not be moved into Domain unless they represent a genuine Domain concept.
+- This is a placement convention only. It does not authorize new domain concepts, business rules, schema changes, migrations, or unrelated file moves.
