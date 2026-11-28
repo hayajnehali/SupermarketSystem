@@ -28,6 +28,28 @@ public sealed class ProductTests
     }
 
     [Fact]
+    public void Create_WithNameLongerThan200Characters_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Product.Create("SKU-001", new string('A', 201), Guid.NewGuid()));
+
+    [Fact]
+    public void Create_WithDescriptionLongerThan2000Characters_Throws()
+        => Assert.Throws<ArgumentOutOfRangeException>(() =>
+            Product.Create("SKU-001", "Sample product", Guid.NewGuid(), description: new string('A', 2001)));
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Create_WithEmptyOptionalReferenceId_Throws(bool emptyBrandId, bool emptyCountryId)
+    {
+        var brandId = emptyBrandId ? Guid.Empty : (Guid?)null;
+        var countryId = emptyCountryId ? Guid.Empty : (Guid?)null;
+
+        Assert.Throws<ArgumentException>(() =>
+            Product.Create("SKU-001", "Sample product", Guid.NewGuid(), brandId, countryId));
+    }
+
+    [Fact]
     public void Activate_WithoutInventoryBaseUnit_Throws()
     {
         var product = CreateProduct();
@@ -60,6 +82,22 @@ public sealed class ProductTests
         product.AddUnit("ea", "Each", ProductUnitKind.Piece, true, true, false, false, 0);
         Assert.Throws<InvalidOperationException>(() =>
             product.AddUnit("EA", "Each copy", ProductUnitKind.Piece, false, true, false, false, 0));
+    }
+
+    [Fact]
+    public void AddUnit_WithCodeLongerThan30Characters_Throws()
+    {
+        var product = CreateProduct();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            product.AddUnit(new string('A', 31), "Unit", ProductUnitKind.Piece, true, true, false, false, 0));
+    }
+
+    [Fact]
+    public void AddUnit_WithNameLongerThan80Characters_Throws()
+    {
+        var product = CreateProduct();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            product.AddUnit("EA", new string('A', 81), ProductUnitKind.Piece, true, true, false, false, 0));
     }
 
     [Fact]
