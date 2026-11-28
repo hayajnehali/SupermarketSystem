@@ -121,28 +121,28 @@ Central may retain read-only copies of inventory.StockReservations, StockReserva
 | CancellationReason | nvarchar(1000) | Yes | Required when cancelled |
 | RowVersion | rowversion | No | Concurrency token |
 
-Indexes: unique StocktakeNumber; index (BranchId, StocktakeStatus, PlannedAtUtc). Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
+Indexes: unique StocktakeCode; index (BranchId, StocktakeStatus, CreatedAtUtc). Only one active stocktake with an overlapping scope may run for the same Branch; overlap is checked transactionally against scope lines and active sessions.
 
 ### 4.2 inventory.StocktakeScopeLines
 
 Columns: StocktakeScopeLineId Guid PK; StocktakeId Guid FK; ProductId Guid; ProductUnitId Guid; nullable WarehouseLocationId Guid; nullable SourceInventoryBatchId Guid (Branch batch GUID correlation); ExpectedQuantitySnapshot decimal(18,3) NOT NULL; ScopeSequence int; CreatedAtUtc datetime2(3); RowVersion. ExpectedQuantitySnapshot is frozen before counting and never shown to counters.
 
 - Scope is explicit and immutable after freeze acknowledgement.
-- Unique (StocktakeId, ScopeSequence) and unique scope tuple within StocktakeId.
-- NULL location/batch means all eligible locations/batches for that product/unit in the Branch, according to approved scope rules.
+- Unique (StocktakeId, ScopeSequence) and unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL uniqueness semantics are intentional for the nullable location/batch scope.
+- NULL location/batch means all eligible locations/batches for that product/unit in the Branch, according to approved scope rules. ExpectedQuantitySnapshot is captured only after the Branch confirms the exact-scope freeze is durably applied.
 - Expected quantity is never exposed to the counter.
 
 ### 4.3 inventory.StocktakeFreezeAcknowledgements
 
 Columns: StocktakeFreezeAcknowledgementId Guid PK; StocktakeId Guid FK; BranchId Guid FK; BranchOperationId Guid; ScopeHash binary(32); AcknowledgementStatus tinyint (Pending=1 / Frozen=2 / Failed=3 / Released=4); RequestedAtUtc datetime2(3); nullable AcknowledgedAtUtc; nullable ReleasedAtUtc; nullable RejectionCode nvarchar(80); RowVersion.
 
-Unique (StocktakeId, BranchId) and unique OperationId. Stocktake may enter Counting only after Applied acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
+Unique (StocktakeId, BranchId) and unique BranchOperationId. Stocktake may enter Counting only after Frozen acknowledgement for the exact scope hash. Release is a separate durable Central command and Branch acknowledgement. Restart or elapsed local time never releases a stocktake lock.
 
 ### 4.4 inventory.StocktakeAssignments
 
 Columns: StocktakeAssignmentId Guid PK; StocktakeId Guid FK; AssignedEmployeeId Guid FK → org.Employees; nullable StocktakeScopeLineId Guid FK when scoped assignment is enabled; AssignmentRole tinyint; AssignedByUserId Guid FK → auth.Users; AssignedAtUtc datetime2(3); nullable CompletedAtUtc; AssignmentStatus tinyint (Active=1 / Completed=2 / Revoked=3); RowVersion.
 
-A unique active assignment per Stocktake/Employee/scope is enforced with a filtered unique index. Only assigned authorized employees can submit counts/recounts.
+A unique active assignment per Stocktake/AssignedEmployee/scope is enforced with filtered unique indexes. For session-wide assignments use unique (StocktakeId, AssignedEmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus=1; for scoped assignments use unique (StocktakeId, AssignedEmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus=1. Only assigned authorized employees can submit counts/recounts.
 
 ### 4.5 inventory.StocktakeLines and inventory.StocktakeRecounts
 
@@ -150,7 +150,7 @@ StocktakeLines: StocktakeLineId Guid PK; StocktakeScopeLineId Guid FK; Stocktake
 
 StocktakeRecounts: StocktakeRecountId Guid PK; StocktakeLineId Guid FK; RecountSequence tinyint (starts at 2); RecountedQuantity decimal(18,3); RecountedByEmployeeId Guid FK; RecountedAtUtc datetime2(3); nullable Reason nvarchar(500); OperationId Guid; RowVersion.
 
-Unique (StocktakeId, StocktakeScopeLineId, CountSequence), unique (StocktakeLineId, RecountSequence), and unique OperationId within the relevant table. Quantities are >= 0. Count submissions are immutable; corrections create a recount row.
+Unique StocktakeLines.StocktakeScopeLineId (one first count per scope line), unique (StocktakeLineId, RecountSequence), and unique OperationId in each table. CountedByEmployeeId must equal the AssignedEmployeeId on StocktakeAssignmentId and the assignment must be active at submission time. Quantities are >= 0. Count submissions are immutable; corrections create a recount row.
 
 ### 4.6 inventory.StocktakeVarianceCases, StocktakeVarianceDecisions and StocktakeSessionEvents
 
@@ -185,10 +185,10 @@ Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; index (Sourc
 
 ### 5.2 inventory.StockTransferLines
 
-Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid; ProductUnitId Guid; RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); DispatchedQuantity decimal(18,3); ReceivedQuantity decimal(18,3); nullable SourceInventoryBatchId Guid; nullable DestinationInventoryBatchId Guid; LineStatus tinyint; RowVersion.
+Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid; ProductUnitId Guid; SourceInventoryBatchId Guid NOT NULL (Branch source batch correlation); RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); nullable DispatchedQuantity decimal(18,3); DestinationInventoryBatchId Guid NULL (Branch destination batch correlation); nullable ReceivedQuantity decimal(18,3); UnitCostSnapshot decimal(18,3); nullable DifferenceQuantity decimal(18,3); RowVersion.
 
 - RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0.
-- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded.
+- DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded. CHECK UnitCostSnapshot >= 0; DifferenceQuantity = DispatchedQuantity - ReceivedQuantity when receipt is recorded.
 - Batch IDs are Branch correlation GUIDs; no cross-database FK.
 
 ### 5.3 inventory.StockTransferEvents and StockTransferBranchEvents
@@ -257,8 +257,8 @@ This supplement defines Central inventory physical mapping and synchronized read
 
 ### 10.1 Count and variance history
 
-- StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, InventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake.
-- StocktakeAssignments has two filtered unique indexes: (StocktakeId, EmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus is active; and (StocktakeId, EmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus is active.
+- StocktakeScopeLines uses unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId, SourceInventoryBatchId). SQL Server NULL semantics are intentional: one scope row exists for each exact product/unit and nullable location/batch combination. ScopeSequence is separately unique within a Stocktake.
+- StocktakeAssignments has two filtered unique indexes: (StocktakeId, AssignedEmployeeId) WHERE StocktakeScopeLineId IS NULL AND AssignmentStatus=1; and (StocktakeId, AssignedEmployeeId, StocktakeScopeLineId) WHERE StocktakeScopeLineId IS NOT NULL AND AssignmentStatus=1.
 - StocktakeVarianceDecisions includes DecisionSequence int NOT NULL (>=1), unique (VarianceCaseId, DecisionSequence), and IsFinal bit NOT NULL. A filtered unique index on VarianceCaseId WHERE IsFinal = 1 permits one effective final decision while retaining append-only review history. A new decision supersedes the prior final decision in one Central transaction; prior rows remain unchanged.
 - StocktakeSessionEvents and StockTransferEvents use validated JSON payloads where payload is present (CHECK EventPayload IS NULL OR ISJSON(EventPayload)=1). Event rows are append-only and OperationId is unique within the parent aggregate.
 
@@ -268,7 +268,7 @@ StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, Li
 
 ### 10.3 Branch-originated StockIncreaseRequests
 
-The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy is read-only, retains the same StockIncreaseRequestId and adds SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references the local Central copy through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
+The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy is read-only and has a Central-generated CentralStockIncreaseRequestId Guid PK; SourceRecordId preserves the Branch StockIncreaseRequestId. It adds SourceBranchId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references CentralStockIncreaseRequestId through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
 
 ### 10.4 Projection write ordering
 
