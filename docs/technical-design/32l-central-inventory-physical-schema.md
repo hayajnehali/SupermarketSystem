@@ -214,7 +214,7 @@ When the first count differs from the frozen expected quantity, a second count i
 | TransferStatus | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / Dispatched=4 / PartiallyReceived=5 / Received=6 / DifferenceReview=7 / Closed=8, preserving TD-18 lifecycle |
 | RequestedByEmployeeId | uniqueidentifier | No | FK → Central org.Employees; requester must have an effective assignment to SourceBranchId |
 | RequestedAtUtc | datetime2(3) | No | UTC |
-| ApprovedByUserId | uniqueidentifier | Yes | Central approver |
+| ApprovedByUserId | uniqueidentifier | Yes | Central approver; FK → auth.Users |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | RejectedByUserId | uniqueidentifier | Yes | Central decision actor FK → auth.Users |
 | RejectedAtUtc | datetime2(3) | Yes | UTC |
