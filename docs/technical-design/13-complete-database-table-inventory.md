@@ -43,6 +43,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 |---|---|---|
 | `auth.Users` | C | Single ASP.NET Core Identity user store for Employee and Customer accounts; stores shared credentials/security fields and required `AccountType` (Employee or Customer). Each account has exactly one matching business profile. |
 | `auth.UserRoles` | C | Employee role-membership join for the Identity role store; custom Guid PK, unique UserId/RoleId pair, and maps to the existing `org.Roles` catalogue. Employee accounts only. |
+| `auth.LoginAttempts` | C | Append-only successful/failed/locked-out login attempts; UserId nullable for unknown usernames. |
+| `auth.CustomerSessions` | C | Customer session/refresh-token hash and revocation persistence; separate from employee sessions. |
 | `org.Branches` | C | Branch master, branch code, activation/suspension and configuration identity. |
 | `org.Employees` | C | Employee business profile with a unique required UserId FK to auth.Users; no credentials are stored here. |
 | `org.EmployeeBranchAssignments` | C | Effective-dated employee-to-branch assignments and history. |
@@ -105,7 +107,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierInvoiceMatchLines` | C | Match invoice lines to approved purchase-order lines and actual receipt lines. |
 | `procurement.SupplierInvoiceDiscrepancies` | C | Quantity/price/terms mismatch requiring central review before invoice approval. |
 | `procurement.SupplierInvoiceDueDates` | C | Contractual due date/installment schedule used for central reminders. |
-| `procurement.SupplierPayments` | C | Central-approved and centrally executed supplier payment records; not a general ledger or accounts-payable subledger. |
+| `procurement.SupplierPayments` | C | Central-approved payment header; multiple same-supplier invoices are settled through child SupplierPaymentAllocations. |
+| `procurement.PurchaseOrderRevisions` | C | Immutable revision history for approved PurchaseOrder amendments. |
 | `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Supplier return request, approval and outcome. |
 | `procurement.SupplierReturnLines` | Same as parent | Product, batch, quantity, reason and compensation linkage. |
 | `procurement.SupplierReturnEvents` | B execution facts; C synchronized history | Preparation, handover, supplier response and completion evidence. |
@@ -200,12 +203,14 @@ Branch pricing data is an approved versioned snapshot. Expired promotions stop a
 | Candidate table | Placement | Purpose / notes |
 |---|---|---|
 | `payments.PaymentProviders` | C | Approved electronic payment provider definitions. |
-| `payments.PaymentProviderConfigurations` | C | Provider configuration metadata and protected secret references; never plaintext credentials. |
+| `payments.PaymentProviderAccounts` | C | Stable provider/merchant account identity; scopes configuration, webhook event IDs, idempotency keys and external references. |
+| `payments.PaymentProviderConfigurations` | C | Provider-account-scoped configuration metadata and protected secret references; never plaintext credentials. |
 | `payments.PaymentMethods` | C; B approved configuration projection | Centrally enabled cash/electronic tender types. |
 | `payments.PaymentTransactions` | B for POS tender; C for online payment | Financial transaction identity and final result by channel. |
 | `payments.PaymentAttempts` | Same authority as parent transaction | Provider/terminal attempts, pending/failed/success outcomes. |
 | `payments.PaymentProviderEvents` | C | Durable provider callbacks/webhook events and deduplication evidence. |
-| `payments.Refunds` | C for online and centrally approved cases; B execution record for permitted local cash refund | Refund decision and lifecycle, linked to original payment/sale. |
+| `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Refund aggregate linked to original payment/sale; cash payout only. |
+| `payments.RefundExecutions` | B | Immutable cash handover record linked to local CashDrawerTransaction; same RefundId correlates to Central Online approval or POS synchronized history. |
 | `payments.RefundLines` | Same as parent | Returned invoice lines/quantities/amounts where line allocation is required. |
 | `payments.RefundAttempts` | Same as parent | Provider refund attempts and outcomes; repeated notifications cannot duplicate the financial effect. |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | Request to refund through a method other than the original payment method. |
