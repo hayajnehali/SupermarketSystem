@@ -309,6 +309,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 **Constraints and indexes**
 - Receipt → ReceiptLines is 1:N.
+- Expose alternate key (PurchaseReceiptLineId, ProductId, ProductUnitId) for Central inventory batch provenance; the same stable PurchaseReceiptLineId is used by the Branch row and Central synchronized projection.
 - PurchaseOrderLineId is optional only for centrally approved exceptional receiving.
 - ReceivedQuantity > 0; AcceptedQuantity >= 0; ExcessQuantity >= 0; AcceptedQuantity + pending/unaccepted amount must not exceed ReceivedQuantity.
 - AcceptedQuantity cannot exceed ReceivedQuantity. Excess is not sellable until Central approves it.
