@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Central.Infrastructure.ProductCatalog.Persistence;
 
+/// <summary>
+/// يحدد تخطيط تخزين Product Aggregate في SQL Server، بما يشمل SKU والحقول متعددة اللغات والمراجع ووحدات المنتج وقيود التزامن.
+/// </summary>
 public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
 {
     public void Configure(EntityTypeBuilder<Product> builder)
@@ -52,6 +55,9 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     }
 }
 
+/// <summary>
+/// يحدد تخطيط تخزين وحدات المنتج التابعة في SQL Server، بما يشمل نوع الوحدة ودقة الكمية وقيود وحدة المخزون الأساسية وتفرّد رمز الوحدة داخل المنتج.
+/// </summary>
 public sealed class ProductUnitConfiguration : IEntityTypeConfiguration<ProductUnit>
 {
     public void Configure(EntityTypeBuilder<ProductUnit> builder)
