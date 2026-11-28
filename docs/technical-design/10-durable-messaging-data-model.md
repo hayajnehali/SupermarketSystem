@@ -3,7 +3,7 @@
 **Version:** 0.1  
 **Status:** Proposed for owner review  
 **Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.  
-**Depends on:** Approved TD-04, TD-05, TD-07, and approved TD-09.
+**Depends on:** Approved TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 approval status is reconciled with the technical-design register. The owner-approved BranchCommands acknowledgement semantics and SyncCheckpoints direction codes are recorded below; the overall TD-10 model remains proposed pending its complete owner review.
 
 ## 1. Design objectives
 
@@ -58,23 +58,26 @@ Create an Outbox in every database that originates durable messages: Central and
 | PayloadHash | binary/hash text | Detects payload mutation/reuse |
 | OccurredAtUtc | datetimeoffset | Business event time |
 | CreatedAtUtc | datetimeoffset | Durable outbox insertion time |
-| Status | smallint/enum | Pending, Leased, Acknowledged, Quarantined |
+| DeliveryStatus | tinyint | Persisted values defined by approved TD-12: Pending, Leased, Acknowledged, Quarantined |
 | AttemptCount | int | Technical delivery attempts only |
-| NextAttemptAtUtc | datetimeoffset, nullable | Retry scheduling |
+| AvailableAtUtc | datetimeoffset | Technical eligibility time; a retry remains Pending until eligible |
 | LeaseOwner | nvarchar, nullable | Worker instance holding lease |
 | LeaseUntilUtc | datetimeoffset, nullable | Technical lease expiry |
 | LastAttemptAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
 | AcknowledgedAtUtc | datetimeoffset, nullable | Set only after durable receiver acknowledgement |
 | LastErrorCode | nvarchar, nullable | Safe diagnostic code |
 | LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
+| RowVersion | rowversion | Optimistic concurrency for mutable delivery metadata |
+
+**Delivery-state interpretation:** TD-11's `Delivered` describes a transport-attempt observation, not an additional persisted Outbox state. `RetryScheduled` is represented as `Pending` with `AvailableAtUtc` set to the next eligible time. This preserves the persisted TD-12 state contract and keeps technical retry timing separate from business outcomes.
 
 ### 3.2 Required constraints and indexes
 
-- Primary key on OutboxId.
+- Primary key on OutboxMessageId, matching the declared logical primary-key column and TD-12.
 - Unique index on MessageId.
 - Unique constraint on the producer's scoped OperationId + message purpose/type where the domain guarantees one such message. Do not impose a global one-message-per-operation constraint because one operation may legitimately emit multiple message types.
-- Check constraints for positive SchemaVersion, non-negative AttemptCount, and valid status values.
-- Filtered/partial index for dispatchable records by Status and NextAttemptAtUtc/CreatedAtUtc.
+- Check constraints for positive SchemaVersion, non-negative AttemptCount, valid DeliveryStatus values, and positive AggregateSequence when present.
+- Filtered dispatch index for non-terminal records by DeliveryStatus, AvailableAtUtc and OutboxMessageId; include lease and envelope metadata needed by the claim query.
 - Index on CorrelationId for diagnostics.
 - Index on AggregateType + AggregateId + AggregateSequence where aggregate ordering is used.
 - Payload is immutable after insertion; delivery metadata may change.
@@ -90,7 +93,7 @@ Create an Inbox in every database that receives messages from another applicatio
 | Column | Logical type | Rules |
 |---|---|---|
 | InboxMessageId | uniqueidentifier | Internal primary key (`Guid` in C#) |
-| MessageId | uniqueidentifier | Required |
+| MessageId | uniqueidentifier | Required; unique within authenticated SourceSystem scope |
 | OperationId | uniqueidentifier | Required |
 | MessageType | nvarchar | Required |
 | SchemaVersion | int | Required |
@@ -99,20 +102,27 @@ Create an Inbox in every database that receives messages from another applicatio
 | CorrelationId | uniqueidentifier | Required |
 | CausationId | uniqueidentifier, nullable | Optional |
 | PayloadHash | binary/hash text | Required |
+| Payload | nvarchar(max), nullable | Persist only when asynchronous processing/replay requires it; immutable when present |
 | ReceivedAtUtc | datetimeoffset | Required |
-| ProcessingStatus | smallint/enum | Received, Processing, Applied, Rejected, Quarantined |
+| ProcessingStatus | tinyint | Received, Processing, Applied, Rejected, Quarantined |
 | ProcessedAtUtc | datetimeoffset, nullable | Set after durable outcome |
 | OutcomeCode | nvarchar, nullable | Stable result code |
 | OutcomePayload | nvarchar(max), nullable | Minimal safe acknowledgement result |
 | LastErrorCode | nvarchar, nullable | Diagnostic code |
+| LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
+| LeaseOwner | nvarchar, nullable | Inbox processor holding a processing lease |
+| LeaseUntilUtc | datetimeoffset, nullable | Recovery lease expiry |
+| AttemptCount | int | Technical processing attempts only |
+| NextAttemptAtUtc | datetimeoffset, nullable | Technical retry eligibility |
+| RowVersion | rowversion | Optimistic concurrency for mutable processing metadata |
 
 ### 4.2 Required constraints and indexes
 
-- Unique constraint on MessageId within the receiving database/stream scope.
+- Unique key on authenticated SourceSystem + MessageId, matching TD-12; the same MessageId from a different authenticated source is a separate envelope identity.
 - Index on OperationId and source scope for operation-level duplicate detection.
-- Index on ProcessingStatus + ReceivedAtUtc for pending work.
+- Filtered work index on ProcessingStatus + NextAttemptAtUtc + ReceivedAtUtc + InboxMessageId for non-terminal processing states.
 - Index on CorrelationId for traceability.
-- PayloadHash mismatch for an already-seen MessageId is a protocol/security conflict, not a duplicate success.
+- PayloadHash mismatch for an already-seen authenticated SourceSystem + MessageId is a protocol/security conflict, not a duplicate success.
 - Retain the immutable receipt and outcome for the configured recovery/audit horizon.
 
 The receiver must durably record the receipt before acknowledging transport receipt. For messages that cause a local business mutation, the Inbox outcome and business mutation must commit in the same local transaction.
@@ -129,17 +139,18 @@ Use a dedicated ProcessedOperations ledger for command/business-effect deduplica
 | OperationId | uniqueidentifier | Required |
 | OperationType | nvarchar | Required |
 | ProcessingScope | nvarchar | Stable scope, e.g. Branch or Central module |
-| BranchId | uniqueidentifier, nullable | Required for branch-owned operations |
+| BranchId | uniqueidentifier, nullable | Required for branch-owned operations; NULL only for Central-owned scope |
 | RequestHash | binary/hash text | Detects same key with different content |
 | ResultCode | nvarchar | Stable recorded outcome |
 | ResultPayload | nvarchar(max), nullable | Minimal replayable result |
 | FirstMessageId | uniqueidentifier, nullable | Original triggering message |
 | CorrelationId | uniqueidentifier | Required |
 | CompletedAtUtc | datetimeoffset | Set when operation reaches durable outcome |
+| RowVersion | rowversion | Optimistic concurrency for mutable ledger metadata |
 
 ### 5.2 Constraints
 
-- Unique key on ProcessingScope + BranchId (where applicable) + OperationId.
+- Unique filtered key on ProcessingScope + BranchId + OperationId when BranchId is not NULL; separate unique key on ProcessingScope + OperationId when BranchId is NULL. This avoids SQL Server nullable-composite uniqueness ambiguity and matches TD-12.
 - A duplicate with the same OperationId and same RequestHash returns the stored ResultCode/ResultPayload without repeating the effect.
 - Same OperationId with a different RequestHash is rejected as an idempotency conflict and audited.
 - For a command that changes stock/reservation state, ProcessedOperations and the stock/reservation mutation commit in one Branch DB transaction.
@@ -155,7 +166,8 @@ Logical table: BranchCommands.
 
 | Column | Logical type | Rules |
 |---|---|---|
-| CommandId | uniqueidentifier | Primary key and stable command identity |
+| BranchCommandId | uniqueidentifier | Internal primary key |
+| CommandId | uniqueidentifier | Required, unique stable command identity across delivery retries |
 | BranchId | uniqueidentifier | Required target branch |
 | ReservationId | uniqueidentifier, nullable | Reservation reference when relevant |
 | OperationId | uniqueidentifier | Stable effect identity |
@@ -163,7 +175,7 @@ Logical table: BranchCommands.
 | SchemaVersion | int | Required |
 | Payload | nvarchar(max) | Immutable command payload |
 | PayloadHash | binary/hash text | Integrity/reuse check |
-| Status | smallint/enum | Pending, Leased, Acknowledged, Rejected, Quarantined |
+| CommandStatus | tinyint | Pending, Leased, Acknowledged, Quarantined; stable numeric values defined by TD-12 |
 | CreatedAtUtc | datetimeoffset | Durable enqueue time |
 | AvailableAtUtc | datetimeoffset | Technical eligibility for polling |
 | LeaseOwner | nvarchar, nullable | Worker instance |
@@ -173,11 +185,14 @@ Logical table: BranchCommands.
 | OutcomeCode | nvarchar, nullable | Durable Branch result |
 | OutcomePayload | nvarchar(max), nullable | Minimal acknowledgement |
 | AcknowledgedAtUtc | datetimeoffset, nullable | Durable acknowledgement time |
+| RowVersion | rowversion | Optimistic concurrency for command delivery metadata |
+
+**Owner-approved transport/outcome separation:** `CommandStatus` represents command delivery only. A command transitions from `Pending` to `Leased`, then to `Acknowledged` once Branch has durably persisted and returned its business outcome. A business rejection is not a delivery failure and must be stored in `OutcomeCode` (with any safe details in `OutcomePayload`); it must not be represented as `CommandStatus = Rejected`. `AcknowledgedAtUtc` is set for both accepted and rejected business outcomes. Numeric code `3`, previously labelled `Rejected` in TD-12, is reserved and must not be written; `Quarantined` retains its existing code `4` to avoid silently reassigning a persisted code.
 
 Constraints/indexes:
-- Unique CommandId.
+- Primary key on BranchCommandId and unique key on CommandId.
 - Unique BranchId + OperationId + CommandType for command types that must be emitted once.
-- Poll index on BranchId + Status + AvailableAtUtc + CreatedAtUtc.
+- Poll index on BranchId + CommandStatus + AvailableAtUtc + BranchCommandId.
 - Index on ReservationId and CorrelationId.
 - A lease expiry makes a command eligible for redelivery; it does not create a new CommandId or OperationId and does not alter a business deadline.
 
@@ -188,15 +203,15 @@ Logical table: SyncCheckpoints.
 | Column | Logical type | Rules |
 |---|---|---|
 | SyncCheckpointId | uniqueidentifier | Internal primary key (`Guid` in C#) |
-| Direction | nvarchar | CentralToBranch or BranchToCentral |
+| Direction | tinyint | `1 = CentralToBranch`; `2 = BranchToCentral`; all other values rejected by the database CHECK constraint |
 | BranchId | uniqueidentifier | Required for branch stream |
 | StreamName | nvarchar | Contract/message stream |
 | LastAcknowledgedSequence | bigint, nullable | Last contiguous confirmed sequence where sequencing applies |
 | LastAcknowledgedMessageId | uniqueidentifier, nullable | Last confirmed message identity |
 | UpdatedAtUtc | datetimeoffset | Required |
-| ConcurrencyVersion | rowversion | Optimistic concurrency |
+| RowVersion | rowversion | Optimistic concurrency |
 
-Unique key: Direction + BranchId + StreamName.
+Unique key: Direction + BranchId + StreamName. The same numeric direction mapping is used in Central and Branch databases and in all API/worker persistence mappings.
 
 A checkpoint advances only when the receiver has durably acknowledged the relevant contiguous sequence. Do not advance a checkpoint past a failed prerequisite in an ordered stream. Independent streams may advance independently.
 
@@ -235,7 +250,7 @@ If processing requires asynchronous work, persist a durable Received state and a
 ## 9. Data integrity and operational safeguards
 
 - Enforce foreign keys where records share the same database boundary; do not create cross-database foreign keys.
-- Use UTC datetimeoffset values and a consistent clock source.
+- Use UTC timestamps and a consistent clock source; SQL Server physical storage is `datetime2(3)` as specified by TD-12, with UTC enforced at application boundaries.
 - Use rowversion or equivalent optimistic concurrency on mutable coordination records.
 - Store payload schema version and payload hash; never mutate a message payload after enqueue.
 - Encrypt databases/backups according to TD-08 and protect sensitive payload fields.

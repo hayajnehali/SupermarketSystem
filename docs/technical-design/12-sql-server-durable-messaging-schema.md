@@ -152,7 +152,7 @@ Filtered indexes deliberately handle SQL Server nullable-key semantics and avoid
 | SchemaVersion | int | No | Positive |
 | Payload | nvarchar(max) | No | Immutable command body |
 | PayloadHash | binary(32) | No | SHA-256 |
-| CommandStatus | tinyint | No | Pending, Leased, Acknowledged, Rejected, Quarantined |
+| CommandStatus | tinyint | No | Pending, Leased, Acknowledged, Quarantined; business rejection is recorded only in OutcomeCode |
 | CreatedAtUtc | datetime2(3) | No | Enqueue time |
 | AvailableAtUtc | datetime2(3) | No | Poll eligibility |
 | LeaseOwner | nvarchar(200) | Yes | Worker instance |
@@ -177,7 +177,7 @@ Filtered indexes deliberately handle SQL Server nullable-key semantics and avoid
 | Column | SQL Server type | Null | Notes |
 |---|---|---:|---|
 | SyncCheckpointId | uniqueidentifier | No | Clustered PK; application-generated UUID v4 values |
-| Direction | tinyint | No | CentralToBranch or BranchToCentral |
+| Direction | tinyint | No | `1 = CentralToBranch`; `2 = BranchToCentral`; CHECK constraint permits only 1 or 2 |
 | BranchId | uniqueidentifier | No | Branch stream scope |
 | StreamName | nvarchar(160) | No | Stable stream identifier |
 | LastAcknowledgedSequence | bigint | Yes | Last contiguous acknowledged sequence |
@@ -208,10 +208,10 @@ Persist numeric values through explicit application constants and document them 
 | BranchCommand CommandStatus | 0 | Pending |
 | BranchCommand CommandStatus | 1 | Leased |
 | BranchCommand CommandStatus | 2 | Acknowledged |
-| BranchCommand CommandStatus | 3 | Rejected |
+| BranchCommand CommandStatus | 3 | Reserved; not a valid runtime state and must never be written |
 | BranchCommand CommandStatus | 4 | Quarantined |
 
-A transport-level acknowledgement and a domain outcome remain separate concepts. For example, a durably received command whose domain result is Rejected is still a successfully acknowledged delivery; persist that distinction in the API response and command outcome fields. The numeric mapping is a technical contract and must not be casually reordered after deployment.
+A transport-level acknowledgement and a domain outcome remain separate concepts. A durably received command whose domain result is Rejected is a successfully acknowledged delivery: persist `CommandStatus = 2 (Acknowledged)` and store the business rejection in `OutcomeCode`/`OutcomePayload`. `CommandStatus = 3` is reserved and excluded from the valid-value CHECK constraint; retain `Quarantined = 4` to avoid numeric reassignment. Direction codes are fixed as `1 = CentralToBranch` and `2 = BranchToCentral`; the Direction CHECK constraint permits only these values. These numeric mappings are technical contracts and must not be casually reordered after deployment.
 
 ## 5. Transaction and concurrency rules
 
