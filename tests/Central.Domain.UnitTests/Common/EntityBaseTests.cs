@@ -1,4 +1,4 @@
-using Central.Domain.ProductCatalog;
+using Central.Domain.Common;
 using Xunit;
 
 namespace Central.Domain.UnitTests.Common;
@@ -6,39 +6,46 @@ namespace Central.Domain.UnitTests.Common;
 public sealed class EntityBaseTests
 {
     [Fact]
+    public void NewEntity_GeneratesNonEmptyGuidV4()
+    {
+        var entity = new TestEntity();
+
+        Assert.NotEqual(Guid.Empty, entity.Id);
+        Assert.Equal(4, Convert.ToInt32(entity.Id.ToString("N")[12].ToString(), 16));
+    }
+
+    [Fact]
     public void Entities_WithSameConcreteTypeAndId_AreEqual()
     {
         var id = Guid.NewGuid();
-        var first = Product.Create(id, "SKU-1", "First", Guid.NewGuid());
-        var second = Product.Create(id, "SKU-2", "Second", Guid.NewGuid());
+        var first = new TestEntity();
+        var second = new TestEntity();
+        SetIdentity(first, id);
+        SetIdentity(second, id);
 
-        Assert.Equal(first, second);
+        Assert.True(first.Equals(second));
         Assert.Equal(first.GetHashCode(), second.GetHashCode());
     }
 
     [Fact]
     public void Entities_WithDifferentIds_AreNotEqual()
-    {
-        var first = Product.Create(Guid.NewGuid(), "SKU-1", "First", Guid.NewGuid());
-        var second = Product.Create(Guid.NewGuid(), "SKU-1", "First", Guid.NewGuid());
-
-        Assert.False(first.Equals(second));
-    }
+        => Assert.False(new TestEntity().Equals(new TestEntity()));
 
     [Fact]
     public void Entities_WithSameIdButDifferentConcreteTypes_AreNotEqual()
     {
         var id = Guid.NewGuid();
-        var product = Product.Create(id, "SKU-1", "Product", Guid.NewGuid());
-        var category = ProductCategory.Create(id, null, "CAT-1", "Category", null, 0);
+        var first = new TestEntity();
+        var second = new OtherTestEntity();
+        SetIdentity(first, id);
+        SetIdentity(second, id);
 
-        Assert.False(product.Equals(category));
+        Assert.False(first.Equals(second));
     }
 
-    [Fact]
-    public void Create_WithEmptyEntityId_Throws()
-    {
-        Assert.Throws<ArgumentException>(() =>
-            Product.Create(Guid.Empty, "SKU-1", "Product", Guid.NewGuid()));
-    }
+    private static void SetIdentity(EntityBase entity, Guid id)
+        => typeof(EntityBase).GetProperty(nameof(EntityBase.Id))!.SetValue(entity, id);
+
+    private sealed class TestEntity : EntityBase { }
+    private sealed class OtherTestEntity : EntityBase { }
 }

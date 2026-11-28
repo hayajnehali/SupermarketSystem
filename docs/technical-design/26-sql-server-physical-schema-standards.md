@@ -41,10 +41,10 @@ Use stable names; do not let EF Core generate opaque convention names for produc
 
 - Every table PK is C# `Guid` and SQL Server `uniqueidentifier`.
 - Integer/`bigint` identity PKs are prohibited.
-- Generate GUIDs client-side with EF Core 10 SQL Server sequential Guid generation so an ID exists before persistence and can be used in Outbox/Inbox messages and cross-site correlations.
+- Generate UUID v4 values client-side with `Guid.NewGuid()` so an ID exists before persistence and can be used in relationships, Outbox/Inbox messages and cross-site correlations. Domain entities generate their own identity in `EntityBase`; non-domain persistence records generate IDs at their owning application boundary.
 - Do not use database `IDENTITY` for any PK.
-- Do not use a server-only `NEWSEQUENTIALID()` default as the application identity generator; the application must know the ID before committing related rows/messages.
-- PK indexes are clustered by default where appropriate; sequential Guid generation is intended to reduce random insert fragmentation. Any deliberate non-clustered PK exception must be documented with a measured workload reason.
+- Do not use EF Core SQL Server sequential GUID generation or database-only `NEWSEQUENTIALID()` as the project identity policy.
+- UUID v4 values are random. Clustered PK indexes may therefore experience more page splits and fragmentation than sequential GUID keys; this trade-off is explicitly accepted for the simpler, consistent application/domain identity policy. Do not add sequential generation selectively without a new owner-approved decision.
 
 ### 3.2 Foreign keys
 
@@ -162,7 +162,7 @@ Use filtered unique indexes for conditional uniqueness. Rules requiring aggregat
 
 - Use EF Core 10 aligned with .NET 10.
 - Map tables explicitly to the module schema and plural table name; do not rely on pluralization or inferred schema defaults.
-- Configure every PK as Guid with sequential client-side generation; configure FKs explicitly.
+- Configure every PK as Guid / SQL Server `uniqueidentifier`; IDs are generated as UUID v4 in the Domain or owning Application boundary before persistence. Configure FKs explicitly.
 - Configure exact string lengths, precision/scale, Unicode behavior, required/optional fields, check constraints, filtered/unique indexes and delete behavior in Fluent API.
 - Map SQL `rowversion` with `IsRowVersion()` / concurrency token configuration.
 - Use value converters only for stable domain types; do not hide database precision or status semantics in implicit conversions.

@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions
 
-1. Every PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. UTC event times use `datetime2(3)`; business/report periods use `date` where appropriate.
 3. JOD amounts use `decimal(18,3)`; no floating-point monetary values.
 4. Central owns approvals, policies, cash-deposit management, maintenance assignments/closure, alert definitions, security review and management reporting.
@@ -44,7 +44,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ExpenseCategoryId | uniqueidentifier | No | PK; sequential Guid |
+| ExpenseCategoryId | uniqueidentifier | No | PK; UUID v4 |
 | CategoryCode | nvarchar(50) | No | Unique stable code |
 | Name | nvarchar(150) | No | Display name |
 | Description | nvarchar(500) | Yes | Optional |
@@ -72,7 +72,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ExpenseRequestDocumentId | uniqueidentifier | No | PK; sequential Guid |
+| ExpenseRequestDocumentId | uniqueidentifier | No | PK; UUID v4 |
 | ExpenseRequestId | uniqueidentifier | No | FK to local request copy |
 | DocumentStage | tinyint | No | Quotation / ProForma / FinalInvoice / PaymentProof / OtherApproved |
 | StorageKey | nvarchar(500) | No | Protected storage reference |
@@ -86,7 +86,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ExpenseApprovalId | uniqueidentifier | No | PK; sequential Guid |
+| ExpenseApprovalId | uniqueidentifier | No | PK; UUID v4 |
 | ExpenseRequestId | uniqueidentifier | No | FK → Central ExpenseRequests |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
 | DecisionReason | nvarchar(1000) | No | Required reason |
@@ -133,7 +133,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CashDepositId | uniqueidentifier | No | PK; sequential Guid |
+| CashDepositId | uniqueidentifier | No | PK; UUID v4 |
 | DepositNumber | nvarchar(50) | No | Unique Central reference |
 | SourceBranchId | uniqueidentifier | No | FK → org.Branches |
 | DepositDate | date | No | Business date |
@@ -153,7 +153,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CashDepositLineId | uniqueidentifier | No | PK; sequential Guid |
+| CashDepositLineId | uniqueidentifier | No | PK; UUID v4 |
 | CashDepositId | uniqueidentifier | No | FK → CashDeposits |
 | CashierShiftId | uniqueidentifier | No | Branch shift GUID; no cross-db FK |
 | CashDrawerReconciliationId | uniqueidentifier | No | Branch reconciliation GUID; no cross-db FK |
@@ -175,7 +175,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| MaintainableAssetId | uniqueidentifier | No | PK; sequential Guid |
+| MaintainableAssetId | uniqueidentifier | No | PK; UUID v4 |
 | AssetCode | nvarchar(50) | No | Unique stable asset code |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | AssetType | tinyint | No | POSDevice / Printer / Scale / NetworkDevice / Refrigerator / Other |
@@ -207,7 +207,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| MaintenanceAssignmentId | uniqueidentifier | No | PK; sequential Guid |
+| MaintenanceAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | MaintenanceRequestId | uniqueidentifier | No | FK → Central MaintenanceRequests |
 | TechnicianName | nvarchar(150) | Yes | Assigned technician where individual |
 | ServiceProviderName | nvarchar(200) | Yes | Assigned provider where external |
@@ -220,7 +220,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| MaintenanceWorkLogId | uniqueidentifier | No | PK; sequential Guid |
+| MaintenanceWorkLogId | uniqueidentifier | No | PK; UUID v4 |
 | MaintenanceRequestId | uniqueidentifier | No | FK → Central MaintenanceRequests |
 | MaintenanceAssignmentId | uniqueidentifier | No | FK → MaintenanceAssignments |
 | WorkDescription | nvarchar(2000) | No | Work performed/report |
@@ -239,7 +239,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| MaintenanceDocumentId | uniqueidentifier | No | PK; sequential Guid |
+| MaintenanceDocumentId | uniqueidentifier | No | PK; UUID v4 |
 | MaintenanceRequestId | uniqueidentifier | No | FK → MaintenanceRequests |
 | DocumentType | tinyint | No | FaultPhoto / FaultVideo / TechnicianReport / Invoice / Other |
 | StorageKey | nvarchar(500) | No | Protected storage reference |
@@ -253,7 +253,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| MaintenanceRequestEventId | uniqueidentifier | No | PK; sequential Guid |
+| MaintenanceRequestEventId | uniqueidentifier | No | PK; UUID v4 |
 | MaintenanceRequestId | uniqueidentifier | No | FK → MaintenanceRequests |
 | EventType | tinyint | No | Submitted / Reviewed / Assigned / Reassigned / WorkReported / BranchConfirmed / CentralClosed / Rejected |
 | ActorUserId | uniqueidentifier | No | Actor |
@@ -274,7 +274,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertDefinitionId | uniqueidentifier | No | PK; sequential Guid |
+| AlertDefinitionId | uniqueidentifier | No | PK; UUID v4 |
 | AlertCode | nvarchar(80) | No | Unique stable code |
 | Name | nvarchar(150) | No | Display name |
 | Description | nvarchar(500) | Yes | Description |
@@ -290,7 +290,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertEventId | uniqueidentifier | No | PK; sequential Guid |
+| AlertEventId | uniqueidentifier | No | PK; UUID v4 |
 | AlertDefinitionId | uniqueidentifier | No | FK → AlertDefinitions |
 | SourceEntityType | nvarchar(80) | No | Stable source module/entity type |
 | SourceEntityId | uniqueidentifier | Yes | Source entity GUID |
@@ -307,7 +307,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertRecipientId | uniqueidentifier | No | PK; sequential Guid |
+| AlertRecipientId | uniqueidentifier | No | PK; UUID v4 |
 | AlertEventId | uniqueidentifier | No | FK → AlertEvents |
 | EmployeeId | uniqueidentifier | No | Central employee GUID |
 | AssignedRoleCode | nvarchar(50) | Yes | Role-based recipient context |
@@ -318,7 +318,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertDeliveryId | uniqueidentifier | No | PK; sequential Guid |
+| AlertDeliveryId | uniqueidentifier | No | PK; UUID v4 |
 | AlertRecipientId | uniqueidentifier | No | FK → AlertRecipients |
 | Channel | tinyint | No | InApp / Email / MobilePush |
 | DeliveryStatus | tinyint | No | Pending / Sent / Failed |
@@ -334,7 +334,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertAcknowledgementId | uniqueidentifier | No | PK; sequential Guid |
+| AlertAcknowledgementId | uniqueidentifier | No | PK; UUID v4 |
 | AlertRecipientId | uniqueidentifier | No | Unique FK → AlertRecipients |
 | AcknowledgedByUserId | uniqueidentifier | No | Recipient/authorized actor |
 | AcknowledgedAtUtc | datetime2(3) | No | UTC |
@@ -344,7 +344,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertActionId | uniqueidentifier | No | PK; sequential Guid |
+| AlertActionId | uniqueidentifier | No | PK; UUID v4 |
 | AlertAcknowledgementId | uniqueidentifier | No | FK → AlertAcknowledgements |
 | ActionType | tinyint | No | Note / FollowUp / Escalated / Resolved |
 | ActionDescription | nvarchar(1500) | No | Recorded action/note |
@@ -365,7 +365,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AuditEntryId | uniqueidentifier | No | PK; sequential Guid |
+| AuditEntryId | uniqueidentifier | No | PK; UUID v4 |
 | ActorType | tinyint | No | Employee / Customer / Service / System |
 | ActorId | uniqueidentifier | Yes | Actor GUID; null only for unauthenticated/system event |
 | ActionCode | nvarchar(100) | No | Stable action code |
@@ -382,7 +382,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AuditChangeDetailId | uniqueidentifier | No | PK; sequential Guid |
+| AuditChangeDetailId | uniqueidentifier | No | PK; UUID v4 |
 | AuditEntryId | uniqueidentifier | No | FK → AuditEntries |
 | FieldName | nvarchar(150) | No | Changed field |
 | OldValue | nvarchar(max) | Yes | Redacted before value |
@@ -418,7 +418,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SecurityEventReviewId | uniqueidentifier | No | PK; sequential Guid |
+| SecurityEventReviewId | uniqueidentifier | No | PK; UUID v4 |
 | SecurityEventId | uniqueidentifier | No | Central event GUID |
 | ReviewOutcome | tinyint | No | Benign / ConfirmedSuspicious / Escalated / Other |
 | ActionTaken | nvarchar(1000) | Yes | Recorded Central action |
@@ -439,7 +439,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ReportRunRecordId | uniqueidentifier | No | PK; sequential Guid |
+| ReportRunRecordId | uniqueidentifier | No | PK; UUID v4 |
 | ReportCode | nvarchar(80) | No | Stable report identifier |
 | RequestedByUserId | uniqueidentifier | No | Central user |
 | BranchFilterId | uniqueidentifier | Yes | Optional Central Branch FK |

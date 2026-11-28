@@ -10,7 +10,7 @@
 
 ## 1. Pricing invariants
 
-1. Every PK is client-generated sequential `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is client-generated UUID v4 `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
 2. Prices/discounts use `decimal`, not floating point. JOD final invoice amounts are rounded to two decimals; internal calculations preserve appropriate precision. The approved technical half-rounding rule remains to be fixed before implementation.
 3. All price and promotion effective instants use `datetime2(3)` UTC.
 4. A price is defined per Product + ProductUnit. Each approved selling unit can have its own price.
@@ -46,7 +46,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PriceVersionId | uniqueidentifier | No | PK; sequential Guid |
+| PriceVersionId | uniqueidentifier | No | PK; UUID v4 |
 | VersionNumber | bigint | No | Monotonic Central publication version |
 | VersionStatus | tinyint | No | Draft / Approved / Published / Superseded |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
@@ -69,7 +69,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductPriceId | uniqueidentifier | No | PK; sequential Guid |
+| ProductPriceId | uniqueidentifier | No | PK; UUID v4 |
 | PriceVersionId | uniqueidentifier | No | FK → PriceVersions in Central; local FK to copied PriceVersions where projected |
 | ProductId | uniqueidentifier | No | Central Product GUID; Branch local FK only if catalog projection exists |
 | ProductUnitId | uniqueidentifier | No | Central ProductUnit GUID; Branch local FK only if catalog projection exists |
@@ -96,7 +96,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchPricingSnapshotId | uniqueidentifier | No | PK; sequential Guid |
+| BranchPricingSnapshotId | uniqueidentifier | No | PK; UUID v4 |
 | PriceVersionNumber | bigint | No | Last successfully applied price version |
 | PromotionVersionNumber | bigint | No | Last successfully applied promotion/coupon publication version |
 | AppliedAtUtc | datetime2(3) | No | UTC |
@@ -115,7 +115,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PromotionVersionId | uniqueidentifier | No | PK; sequential Guid |
+| PromotionVersionId | uniqueidentifier | No | PK; UUID v4 |
 | VersionNumber | bigint | No | Monotonic Central publication version |
 | VersionStatus | tinyint | No | Draft / Approved / Published / Superseded |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
@@ -137,7 +137,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PromotionId | uniqueidentifier | No | PK; sequential Guid |
+| PromotionId | uniqueidentifier | No | PK; UUID v4 |
 | PromotionVersionId | uniqueidentifier | No | FK → PromotionVersions |
 | PromotionCode | nvarchar(60) | No | Stable promotion code |
 | Version | int | No | Positive version per PromotionCode |
@@ -175,7 +175,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PromotionConditionId | uniqueidentifier | No | PK; sequential Guid |
+| PromotionConditionId | uniqueidentifier | No | PK; UUID v4 |
 | PromotionId | uniqueidentifier | No | FK → Promotions |
 | ConditionGroup | int | No | Groups conditions for AND/OR evaluation |
 | LogicalOperator | tinyint | No | AND / OR within approved condition group |
@@ -201,7 +201,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PromotionRewardId | uniqueidentifier | No | PK; sequential Guid |
+| PromotionRewardId | uniqueidentifier | No | PK; UUID v4 |
 | PromotionId | uniqueidentifier | No | FK → Promotions |
 | RewardType | tinyint | No | Stable reward type code |
 | TargetProductId | uniqueidentifier | Yes | Optional target Product |
@@ -225,7 +225,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CouponId | uniqueidentifier | No | PK; sequential Guid |
+| CouponId | uniqueidentifier | No | PK; UUID v4 |
 | PromotionId | uniqueidentifier | No | FK → Promotions |
 | CouponCode | nvarchar(80) | No | Unique normalized code |
 | CouponStatus | tinyint | No | Draft / Active / Suspended / Expired |

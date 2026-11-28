@@ -53,7 +53,7 @@ The old `reporting.*ReadModels` inventory row was removed because it described a
 - Integer identity primary keys are not permitted.
 - Integer/`bigint` columns remain valid for counters, version numbers, sequence values, attempt numbers and ordering; they are not primary keys.
 - All FKs use the same Guid type as the referenced PK.
-- EF Core SQL Server sequential Guid generation remains the implementation convention, as recorded in TD-12 and the system-wide design rules.
+- UUID v4 (`Guid.NewGuid()`) is the approved identity generation convention. Domain entities generate IDs in `EntityBase`; non-domain persistence records generate IDs at their owning Application boundary. Sequential GUID generation is not used.
 
 ### 3.2 Foreign-key boundaries
 

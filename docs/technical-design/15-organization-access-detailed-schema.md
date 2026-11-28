@@ -12,7 +12,7 @@
 
 | Concern | Rule |
 |---|---|
-| Primary keys | Every table uses a client-generated sequential `Guid` / SQL Server `uniqueidentifier` primary key. No `IDENTITY` primary keys. |
+| Primary keys | Every table uses a client-generated UUID v4 `Guid` / SQL Server `uniqueidentifier` primary key. No `IDENTITY` primary keys. |
 | Foreign keys | `uniqueidentifier` matching the referenced Guid PK; local database only. |
 | UTC timestamps | `datetime2(3)`; application values must be UTC. |
 | Business dates | `date` where a calendar date is intended, not an instant. |
@@ -23,7 +23,7 @@
 | Deletion | No cascade delete for employee, branch, role, permission, device, session or audit history. Deactivate/revoke and preserve references. |
 | Naming | Explicit schema and table names; explicit column names and constraints in EF Core configuration. |
 
-Sequential Guid generation follows the approved TD-12 approach using the EF Core SQL Server sequential GUID value generator. It is a Guid, not a numeric sequence.
+UUID v4 values are generated with `Guid.NewGuid()` at the owning application boundary before persistence. They are GUIDs, not numeric sequences.
 
 ## 2. Database placement
 
@@ -52,7 +52,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchId | uniqueidentifier | No | PK; sequential Guid |
+| BranchId | uniqueidentifier | No | PK; UUID v4 |
 | BranchCode | nvarchar(10) | No | Unique; invoice prefix such as BR01; immutable after operational use unless controlled migration is approved |
 | Name | nvarchar(150) | No | Display name |
 | Phone | nvarchar(32) | Yes | Normalized phone where available |
@@ -77,7 +77,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| EmployeeId | uniqueidentifier | No | PK; sequential Guid |
+| EmployeeId | uniqueidentifier | No | PK; UUID v4 |
 | UserId | uniqueidentifier | No | Unique FK → `auth.Users.UserId`; linked user must have `AccountType = Employee` |
 | EmployeeNumber | nvarchar(30) | No | Unique employee/business identifier |
 | FullName | nvarchar(200) | No | Employee display/legal name as maintained by Central |
@@ -106,7 +106,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| EmployeeBranchAssignmentId | uniqueidentifier | No | PK; sequential Guid |
+| EmployeeBranchAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | FK → `org.Employees.EmployeeId` |
 | BranchId | uniqueidentifier | No | FK → `org.Branches.BranchId` |
 | EffectiveFromUtc | datetime2(3) | No | Assignment start instant |
@@ -129,7 +129,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RoleId | uniqueidentifier | No | PK; sequential Guid |
+| RoleId | uniqueidentifier | No | PK; UUID v4 |
 | RoleCode | nvarchar(50) | No | Unique stable code, e.g. CENTRAL_ADMIN, BRANCH_MANAGER, CASHIER, INVENTORY_CLERK, PRICING_CLERK |
 | Name | nvarchar(120) | No | Display name |
 | Description | nvarchar(500) | Yes | Description |
@@ -143,7 +143,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PermissionId | uniqueidentifier | No | PK; sequential Guid |
+| PermissionId | uniqueidentifier | No | PK; UUID v4 |
 | PermissionCode | nvarchar(120) | No | Unique stable code; not localized |
 | ModuleCode | nvarchar(60) | No | Owning module identifier |
 | ResourceCode | nvarchar(80) | No | Protected resource |
@@ -163,7 +163,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RolePermissionId | uniqueidentifier | No | PK; sequential Guid |
+| RolePermissionId | uniqueidentifier | No | PK; UUID v4 |
 | RoleId | uniqueidentifier | No | FK → `org.Roles.RoleId` |
 | PermissionId | uniqueidentifier | No | FK → `org.Permissions.PermissionId` |
 | GrantedAtUtc | datetime2(3) | No | UTC |
@@ -177,7 +177,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| EmployeePermissionGrantId | uniqueidentifier | No | PK; sequential Guid |
+| EmployeePermissionGrantId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | FK → `org.Employees.EmployeeId` |
 | PermissionId | uniqueidentifier | No | FK → `org.Permissions.PermissionId` |
 | Effect | tinyint | No | Grant / Revoke |
@@ -197,7 +197,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeviceId | uniqueidentifier | No | PK; sequential Guid |
+| DeviceId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | No | FK → `org.Branches.BranchId` |
 | DeviceCode | nvarchar(50) | No | Unique within branch |
 | DisplayName | nvarchar(120) | No | Device label |
@@ -222,7 +222,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| EmployeeSessionId | uniqueidentifier | No | PK; sequential Guid |
+| EmployeeSessionId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | FK → `org.Employees.EmployeeId` |
 | IdentityUserId | uniqueidentifier | No | FK → `auth.Users.UserId`; must identify the same Employee account linked by EmployeeId |
 | DeviceId | uniqueidentifier | Yes | FK → `org.RegisteredDevices.DeviceId` when session is device-bound |
@@ -247,7 +247,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchAccessSnapshotId | uniqueidentifier | No | PK; sequential Guid |
+| BranchAccessSnapshotId | uniqueidentifier | No | PK; UUID v4 |
 | SourceVersion | bigint | No | Monotonic Central publication version |
 | GeneratedAtUtc | datetime2(3) | No | Central generation time |
 | AppliedAtUtc | datetime2(3) | No | Local durable apply time |
@@ -267,7 +267,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchAccessSnapshotEmployeeId | uniqueidentifier | No | PK; sequential Guid |
+| BranchAccessSnapshotEmployeeId | uniqueidentifier | No | PK; UUID v4 |
 | BranchAccessSnapshotId | uniqueidentifier | No | FK → `org.BranchAccessSnapshots` |
 | EmployeeId | uniqueidentifier | No | Central employee GUID reference; no cross-database FK |
 | EmployeeNumber | nvarchar(30) | No | Minimal display/lookup value |
@@ -279,7 +279,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchAccessSnapshotPermissionId | uniqueidentifier | No | PK; sequential Guid |
+| BranchAccessSnapshotPermissionId | uniqueidentifier | No | PK; UUID v4 |
 | BranchAccessSnapshotEmployeeId | uniqueidentifier | No | FK → local snapshot employee |
 | BranchId | uniqueidentifier | No | Branch identity value validated against hosting branch configuration; no Central FK |
 | PermissionCode | nvarchar(120) | No | Stable central permission code |
@@ -298,7 +298,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RuntimePolicyId | uniqueidentifier | No | PK; sequential Guid |
+| RuntimePolicyId | uniqueidentifier | No | PK; UUID v4 |
 | PolicyCode | nvarchar(100) | No | Stable policy identifier |
 | PolicyVersion | bigint | No | Monotonic version per PolicyCode |
 | PolicyValue | nvarchar(max) | No | Structured policy payload; validated against the policy schema |
@@ -317,7 +317,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchRuntimePolicyId | uniqueidentifier | No | PK; sequential Guid |
+| BranchRuntimePolicyId | uniqueidentifier | No | PK; UUID v4 |
 | PolicyCode | nvarchar(100) | No | Stable policy identifier |
 | PolicyVersion | bigint | No | Monotonic Central version |
 | PolicyValue | nvarchar(max) | No | Versioned structured policy payload |

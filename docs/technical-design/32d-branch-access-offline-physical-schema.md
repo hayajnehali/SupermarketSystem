@@ -22,7 +22,7 @@ Use the TD-15 columns and add `LastCentralVerifiedAtUtc` as the explicit start o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchAccessSnapshotId | uniqueidentifier | No | PK; sequential Guid |
+| BranchAccessSnapshotId | uniqueidentifier | No | PK; UUID v4 |
 | SourceVersion | bigint | No | Monotonic Central publication version |
 | GeneratedAtUtc | datetime2(3) | No | Central generation time |
 | LastCentralVerifiedAtUtc | datetime2(3) | No | UTC; last successful Central verification |
@@ -59,7 +59,7 @@ Retain TD-15 columns: BranchAccessSnapshotPermissionId, BranchAccessSnapshotEmpl
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchAccessSnapshotDeviceId | uniqueidentifier | No | PK; sequential Guid |
+| BranchAccessSnapshotDeviceId | uniqueidentifier | No | PK; UUID v4 |
 | BranchAccessSnapshotId | uniqueidentifier | No | FK → BranchAccessSnapshots |
 | DeviceId | uniqueidentifier | No | Central device GUID; no cross-database FK |
 | DeviceCode | nvarchar(50) | No | Central approved device code |
@@ -78,7 +78,7 @@ Retain TD-15 columns: BranchAccessSnapshotPermissionId, BranchAccessSnapshotEmpl
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BranchEmployeeSessionId | uniqueidentifier | No | PK; sequential Guid |
+| BranchEmployeeSessionId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | Central employee GUID; no cross-database FK |
 | DeviceId | uniqueidentifier | No | Approved local snapshot device GUID |
 | BranchId | uniqueidentifier | No | Validated hosting Branch identity |

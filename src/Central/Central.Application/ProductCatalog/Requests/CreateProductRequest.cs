@@ -5,7 +5,6 @@ namespace Central.Application.ProductCatalog.Requests;
 /// This is a regular application request, not a CQRS command.
 /// </summary>
 public sealed record CreateProductRequest(
-    Guid ProductId,
     string Sku,
     string Name,
     Guid CategoryId,
@@ -17,7 +16,6 @@ public sealed record CreateProductRequest(
     string? Description = null);
 
 public sealed record CreateProductUnitInput(
-    Guid UnitId,
     string Code,
     string Name,
     Central.Domain.ProductCatalog.ProductUnitKind Kind,

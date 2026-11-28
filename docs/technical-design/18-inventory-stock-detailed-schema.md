@@ -10,7 +10,7 @@
 
 ## 1. Shared inventory conventions
 
-1. Every table PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every table PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Quantities use `decimal(18,3)`; no float/double. Unit conversions are applied using the approved product-unit conversion rules.
 3. Batch cost and historical COGS use `decimal(18,3)` for JOD and are retained per batch/issue; no weighted-average costing.
 4. UTC event times use `datetime2(3)`; expiry dates use `date`.
@@ -47,7 +47,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| WarehouseId | uniqueidentifier | No | PK; sequential Guid |
+| WarehouseId | uniqueidentifier | No | PK; UUID v4 |
 | WarehouseCode | nvarchar(30) | No | Unique within Branch |
 | Name | nvarchar(120) | No | Warehouse name |
 | IsDefault | bit | No | At most one active default warehouse |
@@ -64,7 +64,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| WarehouseLocationId | uniqueidentifier | No | PK; sequential Guid |
+| WarehouseLocationId | uniqueidentifier | No | PK; UUID v4 |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
 | ParentLocationId | uniqueidentifier | Yes | Self-FK for optional nested locations |
 | LocationCode | nvarchar(40) | No | Unique within Warehouse |
@@ -86,7 +86,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryBatchId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryBatchId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | Central product GUID; local FK only if local Catalog projection exists |
 | ProductUnitId | uniqueidentifier | No | Central unit GUID; local FK only if local Catalog projection exists |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
@@ -112,7 +112,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryBalanceId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryBalanceId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
 | WarehouseLocationId | uniqueidentifier | No | FK → local WarehouseLocations |
@@ -138,7 +138,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryMovementId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryMovementId | uniqueidentifier | No | PK; UUID v4 |
 | MovementNumber | nvarchar(50) | No | Unique Branch-readable reference if required |
 | MovementType | tinyint | No | Receipt / SaleIssue / SaleReturn / LocationTransfer / BranchTransferOut / BranchTransferIn / Quarantine / Disposal / StocktakeAdjustment / ManualAdjustment / Reversal |
 | SourceTransactionType | nvarchar(80) | No | Stable source aggregate type |
@@ -157,7 +157,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryMovementLineId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryMovementLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryMovementId | uniqueidentifier | No | FK → InventoryMovements |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
@@ -184,7 +184,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockReservationId | uniqueidentifier | No | PK; sequential Guid |
+| StockReservationId | uniqueidentifier | No | PK; UUID v4 |
 | OnlineOrderReservationId | uniqueidentifier | No | Central reservation GUID; no cross-db FK |
 | OnlineOrderId | uniqueidentifier | No | Central order GUID; no cross-db FK |
 | OnlineOrderLineId | uniqueidentifier | No | Central order line GUID; no cross-db FK |
@@ -203,7 +203,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockReservationAllocationId | uniqueidentifier | No | PK; sequential Guid |
+| StockReservationAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | StockReservationId | uniqueidentifier | No | FK → StockReservations |
 | InventoryBatchId | uniqueidentifier | No | FK → InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → WarehouseLocations |
@@ -225,7 +225,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | No | FK → Central org.Branches |
 | StocktakeCode | nvarchar(50) | No | Unique Central reference |
 | StocktakeType | tinyint | No | Full / Partial / Surprise |
@@ -242,7 +242,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeScopeLineId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeScopeLineId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
 | ProductId | uniqueidentifier | No | Product GUID |
 | WarehouseLocationId | uniqueidentifier | Yes | Location GUID; null only when the approved scope means all locations for the product |
@@ -256,7 +256,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeAssignmentId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
 | AssignedEmployeeId | uniqueidentifier | No | Central employee GUID |
 | AssignedAtUtc | datetime2(3) | No | UTC |
@@ -268,7 +268,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeLineId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeLineId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeScopeLineId | uniqueidentifier | No | FK → StocktakeScopeLines |
 | StocktakeAssignmentId | uniqueidentifier | No | FK → StocktakeAssignments |
 | CountedQuantity | decimal(18,3) | No | Actual blind count |
@@ -283,7 +283,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeRecountId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeRecountId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeLineId | uniqueidentifier | No | FK → StocktakeLines |
 | RecountedQuantity | decimal(18,3) | No | Second/subsequent count |
 | RecountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
@@ -295,7 +295,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeVarianceCaseId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeVarianceCaseId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeScopeLineId | uniqueidentifier | No | FK → StocktakeScopeLines |
 | FinalCountQuantity | decimal(18,3) | No | Count result submitted for investigation |
 | SystemQuantitySnapshot | decimal(18,3) | No | Expected quantity snapshot |
@@ -309,7 +309,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeVarianceDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeVarianceDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeVarianceCaseId | uniqueidentifier | No | FK → StocktakeVarianceCases |
 | Decision | tinyint | No | ApproveAdjustment / RejectAdjustment |
 | ApprovedAdjustmentQuantity | decimal(18,3) | Yes | Required only when approved |
@@ -323,7 +323,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeSessionEventId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeSessionEventId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
 | EventType | tinyint | No | Started / Cancelled / Closed / FreezeRequested / FreezeReleased |
 | ActorUserId | uniqueidentifier | No | Central actor |
@@ -335,7 +335,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeFreezeAcknowledgementId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeFreezeAcknowledgementId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | Central session GUID |
 | BranchId | uniqueidentifier | No | Central Branch FK |
 | AcknowledgedAtUtc | datetime2(3) | No | UTC |
@@ -346,7 +346,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StocktakeLockId | uniqueidentifier | No | PK; sequential Guid |
+| StocktakeLockId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | Central session GUID; no cross-db FK |
 | StocktakeScopeLineId | uniqueidentifier | No | Central scope GUID; no cross-db FK |
 | ProductId | uniqueidentifier | No | Product GUID |
@@ -374,7 +374,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockTransferId | uniqueidentifier | No | PK; sequential Guid |
+| StockTransferId | uniqueidentifier | No | PK; UUID v4 |
 | TransferNumber | nvarchar(50) | No | Unique Central reference |
 | SourceBranchId | uniqueidentifier | No | FK → Central org.Branches |
 | DestinationBranchId | uniqueidentifier | No | FK → Central org.Branches |
@@ -393,7 +393,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockTransferLineId | uniqueidentifier | No | PK; sequential Guid |
+| StockTransferLineId | uniqueidentifier | No | PK; UUID v4 |
 | StockTransferId | uniqueidentifier | No | FK → StockTransfers |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
@@ -410,7 +410,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockTransferEventId | uniqueidentifier | No | PK; sequential Guid |
+| StockTransferEventId | uniqueidentifier | No | PK; UUID v4 |
 | StockTransferId | uniqueidentifier | No | FK → StockTransfers |
 | EventType | tinyint | No | Requested / Approved / Rejected / DispatchAuthorized / Dispatched / ReceiptAuthorized / Received / DifferenceRecorded / Closed |
 | ActorUserId | uniqueidentifier | No | Central employee |
@@ -421,7 +421,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockTransferBranchEventId | uniqueidentifier | No | PK; sequential Guid |
+| StockTransferBranchEventId | uniqueidentifier | No | PK; UUID v4 |
 | StockTransferId | uniqueidentifier | No | Central transfer GUID; no cross-db FK |
 | StockTransferLineId | uniqueidentifier | No | Central line GUID; no cross-db FK |
 | BranchEventType | tinyint | No | DispatchApplied / ReceiptApplied / DifferenceObserved |
@@ -445,7 +445,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryQuarantineId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryQuarantineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → local WarehouseLocations |
 | Quantity | decimal(18,3) | No | Positive quarantined quantity |
@@ -486,7 +486,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryDisposalDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryDisposalDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalRequestId | uniqueidentifier | No | Central request GUID |
 | Decision | tinyint | No | Approve / Reject |
 | Reason | nvarchar(1000) | No | Central decision reason |
@@ -497,7 +497,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryDisposalDecisionLineId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryDisposalDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalDecisionId | uniqueidentifier | No | FK → InventoryDisposalDecisions |
 | InventoryDisposalRequestLineId | uniqueidentifier | No | Central request-line GUID |
 | ApprovedQuantity | decimal(18,3) | No | Approved quantity; zero when rejected |
@@ -509,7 +509,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryDisposalId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryDisposalId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalRequestId | uniqueidentifier | No | Central approved request GUID |
 | ApprovalDecisionId | uniqueidentifier | No | Central approval GUID; no cross-db FK |
 | ExecutedByEmployeeId | uniqueidentifier | No | Branch executor |
@@ -521,7 +521,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InventoryDisposalLineId | uniqueidentifier | No | PK; sequential Guid |
+| InventoryDisposalLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalId | uniqueidentifier | No | FK → InventoryDisposals |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | InventoryQuarantineId | uniqueidentifier | No | FK → local InventoryQuarantines |
@@ -541,7 +541,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ReorderPolicyId | uniqueidentifier | No | PK; sequential Guid |
+| ReorderPolicyId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | No | Central FK → org.Branches |
 | ProductId | uniqueidentifier | No | Central product GUID |
 | ThresholdQuantity | decimal(18,3) | No | Non-negative threshold |
@@ -555,7 +555,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ExpiryAlertPolicyId | uniqueidentifier | No | PK; sequential Guid |
+| ExpiryAlertPolicyId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | Yes | Null for default policy; otherwise product-specific |
 | DaysBeforeExpiry | int | No | Non-negative threshold |
 | AlertImportance | tinyint | No | Central alert importance |
@@ -594,7 +594,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockIncreaseRequestDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| StockIncreaseRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | StockIncreaseRequestId | uniqueidentifier | No | FK → Central StockIncreaseRequests |
 | Decision | tinyint | No | Approve / Reject / Adjust |
 | ApprovedQuantity | decimal(18,3) | Yes | Required when approved/adjusted; null when rejected |

@@ -28,7 +28,7 @@ This supplement resolves the physical implementation details for the first Centr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| UserId | uniqueidentifier | No | PK; sequential Guid |
+| UserId | uniqueidentifier | No | PK; UUID v4 |
 | UserName | nvarchar(256) | No | Login name; original/display form |
 | NormalizedUserName | nvarchar(256) | No | Required unique normalized login |
 | Email | nvarchar(254) | Yes | Contact only; not login |
@@ -63,7 +63,7 @@ This supplement resolves the physical implementation details for the first Centr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| UserRoleId | uniqueidentifier | No | PK; sequential Guid |
+| UserRoleId | uniqueidentifier | No | PK; UUID v4 |
 | UserId | uniqueidentifier | No | FK → auth.Users |
 | RoleId | uniqueidentifier | No | FK → org.Roles |
 | AssignedAtUtc | datetime2(3) | No | UTC |
@@ -78,7 +78,7 @@ This supplement resolves the physical implementation details for the first Centr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| LoginAttemptId | uniqueidentifier | No | PK; sequential Guid |
+| LoginAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | UserId | uniqueidentifier | Yes | FK → auth.Users when username resolves; null for unknown account |
 | AttemptedUserName | nvarchar(256) | No | Normalized attempted username for audit/search |
 | AttemptedAtUtc | datetime2(3) | No | UTC |

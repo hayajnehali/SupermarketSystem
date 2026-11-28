@@ -38,7 +38,6 @@ public sealed class ProductCategoryService(
         }
 
         var category = ProductCategory.Create(
-            request.CategoryId,
             request.ParentCategoryId,
             categoryCode,
             request.Name,

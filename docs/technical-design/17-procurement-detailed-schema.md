@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions
 
-- Every table PK is client-generated sequential `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+- Every table PK is client-generated UUID v4 `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
 - All local FKs are Guid and remain within one database. Cross-site IDs are GUID correlations only.
 - UTC instants use `datetime2(3)`; quantities use `decimal(18,3)`; JOD monetary values use `decimal(18,3)` unless a later currency-specific rule requires a different scale.
 - Mutable workflow rows use `rowversion`; immutable events preserve actor and timestamp.
@@ -42,7 +42,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierCode | nvarchar(40) | No | Unique stable code |
 | LegalName | nvarchar(200) | No | Supplier legal/display name |
 | ContactEmail | nvarchar(254) | Yes | Main contact email |
@@ -71,7 +71,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierContactId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierContactId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | ContactName | nvarchar(150) | No | Contact person |
 | Position | nvarchar(100) | Yes | Optional position |
@@ -93,7 +93,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierProductTermId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierProductTermId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | ProductId | uniqueidentifier | No | Central Product GUID reference |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
@@ -106,7 +106,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierProductPriceId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierProductPriceId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | ProductId | uniqueidentifier | No | Central Product GUID reference |
 | ProductUnitId | uniqueidentifier | No | Central ProductUnit GUID reference |
@@ -121,7 +121,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierProductIdentifierId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierProductIdentifierId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | ProductId | uniqueidentifier | No | Central Product GUID reference |
 | ProductUnitId | uniqueidentifier | Yes | Optional selling/package unit reference |
@@ -141,7 +141,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierReturnTermId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierReturnTermId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | Version | int | No | Positive version per supplier |
 | AcceptedReasons | nvarchar(max) | Yes | Structured list of accepted return reasons |
@@ -200,7 +200,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseRequestDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseRequestId | uniqueidentifier | No | FK → Central PurchaseRequests |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
 | Reason | nvarchar(1000) | No | Required decision reason |
@@ -212,7 +212,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseRequestDecisionLineId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseRequestDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseRequestDecisionId | uniqueidentifier | No | FK → PurchaseRequestDecisions |
 | PurchaseRequestLineId | uniqueidentifier | No | Logical reference to request line; same Central copy |
 | ApprovedQuantity | decimal(18,3) | Yes | Required for approved/adjusted line; may be null for rejected line |
@@ -232,7 +232,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseOrderId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseOrderId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseOrderNumber | nvarchar(40) | No | Unique human-readable identifier |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | PurchaseRequestId | uniqueidentifier | Yes | Optional FK → PurchaseRequests |
@@ -251,7 +251,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseOrderLineId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseOrderLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseOrderId | uniqueidentifier | No | FK → PurchaseOrders |
 | ProductId | uniqueidentifier | No | Central product reference |
 | ProductUnitId | uniqueidentifier | No | Central product unit reference |
@@ -321,7 +321,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseReceiptDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseReceiptDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseReceiptId | uniqueidentifier | No | Central receipt copy GUID |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
 | DecisionType | tinyint | No | ExceptionalReceipt / ExcessQuantity / ReceivingDifference |
@@ -334,7 +334,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PurchaseReceiptDecisionLineId | uniqueidentifier | No | PK; sequential Guid |
+| PurchaseReceiptDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseReceiptDecisionId | uniqueidentifier | No | FK → PurchaseReceiptDecisions |
 | PurchaseReceiptLineId | uniqueidentifier | No | Central receipt-line GUID |
 | ApprovedExcessQuantity | decimal(18,3) | No | Approved excess quantity; zero if rejected |
@@ -388,7 +388,7 @@ Branch registers the invoice; Central owns the match review and approval.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierInvoiceMatchLineId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierInvoiceMatchLineId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierInvoiceLineId | uniqueidentifier | No | FK → Central SupplierInvoiceLines |
 | PurchaseOrderLineId | uniqueidentifier | No | FK → PurchaseOrderLines |
 | PurchaseReceiptLineId | uniqueidentifier | No | FK to the Central synchronized PurchaseReceiptLines projection; the original Branch row is correlated by the same GUID |
@@ -401,7 +401,7 @@ Branch registers the invoice; Central owns the match review and approval.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierInvoiceDiscrepancyId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierInvoiceDiscrepancyId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |
 | SupplierInvoiceLineId | uniqueidentifier | Yes | Optional FK → SupplierInvoiceLines |
 | DiscrepancyType | tinyint | No | Quantity / Price / MissingReceipt / Other |
@@ -419,7 +419,7 @@ Branch registers the invoice; Central owns the match review and approval.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierInvoiceDueDateId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierInvoiceDueDateId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |
 | DueDate | date | No | Contractual due date |
 | DueAmount | decimal(18,3) | No | Amount due at this date |
@@ -429,7 +429,7 @@ Branch registers the invoice; Central owns the match review and approval.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierPaymentId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierPaymentId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |
 | PaymentReference | nvarchar(100) | No | Unique payment/bank reference where supplied |
 | PaymentAmount | decimal(18,3) | No | Positive payment amount |
@@ -494,7 +494,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierReturnEventId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierReturnEventId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierReturnId | uniqueidentifier | No | Logical GUID correlation; local FK only within same copy |
 | EventType | tinyint | No | Prepared / HandedOver / SupplierResponse / Completed |
 | ActorEmployeeId | uniqueidentifier | No | Employee GUID |
@@ -507,7 +507,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierReturnSettlementId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierReturnSettlementId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierReturnId | uniqueidentifier | No | FK → SupplierReturns |
 | CompensationMethod | tinyint | No | Refund / Replacement / CreditNote / AgreedPerCase |
 | SettlementAmount | decimal(18,3) | Yes | Required when method has monetary amount |

@@ -12,8 +12,6 @@ public sealed class Product : AggregateRoot
 
     private Product() { }
 
-    private Product(Guid id) : base(id) { }
-
     public string Sku { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
@@ -25,7 +23,6 @@ public sealed class Product : AggregateRoot
     public IReadOnlyCollection<ProductUnit> Units => _units.AsReadOnly();
 
     public static Product Create(
-        Guid id,
         string sku,
         string name,
         Guid categoryId,
@@ -40,7 +37,7 @@ public sealed class Product : AggregateRoot
         if (categoryId == Guid.Empty)
             throw new ArgumentException("Category ID cannot be empty.", nameof(categoryId));
 
-        return new Product(id)
+        return new Product()
         {
             Sku = sku,
             Name = name.Trim(),
@@ -53,7 +50,6 @@ public sealed class Product : AggregateRoot
     }
 
     public void AddUnit(
-        Guid unitId,
         string code,
         string name,
         ProductUnitKind kind,
@@ -76,7 +72,7 @@ public sealed class Product : AggregateRoot
             throw new InvalidOperationException("A product can have only one inventory base unit.");
 
         _units.Add(ProductUnit.Create(
-            unitId, normalizedCode, name, kind, isInventoryBaseUnit,
+            normalizedCode, name, kind, isInventoryBaseUnit,
             isSellable, isOpenPackAllowed, isWeightBased, quantityPrecision));
     }
 

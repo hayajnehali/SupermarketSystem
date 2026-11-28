@@ -9,8 +9,6 @@ public sealed class ProductUnit : EntityBase
 {
     private ProductUnit() { }
 
-    private ProductUnit(Guid id) : base(id) { }
-
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public ProductUnitKind Kind { get; private set; }
@@ -22,7 +20,6 @@ public sealed class ProductUnit : EntityBase
     public byte QuantityPrecision { get; private set; }
 
     internal static ProductUnit Create(
-        Guid id,
         string code,
         string name,
         ProductUnitKind kind,
@@ -44,7 +41,7 @@ public sealed class ProductUnit : EntityBase
         if (isOpenPackAllowed && kind != ProductUnitKind.Package)
             throw new ArgumentException("Open-pack behavior can only be enabled for Package units.", nameof(isOpenPackAllowed));
 
-        return new ProductUnit(id)
+        return new ProductUnit()
         {
             Code = code.Trim().ToUpperInvariant(),
             Name = name.Trim(),

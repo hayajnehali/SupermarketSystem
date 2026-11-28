@@ -16,7 +16,7 @@
 - Central owns centrally governed master data, approvals, online workflows, and synchronized Branch facts/projections.
 - Each Branch owns its physical stock, POS sales, shifts, cash drawer, local receiving/fulfillment execution facts, and durable local messaging state.
 - A projection is read-only locally and cannot become a second authority.
-- Every PK is sequential application-generated `Guid` / SQL `uniqueidentifier`; UTC instants are `datetime2(3)`; JOD amounts and quantities use `decimal(18,3)`; mutable concurrency-controlled rows use `rowversion`.
+- Every PK is application-generated UUID v4 (`Guid` / SQL `uniqueidentifier`); UTC instants are `datetime2(3)`; JOD amounts and quantities use `decimal(18,3)`; mutable concurrency-controlled rows use `rowversion`.
 - Delete behavior defaults to Restrict/No Action. Historical financial, stock, audit and synchronization facts are not cascade-deleted.
 
 ## 2. Authoritative corrections applied during reconciliation

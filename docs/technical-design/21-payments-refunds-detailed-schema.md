@@ -10,7 +10,7 @@
 
 ## 1. Payment invariants
 
-1. Every PK is sequential application-generated `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+1. Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 2. Monetary values use `decimal(18,3)` for JOD storage and internal calculations. Final JOD invoice amounts use the approved two-decimal rounding; the technical half-rounding tie-breaker remains open until implementation.
 3. An online electronic payment is successful only after trusted server-side provider verification/callback. A POS bank-terminal payment is not integrated: the cashier operates the bank terminal independently and records its successful result in POS. The system records the cashier's confirmation, not a bank-verified callback.
 4. An invoice/order cannot be marked paid or completed while any required payment remains pending, failed or unconfirmed.
@@ -46,7 +46,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentProviderId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentProviderId | uniqueidentifier | No | PK; UUID v4 |
 | ProviderCode | nvarchar(50) | No | Unique stable code |
 | Name | nvarchar(150) | No | Provider display name |
 | ProviderStatus | tinyint | No | Pending / Active / Suspended |
@@ -65,7 +65,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentProviderConfigurationId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentProviderConfigurationId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
 | Environment | tinyint | No | Sandbox / Production |
 | MerchantAccountReference | nvarchar(150) | Yes | Non-secret merchant account reference |
@@ -87,7 +87,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentMethodId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentMethodId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentMethodCode | nvarchar(40) | No | Unique stable code |
 | Name | nvarchar(120) | No | Display name |
 | MethodType | tinyint | No | Cash / Electronic |
@@ -112,7 +112,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentTransactionId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentTransactionId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentMethodId | uniqueidentifier | No | Approved method GUID |
 | PaymentProviderId | uniqueidentifier | Yes | Provider GUID for online provider-integrated electronic method; null for independent POS bank-terminal method |
 | SourceType | tinyint | No | POSInvoice / OnlineOrder |
@@ -145,7 +145,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentAttemptId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentTransactionId | uniqueidentifier | No | FK → local PaymentTransactions |
 | AttemptNumber | int | No | Positive sequence per transaction |
 | PaymentProviderId | uniqueidentifier | Yes | Provider GUID |
@@ -169,7 +169,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentProviderEventId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentProviderEventId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
 | ProviderEventId | nvarchar(180) | No | Provider's unique event ID |
 | ProviderTransactionReference | nvarchar(150) | Yes | Provider transaction reference |
@@ -194,7 +194,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RefundId | uniqueidentifier | No | PK; sequential Guid |
+| RefundId | uniqueidentifier | No | PK; UUID v4 |
 | OriginalPaymentTransactionId | uniqueidentifier | No | Original successful payment GUID |
 | SourceType | tinyint | No | POSReturn / OnlineOrderReturn / PaidInvoiceCancellation |
 | SourceTransactionId | uniqueidentifier | No | Return or order/invoice GUID |
@@ -226,7 +226,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RefundLineId | uniqueidentifier | No | PK; sequential Guid |
+| RefundLineId | uniqueidentifier | No | PK; UUID v4 |
 | RefundId | uniqueidentifier | No | FK → Refunds |
 | SourceLineId | uniqueidentifier | Yes | Original invoice/order/return line GUID |
 | RefundedQuantity | decimal(18,3) | Yes | Optional quantity where line-based |
@@ -244,7 +244,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RefundAttemptId | uniqueidentifier | No | PK; sequential Guid |
+| RefundAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | RefundId | uniqueidentifier | No | FK → Central Refunds |
 | AttemptNumber | int | No | Positive sequence |
 | ProviderRefundReference | nvarchar(150) | Yes | Provider refund reference |
@@ -279,7 +279,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| RefundMethodExceptionDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| RefundMethodExceptionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | RefundMethodExceptionRequestId | uniqueidentifier | No | FK → Central request copy |
 | Decision | tinyint | No | Approve / Reject |
 | ApprovedRefundMethodId | uniqueidentifier | Yes | Required when approved |
@@ -298,7 +298,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentReconciliationId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentReconciliationId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
 | SettlementReference | nvarchar(150) | No | Provider settlement batch/reference |
 | SettlementDate | date | No | Provider settlement business date |
@@ -317,7 +317,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PaymentReconciliationLineId | uniqueidentifier | No | PK; sequential Guid |
+| PaymentReconciliationLineId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentReconciliationId | uniqueidentifier | No | FK → PaymentReconciliations |
 | PaymentTransactionId | uniqueidentifier | Yes | Central transaction/projection GUID |
 | ProviderTransactionReference | nvarchar(150) | Yes | Provider reference |

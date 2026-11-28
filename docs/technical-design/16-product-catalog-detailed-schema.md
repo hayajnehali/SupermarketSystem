@@ -10,7 +10,7 @@
 
 ## 1. Shared conventions
 
-- Every PK is application-generated sequential `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
+- Every PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
 - All local FKs are `uniqueidentifier` and reference a table in the same database only.
 - Central catalogue tables are authoritative; Branch copies are read-only approved projections.
 - UTC instants use `datetime2(3)`; calendar-only values use `date`.
@@ -46,7 +46,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductCategoryId | uniqueidentifier | No | PK; sequential Guid |
+| ProductCategoryId | uniqueidentifier | No | PK; UUID v4 |
 | ParentCategoryId | uniqueidentifier | Yes | Self-FK → ProductCategories |
 | CategoryCode | nvarchar(50) | No | Unique stable code |
 | Name | nvarchar(150) | No | Category name |
@@ -73,7 +73,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| BrandId | uniqueidentifier | No | PK; sequential Guid |
+| BrandId | uniqueidentifier | No | PK; UUID v4 |
 | BrandCode | nvarchar(50) | No | Unique stable code |
 | Name | nvarchar(150) | No | Brand name |
 | IsActive | bit | No | Deactivation only |
@@ -84,7 +84,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CountryId | uniqueidentifier | No | PK; sequential Guid |
+| CountryId | uniqueidentifier | No | PK; UUID v4 |
 | CountryCode | char(2) | No | Unique ISO 3166-1 alpha-2 code |
 | Name | nvarchar(100) | No | Country display name |
 | IsActive | bit | No | Reference status |
@@ -98,7 +98,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductId | uniqueidentifier | No | PK; sequential Guid |
+| ProductId | uniqueidentifier | No | PK; UUID v4 |
 | SKU | nvarchar(60) | No | Unique; distinct size/type is a distinct product/SKU |
 | Name | nvarchar(200) | No | Product name |
 | Description | nvarchar(2000) | Yes | Optional display description |
@@ -127,7 +127,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductBranchAvailabilityId | uniqueidentifier | No | PK; sequential Guid |
+| ProductBranchAvailabilityId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | AvailabilityStatus | tinyint | No | Permitted / NotPermitted |
@@ -148,7 +148,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductBarcodeId | uniqueidentifier | No | PK; sequential Guid |
+| ProductBarcodeId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductUnitId | uniqueidentifier | Yes | Optional FK → ProductUnits when barcode identifies a particular selling/package unit |
 | BarcodeValue | nvarchar(64) | No | Canonical normalized barcode value |
@@ -171,7 +171,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductUnitId | uniqueidentifier | No | PK; sequential Guid |
+| ProductUnitId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | UnitCode | nvarchar(30) | No | Unique within Product |
 | UnitName | nvarchar(80) | No | Unit display name |
@@ -197,7 +197,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductUnitConversionId | uniqueidentifier | No | PK; sequential Guid |
+| ProductUnitConversionId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | FromProductUnitId | uniqueidentifier | No | FK → ProductUnits for this Product |
 | ToProductUnitId | uniqueidentifier | No | FK → ProductUnits for this Product |
@@ -218,7 +218,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CompositeProductComponentId | uniqueidentifier | No | PK; sequential Guid |
+| CompositeProductComponentId | uniqueidentifier | No | PK; UUID v4 |
 | CompositeProductId | uniqueidentifier | No | FK → Products |
 | ComponentProductId | uniqueidentifier | No | FK → Products |
 | ComponentProductUnitId | uniqueidentifier | No | FK → ProductUnits belonging to ComponentProductId |
@@ -242,7 +242,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductAttributeDefinitionId | uniqueidentifier | No | PK; sequential Guid |
+| ProductAttributeDefinitionId | uniqueidentifier | No | PK; UUID v4 |
 | AttributeCode | nvarchar(80) | No | Unique stable code |
 | Name | nvarchar(120) | No | Display label |
 | ValueType | tinyint | No | Text / Number / Boolean / Date; stable constants |
@@ -258,7 +258,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductAttributeId | uniqueidentifier | No | PK; sequential Guid |
+| ProductAttributeId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductAttributeDefinitionId | uniqueidentifier | No | FK → ProductAttributeDefinitions |
 | TextValue | nvarchar(2000) | Yes | Used for text attributes |
@@ -280,7 +280,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductMediaId | uniqueidentifier | No | PK; sequential Guid |
+| ProductMediaId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | StorageKey | nvarchar(500) | No | Protected storage/object key; not a public arbitrary URL |
 | MediaType | tinyint | No | Image type code |
@@ -305,7 +305,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductRequestId | uniqueidentifier | No | PK; sequential Guid generated at origin and preserved centrally |
+| ProductRequestId | uniqueidentifier | No | PK; UUID v4 generated at origin and preserved centrally |
 | SourceBranchId | uniqueidentifier | No | Branch identity; FK only in Central copy to org.Branches |
 | RequestedByEmployeeId | uniqueidentifier | No | Employee GUID; Central copy may FK to org.Employees, Branch copy has no cross-db FK |
 | SubmittedAtUtc | datetime2(3) | No | UTC |
@@ -318,7 +318,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductRequestLineId | uniqueidentifier | No | PK; sequential Guid |
+| ProductRequestLineId | uniqueidentifier | No | PK; UUID v4 |
 | ProductRequestId | uniqueidentifier | No | FK to local ProductRequests copy |
 | ProposedSKU | nvarchar(60) | Yes | Optional proposed SKU; Central validates uniqueness |
 | ProposedName | nvarchar(200) | No | Proposed product name |
@@ -333,7 +333,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ProductRequestDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| ProductRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | ProductRequestId | uniqueidentifier | No | FK → Central ProductRequests |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
 | Reason | nvarchar(1000) | No | Decision explanation |
