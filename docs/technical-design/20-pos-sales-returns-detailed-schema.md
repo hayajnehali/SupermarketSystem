@@ -46,7 +46,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CashierShiftId | uniqueidentifier | No | PK; sequential Guid |
+| CashierShiftId | uniqueidentifier | No | PK; UUID v4 |
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID; Branch authorization snapshot reference |
 | POSDeviceId | uniqueidentifier | No | Registered POS device GUID |
 | ShiftStatus | tinyint | No | Open / Closing / Closed |
@@ -67,7 +67,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CashDrawerTransactionId | uniqueidentifier | No | PK; sequential Guid |
+| CashDrawerTransactionId | uniqueidentifier | No | PK; UUID v4 |
 | CashierShiftId | uniqueidentifier | No | FK → CashierShifts |
 | TransactionType | tinyint | No | CashSale / CashRefund / CashIn / CashOut / ApprovedAdjustment |
 | Amount | decimal(18,3) | No | Positive amount; direction determined by type |
@@ -87,7 +87,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CashDrawerReconciliationId | uniqueidentifier | No | PK; sequential Guid |
+| CashDrawerReconciliationId | uniqueidentifier | No | PK; UUID v4 |
 | CashierShiftId | uniqueidentifier | No | Unique FK → CashierShifts |
 | ExpectedCashAmount | decimal(18,3) | No | Calculated from opening float and posted drawer transactions |
 | CountedCashAmount | decimal(18,3) | No | Actual counted amount |
@@ -110,7 +110,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SuspendedSaleId | uniqueidentifier | No | PK; sequential Guid |
+| SuspendedSaleId | uniqueidentifier | No | PK; UUID v4 |
 | CashierShiftId | uniqueidentifier | No | FK → CashierShifts |
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID |
 | POSDeviceId | uniqueidentifier | No | Device GUID |
@@ -124,7 +124,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SuspendedSaleLineId | uniqueidentifier | No | PK; sequential Guid |
+| SuspendedSaleLineId | uniqueidentifier | No | PK; UUID v4 |
 | SuspendedSaleId | uniqueidentifier | No | FK → SuspendedSales |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
@@ -144,7 +144,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InvoiceSequenceId | uniqueidentifier | No | PK; sequential Guid |
+| InvoiceSequenceId | uniqueidentifier | No | PK; UUID v4 |
 | SequenceYear | int | No | Branch-local business year |
 | LastIssuedNumber | bigint | No | Monotonic counter |
 | UpdatedAtUtc | datetime2(3) | No | UTC |
@@ -161,7 +161,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesInvoiceId | uniqueidentifier | No | PK; sequential Guid |
+| SalesInvoiceId | uniqueidentifier | No | PK; UUID v4 |
 | InvoiceNumber | nvarchar(40) | No | Human-readable branch/year/sequence number |
 | SequenceYear | int | No | Branch-local year |
 | SequenceNumber | bigint | No | Branch/year sequence |
@@ -194,7 +194,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesInvoiceLineId | uniqueidentifier | No | PK; sequential Guid |
+| SalesInvoiceLineId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
@@ -221,7 +221,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesInvoiceDiscountId | uniqueidentifier | No | PK; sequential Guid |
+| SalesInvoiceDiscountId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | SalesInvoiceLineId | uniqueidentifier | Yes | Optional FK → SalesInvoiceLines; null for basket-level discount |
 | DiscountSourceType | tinyint | No | ProductPromotion / BasketPromotion / Coupon |
@@ -243,7 +243,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesInvoiceBatchIssueId | uniqueidentifier | No | PK; sequential Guid |
+| SalesInvoiceBatchIssueId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceLineId | uniqueidentifier | No | FK → SalesInvoiceLines |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | QuantityIssued | decimal(18,3) | No | Positive quantity |
@@ -254,7 +254,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CompositeSaleComponentIssueId | uniqueidentifier | No | PK; sequential Guid |
+| CompositeSaleComponentIssueId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceLineId | uniqueidentifier | No | FK → composite product invoice line |
 | ComponentProductId | uniqueidentifier | No | Component Product GUID |
 | ComponentProductUnitId | uniqueidentifier | No | Component unit GUID |
@@ -273,7 +273,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalePaymentAllocationId | uniqueidentifier | No | PK; sequential Guid |
+| SalePaymentAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | PaymentTransactionId | uniqueidentifier | No | Local Payments transaction GUID |
 | PaymentMethodId | uniqueidentifier | No | Approved payment-method GUID/projection |
@@ -293,7 +293,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InvoicePrintRecordId | uniqueidentifier | No | PK; sequential Guid |
+| InvoicePrintRecordId | uniqueidentifier | No | PK; UUID v4 |
 | SalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | PrintedByEmployeeId | uniqueidentifier | No | Actor |
 | PrintedAtUtc | datetime2(3) | No | UTC |
@@ -322,7 +322,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| InvoiceCancellationDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| InvoiceCancellationDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | InvoiceCancellationRequestId | uniqueidentifier | No | FK → Central request copy |
 | Decision | tinyint | No | Approve / Reject |
 | Reason | nvarchar(1000) | No | Central decision reason |
@@ -342,7 +342,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnId | uniqueidentifier | No | PK; UUID v4 |
 | ReturnReference | nvarchar(50) | No | Unique Branch return reference |
 | OriginalSalesInvoiceId | uniqueidentifier | Yes | Original invoice GUID; null only for Central-approved exception |
 | CustomerId | uniqueidentifier | Yes | Customer GUID where identified |
@@ -356,7 +356,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnLineId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnLineId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnId | uniqueidentifier | No | FK → SalesReturns |
 | OriginalSalesInvoiceLineId | uniqueidentifier | Yes | Original line GUID; required for normal return |
 | ProductId | uniqueidentifier | No | Product GUID |
@@ -371,7 +371,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnBatchAllocationId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnBatchAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
 | SalesInvoiceBatchIssueId | uniqueidentifier | No | FK → original SalesInvoiceBatchIssues |
 | ReturnedQuantity | decimal(18,3) | No | Portion returned from this original batch issue |
@@ -388,7 +388,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnInspectionId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnInspectionId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
 | InspectionOutcome | tinyint | No | Sellable / QuarantineOrReview / DamagedOrExpired |
 | InspectionNotes | nvarchar(1000) | Yes | Findings |
@@ -400,7 +400,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnDispositionId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnDispositionId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
 | DispositionType | tinyint | No | ReturnToSellableStock / Quarantine / AwaitCentralDisposalApproval |
 | Quantity | decimal(18,3) | No | Positive disposition quantity |
@@ -422,7 +422,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SalesReturnExceptionDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| SalesReturnExceptionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnId | uniqueidentifier | No | Central return GUID |
 | Decision | tinyint | No | Approve / Reject |
 | Reason | nvarchar(1000) | No | Central exception decision |
@@ -435,7 +435,7 @@ A return without an original invoice is an exception and must be referred to Cen
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ExchangeLinkId | uniqueidentifier | No | PK; sequential Guid |
+| ExchangeLinkId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnId | uniqueidentifier | No | FK → SalesReturns |
 | ReplacementSalesInvoiceId | uniqueidentifier | No | FK → SalesInvoices |
 | LinkedAtUtc | datetime2(3) | No | UTC |

@@ -9,8 +9,6 @@ public sealed class ProductCategory : AggregateRoot
 {
     private ProductCategory() { }
 
-    private ProductCategory(Guid id) : base(id) { }
-
     public Guid? ParentCategoryId { get; private set; }
     public string CategoryCode { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
@@ -19,23 +17,20 @@ public sealed class ProductCategory : AggregateRoot
     public bool IsActive { get; private set; } = true;
 
     public static ProductCategory Create(
-        Guid id,
         Guid? parentCategoryId,
         string categoryCode,
         string name,
         string? description,
         int displayOrder)
     {
-        if (parentCategoryId == Guid.Empty || parentCategoryId == id)
+        if (parentCategoryId == Guid.Empty)
             throw new ArgumentException("Parent category ID is invalid.", nameof(parentCategoryId));
 
         ArgumentException.ThrowIfNullOrWhiteSpace(categoryCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         if (!string.Equals(categoryCode, categoryCode.Trim(), StringComparison.Ordinal))
-            throw new ArgumentException(
-                "Category code cannot contain leading or trailing whitespace.",
-                nameof(categoryCode));
+            throw new ArgumentException("Category code cannot contain leading or trailing whitespace.", nameof(categoryCode));
 
         var normalizedName = name.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
@@ -49,7 +44,7 @@ public sealed class ProductCategory : AggregateRoot
         if (displayOrder < 0)
             throw new ArgumentOutOfRangeException(nameof(displayOrder), "Display order cannot be negative.");
 
-        return new ProductCategory(id)
+        return new ProductCategory
         {
             ParentCategoryId = parentCategoryId,
             CategoryCode = categoryCode,

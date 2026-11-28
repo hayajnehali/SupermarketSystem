@@ -26,7 +26,6 @@ public sealed class ProductService(
             throw new InvalidOperationException($"Active category '{request.CategoryId}' does not exist.");
 
         var product = Product.Create(
-            request.ProductId,
             request.Sku,
             request.Name,
             request.CategoryId,
@@ -38,7 +37,6 @@ public sealed class ProductService(
         foreach (var unit in request.Units)
         {
             product.AddUnit(
-                unit.UnitId,
                 unit.Code,
                 unit.Name,
                 unit.Kind,

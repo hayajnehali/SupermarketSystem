@@ -8,8 +8,11 @@ public abstract class EntityBase : IEquatable<EntityBase>
 {
     protected EntityBase()
     {
+        Id = Guid.NewGuid();
     }
 
+    // Retained for specialized reconstitution scenarios; normal domain creation
+    // must use the parameterless constructor and generate identity automatically.
     protected EntityBase(Guid id)
     {
         if (id == Guid.Empty)

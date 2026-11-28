@@ -68,7 +68,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierPaymentId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierPaymentId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | One payment is for one supplier |
 | PaymentReference | nvarchar(100) | No | Central unique reference |
 | PaymentAmount | decimal(18,3) | No | Positive amount |
@@ -87,7 +87,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| SupplierPaymentAllocationId | uniqueidentifier | No | PK; sequential Guid |
+| SupplierPaymentAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierPaymentId | uniqueidentifier | No | FK → SupplierPayments |
 | SupplierId | uniqueidentifier | No | Repeated for same-supplier composite FK validation |
 | SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |

@@ -30,7 +30,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CustomerId | uniqueidentifier | No | PK; sequential Guid |
+| CustomerId | uniqueidentifier | No | PK; UUID v4 |
 | UserId | uniqueidentifier | No | Unique FK → `auth.Users.UserId`; linked user must have `AccountType = Customer` |
 | CustomerNumber | nvarchar(40) | No | Unique stable customer reference |
 | FullName | nvarchar(200) | No | Customer display name |
@@ -54,7 +54,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CustomerPhoneVerificationId | uniqueidentifier | No | PK; sequential Guid |
+| CustomerPhoneVerificationId | uniqueidentifier | No | PK; UUID v4 |
 | CustomerId | uniqueidentifier | No | FK → Customers; verification belongs to a pending customer account |
 | PhoneNumber | nvarchar(32) | No | Normalized target phone |
 | OtpHash | varbinary(64) | No | One-way verifier; never plaintext OTP |
@@ -76,7 +76,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CustomerDuplicateResolutionId | uniqueidentifier | No | PK; sequential Guid |
+| CustomerDuplicateResolutionId | uniqueidentifier | No | PK; UUID v4 |
 | DuplicateCustomerId | uniqueidentifier | No | FK → Customers |
 | CanonicalCustomerId | uniqueidentifier | No | FK → Customers |
 | ResolutionStatus | tinyint | No | Proposed / Approved / Rejected / Completed |
@@ -100,7 +100,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CartId | uniqueidentifier | No | PK; sequential Guid |
+| CartId | uniqueidentifier | No | PK; UUID v4 |
 | CustomerId | uniqueidentifier | No | FK → crm.Customers |
 | SelectedBranchId | uniqueidentifier | Yes | FK → org.Branches; selected branch before confirmation |
 | CartStatus | tinyint | No | Active / ConvertedToOrder / Abandoned |
@@ -112,7 +112,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CartLineId | uniqueidentifier | No | PK; sequential Guid |
+| CartLineId | uniqueidentifier | No | PK; UUID v4 |
 | CartId | uniqueidentifier | No | FK → Carts |
 | ProductId | uniqueidentifier | No | Central Product GUID |
 | ProductUnitId | uniqueidentifier | No | Central ProductUnit GUID |
@@ -132,7 +132,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderId | uniqueidentifier | No | PK; sequential Guid |
+| OrderId | uniqueidentifier | No | PK; UUID v4 |
 | OrderNumber | nvarchar(50) | No | Unique human-readable reference |
 | CustomerId | uniqueidentifier | No | FK → crm.Customers |
 | BranchId | uniqueidentifier | No | FK → org.Branches; exactly one fulfillment branch |
@@ -153,7 +153,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderLineId | uniqueidentifier | No | PK; sequential Guid |
+| OrderLineId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
@@ -184,7 +184,7 @@
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderStatusHistoryId | uniqueidentifier | No | PK; sequential Guid |
+| OrderStatusHistoryId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | PreviousStatus | tinyint | Yes | Null for initial status |
 | NewStatus | tinyint | No | New order status |
@@ -202,7 +202,7 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderReservationId | uniqueidentifier | No | PK; sequential Guid |
+| OrderReservationId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | ReservationStatus | tinyint | No | Pending / Accepted / PaymentConfirmed / Released / Expired / Rejected |
 | RequestedAtUtc | datetime2(3) | No | UTC |
@@ -226,7 +226,7 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderDeliveryDetailId | uniqueidentifier | No | PK; sequential Guid |
+| OrderDeliveryDetailId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | Unique FK → Orders |
 | DeliveryCityId | uniqueidentifier | Yes | FK → DeliveryCities; required for delivery |
 | DeliveryAreaId | uniqueidentifier | Yes | FK → DeliveryAreas; required for delivery |
@@ -244,7 +244,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryCityId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryCityId | uniqueidentifier | No | PK; UUID v4 |
 | CityCode | nvarchar(40) | No | Unique code |
 | Name | nvarchar(120) | No | City display name |
 | IsActive | bit | No | Availability |
@@ -254,7 +254,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryAreaId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryAreaId | uniqueidentifier | No | PK; UUID v4 |
 | DeliveryCityId | uniqueidentifier | No | FK → DeliveryCities |
 | AreaCode | nvarchar(50) | No | Unique within city |
 | Name | nvarchar(120) | No | Village/area display name |
@@ -265,7 +265,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryFeeRuleId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryFeeRuleId | uniqueidentifier | No | PK; UUID v4 |
 | DeliveryAreaId | uniqueidentifier | No | FK → DeliveryAreas |
 | FeeAmount | decimal(18,3) | No | Non-negative delivery fee |
 | CurrencyCode | char(3) | No | JOD |
@@ -278,7 +278,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FreeDeliveryRuleId | uniqueidentifier | No | PK; sequential Guid |
+| FreeDeliveryRuleId | uniqueidentifier | No | PK; UUID v4 |
 | RuleCode | nvarchar(60) | No | Unique code |
 | DeliveryAreaId | uniqueidentifier | Yes | Null = all areas; otherwise FK → DeliveryAreas |
 | ConditionType | tinyint | No | Central-approved eligibility condition |
@@ -300,7 +300,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StorePolicyId | uniqueidentifier | No | PK; sequential Guid |
+| StorePolicyId | uniqueidentifier | No | PK; UUID v4 |
 | Version | bigint | No | Monotonic Central version |
 | MinimumOrderAmount | decimal(18,3) | No | Uniform minimum across all areas |
 | CurrencyCode | char(3) | No | JOD |
@@ -321,7 +321,7 @@ Minimum order value is uniform across cities/areas. Confirmation is blocked belo
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderCancellationRequestId | uniqueidentifier | No | PK; sequential Guid |
+| OrderCancellationRequestId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | RequestedByCustomerId | uniqueidentifier | Yes | Customer GUID if customer initiated |
 | RequestedByUserId | uniqueidentifier | Yes | Employee/system actor if internally initiated |
@@ -335,7 +335,7 @@ Minimum order value is uniform across cities/areas. Confirmation is blocked belo
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderCancellationDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| OrderCancellationDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | OrderCancellationRequestId | uniqueidentifier | No | FK → OrderCancellationRequests |
 | Decision | tinyint | No | Approve / Reject |
 | Reason | nvarchar(1000) | No | Central decision reason |
@@ -346,7 +346,7 @@ Minimum order value is uniform across cities/areas. Confirmation is blocked belo
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderCancellationDecisionLineId | uniqueidentifier | No | PK; sequential Guid |
+| OrderCancellationDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | OrderCancellationDecisionId | uniqueidentifier | No | FK → OrderCancellationDecisions |
 | OrderLineId | uniqueidentifier | No | FK → OrderLines |
 | ProductDisposition | tinyint | No | AwaitBranchReturnInspection / ReturnToSellableAfterInspection / Quarantine / OtherApprovedDisposition |
@@ -361,7 +361,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FulfillmentTaskId | uniqueidentifier | No | PK; sequential Guid |
+| FulfillmentTaskId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | TaskType | tinyint | No | Picking / Delivery / Pickup |
@@ -388,7 +388,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FulfillmentExceptionDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| FulfillmentExceptionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentExceptionId | uniqueidentifier | No | Central exception GUID |
 | Decision | tinyint | No | Central-approved outcome code |
 | Reason | nvarchar(1000) | No | Required |
@@ -399,7 +399,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FulfillmentExceptionDecisionLineId | uniqueidentifier | No | PK; sequential Guid |
+| FulfillmentExceptionDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentExceptionDecisionId | uniqueidentifier | No | FK → FulfillmentExceptionDecisions |
 | OrderLineId | uniqueidentifier | No | FK → Central OrderLines |
 | ApprovedOutcome | tinyint | No | Central decision outcome; no substitute outcome is permitted |
@@ -420,7 +420,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| OrderNotificationId | uniqueidentifier | No | PK; sequential Guid |
+| OrderNotificationId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | CustomerId | uniqueidentifier | No | FK → Customers |
 | NotificationType | tinyint | No | Order status event type |
@@ -434,7 +434,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| NotificationDeliveryAttemptId | uniqueidentifier | No | PK; sequential Guid |
+| NotificationDeliveryAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | OrderNotificationId | uniqueidentifier | No | FK → OrderNotifications |
 | AttemptNumber | int | No | Positive sequence |
 | AttemptedAtUtc | datetime2(3) | No | UTC |
@@ -453,7 +453,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| LoyaltyProgramRuleId | uniqueidentifier | No | PK; sequential Guid |
+| LoyaltyProgramRuleId | uniqueidentifier | No | PK; UUID v4 |
 | Version | bigint | No | Monotonic version |
 | EarningRulePayload | nvarchar(max) | No | Centrally configured earn calculation and eligible-spend basis |
 | RedemptionRulePayload | nvarchar(max) | No | Centrally configured redemption value, minimum and limits |
@@ -475,7 +475,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| LoyaltyAccountId | uniqueidentifier | No | PK; sequential Guid |
+| LoyaltyAccountId | uniqueidentifier | No | PK; UUID v4 |
 | CustomerId | uniqueidentifier | No | Unique FK → Customers |
 | AccountStatus | tinyint | No | Active / Suspended |
 | CurrentPointsBalance | decimal(18,3) | No | Cached projection; ledger remains source of truth |
@@ -509,7 +509,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| LoyaltyPointLotId | uniqueidentifier | No | PK; sequential Guid |
+| LoyaltyPointLotId | uniqueidentifier | No | PK; UUID v4 |
 | EarnTransactionId | uniqueidentifier | No | Unique FK → earning LoyaltyPointTransactions |
 | LoyaltyAccountId | uniqueidentifier | No | FK → LoyaltyAccounts |
 | EarnedPoints | decimal(18,3) | No | Positive earned points |
@@ -523,7 +523,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| LoyaltyPointLotAllocationId | uniqueidentifier | No | PK; sequential Guid |
+| LoyaltyPointLotAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | LoyaltyPointLotId | uniqueidentifier | No | FK → LoyaltyPointLots |
 | LoyaltyPointTransactionId | uniqueidentifier | No | FK → LoyaltyPointTransactions |
 | AllocatedPoints | decimal(18,3) | No | Positive allocated amount |
@@ -549,7 +549,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| CustomerComplaintId | uniqueidentifier | No | PK; sequential Guid |
+| CustomerComplaintId | uniqueidentifier | No | PK; UUID v4 |
 | ComplaintNumber | nvarchar(50) | No | Unique reference number |
 | CustomerId | uniqueidentifier | No | FK → Customers |
 | RelatedOrderId | uniqueidentifier | Yes | Optional FK → online.Orders |
@@ -567,7 +567,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ComplaintAssignmentId | uniqueidentifier | No | PK; sequential Guid |
+| ComplaintAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | CustomerComplaintId | uniqueidentifier | No | FK → CustomerComplaints |
 | AssignedEmployeeId | uniqueidentifier | No | Central responsible employee |
 | AssignedByUserId | uniqueidentifier | No | Central actor |
@@ -579,7 +579,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| ComplaintActionId | uniqueidentifier | No | PK; sequential Guid |
+| ComplaintActionId | uniqueidentifier | No | PK; UUID v4 |
 | CustomerComplaintId | uniqueidentifier | No | FK → CustomerComplaints |
 | ComplaintAssignmentId | uniqueidentifier | Yes | FK → active/relevant assignment |
 | ActionType | tinyint | No | Note / StatusChanged / Contacted / Resolved / Reopened / Closed |
@@ -603,7 +603,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickingSessionId | uniqueidentifier | No | PK; sequential Guid |
+| PickingSessionId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentTaskId | uniqueidentifier | No | Central task GUID; no cross-db FK |
 | OrderId | uniqueidentifier | No | Central order GUID; no cross-db FK |
 | PickedByEmployeeId | uniqueidentifier | No | Branch employee |
@@ -616,7 +616,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickingLineId | uniqueidentifier | No | PK; sequential Guid |
+| PickingLineId | uniqueidentifier | No | PK; UUID v4 |
 | PickingSessionId | uniqueidentifier | No | FK → PickingSessions |
 | OrderLineId | uniqueidentifier | No | Central order line GUID |
 | OrderedProductId | uniqueidentifier | No | Ordered product GUID |
@@ -630,7 +630,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickingLineScanId | uniqueidentifier | No | PK; sequential Guid |
+| PickingLineScanId | uniqueidentifier | No | PK; UUID v4 |
 | PickingLineId | uniqueidentifier | No | FK → PickingLines |
 | ScannedBarcode | nvarchar(64) | No | Exact scanned value |
 | ResolvedProductId | uniqueidentifier | Yes | Product identified by barcode |
@@ -650,7 +650,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryShiftCoordinatorId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryShiftCoordinatorId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | ShiftDate | date | No | Branch-local shift date |
 | ShiftCode | nvarchar(30) | No | Stable shift identifier |
@@ -669,7 +669,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryAssignmentId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentTaskId | uniqueidentifier | No | FK → Central FulfillmentTasks |
 | DeliveryShiftCoordinatorId | uniqueidentifier | No | FK → DeliveryShiftCoordinators |
 | DeliveryEmployeeId | uniqueidentifier | No | Assigned employee GUID |
@@ -685,7 +685,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryAttemptId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryAttemptId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | Central order GUID |
 | DeliveryAssignmentId | uniqueidentifier | No | Central assignment GUID |
 | AttemptNumber | tinyint | No | Must equal 1 |
@@ -713,7 +713,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickupHandoverId | uniqueidentifier | No | PK; sequential Guid |
+| PickupHandoverId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentTaskId | uniqueidentifier | No | Central task GUID |
 | OrderId | uniqueidentifier | No | Central order GUID |
 | HandedOverByEmployeeId | uniqueidentifier | No | Branch employee |
@@ -729,7 +729,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FailedDeliveryReturnId | uniqueidentifier | No | PK; sequential Guid |
+| FailedDeliveryReturnId | uniqueidentifier | No | PK; UUID v4 |
 | DeliveryAttemptId | uniqueidentifier | No | FK → local DeliveryAttempts |
 | OrderId | uniqueidentifier | No | Central order GUID |
 | ReceivedByEmployeeId | uniqueidentifier | No | Branch employee |
@@ -741,7 +741,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| FailedDeliveryReturnLineId | uniqueidentifier | No | PK; sequential Guid |
+| FailedDeliveryReturnLineId | uniqueidentifier | No | PK; UUID v4 |
 | FailedDeliveryReturnId | uniqueidentifier | No | FK → FailedDeliveryReturns |
 | OrderLineId | uniqueidentifier | No | Central order line GUID |
 | ProductId | uniqueidentifier | No | Product GUID |
@@ -752,7 +752,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryReturnInspectionId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryReturnInspectionId | uniqueidentifier | No | PK; UUID v4 |
 | FailedDeliveryReturnLineId | uniqueidentifier | No | FK → FailedDeliveryReturnLines |
 | InspectionOutcome | tinyint | No | Sellable / QuarantineOrReview / DamagedOrExpired |
 | InspectedByEmployeeId | uniqueidentifier | No | Authorized Branch inspector |
@@ -772,7 +772,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryDisputeId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryDisputeId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | DeliveryAttemptId | uniqueidentifier | No | Delivery attempt GUID |
 | CustomerId | uniqueidentifier | No | FK → Customers |
@@ -785,7 +785,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| DeliveryDisputeDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| DeliveryDisputeDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | DeliveryDisputeId | uniqueidentifier | No | FK → DeliveryDisputes |
 | Decision | tinyint | No | Accept / Reject |
 | Reason | nvarchar(1000) | No | Central decision reason |
@@ -803,7 +803,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickupRetentionPolicyId | uniqueidentifier | No | PK; sequential Guid |
+| PickupRetentionPolicyId | uniqueidentifier | No | PK; UUID v4 |
 | Version | bigint | No | Monotonic policy version |
 | RetentionDurationValue | int | No | Positive duration value |
 | RetentionDurationUnit | tinyint | No | Hours / Days |
@@ -820,7 +820,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickupNonCollectionCaseId | uniqueidentifier | No | PK; sequential Guid |
+| PickupNonCollectionCaseId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | PickupRetentionPolicyId | uniqueidentifier | No | FK → PickupRetentionPolicies |
 | PaidAtUtc | datetime2(3) | No | UTC |
@@ -832,7 +832,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| PickupNonCollectionDecisionId | uniqueidentifier | No | PK; sequential Guid |
+| PickupNonCollectionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | PickupNonCollectionCaseId | uniqueidentifier | No | FK → PickupNonCollectionCases |
 | Decision | tinyint | No | Central-approved outcome code |
 | ProductDisposition | tinyint | No | AwaitInspection / ReturnToSellableAfterInspection / Quarantine / OtherApproved |

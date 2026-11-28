@@ -21,6 +21,9 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Use the conventional Application Service Layer already selected by the owner.
 - Do not introduce CQRS, MediatR, command/query handlers, message buses, or a parallel application pattern unless the owner explicitly approves it.
 - Keep all primary keys as `Guid`.
+- Generate entity identities automatically in the Domain `EntityBase` using `Guid.NewGuid()` (UUID v4); callers and Frontend requests must not supply IDs for new Domain entities or child entities.
+- For persistence records that do not have a Domain entity factory, generate UUID v4 values with `Guid.NewGuid()` at the owning application boundary before staging related records/messages. Never use EF Core SQL Server sequential GUID generation or database-only `NEWSEQUENTIALID()` as the project identity policy.
+- IDs must be available before persistence so relationships, Outbox/Inbox records and cross-site correlations can be created consistently. Accept the random-GUID clustered-index fragmentation trade-off; do not silently reintroduce sequential generation.
 
 ## 3. DDD rules
 - Model aggregate roots explicitly by inheriting from `AggregateRoot`; ordinary entities inherit from `EntityBase`.
