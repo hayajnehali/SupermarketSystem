@@ -131,18 +131,18 @@ The Branch is the physical cash-payout authority. The refund aggregate ownership
 | ExecutedByEmployeeId | uniqueidentifier | No | Local FK → org.Employees |
 | ExecutedAtUtc | datetime2(3) | No | UTC |
 | OperationId | uniqueidentifier | No | Stable idempotency identity |
-| CentralCommandId | uniqueidentifier | Yes | Required for Online refund; Central durable command GUID |
+| CentralCommandId | uniqueidentifier | Yes | Required for OnlineOrderRefund and for POSRefund when any original successful tender was electronic and Central approval is required; NULL only for cash-only POS refunds |
 
 **Constraints and transaction boundary**
 - Unique RefundId: one cash execution per refund record. A further partial refund is a new RefundId and new execution.
 - Unique OperationId; duplicate command/retry returns the original execution result.
 - RefundAmount > 0. RefundId/SourceType/SourceTransactionId must match the validated refund aggregate and source transaction before payout.
 - For OnlineOrderRefund, CentralCommandId is required and the command must be authenticated, approved, unexpired under the command contract and durably recorded before payout.
-- For POSRefund, CentralCommandId is NULL; Branch owns the refund aggregate and execution.
+- For POSRefund, Branch owns the refund aggregate and execution. CentralCommandId is required when any original successful tender was electronic, because the cash payout requires prior Central approval; it is NULL only when all original successful tenders were cash. The Application Layer validates this against the immutable original tender allocations before payout.
 - RefundExecution, CashDrawerTransaction, refund-control cap update, ProcessedOperations and Outbox effect commit in one Branch transaction. A successful execution row is immutable; reversal is a separate compensating cash-drawer/financial event.
 - Central receives the same RefundId, SourceBranchId and OperationId as an idempotent execution acknowledgement. No cross-database FK is created.
 
 This table records the actual cash handover. It is not a provider refund attempt and does not call a bank/payment-provider API.
 
 
-Additional RefundExecutions constraints: unique CashDrawerTransactionId ensures one cash drawer event cannot pay two refunds. CHECK RefundAmount > 0. CHECK requires CentralCommandId IS NOT NULL for SourceType=OnlineOrderRefund and IS NULL for SourceType=POSRefund. The referenced CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
+Additional RefundExecutions constraints: unique CashDrawerTransactionId ensures one cash drawer event cannot pay two refunds. CHECK RefundAmount > 0. CHECK requires CentralCommandId IS NOT NULL for SourceType=OnlineOrderRefund. For SourceType=POSRefund, CentralCommandId may be NULL only when all original successful tenders were cash; if any was electronic, the Application Layer requires a valid Central approval command before payout. The referenced CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
