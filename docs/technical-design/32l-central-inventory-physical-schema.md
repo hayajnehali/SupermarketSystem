@@ -317,3 +317,13 @@ This section resolves physical naming and lifecycle precedence against the estab
 - Stock transfer requests originate from Branch employee evidence; Central remains approval/orchestration authority. Dispatch and receipt are executed by Branch commands and Branch-local movements; Central does not directly post Branch inventory.
 
 Where TD-32L provides additional physical metadata (source identity, synchronization timestamps, concurrency, idempotency and Central projection keys), it supplements TD-18. Where a field or lifecycle is not explicitly changed here, TD-18 remains authoritative. These mappings remain design-only and do not authorize DDL or migrations.
+
+
+### 3.5 Warehouse and location reference projections
+
+Where Central reporting or stocktake planning requires Branch warehouse/location descriptions, Central maintains read-only projections of Branch inventory.Warehouses and inventory.WarehouseLocations. Each projection uses a Central-generated Guid PK, SourceBranchId FK to org.Branches, SourceRecordId preserving the Branch source GUID, SourceVersion when supplied, SynchronizedAtUtc and local RowVersion. Unique (SourceBranchId, SourceRecordId) is mandatory.
+
+- Warehouses projection preserves WarehouseCode, Name, IsDefault and IsActive. Unique (SourceBranchId, WarehouseCode); at most one active default warehouse per Branch.
+- WarehouseLocations projection preserves WarehouseCode/warehouse association, LocationCode, Name, LocationType, IsSellableLocation and IsActive. It has a local Central FK to the projected CentralWarehouseId and a nullable local CentralParentLocationId self-FK; SourceParentLocationId preserves the Branch parent GUID for ordered synchronization. Unique (SourceBranchId, CentralWarehouseId, LocationCode).
+- No Branch warehouse/location row becomes Central operational stock authority. If a reporting fact retains a Branch WarehouseId/WarehouseLocationId correlation, it may additionally resolve to the optional Central reference projection; no cross-database FK is introduced.
+- Location projections are applied parent-before-child. A child whose parent projection has not arrived is deferred/retried rather than written with a dangling local FK.
