@@ -165,3 +165,19 @@ These supplements refine or supersede earlier logical wording where explicitly s
 ## 9. Approval record
 
 This register applies the delegated design authority granted by the project owner on 2026-11-28. It records design decisions for implementation; it does not authorize merging a pull request or deploying a database.
+
+
+## 10. Approved Central reconciliation package — 2026-11-29
+
+The owner approved the following physical-design clarifications for incorporation before schema sign-off:
+
+- TD-32A adds Central auth.CustomerSessions, separate from org.EmployeeSessions; idle timeout is 30 minutes and only token hashes are persisted.
+- TD-32B preserves CategoryCode exactly as entered and enforces case-insensitive/accent-sensitive uniqueness in Application validation and SQL.
+- TD-32C removes SupplierInvoiceId from SupplierPayments header, requires CreatedByUserId, introduces SupplierInvoiceNumber normalization and immutable PurchaseOrderRevisions.
+- TD-32F specifies exact SQL types, quota status codes, checks and filtered unique indexes for promotion/coupon usage quotas.
+- TD-32H adds PaymentProviderAccounts; provider event identity/idempotency is scoped to that stable account.
+- TD-21/TD-32H define refund authority by channel: POS Branch authority with Central synchronized history; Online Central approval and Branch cash execution using the same RefundId/OperationId.
+- TD-23/TD-32J standardize audit actor identity as ActorId, interpreted through ActorType.
+- TD-32L specifies Central stocktaking, transfers, policy authority and Branch-originated stock projection schema.
+
+TD-32L is a physical design supplement only. It does not authorize DDL, EF Core entities or migrations. Central and Branch full schema approval remains a separate gate.
