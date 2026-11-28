@@ -45,3 +45,13 @@ The current SQL Server provider dependency chain includes `Microsoft.Data.SqlCli
 2. Explicitly revise the requirement to permit this particular proprietary, redistributable runtime component.
 
 Do not silently take option 2. The SQL Server architecture must not be changed without owner approval.
+
+## Latest verified CI result
+
+Commit `89436b204c6abd9661a2025f28df6811b41f6a50`:
+- .NET 10 Release build and all configured tests: passed (workflow run `46158985600`).
+- Architecture tests: passed (workflow run `46158985600`).
+- Restore with NU1901–NU1904 promoted to errors: passed; no NuGet vulnerability warnings were emitted.
+- License inventory: 79 unique package versions; 77 approved and 2 blocked (workflow run `46158985615`).
+
+The license job is expected to fail while the two blocked packages remain. This is intentional enforcement, not a build/test failure.
