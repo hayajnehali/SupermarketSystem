@@ -147,7 +147,7 @@ Add/confirm these header fields:
 - `NormalizedPaymentReference nvarchar(100) NOT NULL`: comparison key for duplicate prevention where references are entered externally; preserve PaymentReference as entered.
 
 Constraints:
-- Unique PaymentReference under the approved reference comparison collation, and unique NormalizedPaymentReference.
+- Unique PaymentReference using the approved business-reference comparison policy.
 - SupplierPayments has a composite alternate key `(SupplierPaymentId, SupplierId)`; SupplierPaymentAllocations carries SupplierId and references this key. Its invoice relationship uses `(SupplierInvoiceId, SupplierId)` to ensure same-supplier allocation.
 - Remove any single SupplierInvoiceId column/FK from SupplierPayments in the physical mapping. Invoice identity belongs only to SupplierPaymentAllocations.
 - Payment creation, approval, allocation validation and execution remain Central-only and transactionally enforce allocation totals and outstanding invoice caps.
@@ -166,4 +166,4 @@ Normalization contract:
 
 ### 10.3 Purchase order revisions
 
-Add `RevisionNumber int NOT NULL` to PurchaseOrders, default 1, CHECK RevisionNumber >= 1. Add unique `(PurchaseOrderId, RevisionNumber)` to an append-only PurchaseOrderRevisions table containing RevisionId Guid PK, PurchaseOrderId, RevisionNumber, changed-by Central user, ChangedAtUtc, ChangeReason and immutable revision payload/reference. Approved amendments create a new revision; they never overwrite the approved historical order snapshot. The active PurchaseOrders header points to the current revision number under rowversion concurrency.
+Add `RevisionNumber int NOT NULL` to PurchaseOrders, default 1, CHECK RevisionNumber >= 1. Add unique `(PurchaseOrderId, RevisionNumber)` to an append-only PurchaseOrderRevisions table containing PurchaseOrderRevisionId uniqueidentifier Guid PK, PurchaseOrderId uniqueidentifier FK, RevisionNumber int, ChangedByUserId uniqueidentifier FK to auth.Users, ChangedAtUtc datetime2(3), ChangeReason nvarchar(1000), SnapshotPayload nvarchar(max) with ISJSON validation, and nullable ApprovedByUserId/ApprovedAtUtc. Unique (PurchaseOrderId, RevisionNumber); CHECK RevisionNumber >= 1. Revision rows are append-only. Approved amendments create a new revision; they never overwrite the approved historical order snapshot. The active PurchaseOrders header points to the current revision number under rowversion concurrency. Revision 1 is created with the initial approved order; each approved amendment creates the next revision and preserves the previous snapshot.
