@@ -7,8 +7,7 @@ using Supermarket.BuildingBlocks.Time;
 namespace Central.Infrastructure.Persistence;
 
 /// <summary>
-/// Central database context. Module mappings are discovered from this assembly.
-/// Initial migrations remain gated until the complete Central physical schema is mapped.
+/// يمثّل حدّ الوصول إلى قاعدة بيانات النظام المركزي؛ يربط EF Core بكيانات الكتالوج ويطبّق بيانات التدقيق قبل حفظ التغييرات، كما ينفّذ ICentralUnitOfWork.
 /// </summary>
 public sealed class CentralDbContext(
     DbContextOptions<CentralDbContext> options,
