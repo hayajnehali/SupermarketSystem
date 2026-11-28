@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();
+        services.AddScoped<IBrandRepository, BrandRepository>();
+        services.AddScoped<ICountryRepository, CountryRepository>();
         services.AddScoped<ICentralUnitOfWork>(provider => provider.GetRequiredService<CentralDbContext>());
 
         return services;
