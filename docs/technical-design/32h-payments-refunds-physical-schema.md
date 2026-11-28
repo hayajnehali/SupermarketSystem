@@ -119,7 +119,7 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 
 **Constraints**
 - Unique (PaymentProviderId, AccountCode) and unique (PaymentProviderId, Environment, MerchantAccountReference).
-- PaymentProviderAccounts has alternate keys (PaymentProviderAccountId, PaymentProviderId) and (PaymentProviderAccountId, Environment). PaymentProviderConfigurations references PaymentProviderAccountId and Environment through a composite FK to the account; remove its standalone PaymentProviderId field because ProviderId is derived through the account. Its secret references remain external to SQL.
+- PaymentProviderAccounts has alternate key (PaymentProviderAccountId, Environment). PaymentProviderConfigurations references PaymentProviderAccountId and Environment through a composite FK to the account; remove its standalone PaymentProviderId field because ProviderId is derived through the account. Its secret references remain external to SQL.
 - PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId). Do not duplicate PaymentProviderId on the event; derive it through PaymentProviderAccounts.
 - PaymentMethods, online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. Do not duplicate PaymentProviderId on these rows; derive it through PaymentProviderAccounts.
 - Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts. The provider-account scoped unique indexes are filtered to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
