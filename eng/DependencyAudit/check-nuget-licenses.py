@@ -18,27 +18,28 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = sorted([*ROOT.glob("src/**/*.csproj"), *ROOT.glob("tests/**/*.csproj")])
 CACHE = {}
 
-# Manual reviews are package-ID based and include evidence and explicit disposition.
-# Open-source licensing is preferred, not mandatory. A reviewed proprietary component
-# may be accepted as a narrowly scoped EXCEPTION with its terms and rationale documented.
+# Manual reviews are exact-version decisions. Never let a review for one version
+# silently approve a later version with potentially different terms.
+# Proprietary/free-to-use packages are allowed when their cost and usage rights
+# have been reviewed and the conditions are documented.
 MANUAL_LICENSE_OVERRIDES = {
-    "xunit.abstractions": {
+    ("xunit.abstractions", "2.0.3"): {
         "license": "Apache-2.0",
+        "reason": "The exact NuGet package version is covered by the upstream xUnit abstractions project's Apache-2.0 license.",
         "evidence": "https://github.com/xunit/abstractions.xunit/blob/main/license.txt",
     },
-    "microsoft.data.sqlclient.sni.runtime": {
+    ("microsoft.data.sqlclient.sni.runtime", "6.0.3"): {
         "license": "LicenseRef-Microsoft-Proprietary",
         "disposition": "EXCEPTION",
-        "reason": "Narrow runtime exception for the selected SQL Server provider; redistribution remains subject to Microsoft's license terms.",
-        "evidence": "https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3/License",
+        "reason": "No package purchase/subscription is required for this NuGet package. Microsoft's official SqlClient notice permits development/testing and object-code redistribution as part of applications, subject to non-standalone distribution, pass-through end-user/distributor terms, and indemnity conditions. Approved only for the current SQL Server native transport runtime role.",
+        "evidence": "https://github.com/dotnet/SqlClient/blob/main/NOTICE.txt",
     },
-    "microsoft.identity.client.nativeinterop": {
+    ("microsoft.identity.client.nativeinterop", "0.20.6"): {
         "license": "MIT",
-        "reason": "The package is part of Microsoft's MSAL for .NET project; the upstream project publishes an MIT license. NuGet's package metadata exposes only a license-file link.",
+        "reason": "NuGet exposes a license-file link; the exact package is part of Microsoft's MSAL for .NET project whose upstream repository publishes an MIT license. Package-specific bundled broker binaries remain subject to re-review on version changes.",
         "evidence": "https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE",
     },
 }
-
 def packages_from_json(value, found):
     if isinstance(value, dict):
         package_id = value.get("id") or value.get("name")
@@ -56,7 +57,7 @@ def get_license(package_id, version):
     key = (package_id.lower(), version.lower())
     if key in CACHE:
         return CACHE[key]
-    manual = MANUAL_LICENSE_OVERRIDES.get(key[0])
+    manual = MANUAL_LICENSE_OVERRIDES.get(key)
     if manual:
         CACHE[key] = manual["license"]
         return manual["license"]
@@ -78,9 +79,9 @@ def get_license(package_id, version):
     return result
 
 def expression_is_allowed(expression):
-    # Automatically approve only the explicitly reviewed permissive SPDX set.
-    # Other license types require a documented manual override; they are not rejected
-    # merely because they are proprietary or not open source.
+    # Automatically classify only the explicitly recognized permissive SPDX set.
+    # Other license types require exact-version manual review; proprietary status
+    # alone is not a rejection reason. This check cannot determine price or EULA rights.
     tokens = re.findall(r"[A-Za-z0-9.+-]+|[()]", expression)
     if not tokens or "".join(tokens) != re.sub(r"\s+", "", expression):
         return False
@@ -119,7 +120,7 @@ def main():
 
     for package_id, version in ordered_packages:
         license_expression = results[(package_id, version)]
-        manual = MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {})
+        manual = MANUAL_LICENSE_OVERRIDES.get((package_id.lower(), version), {})
         if manual.get("disposition") == "EXCEPTION":
             status = "EXCEPTION"
         elif manual:
@@ -140,10 +141,10 @@ def main():
         print(f"\nFAILED: {len(failures)} package(s) need an explicit license review.")
         print("Review the actual license terms and add a documented package-specific decision; do not assume the package must be open source.")
         return 1
-    exception_count = sum(1 for package_id, _ in ordered_packages
-                          if MANUAL_LICENSE_OVERRIDES.get(package_id.lower(), {}).get("disposition") == "EXCEPTION")
-    manual_count = sum(1 for package_id, _ in ordered_packages
-                       if package_id.lower() in MANUAL_LICENSE_OVERRIDES)
+    exception_count = sum(1 for package_id, version in ordered_packages
+                          if MANUAL_LICENSE_OVERRIDES.get((package_id.lower(), version), {}).get("disposition") == "EXCEPTION")
+    manual_count = sum(1 for package_id, version in ordered_packages
+                       if (package_id.lower(), version) in MANUAL_LICENSE_OVERRIDES)
     print(f"\nPASS: all discovered NuGet package versions have an approved license classification ({manual_count} manual decision(s), {exception_count} proprietary exception(s)).")
     return 0
 
