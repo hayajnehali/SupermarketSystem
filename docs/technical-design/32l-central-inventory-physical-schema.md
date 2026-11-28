@@ -27,7 +27,7 @@ Every Branch-originated Central projection header stores:
 
 A payload conflict for the same source identity is quarantined for reconciliation; it must not overwrite the existing projection silently. Cross-database correlation fields are GUIDs only.
 
-## 3. Branch-originated inventory projections in Central
+## 3. Branch-originated inventory projections in Central\n\n**Compact column-list type legend:** Guid = uniqueidentifier; nullable Guid = uniqueidentifier NULL; datetime2(3) and decimal(18,3) are SQL Server types exactly as written; all other types are SQL Server types exactly as named. PK/FK references are Central-local unless explicitly identified as GUID correlations.
 
 The following tables exist in both databases under the same logical names where required, but authority differs by table. Central copies are read-only and synchronized from Branch.
 
@@ -67,7 +67,7 @@ Central stores immutable Branch movement history for reporting, cost lineage and
 
 Constraints:
 - Unique (SourceBranchId, SourceRecordId) on movement headers and lines.
-- Unique (SourceBranchId, OperationId) for each movement posting purpose.
+- Unique (SourceBranchId, OperationId, SourceTransactionType) for each movement posting purpose; this allows one operation to produce distinct explicitly typed stock effects without duplicate replay.
 - Movement header → lines is 1:N using a local FK.
 - Positive line quantity; non-negative cost/value; source/destination requirements follow MovementType in TD-18.
 - Central projections are append-only. Corrections arrive as new compensating movement records, never UPDATE/DELETE of posted movement facts.
@@ -185,7 +185,7 @@ Unique TransferNumber; CHECK SourceBranchId <> DestinationBranchId; index (Sourc
 
 ### 5.2 inventory.StockTransferLines
 
-Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; ProductId Guid; ProductUnitId Guid; RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); DispatchedQuantity decimal(18,3); ReceivedQuantity decimal(18,3); nullable SourceInventoryBatchId Guid; nullable DestinationInventoryBatchId Guid; LineStatus tinyint; RowVersion.
+Columns: StockTransferLineId Guid PK; StockTransferId Guid FK; LineNumber int NOT NULL (>0); ProductId Guid; ProductUnitId Guid; RequestedQuantity decimal(18,3); ApprovedQuantity decimal(18,3); DispatchedQuantity decimal(18,3); ReceivedQuantity decimal(18,3); nullable SourceInventoryBatchId Guid; nullable DestinationInventoryBatchId Guid; LineStatus tinyint; RowVersion.
 
 - RequestedQuantity > 0; ApprovedQuantity/DispatchedQuantity/ReceivedQuantity >= 0.
 - DispatchedQuantity <= ApprovedQuantity; ReceivedQuantity <= DispatchedQuantity unless a separately approved over/short receipt exception is recorded.
@@ -268,7 +268,7 @@ StockTransferLines includes LineNumber int NOT NULL, unique (StockTransferId, Li
 
 ### 10.3 Branch-originated StockIncreaseRequests
 
-The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy retains the same StockIncreaseRequestId and adds SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references the local Central copy through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
+The authoritative StockIncreaseRequests row is created in the Branch DB. Its Central synchronized copy is read-only, retains the same StockIncreaseRequestId and adds SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc and SynchronizedAtUtc. Unique (SourceBranchId, SourceRecordId) prevents duplicate copies. Central StockIncreaseRequestDecisions references the local Central copy through a Central FK; the decision is returned to Branch through a durable TD-12 command. BranchId is required in both copies; the Central copy also has an FK to org.Branches. There is no cross-database FK.
 
 ### 10.4 Projection write ordering
 
