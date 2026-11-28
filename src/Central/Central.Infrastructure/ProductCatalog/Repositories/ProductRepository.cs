@@ -1,26 +1,24 @@
 using Central.Application.ProductCatalog.Interfaces;
 using Central.Domain.ProductCatalog;
-using Central.Infrastructure.Persistence;
+using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
 /// <summary>
-/// EF Core implementation of the Product aggregate repository.
+/// EF Core query implementation for the Product aggregate.
 /// SKU comparisons use the database column's case-insensitive collation.
 /// </summary>
-public sealed class ProductRepository(CentralDbContext dbContext) : IProductRepository
+public sealed class ProductRepository(
+    IBaseRepository<Product> repository) : IProductRepository
 {
     public Task<bool> ExistsBySkuAsync(
         string sku,
         CancellationToken cancellationToken)
-        => dbContext.Products
+        => repository.Query()
             .AsNoTracking()
             .AnyAsync(x => x.Sku == sku, cancellationToken);
 
     public void Add(Product product)
-    {
-        ArgumentNullException.ThrowIfNull(product);
-        dbContext.Products.Add(product);
-    }
+        => repository.Add(product);
 }
