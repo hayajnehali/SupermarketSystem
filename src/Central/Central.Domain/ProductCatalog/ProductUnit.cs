@@ -51,6 +51,9 @@ public sealed class ProductUnit : EntityBase
         if (isOpenPackAllowed && kind != ProductUnitKind.Package)
             throw new ArgumentException("Open-pack behavior can only be enabled for Package units.", nameof(isOpenPackAllowed));
 
+        if (isWeightBased && kind != ProductUnitKind.Weight)
+            throw new ArgumentException("Weight-based behavior can only be enabled for Weight units.", nameof(isWeightBased));
+
         return new ProductUnit()
         {
             Code = normalizedCode,

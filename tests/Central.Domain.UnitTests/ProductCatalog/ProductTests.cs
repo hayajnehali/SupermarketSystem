@@ -116,6 +116,29 @@ public sealed class ProductTests
             product.AddUnit("EA", "Each", ProductUnitKind.Piece, true, true, true, false, 0));
     }
 
+    [Theory]
+    [InlineData(ProductUnitKind.Piece)]
+    [InlineData(ProductUnitKind.Volume)]
+    [InlineData(ProductUnitKind.Length)]
+    [InlineData(ProductUnitKind.Package)]
+    public void AddUnit_WeightBasedOnNonWeightUnit_Throws(ProductUnitKind kind)
+    {
+        var product = CreateProduct();
+
+        Assert.Throws<ArgumentException>(() =>
+            product.AddUnit("UNIT", "Unit", kind, false, true, false, true, 2));
+    }
+
+    [Fact]
+    public void AddUnit_WeightBasedOnWeightUnit_Succeeds()
+    {
+        var product = CreateProduct();
+
+        product.AddUnit("KG", "Kilogram", ProductUnitKind.Weight, true, true, false, true, 3);
+
+        Assert.True(Assert.Single(product.Units).IsWeightBased);
+    }
+
     [Fact]
     public void DeactivateUnit_PreservesUnitButPreventsNewSales()
     {
