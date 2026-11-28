@@ -363,7 +363,6 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | inventory.StockTransfers | inventory.StockTransferLines | 1:N | Central FK; source/destination Branch, Product, Unit and requested quantity. |
 | inventory.StockTransfers | inventory.StockTransferEvents | 1:N | Central FK; append-only Central lifecycle. |
 | inventory.StockTransfers | inventory.StockTransferBranchEvents | 1:N logical | Cross-database correlation by stable GUID; no cross-database FK. |
-| inventory.ReorderPolicies | inventory.StockIncreaseRequests | 1:N | Central policy and replenishment request; exact policy scope in TD-32L. |
 | payments.Refunds | Branch refund execution record | 1:0..1 logical per responsible Branch | POS refund is Branch-originated and synchronized; Online refund is Central-approved and Branch-executed with same RefundId/OperationId. No cross-database FK. |
 
 The first-release Online order cardinalities are normalized as follows: online.Orders to online.OrderReservations is 1:0..1 (unique OrderId); online.Orders to fulfillment.FulfillmentTasks is 1:0..1 active task. Repeated attempts/assignments are represented by event/history tables, not duplicate active reservation/task rows. This statement supersedes any earlier broader 1:N wording for the first-release active reservation/task relationships.
