@@ -31,20 +31,7 @@ Other license expressions are not automatically rejected because they are propri
 - `Microsoft.Data.SqlClient.SNI.runtime 6.0.3`: proprietary Microsoft .NET Library terms; not OSI-approved open source. NuGet provides the package without a package purchase/subscription. Microsoft's official SqlClient notice permits development/testing use and object-code redistribution as part of applications, subject to conditions: not standalone distribution, pass-through protective terms for distributors/end users, and an indemnity obligation. Approved for its current SQL Server native transport runtime role as a documented proprietary approval, not as OSS. Reassess on version or deployment-model changes. Evidence: https://github.com/dotnet/SqlClient/blob/main/NOTICE.txt and https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3.
 - `Microsoft.Identity.Client.NativeInterop 0.20.6`: NuGet metadata exposes a license-file link rather than an SPDX expression. The package is part of Microsoft's MSAL for .NET project, whose upstream repository publishes an MIT License. Manually classified as MIT based on the upstream license evidence; recheck package-specific bundled broker binaries and terms on version changes. Evidence: https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE and https://www.nuget.org/packages/Microsoft.Identity.Client.NativeInterop/0.20.6.
 
-The former package-ID-wide manual override for `xunit.abstractions` has been removed. Versions without a version-specific manual decision are evaluated using their own NuGet metadata and held for review if that metadata is insufficient.
-
-## Security servicing
-
-The first dependency inventory identified vulnerable transitive versions:
-- `System.Security.Cryptography.Pkcs 9.0.4`
-- `System.Security.Cryptography.Xml 9.0.0`
-
-The branch adds Central Package Management transitive pins for:
-- `Microsoft.Data.SqlClient 6.1.8` (LTS line)
-- `System.Security.Cryptography.Pkcs 9.0.23`
-- `System.Security.Cryptography.Xml 9.0.23`
-
-The .NET 10 solution restore/build and vulnerability audit must pass before considering these remediations complete. CI restore treats NU1901–NU1904 as errors. Keep this file updated with the exact CI run and results; do not infer success from the version declarations alone.
+`xunit.abstractions 2.0.3` is manually classified as Apache-2.0 based on the upstream project's license file. This is an exact-version decision; a different version requires its own review.
 
 ## Explicit limitations
 

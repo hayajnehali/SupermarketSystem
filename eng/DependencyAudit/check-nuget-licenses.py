@@ -23,6 +23,11 @@ CACHE = {}
 # Proprietary/free-to-use packages are allowed when their cost and usage rights
 # have been reviewed and the conditions are documented.
 MANUAL_LICENSE_OVERRIDES = {
+    ("xunit.abstractions", "2.0.3"): {
+        "license": "Apache-2.0",
+        "reason": "The exact NuGet package version is covered by the upstream xUnit abstractions project's Apache-2.0 license.",
+        "evidence": "https://github.com/xunit/abstractions.xunit/blob/main/license.txt",
+    },
     ("microsoft.data.sqlclient.sni.runtime", "6.0.3"): {
         "license": "LicenseRef-Microsoft-Proprietary",
         "disposition": "EXCEPTION",
