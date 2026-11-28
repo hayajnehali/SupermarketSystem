@@ -179,13 +179,13 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 
 1. **Offline employee credential verifier (High):** Complete the threat model, cryptographic construction, key custody/rotation, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
 2. **Customer token transport/lifetime (High):** Finalize access/refresh token transport, lifetimes and revocation behavior beyond the approved `auth.CustomerSessions` persistence/hash/rotation boundary.
-3. **Online-order refund handover UX (High):** Finalize customer verification, receipt/evidence and handover UX before implementing the affected fulfillment experience. The refund authority, durable command, same RefundId/OperationId and Branch cash execution contract are already approved.
-4. **Supplier payment physical enum/reference (Medium):** Define the numeric `SupplierPaymentMethod` code list and the exact SQL collation/comparison policy for `PaymentReference` before DDL. Do not guess either value set.
+3. **Online-order refund handover evidence (High):** Customer verification is already defined as `ManualDocumentOrIdentityCheck`; no OTP or e-signature is introduced. Finalize receipt/evidence capture, handover audit fields and retention before implementing the affected fulfillment experience. Refund authority, durable command, same RefundId/OperationId and Branch cash execution are approved.
+4. **Supplier identifiers and payment reference (Medium):** Define the numeric `SupplierPaymentMethod` code list, exact SQL collation/comparison policy for `PaymentReference`, and whether `SupplierCode` is globally unique before DDL. Supplier invoice-number uniqueness per supplier is already specified in TD-32C.
 5. **Base quantity precision (Medium):** Finalize the non-monetary `BaseQuantity`/unit-conversion precision contract in TD-20. Do not reuse monetary rounding rules.
 6. **Stocktake variance batch posting (High):** Define how an approved product/unit/location-level variance is distributed across Branch inventory batches and valued when the stocktake scope covers multiple batches. TD-18 scope is not batch-specific; do not infer FIFO/FEFO or another allocation policy.
 7. **Retention/privacy (High):** Approve legally validated retention periods, archival schedule, redaction and access controls for personal, financial, audit, security and attachment data.
 8. **Provider adapter implementation (Medium):** Validate provider-specific signatures, callback payloads, API versions and timeout/reconciliation behavior against official provider contracts; account-scoped idempotency is already specified.
-9. **POS edge-case acceptance (Medium):** Complete acceptance criteria for invoice-number gaps after failed completion, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous cashier shifts across POS devices. Do not reopen the already approved paid-cancellation and Offline recovery contracts.
+9. **POS edge-case acceptance (Medium):** Complete acceptance criteria for return disposition when original batches are depleted/transferred, print-artifact retention/versioning, local Central cancellation/exception recovery and the atomic sale/Outbox boundary. Invoice gaps are approved (allowed, never reused); mixed inspection is per returned line/quantity; one active shift per cashier per Branch; paid cancellation uses a compensating/refund workflow; reprint uses the retained invoice snapshot/document version. Do not reopen these approved decisions.
 10. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
 11. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 12. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G and all Branch projections against the Central physical mappings before freezing either schema package.
@@ -281,20 +281,20 @@ The owner-approved recommendations from the Central Database review are recorded
 | Receiving/stocktake recovery | Durable commands, acknowledgements, restart recovery and stocktake lock lifecycle are specified. | TD-31, TD-32L |
 | Online order reservation to Branch line reservations | Central keeps one OrderReservation per order; Branch creates one StockReservation per order line under that reservation, with idempotency scoped by order line. | TD-18, TD-22, TD-32L |
 | Concurrency contracts | Application/SQL algorithms are specified for stock, refunds, supplier allocations, idempotency and governance; SQL Server integration proof remains required. | TD-30, TD-31, TD-32C, TD-32F, TD-32G, TD-32L |
-| POS operational details | Major approved rules are recorded; remaining invoice-number gap/reprint/retention and edge-case acceptance tests remain implementation specification items. | TD-31, TD-32G |
+| POS operational details | Invoice gaps, mixed inspection, shift uniqueness, cancellation compensation and reprint source are approved; return disposition, print-artifact retention and local exception recovery remain implementation gates. | TD-31, TD-32G |
 | Reporting calculations | Source lineage and batch-cost basis are defined; exact formula examples and report-by-report acceptance tests remain before each report implementation. | TD-23, TD-31, TD-32J |
 
 ### 11.2 Still open and intentionally gated
 
 1. Offline employee credential-verifier cryptographic construction, key custody/rotation, revocation and threat-model validation.
 2. Customer authentication token transport, access/refresh lifetime and revocation details beyond the approved CustomerSessions persistence boundary.
-3. Customer verification and receipt/evidence steps for online-order cash handover, before implementing the affected fulfillment experience.
-4. SupplierPaymentMethod numeric code list and the exact SQL collation/comparison policy for PaymentReference before DDL.
+3. Receipt/evidence capture, handover audit fields and retention for online-order cash handover; the approved verification method is ManualDocumentOrIdentityCheck, with no OTP/e-signature.
+4. SupplierPaymentMethod numeric code list, PaymentReference SQL collation/comparison policy, and SupplierCode global-uniqueness scope before DDL; supplier invoice-number uniqueness per supplier is resolved in TD-32C.
 5. Non-monetary BaseQuantity/unit-conversion precision contract in TD-20; monetary rounding rules must not be reused.
 6. Stocktake variance batch posting: define how an approved product/unit/location-level variance is distributed across Branch inventory batches and valued when the scope covers multiple batches. TD-18 scope is not batch-specific; do not infer FIFO/FEFO or another allocation policy.
 7. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
 8. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
-9. POS edge-case acceptance criteria for invoice-number gaps, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous shifts across devices.
+9. POS edge-case acceptance criteria for return disposition when original batches are depleted/transferred, print-artifact retention/versioning, local Central cancellation/exception recovery and the atomic sale/Outbox boundary. Invoice gaps, per-line mixed inspection, one active shift per cashier per Branch, paid-cancellation compensation and reprint source are already approved by TD-31.
 10. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
 11. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 12. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
