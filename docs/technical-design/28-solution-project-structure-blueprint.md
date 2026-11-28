@@ -21,6 +21,8 @@ SupermarketSystem/
 ├── src/
 │   ├── BuildingBlocks/
 │   │   └── Supermarket.BuildingBlocks/
+│   ├── Shared/
+│   │   └── Supermarket.Domain.Shared/
 │   ├── Contracts/
 │   │   └── Supermarket.Contracts/
 │   ├── Central/
@@ -58,7 +60,8 @@ Angular clients remain the three separately managed applications already approve
 
 | Project | Contains | Must not contain |
 |---|---|---|
-| `Supermarket.BuildingBlocks` | Stable technical abstractions: clock, ID generator abstraction, current actor/device context contracts, result/error primitives and message metadata | Business entities, module rules, EF Core, ASP.NET Core hosting |
+| `Supermarket.BuildingBlocks` | Stable technical abstractions: clock, ID generator abstraction, current actor/device context contracts and technical result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
+| `Supermarket.Domain.Shared` | Immutable, identity-free Domain Value Objects genuinely shared by Central and Branch (initially `LocalizedString`) | Aggregates/entities, module-specific rules, references to Central/Branch, BuildingBlocks, EF Core or outer frameworks |
 | `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
 
 Contracts must remain backward-compatible according to the synchronization/API versioning rules. A contract change is not a shortcut for sharing internal Domain types.
@@ -67,7 +70,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Central.Domain` | Central-owned domain models, value objects, aggregates, domain policies and domain events, grouped by module | BuildingBlocks only when genuinely required |
+| `Central.Domain` | Central-owned domain models, value objects, aggregates, domain policies and domain events, grouped by module | `Supermarket.Domain.Shared`; BuildingBlocks only when a genuine technical abstraction is required |
 | `Central.Application` | Central use cases, application ports, validation, authorization requirements, orchestration and module contracts | Central.Domain, BuildingBlocks, Contracts |
 | `Central.Infrastructure` | Central EF Core mappings/context, repositories where justified, provider adapters, persistence, messaging adapters, file storage and technical implementations | Central.Application, Central.Domain, BuildingBlocks, Contracts |
 | `Central.Api` | HTTP endpoints, authentication/authorization setup, API versioning, composition root and DI registration | Central.Application, Central.Infrastructure, Contracts |
@@ -77,7 +80,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Branch.Domain` | Branch-owned domain models, value objects, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks only when genuinely required |
+| `Branch.Domain` | Branch-owned domain models, value objects, aggregates, stock/POS/fulfillment invariants and domain events | `Supermarket.Domain.Shared`; BuildingBlocks only when a genuine technical abstraction is required |
 | `Branch.Application` | Branch use cases, application ports, local authorization, transaction orchestration and module contracts | Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Infrastructure` | Branch EF Core mappings/context, local persistence, outbox/inbox, provider/device adapters and technical implementations | Branch.Application, Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Api` | Branch HTTP endpoints, local authentication/authorization validation, composition root and DI registration | Branch.Application, Branch.Infrastructure, Contracts |
@@ -88,6 +91,10 @@ Contracts must remain backward-compatible according to the synchronization/API v
 The permitted compile-time direction is:
 
 ```text
+Supermarket.Domain.Shared (independent shared Value Objects; no references to either Domain)
+       ↑                         ↑
+Central.Domain                 Branch.Domain
+
 Central.Api ───────┐
                    ├──> Central.Infrastructure ──> Central.Application ──> Central.Domain
 Central.Worker ────┘                 │                       │
@@ -105,7 +112,8 @@ Branch.Worker ────┘                 │                       │
 - API and Worker are composition roots and must not reference each other's host projects.
 - Central projects must not reference Branch implementation projects; Branch projects must not reference Central implementation projects.
 - Neither side references the other's DbContext or persistence entities.
-- Shared projects must never reference Central or Branch projects.
+- Shared projects must never reference Central or Branch projects. `Supermarket.Domain.Shared` is the only approved shared Domain-code location and is restricted to immutable, identity-free Value Objects genuinely used by both Domains; it must not become a shared aggregate/model or business-module project.
+- `Central.Domain` and `Branch.Domain` may both reference `Supermarket.Domain.Shared`, but must never reference each other.
 
 ## 4. Module folder layout
 
