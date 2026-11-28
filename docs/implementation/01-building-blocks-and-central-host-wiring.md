@@ -72,3 +72,31 @@ Central.Infrastructure/
 - Shared application contracts such as `ICentralUnitOfWork` remain in `Application/Abstractions`; they are not duplicated inside every feature.
 
 Apply the same feature-first convention to Central and Branch modules. Do not place a concrete EF Core repository in the Application project, and do not make a DbContext double as a feature repository. This is a folder organization convention, not CQRS; application use cases remain methods on cohesive services.
+
+
+## Feature-first folder organization and repository placement
+
+The current Product Catalog implementation is the reference layout. It is already feature-first; do not move it merely to match a different cosmetic tree.
+
+```text
+Central.Application/
+├── Abstractions/
+│   └── ICentralUnitOfWork.cs
+└── ProductCatalog/
+    ├── Requests/
+    ├── Interfaces/
+    └── Services/
+
+Central.Infrastructure/
+├── Persistence/
+│   ├── CentralDbContext.cs
+│   └── Repositories/
+│       ├── Base/                 # shared BaseRepository contracts/implementation
+│       └── UnitOfWork/           # only if a dedicated UoW implementation is needed
+└── ProductCatalog/
+    └── Repositories/             # feature-specific EF Core queries
+```
+
+The existing implementation may keep `IBaseRepository` and `BaseRepository` directly under `Persistence/Repositories` while there is only one base pair; introduce `Base/` and `UnitOfWork/` subfolders when the number of shared persistence types justifies them. This avoids churn without weakening the architectural boundary.
+
+Use the same convention for Branch when its approved persistence slice is implemented. Do not create an empty `BranchDbContext`, repository classes, or placeholder features before their schema and use cases are approved. Folder conventions do not authorize migrations or physical schema changes.

@@ -19,3 +19,12 @@ The rules in `AGENTS.md` are mandatory. In particular:
 - Ask the repository owner when a design decision is unclear or conflicts with approved documents.
 - Build the full solution and run relevant tests; report only checks actually completed.
 - Never merge a pull request without explicit owner authorization.
+
+
+## Feature-first organization
+- Organize Application and Infrastructure by business feature/module; avoid global folders mixing unrelated features.
+- Application feature folders own their Requests, Interfaces, Services, and Responses as needed. Keep shared UoW contracts in layer-level Abstractions.
+- Infrastructure shared BaseRepository primitives and UnitOfWork implementation belong under Persistence; specialized EF repositories belong under their owning feature/module.
+- Existing `Central.Application/ProductCatalog` and `Central.Infrastructure/ProductCatalog` are the established valid pattern. Do not move files only for cosmetic symmetry.
+- Apply the convention to Branch when approved Branch features and persistence are implemented; do not create empty scaffolding or premature DbContexts.
+- This is folder organization only: no CQRS, behavior changes, aggregate changes, schema changes, or migrations.
