@@ -423,17 +423,12 @@ This addendum updates the candidate inventory where later approved detailed phys
 
 The TD-32I/TD-32J physical mappings also clarify ownership and implementation constraints for the existing TD-13 table groups covering Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting. They do not silently add an address book, guest checkout, split orders, automatic substitution, delivery proof, payroll calculation, or a general ledger.
 
-**Authority rule:** where TD-32A–TD-32J gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
+**Authority rule:** where TD-32A–TD-32L gives an explicit later physical mapping, use that mapping together with the existing detailed module specification. Preserve TD-29, TD-31 and TD-12 precedence rules recorded in TD-32.
 
 
 ## 9. Approved Central schema reconciliation additions (2026-11-29)
 
-The Central table inventory is amended as follows:
-
-| Table | Placement | Purpose |
-|---|---|---|
-| `auth.LoginAttempts` | C | Append-only successful/failed/locked-out login attempts; UserId nullable for unknown usernames. |
-| `auth.CustomerSessions` | C | Customer session/refresh-token hash and revocation persistence; separate from employee sessions. |
+The added Identity, provider-account, PO-revision and refund-execution rows are included in their owning module inventories in section 3. The remaining Central/Branch projection and authority clarifications are recorded below.
 Central also stores read-only, idempotent synchronized projections of Branch-authoritative InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations/Allocations, InventoryQuarantines and InventoryDisposals. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
 
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
