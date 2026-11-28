@@ -437,11 +437,12 @@ Branch registers the invoice; Central owns the match review and approval.
 | PaymentAmount | decimal(18,3) | No | Positive payment amount |
 | CurrencyCode | char(3) | No | Currency |
 | PaymentMethod | tinyint | No | Approved payment method |
-| PaymentStatus | tinyint | No | Approved / Executed / Failed / Reversed |
+| PaymentStatus | tinyint | No | Draft / Approved / Executed / Failed / Reversed |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver, required on approval |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
-| ExecutedByUserId | uniqueidentifier | No | Central executor |
+| ExecutedByUserId | uniqueidentifier | Yes | Central executor, required on execution |
 | ExecutedAtUtc | datetime2(3) | Yes | UTC when executed |
+| CreatedAtUtc | datetime2(3) | No | UTC |
 | ExternalReference | nvarchar(150) | Yes | Bank/provider reference |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -569,6 +570,6 @@ This amendment supersedes any earlier one-payment-to-one-invoice assumption in t
 
 The physical contract in TD-32C supersedes the earlier single-invoice SupplierPayments shape in section 7.4. The SupplierPayments header has no SupplierInvoiceId. One header belongs to one Supplier and has one or more SupplierPaymentAllocations; each allocation references exactly one SupplierInvoice belonging to that same supplier. Allocation totals equal the payment amount before execution, and cumulative invoice allocations cannot exceed the approved outstanding payable amount.
 
-SupplierPayments includes CreatedByUserId (required Central actor), PaymentReference and NormalizedPaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
+SupplierPayments includes CreatedByUserId (required Central actor) and a unique PaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
 
 PurchaseOrders has RevisionNumber (int, >=1) and immutable PurchaseOrderRevisions history. An approved amendment creates a new revision; it never overwrites the previous approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
