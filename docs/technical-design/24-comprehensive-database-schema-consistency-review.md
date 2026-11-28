@@ -12,7 +12,7 @@ The logical database design is now organized into a complete inventory, a relati
 
 | Review item | Result |
 |---|---|
-| TD-13 inventory rows | 211 unique entries |
+| TD-13 inventory rows | 222 unique table entries |
 | Synchronization infrastructure tables | 5, specified physically in TD-12 |
 | Domain table candidates | 206 |
 | Domain tables with detailed schema in TD-15–TD-23 | 205 |
@@ -23,14 +23,14 @@ The logical database design is now organized into a complete inventory, a relati
 | Malformed Markdown table rows in reviewed schemas | None found in this review |
 | Cross-database SQL foreign keys | Prohibited; cross-site references are GUID correlations/contracts |
 
-**Conclusion:** The inventory, ownership and detailed schema documents are internally aligned at the logical design level. All 210 fully specified tables (205 domain + 5 synchronization) follow the Guid PK rule. Payroll remains a named placeholder, not an approved detailed payroll schema.
+**Conclusion:** The inventory, ownership and detailed schema documents are internally aligned at the logical design level. All 221 fully specified tables (216 detailed domain + 5 synchronization) follow the Guid PK rule. One additional PayrollTrackingRecords row remains a named placeholder, not an approved detailed payroll schema.
 
 ## 2. Documents covered
 
 | Document | Purpose | Review result |
 |---|---|---|
 | TD-12 | Physical SQL Server schema for durable synchronization | Five infrastructure tables; Guid PK convention |
-| TD-13 | Complete candidate table inventory | 211 unique entries; no generic reporting-read-model pseudo-table |
+| TD-13 | Complete candidate table inventory | 222 unique entries; no generic reporting-read-model pseudo-table |
 | TD-14 | Logical relationships/cardinalities and local FK boundaries | All referenced domain tables resolve to TD-13 |
 | TD-15 | Organization, employee, identity integration and access snapshots | Detailed |
 | TD-16 | Product catalog | Detailed |
@@ -157,7 +157,7 @@ The following mismatches were corrected in the documentation branch for this rev
 
 ## 7. Consolidated implementation-impacting decisions
 
-This is the single current list of unresolved technical decisions after applying the owner-approved business decisions and merged design decisions through TD-29 and the latest POS/payment reconciliation. Items marked **Open** require owner review or a technical proposal before physical schema implementation. Items marked **Resolved** must not be reopened as business-policy questions.
+This is the current consolidated list of unresolved technical decisions after applying owner-approved business decisions and design decisions through TD-32L (2026-11-29). Resolved items are carried forward as constraints and must not be reopened as business-policy questions. The remaining open items below are implementation/schema gates, not a request to revisit already approved business rules.
 
 ### 7.1 Resolved decisions — carry forward as constraints
 
@@ -173,23 +173,19 @@ This is the single current list of unresolved technical decisions after applying
 10. **Alerts and audit:** Immediate event alerts and scheduled threshold/periodic alerts are supported; retry/failure history is retained without changing the source event. Ordinary users cannot edit/delete audit records; Central controls protected archival.
 11. **Reporting:** Central relational read models are the initial reporting approach; no Data Warehouse is introduced in this scope.
 
-### 7.2 Open technical decisions — review one at a time
+### 7.2 Remaining open technical and implementation gates
 
-1. **Identity/session persistence (High):** Confirm which Identity relationship tables are actually required (user roles, claims, logins, tokens, role claims), token/session persistence and revocation model, while preserving the unified store and employee/customer authorization separation.
-2. **Offline credential verifier (High):** Approve the threat model, cryptographic construction, key protection, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
-3. **Payment-provider idempotency (High):** Define provider-specific idempotency keys, callback ordering, duplicate/out-of-order event handling and ambiguous timeout recovery for Central online payments.
-4. **Split-tender refund allocation (High):** Define how a refund amount is allocated back against the original successful payment transactions when an invoice used multiple tenders; enforce the cumulative cap per original transaction.
-5. **Online-order cash refund handover (High):** Define the customer verification, responsible Branch handover, receipt/evidence and authorization steps for cash refunds of online orders after required Central approval.
-6. **Offline promotion/coupon limits (High):** Define a safe quota/reservation/reconciliation strategy for cross-Branch usage while disconnected. Do not claim globally exact limits without an approved mechanism.
-7. **Offline loyalty redemption (Medium):** Define local balance/quota behavior and Central reconciliation of concurrent Offline redemptions without changing the approved loyalty policy.
-8. **Supplier payment allocation (Medium):** Decide whether one supplier payment/bank transfer may settle multiple supplier invoices. Current TD-17 models one payment against one invoice; if multi-invoice settlement is required, add a payment header and allocation rows before implementation.
-9. **JOD rounding (Medium):** Approve the exact half-rounding tie-breaker and rounding points. Preserve internal precision and the approved two-decimal final invoice display/amount policy.
-10. **Promotion rule catalogue (Medium):** Finalize allowlisted condition types/operators and reward types as versioned application contracts; no arbitrary expressions from the database.
-11. **Receiving/stocktake recovery (Medium):** Define command payloads, durable acknowledgements and Branch restart recovery while scoped stock locks are active.
-12. **Concurrency contracts (High):** Specify and test atomic SQL algorithms for stock reservation/issue, batch allocation, invoice sequence allocation, refund caps, shift/drawer posting and idempotent Outbox completion.
-13. **Retention/privacy (Medium):** Define retention, archival, redaction and access policies for customer, financial, audit, security and attachment data.
-14. **POS operational details (Medium):** Finalize invoice-number gap behavior after failed completion, return allocation across depleted/transferred batches, mixed inspection quantities, paid-cancellation compensation, decision recovery while Offline, print-document retention/versioning, and whether one cashier may hold simultaneous shifts on multiple POS devices.
-15. **Reporting calculations (Medium):** Define calculation contracts and data lineage for sales, profit, inventory and Branch comparisons using actual batch costs.
+1. **Offline employee credential verifier (High):** Complete the threat model, cryptographic construction, key custody/rotation, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
+2. **Customer token transport/lifetime (High):** Finalize access/refresh token transport, lifetimes and revocation behavior beyond the approved `auth.CustomerSessions` persistence/hash/rotation boundary.
+3. **Online-order refund handover UX (High):** Finalize customer verification, receipt/evidence and handover UX before implementing the affected fulfillment experience. The refund authority, durable command, same RefundId/OperationId and Branch cash execution contract are already approved.
+4. **Supplier payment physical enum/reference (Medium):** Define the numeric `SupplierPaymentMethod` code list and the exact SQL collation/comparison policy for `PaymentReference` before DDL. Do not guess either value set.
+5. **Base quantity precision (Medium):** Finalize the non-monetary `BaseQuantity`/unit-conversion precision contract in TD-20. Do not reuse monetary rounding rules.
+6. **Retention/privacy (High):** Approve legally validated retention periods, archival schedule, redaction and access controls for personal, financial, audit, security and attachment data.
+7. **Provider adapter implementation (Medium):** Validate provider-specific signatures, callback payloads, API versions and timeout/reconciliation behavior against official provider contracts; account-scoped idempotency is already specified.
+8. **POS edge-case acceptance (Medium):** Complete acceptance criteria for invoice-number gaps after failed completion, return allocation across depleted/transferred batches, mixed inspection quantities, print-document retention/versioning and simultaneous cashier shifts across POS devices. Do not reopen the already approved paid-cancellation and Offline recovery contracts.
+9. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
+10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G and all Branch projections against the Central physical mappings before freezing either schema package.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
@@ -200,14 +196,14 @@ This is the single current list of unresolved technical decisions after applying
 
 | Gate | State |
 |---|---|
-| Candidate table inventory and table count | Owner-approved logical baseline; 209 domain + five synchronization tables tracked provisionally after four TD-32 physical additions; final count verification remains |
+| Candidate table inventory and table count | 222 inventory entries: 216 fully specified domain tables + five synchronization tables + one PayrollTrackingRecords placeholder; five new physical tables added in the 2026-11-29 Central reconciliation |
 | Central/Branch ownership map | Owner-approved logical baseline; physical projection ownership refined in TD-32A–TD-32L |
 | Logical relationships/cardinalities | Owner-approved logical baseline; updated for physical additions and Central/Branch correlation boundaries |
 | Guid PK and local FK convention | Verified in design documents |
-| Module-level ERD baseline | Owner-approved logical baseline; reconcile four physical additions and TD-32L projections before schema freeze |
+| Module-level ERD baseline | Owner-approved logical baseline; reconcile five physical additions and TD-32L projections before schema freeze |
 | Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; cross-reconcile later physical amendments |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
-| Approved business decisions through TD-29 and later decision records | Carried into this consolidated list |
+| Approved business and technical decisions through TD-32L (2026-11-29) | Carried into this consolidated list |
 | Remaining implementation-impacting decisions | Listed in §7.2; require staged review |
 | SQL physical schema, indexes and concurrency proof | Central draft TD-32A–TD-32L prepared; SQL Server integration proof not started |
 | EF Core entities/configurations | Not started |
@@ -296,7 +292,7 @@ The owner-approved recommendations from the Central Database review are recorded
 ### 11.3 Physical-schema readiness gate
 
 - Central physical design is now drafted across TD-32A–TD-32L, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
-- Four physical tables were added through the 2026-11-29 reconciliation: auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The prior TD-24 count of 205 detailed domain tables remains the 2026-11-28 TD-15–TD-23 baseline; the reconciled inventory therefore tracks 209 domain tables plus the five durable synchronization tables, subject to final inventory count verification.
+- Five physical tables were added through the 2026-11-29 reconciliation: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The base TD-13 inventory at the start of this reconciliation contained 217 entries (211 detailed domain tables, five synchronization tables and one PayrollTrackingRecords placeholder); the reconciled inventory contains 222 entries (216 detailed domain tables, five synchronization tables and the same one placeholder).
 - Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G and Branch projections require cross-database validation against the Central definitions.
 - No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
 
