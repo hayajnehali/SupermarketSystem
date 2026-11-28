@@ -44,10 +44,13 @@ The dependency rule is about compile-time references; runtime control may flow t
 
 The initial solution should preserve strong boundaries without creating one project per module or table.
 
-### Shared technical and contract projects
+### Shared projects
 
-- `Supermarket.BuildingBlocks`: minimal technical primitives only (result/error abstractions, clock/ID abstractions and similarly stable cross-cutting code). No business entities or module logic.
+- `Supermarket.BuildingBlocks`: minimal technical primitives only (clock, current actor/operation context, result/error abstractions and similarly stable technical code). It must not contain business concepts, Domain entities or Value Objects.
+- `Supermarket.Domain.Shared`: a deliberately small shared Domain kernel for genuinely identical, identity-free Value Objects used by both Central and Branch (for example `LocalizedString`). It has no project or package dependencies and must never reference either host. It must not contain Aggregates, Entities, repositories, persistence mappings, host-specific policies or feature workflows. Add a type here only when both Domains need the same semantics; otherwise keep it in its owning Domain.
 - `Supermarket.Contracts`: versioned API/integration/synchronization contracts. No EF Core entities and no references to Central/Branch implementation projects.
+
+`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for these narrowly scoped Value Objects. This does not create a shared Central/Branch business model: Aggregates, Entities, business rules and data ownership remain independent.
 
 ### Central application
 
@@ -103,7 +106,7 @@ This decision does not introduce:
 - Event Sourcing.
 - Mandatory full CQRS or a mediator framework.
 - A universal repository for every entity.
-- A shared Domain model between Central and Branch.
+- A shared Domain model between Central and Branch. (A narrowly scoped, dependency-free shared Value Object kernel is allowed; no shared Aggregates or host business models.)
 - Cross-database EF transactions or direct cross-site database access.
 
 ## 10. Approval boundary and next step

@@ -23,6 +23,8 @@ SupermarketSystem/
 │   │   └── Supermarket.BuildingBlocks/
 │   ├── Contracts/
 │   │   └── Supermarket.Contracts/
+│   ├── Shared/
+│   │   └── Supermarket.Domain.Shared/
 │   ├── Central/
 │   │   ├── Central.Domain/
 │   │   ├── Central.Application/
@@ -58,8 +60,11 @@ Angular clients remain the three separately managed applications already approve
 
 | Project | Contains | Must not contain |
 |---|---|---|
-| `Supermarket.BuildingBlocks` | Stable technical abstractions: clock, ID generator abstraction, current actor/device context contracts, result/error primitives and message metadata | Business entities, module rules, EF Core, ASP.NET Core hosting |
+| `Supermarket.BuildingBlocks` | Stable technical abstractions such as clock, current actor/operation context and result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
+| `Supermarket.Domain.Shared` | Only genuinely common, identity-free Domain Value Objects with identical semantics in Central and Branch (for example `LocalizedString`) | Entities, Aggregate Roots, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
 | `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
+
+`Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. Central and Branch remain separate authorities with independent Aggregates, Entities, rules and persistence. A Value Object belongs here only when both sides require the same meaning and validation; otherwise it stays in its owning Domain.
 
 Contracts must remain backward-compatible according to the synchronization/API versioning rules. A contract change is not a shortcut for sharing internal Domain types.
 
@@ -67,7 +72,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Central.Domain` | Central-owned domain models, value objects, aggregates, domain policies and domain events, grouped by module | BuildingBlocks only when genuinely required |
+| `Central.Domain` | Central-owned domain models, aggregates, domain policies and domain events, grouped by module | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Central.Application` | Central use cases, application ports, validation, authorization requirements, orchestration and module contracts | Central.Domain, BuildingBlocks, Contracts |
 | `Central.Infrastructure` | Central EF Core mappings/context, repositories where justified, provider adapters, persistence, messaging adapters, file storage and technical implementations | Central.Application, Central.Domain, BuildingBlocks, Contracts |
 | `Central.Api` | HTTP endpoints, authentication/authorization setup, API versioning, composition root and DI registration | Central.Application, Central.Infrastructure, Contracts |
@@ -77,7 +82,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 
 | Project | Responsibility | Allowed project references |
 |---|---|---|
-| `Branch.Domain` | Branch-owned domain models, value objects, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks only when genuinely required |
+| `Branch.Domain` | Branch-owned domain models, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Branch.Application` | Branch use cases, application ports, local authorization, transaction orchestration and module contracts | Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Infrastructure` | Branch EF Core mappings/context, local persistence, outbox/inbox, provider/device adapters and technical implementations | Branch.Application, Branch.Domain, BuildingBlocks, Contracts |
 | `Branch.Api` | Branch HTTP endpoints, local authentication/authorization validation, composition root and DI registration | Branch.Application, Branch.Infrastructure, Contracts |
@@ -89,12 +94,12 @@ The permitted compile-time direction is:
 
 ```text
 Central.Api ───────┐
-                   ├──> Central.Infrastructure ──> Central.Application ──> Central.Domain
-Central.Worker ────┘                 │                       │
-                                    └───────────────────────┴──> BuildingBlocks / Contracts
-
-Branch.Api ────────┐
-                   ├──> Branch.Infrastructure ────> Branch.Application ────> Branch.Domain
+                   ├──> Central.Infrastructure ──> Central.Application ──> Central.Domain ──┐
+Central.Worker ────┘                 │                       │                                │
+                                    └───────────────────────┴──> BuildingBlocks / Contracts   │
+                                                                                              ├──> Supermarket.Domain.Shared
+Branch.Api ────────┐                                                                           │
+                   ├──> Branch.Infrastructure ───> Branch.Application ────> Branch.Domain ────┘
 Branch.Worker ────┘                 │                       │
                                     └───────────────────────┴──> BuildingBlocks / Contracts
 ```
@@ -106,6 +111,7 @@ Branch.Worker ────┘                 │                       │
 - Central projects must not reference Branch implementation projects; Branch projects must not reference Central implementation projects.
 - Neither side references the other's DbContext or persistence entities.
 - Shared projects must never reference Central or Branch projects.
+- `Supermarket.Domain.Shared` has no project or package dependencies; only Central.Domain and Branch.Domain may reference it. It must not become a home for cross-host Aggregates or feature-specific rules.
 
 ## 4. Module folder layout
 
@@ -226,4 +232,4 @@ Those are resolved in their relevant technical design documents before the affec
 4. Create the empty .NET solution and projects, add architecture tests, and verify a clean Visual Studio build.
 5. Only then implement the first vertical slice and create migrations after its physical schema is approved.
 
-**No project code, database objects or migrations are created by this document.**
+**No database objects or migrations are created by this document.** The shared Domain kernel project is part of the approved source-code structure only.

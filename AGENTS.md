@@ -42,6 +42,9 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Create specialized repositories only for Aggregate Roots. Child entities such as ProductUnit remain accessible through Product and have no standalone repository.
 - Entity equality must use the same concrete entity type and a valid, non-empty identity. Do not use mutable business fields for entity equality.
 - Value Objects must be immutable and compare by value. Do not model a value object as an entity merely for EF convenience.
+- `Supermarket.BuildingBlocks` is technical-only; never place business concepts or Domain Value Objects there.
+- `Supermarket.Domain.Shared` is the only shared Domain kernel. It may contain only genuinely common, immutable, identity-free Value Objects with identical semantics in Central and Branch. It must have no project/package dependencies and must never reference Central, Branch, EF Core or persistence. Only Central.Domain and Branch.Domain may reference it.
+- Do not move host-specific concepts into `Supermarket.Domain.Shared`, and do not place Aggregates, Entities, repositories, business workflows or host policies there. If a concept is not truly shared by both Domains, keep it in its owning Domain.
 - Cross-aggregate references use identity; do not navigate and mutate another aggregate's internals as if it were one aggregate.
 
 ## 4. Repository and Unit of Work
