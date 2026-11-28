@@ -119,9 +119,9 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 
 **Constraints**
 - Unique (PaymentProviderId, AccountCode) and unique (PaymentProviderId, Environment, MerchantAccountReference).
-- PaymentProviderConfigurations references PaymentProviderAccountId; its secret references remain external to SQL. A configuration version is scoped to one provider account and environment.
-- PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId).
-- Online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL.
-- Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts.
+- PaymentProviderAccounts has alternate keys (PaymentProviderAccountId, PaymentProviderId) and (PaymentProviderAccountId, Environment). PaymentProviderConfigurations references PaymentProviderAccountId and the matching Environment; remove its standalone PaymentProviderId field because ProviderId is derived through the account. Its secret references remain external to SQL.
+- PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and enforces unique (PaymentProviderAccountId, ProviderEventId). Retain PaymentProviderId only if needed for query convenience and enforce a composite FK (PaymentProviderAccountId, PaymentProviderId) to PaymentProviderAccounts.
+- Online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. When both PaymentProviderAccountId and PaymentProviderId are stored, enforce the same composite account/provider FK.
+- Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts. The provider-account scoped unique indexes are filtered to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
 - The provider-account ID is an internal immutable GUID; MerchantAccountReference remains non-secret metadata and is not used as a credential.
 - A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead.
