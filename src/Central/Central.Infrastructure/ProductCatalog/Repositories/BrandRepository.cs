@@ -9,6 +9,9 @@ namespace Central.Infrastructure.ProductCatalog.Repositories;
 public sealed class BrandRepository(
     IBaseRepository<Brand> repository) : IBrandRepository
 {
+    public Task<Brand?> GetByIdAsync(Guid brandId, CancellationToken cancellationToken)
+        => repository.GetByIdAsync(brandId, cancellationToken);
+
     public Task<bool> ExistsByCodeAsync(string brandCode, CancellationToken cancellationToken)
         => repository.Query()
             .AsNoTracking()
