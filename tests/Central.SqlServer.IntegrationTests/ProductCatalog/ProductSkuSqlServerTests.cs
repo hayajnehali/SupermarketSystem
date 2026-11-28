@@ -9,6 +9,9 @@ using Xunit;
 
 namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 
+/// <summary>
+/// اختبارات تكامل على SQL Server تتحقق من حفظ SKU بحالة الأحرف الأصلية وفرض عدم التكرار دون حساسية لحالة الأحرف على مستوى قاعدة البيانات.
+/// </summary>
 public sealed class ProductSkuSqlServerTests
 {
     [Fact]
@@ -48,6 +51,9 @@ public sealed class ProductSkuSqlServerTests
 
     private static LocalizedString L(string ar, string en) => new(ar, en);
 
+/// <summary>
+/// فاعل اختباري يوفّر هوية مستخدم مصادق عليه لاستخدامه أثناء حفظ بيانات التدقيق في اختبارات SQL Server.
+/// </summary>
     private sealed class TestCurrentActor(Guid userId) : ICurrentActor
     {
         public Guid? UserId { get; } = userId;
@@ -57,6 +63,9 @@ public sealed class ProductSkuSqlServerTests
         public bool IsAuthenticated => true;
     }
 
+/// <summary>
+/// ساعة اختبارية تعيد الوقت الحالي بتوقيت UTC لاستخدامها في بيانات التدقيق.
+/// </summary>
     private sealed class TestClock : IClock
     {
         public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
