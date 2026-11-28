@@ -278,6 +278,7 @@ The owner-approved recommendations from the Central Database review are recorded
 | JOD rounding | Resolved: AwayFromZero at the final two-decimal invoice boundary; no intermediate monetary rounding. | TD-30, TD-31 |
 | Promotion rule catalogue | Resolved for first release: allowlisted conditions/operators/rewards and deterministic stacking/precedence are specified. | TD-31, TD-32F |
 | Receiving/stocktake recovery | Durable commands, acknowledgements, restart recovery and stocktake lock lifecycle are specified. | TD-31, TD-32L |
+| Online order reservation to Branch line reservations | Central keeps one OrderReservation per order; Branch creates one StockReservation per order line under that reservation, with idempotency scoped by order line. | TD-18, TD-22, TD-32L |
 | Concurrency contracts | Application/SQL algorithms are specified for stock, refunds, supplier allocations, idempotency and governance; SQL Server integration proof remains required. | TD-30, TD-31, TD-32C, TD-32F, TD-32G, TD-32L |
 | POS operational details | Major approved rules are recorded; remaining invoice-number gap/reprint/retention and edge-case acceptance tests remain implementation specification items. | TD-31, TD-32G |
 | Reporting calculations | Source lineage and batch-cost basis are defined; exact formula examples and report-by-report acceptance tests remain before each report implementation. | TD-23, TD-31, TD-32J |
