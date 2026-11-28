@@ -359,7 +359,8 @@ Branch registers the invoice; Central owns the match review and approval.
 | SupplierInvoiceId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
 | SupplierId | uniqueidentifier | No | Supplier GUID |
 | SourceBranchId | uniqueidentifier | No | Branch identity |
-| SupplierInvoiceNumber | nvarchar(80) | No | Supplier's invoice reference |
+| SupplierInvoiceNumber | nvarchar(80) | No | Supplier's invoice reference, preserved exactly as submitted |
+| NormalizedSupplierInvoiceNumber | nvarchar(80) | No | Required duplicate key; normalization contract in TD-32C |
 | InvoiceDate | date | No | Supplier invoice date |
 | CurrencyCode | char(3) | No | Currency |
 | Subtotal | decimal(18,3) | No | Snapshot amount |
@@ -430,14 +431,15 @@ Branch registers the invoice; Central owns the match review and approval.
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SupplierPaymentId | uniqueidentifier | No | PK; UUID v4 |
-| SupplierInvoiceId | uniqueidentifier | No | FK → SupplierInvoices |
-| PaymentReference | nvarchar(100) | No | Unique payment/bank reference where supplied |
+| SupplierId | uniqueidentifier | No | One payment header belongs to exactly one supplier |
+| CreatedByUserId | uniqueidentifier | No | Central actor who created the payment |
+| PaymentReference | nvarchar(100) | No | Unique Central payment reference |
 | PaymentAmount | decimal(18,3) | No | Positive payment amount |
 | CurrencyCode | char(3) | No | Currency |
 | PaymentMethod | tinyint | No | Approved payment method |
 | PaymentStatus | tinyint | No | Approved / Executed / Failed / Reversed |
-| ApprovedByUserId | uniqueidentifier | No | Central approver |
-| ApprovedAtUtc | datetime2(3) | No | UTC |
+| ApprovedByUserId | uniqueidentifier | Yes | Central approver, required on approval |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | ExecutedByUserId | uniqueidentifier | No | Central executor |
 | ExecutedAtUtc | datetime2(3) | Yes | UTC when executed |
 | ExternalReference | nvarchar(150) | Yes | Bank/provider reference |
