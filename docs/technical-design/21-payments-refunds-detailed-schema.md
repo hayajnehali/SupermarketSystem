@@ -31,7 +31,7 @@
 | PaymentTransactions | Authoritative for online orders; consolidated history for POS | Authoritative POS transaction record |
 | PaymentAttempts | Authoritative online provider attempt history | Not used for independent POS bank-terminal transactions |
 | PaymentProviderEvents | Authoritative online webhook/callback inbox | No |
-| Refunds | Central approval and consolidated refund history | Authoritative Branch cash payout record for POS and online-order refunds |
+| Refunds | Central authority for Online; read-only synchronized history for POS | Branch authority for POS refunds and cash execution; Online refunds are Central-approved and Branch-executed using the same RefundId |
 | RefundLines | Same authority as Refunds | Same |
 | RefundAttempts | Reserved schema proposal only; not used for customer cash refunds | No customer refund provider execution |
 | RefundMethodExceptionRequests | Central review copy | Branch request origin where initiated at POS |
