@@ -20,7 +20,8 @@ public sealed class Country : AggregateRoot
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         if (countryCode.Length != 2
-            || countryCode.Any(character => character is < 'A' or > 'Z' and < 'a' or > 'z'))
+            || countryCode.Any(character =>
+                !((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z'))))
         {
             throw new ArgumentException(
                 "Country code must contain exactly two ASCII letters (ISO 3166-1 alpha-2).",
