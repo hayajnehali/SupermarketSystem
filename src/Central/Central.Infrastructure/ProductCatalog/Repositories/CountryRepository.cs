@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Central.Infrastructure.ProductCatalog.Repositories;
 
-/// <summary>EF Core query implementation for the Country aggregate.</summary>
 /// <summary>
 /// ينفّذ استعلامات EF Core الخاصة بـ Country Aggregate من خلال المستودع العام، دون امتلاك DbContext أو تنفيذ عملية الحفظ.
 /// </summary>
