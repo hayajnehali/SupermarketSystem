@@ -189,6 +189,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 10. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
 11. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 12. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G and all Branch projections against the Central physical mappings before freezing either schema package.
+13. **Partial transfer receipt batch lifecycle (High):** Define how multiple physical receipt installments for one StockTransferLine are represented without rewriting immutable InventoryBatch.OriginalQuantity or violating the one-destination-batch-per-line mapping. Resolve before freezing the transfer/batch physical schema.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
@@ -297,6 +298,7 @@ The owner-approved recommendations from the Central Database review are recorded
 10. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
 11. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 12. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
+13. Partial transfer receipt batch lifecycle: determine how later installments for one StockTransferLine are represented while preserving immutable InventoryBatch.OriginalQuantity and the one-destination-batch-per-line constraint.
 
 ### 11.3 Physical-schema readiness gate
 
