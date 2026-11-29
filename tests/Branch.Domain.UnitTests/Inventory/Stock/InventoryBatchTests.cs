@@ -166,8 +166,6 @@ public sealed class InventoryBatchTests
         Assert.Throws<InvalidOperationException>(() =>
             batch.MarkDepleted(0m, 0m, 0m, 0m));
     }
-}
-
 
     [Fact]
     public void RestoreAfterQuarantineRelease_ShouldKeepExpiredStateWhenExpiryWasMarkedDuringQuarantine()
