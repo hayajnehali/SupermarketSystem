@@ -89,7 +89,8 @@ A variance decision must identify exactly which batch/location balance is change
 | Reason | nvarchar(500) | Yes | Allocation-specific explanation |
 
 Constraints and validation:
-- Composite FK (StocktakeVarianceCaseId, StocktakeScopeLineId) → StocktakeVarianceCases; composite FK (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) → StocktakeScopeLineBatchSnapshots using alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId).
+- StocktakeVarianceCases exposes alternate key (StocktakeVarianceCaseId, StocktakeScopeLineId); StocktakeVarianceDecisions exposes alternate key (StocktakeVarianceDecisionId, StocktakeVarianceCaseId).
+- Composite FKs (StocktakeVarianceDecisionId, StocktakeVarianceCaseId) → StocktakeVarianceDecisions and (StocktakeVarianceCaseId, StocktakeScopeLineId) → StocktakeVarianceCases; composite FK (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) → StocktakeScopeLineBatchSnapshots using alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId).
 - Unique (StocktakeVarianceDecisionId, AllocationSequence); unique (StocktakeVarianceDecisionId, CentralInventoryBatchId, CentralWarehouseLocationId) when CentralInventoryBatchId is not NULL.
 - AllocationType 1/2 requires a frozen batch snapshot row and a same-Branch, same-Product, same-base-unit batch/location matching that snapshot; the allocation's cost must equal the snapshot UnitCostSnapshot. Type 3 requires both CentralInventoryBatchId and StocktakeScopeLineBatchSnapshotId NULL and creates a new Branch adjustment batch.
 - DecreaseExistingBatch is valid only for a negative variance. IncreaseExistingBatch and IncreaseNewAdjustmentBatch are valid only for a positive variance.
