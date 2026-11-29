@@ -1,10 +1,12 @@
+using Branch.Domain.Inventory.Disposals;
 using Branch.Domain.Inventory.Quarantines;
+using Branch.Domain.Inventory.Stock;
 using Xunit;
 
 namespace Branch.Domain.UnitTests.Inventory.Quarantines;
 
 /// <summary>
-/// يختبر إنشاء سجلات عزل المخزون والتحقق من أسباب العزل وانتقالاتها المعتمدة.
+/// يختبر إنشاء سجلات عزل المخزون والتحقق من أسباب العزل وانتقالاتها المعتمدة وربط الإتلاف بالتنفيذ الفعلي.
 /// </summary>
 public sealed class InventoryQuarantineTests
 {
@@ -51,30 +53,59 @@ public sealed class InventoryQuarantineTests
     }
 
     [Theory]
-    [InlineData(0, InventoryQuarantineStatus.Disposed)]
-    [InlineData(2, InventoryQuarantineStatus.Active)]
-    public void CompleteDisposalRequest_ShouldReflectRemainingQuarantinedQuantity(
+    [InlineData(0, 5, InventoryQuarantineStatus.Disposed)]
+    [InlineData(2, 3, InventoryQuarantineStatus.Active)]
+    public void CompleteDisposalRequest_ShouldRequireExecutionAndReflectRemainingQuantity(
         decimal remainingQuantity,
+        decimal disposedQuantity,
         InventoryQuarantineStatus expectedStatus)
     {
-        var quarantine = CreateQuarantine();
-        quarantine.MarkDisposalRequested();
+        var context = CreateDisposalExecution(disposedQuantity);
 
-        quarantine.CompleteDisposalRequest(remainingQuantity);
+        context.Quarantine.CompleteDisposalRequest(context.Disposal, remainingQuantity);
 
-        Assert.Equal(expectedStatus, quarantine.Status);
+        Assert.Equal(expectedStatus, context.Quarantine.Status);
     }
 
     [Fact]
-    public void CompleteDisposalRequest_MoreThanOriginalQuantity_ShouldThrow()
+    public void CompleteDisposalRequest_WithoutMatchingExecutionLine_ShouldThrow()
     {
-        var quarantine = CreateQuarantine();
-        quarantine.MarkDisposalRequested();
+        var context = CreateDisposalExecution(2m);
+        var otherQuarantine = CreateQuarantine();
+        otherQuarantine.MarkDisposalRequested();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => quarantine.CompleteDisposalRequest(6m));
+        Assert.Throws<InvalidOperationException>(() =>
+            otherQuarantine.CompleteDisposalRequest(context.Disposal, 0m));
     }
 
-    private static InventoryQuarantine CreateQuarantine() =>
+    [Fact]
+    public void CompleteDisposalRequest_RemainingAndDisposedAboveOriginalQuantity_ShouldThrow()
+    {
+        var context = CreateDisposalExecution(2m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            context.Quarantine.CompleteDisposalRequest(context.Disposal, 4m));
+    }
+
+    private static (InventoryQuarantine Quarantine, InventoryDisposal Disposal) CreateDisposalExecution(
+        decimal disposedQuantity)
+    {
+        var batch = InventoryBatch.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now, 10m, 1m, false);
+        var quarantine = CreateQuarantine(batch.Id);
+        var request = InventoryDisposalRequest.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Now, "Damaged goods",
+            [new InventoryDisposalRequestLineInput(quarantine.Id, batch.Id, 5m)]);
+        request.ApplyCentralDecision(approved: true);
+        quarantine.MarkDisposalRequested();
+        var disposal = InventoryDisposal.Create(
+            request, Guid.NewGuid(), Guid.NewGuid(), Now.AddMinutes(1),
+            [new InventoryDisposalLineInput(request.Lines.Single(), quarantine, batch, 5m, disposedQuantity)]);
+
+        return (quarantine, disposal);
+    }
+
+    private static InventoryQuarantine CreateQuarantine(Guid? batchId = null) =>
         InventoryQuarantine.Create(
-            Guid.NewGuid(), Guid.NewGuid(), 5m, InventoryQuarantineReason.Damaged, Guid.NewGuid(), Now);
+            batchId ?? Guid.NewGuid(), Guid.NewGuid(), 5m,
+            InventoryQuarantineReason.Damaged, Guid.NewGuid(), Now);
 }
