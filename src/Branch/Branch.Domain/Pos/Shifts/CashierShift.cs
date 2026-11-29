@@ -78,6 +78,9 @@ public sealed class CashierShift : AggregateRoot
     {
         EnsureStatus(CashierShiftStatus.Open);
         EnsureIdentity(operationId, nameof(operationId));
+        EnsureUtc(recordedAtUtc, nameof(recordedAtUtc));
+        if (recordedAtUtc < OpenedAtUtc)
+            throw new ArgumentException("Drawer transaction time cannot be earlier than shift opening.", nameof(recordedAtUtc));
 
         if (_cashDrawerTransactions.Any(x => x.OperationId == operationId))
             throw new InvalidOperationException("A drawer transaction with this operation ID already exists in the shift.");
@@ -133,6 +136,10 @@ public sealed class CashierShift : AggregateRoot
             throw new ArgumentOutOfRangeException(nameof(expectedCashAmount));
         if (countedCashAmount < 0)
             throw new ArgumentOutOfRangeException(nameof(countedCashAmount));
+
+        var calculatedExpectedCashAmount = CalculateExpectedCashAmount();
+        if (expectedCashAmount != calculatedExpectedCashAmount)
+            throw new ArgumentException("Expected cash must match the opening float and posted drawer transactions.", nameof(expectedCashAmount));
 
         var difference = countedCashAmount - expectedCashAmount;
         if (difference != 0 && string.IsNullOrWhiteSpace(differenceReason))
