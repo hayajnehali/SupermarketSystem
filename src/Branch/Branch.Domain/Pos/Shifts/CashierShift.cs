@@ -3,11 +3,13 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Pos.Shifts;
 
 /// <summary>
-/// يمثل وردية كاشير واحدة على جهاز POS محدد؛ يدير دورة حياة الوردية ويربطها بتسوية درج النقد عند الإغلاق.
+/// يمثل وردية كاشير واحدة على جهاز POS محدد؛ يدير دورة حياة الوردية وحركات درج النقد والتسوية النهائية.
 /// منع فتح ورديتين نشطتين للكاشير نفسه يُفرض لاحقاً بفهرس SQL Server فريد مفلتر داخل قاعدة الفرع.
 /// </summary>
 public sealed class CashierShift : AggregateRoot
 {
+    private readonly List<CashDrawerTransaction> _cashDrawerTransactions = [];
+
     private CashierShift()
     {
     }
@@ -21,9 +23,10 @@ public sealed class CashierShift : AggregateRoot
     public Guid? ClosedByEmployeeId { get; private set; }
     public Guid CreatedOperationId { get; private set; }
     public CashDrawerReconciliation? Reconciliation { get; private set; }
+    public IReadOnlyCollection<CashDrawerTransaction> CashDrawerTransactions => _cashDrawerTransactions.AsReadOnly();
 
     /// <summary>
-    /// يفتح وردية على جهاز POS محدد مع حفظ الموظف ورصيد النقد الافتتاحي ومفتاح منع تكرار أمر الفتح.
+    /// يفتح وردية على جهاز POS محدد، ويسجل رصيد الافتتاح كحركة درج مستقلة عندما يكون أكبر من صفر.
     /// </summary>
     public static CashierShift Open(
         Guid cashierEmployeeId,
@@ -40,7 +43,7 @@ public sealed class CashierShift : AggregateRoot
         if (openingCashAmount < 0)
             throw new ArgumentOutOfRangeException(nameof(openingCashAmount), "Opening cash amount cannot be negative.");
 
-        return new CashierShift
+        var shift = new CashierShift
         {
             CashierEmployeeId = cashierEmployeeId,
             PosDeviceId = posDeviceId,
@@ -49,10 +52,59 @@ public sealed class CashierShift : AggregateRoot
             CreatedOperationId = createdOperationId,
             Status = CashierShiftStatus.Open
         };
+
+        if (openingCashAmount > 0)
+        {
+            shift._cashDrawerTransactions.Add(CashDrawerTransaction.CreateOpeningFloat(
+                shift.Id, openingCashAmount, cashierEmployeeId, openedAtUtc, createdOperationId));
+        }
+
+        return shift;
     }
 
     /// <summary>
-    /// ينقل الوردية المفتوحة إلى حالة Closing لإيقاف عمليات البيع قبل عدّ النقد وإتمام التسوية.
+    /// يسجل حركة مالية غير قابلة للتعديل في درج الوردية المفتوحة، مع منع إعادة استخدام مفتاح العملية داخل الوردية.
+    /// المبالغ موجبة؛ ApprovedAdjustment زيادة فقط، أما النقص فيسجل CashOut بسبب واضح.
+    /// </summary>
+    public CashDrawerTransaction RecordCashDrawerTransaction(
+        CashDrawerTransactionType transactionType,
+        decimal amount,
+        Guid recordedByEmployeeId,
+        DateTime recordedAtUtc,
+        Guid operationId,
+        string? sourceTransactionType = null,
+        Guid? sourceTransactionId = null,
+        string? reason = null)
+    {
+        EnsureStatus(CashierShiftStatus.Open);
+        EnsureIdentity(operationId, nameof(operationId));
+
+        if (_cashDrawerTransactions.Any(x => x.OperationId == operationId))
+            throw new InvalidOperationException("A drawer transaction with this operation ID already exists in the shift.");
+
+        var transaction = CashDrawerTransaction.Create(
+            Id,
+            transactionType,
+            amount,
+            sourceTransactionType,
+            sourceTransactionId,
+            recordedByEmployeeId,
+            recordedAtUtc,
+            reason,
+            operationId);
+
+        _cashDrawerTransactions.Add(transaction);
+        return transaction;
+    }
+
+    /// <summary>
+    /// يحسب النقد المتوقع من رصيد الافتتاح وجميع الحركات المسجلة؛ لا يعتمد على الرصيد المعدود يدوياً.
+    /// </summary>
+    public decimal CalculateExpectedCashAmount()
+        => _cashDrawerTransactions.Sum(x => x.GetCashImpact());
+
+    /// <summary>
+    /// ينقل الوردية المفتوحة إلى حالة Closing لإيقاف عمليات البيع وحركات الدرج قبل عدّ النقد وإتمام التسوية.
     /// </summary>
     public void BeginClosing()
     {
