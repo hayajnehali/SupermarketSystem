@@ -110,13 +110,14 @@ public sealed class StockReservation : AggregateRoot
             throw new InvalidOperationException("Only an accepted reservation can be released.");
         if (!Enum.IsDefined(reason))
             throw new ArgumentOutOfRangeException(nameof(reason));
+        EnsureUtc(releasedAtUtc, nameof(releasedAtUtc));
+
         if (reason == StockReservationReleaseReason.FulfillmentComplete)
         {
             Consume(releasedAtUtc);
             return;
         }
 
-        EnsureUtc(releasedAtUtc, nameof(releasedAtUtc));
         ReleaseReason = reason;
         ReleasedAtUtc = releasedAtUtc;
         Status = reason == StockReservationReleaseReason.PaymentExpired
@@ -125,13 +126,16 @@ public sealed class StockReservation : AggregateRoot
     }
 
     /// <summary>
-    /// يثبت استهلاك الحجز عند اكتمال تنفيذ الطلب دون إعادة إتاحة الكمية المحجوزة.
+    /// يثبت استهلاك الحجز عند اكتمال تنفيذ الطلب ويحفظ سبب وتوقيت الإنهاء دون إعادة إتاحة الكمية المحجوزة.
     /// </summary>
     public void Consume(DateTime consumedAtUtc)
     {
         if (Status != StockReservationStatus.Accepted)
             throw new InvalidOperationException("Only an accepted reservation can be consumed.");
         EnsureUtc(consumedAtUtc, nameof(consumedAtUtc));
+
+        ReleaseReason = StockReservationReleaseReason.FulfillmentComplete;
+        ReleasedAtUtc = consumedAtUtc;
         Status = StockReservationStatus.Consumed;
     }
 
