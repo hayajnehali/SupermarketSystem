@@ -153,6 +153,7 @@
 | ReasonCode | nvarchar(50) | Yes | Stable reason code |
 | ReasonDescription | nvarchar(500) | Yes | Required for Other/manual exceptions |
 | CorrelationId | uniqueidentifier | No | Workflow trace |
+| ReversesInventoryMovementId | uniqueidentifier | Yes | Local FK to original movement; required only for full Reversal; unique filtered index |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 5.2 `inventory.InventoryMovementLines` — Branch authoritative; Central synchronized history
