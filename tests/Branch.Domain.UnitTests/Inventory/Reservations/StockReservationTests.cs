@@ -61,5 +61,23 @@ public sealed class StockReservationTests
         reservation.Release(StockReservationReleaseReason.PaymentExpired, Now.AddMinutes(2));
 
         Assert.Equal(StockReservationStatus.Expired, reservation.Status);
+        Assert.Equal(StockReservationReleaseReason.PaymentExpired, reservation.ReleaseReason);
+        Assert.Equal(Now.AddMinutes(2), reservation.ReleasedAtUtc);
+    }
+
+    [Fact]
+    public void FulfillmentComplete_ShouldConsumeAndRecordReleaseReasonAndTimestamp()
+    {
+        var reservation = CreatePending();
+        reservation.Accept(
+            [new StockReservationAllocationInput(reservation.ProductId, reservation.ProductUnitId,
+                Guid.NewGuid(), Guid.NewGuid(), 5m)],
+            Now.AddMinutes(1));
+
+        reservation.Release(StockReservationReleaseReason.FulfillmentComplete, Now.AddMinutes(2));
+
+        Assert.Equal(StockReservationStatus.Consumed, reservation.Status);
+        Assert.Equal(StockReservationReleaseReason.FulfillmentComplete, reservation.ReleaseReason);
+        Assert.Equal(Now.AddMinutes(2), reservation.ReleasedAtUtc);
     }
 }

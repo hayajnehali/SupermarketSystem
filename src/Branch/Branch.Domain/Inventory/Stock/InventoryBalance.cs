@@ -89,6 +89,21 @@ public sealed class InventoryBalance : AggregateRoot
     }
 
     /// <summary>
+    /// يستهلك كمية سبق حجزها عند اكتمال تنفيذ الطلب؛ يخفض الرصيد الفعلي والمحجوز معاً حتى لا تعود الكمية متاحة للبيع.
+    /// </summary>
+    public void ConsumeReserved(decimal quantity, DateTime occurredAtUtc)
+    {
+        EnsurePositive(quantity, nameof(quantity));
+        EnsureUtc(occurredAtUtc, nameof(occurredAtUtc));
+        EnsureAtMost(quantity, ReservedQuantity, nameof(quantity), "Consumed quantity exceeds reserved quantity.");
+        EnsureAtMost(quantity, OnHandQuantity, nameof(quantity), "Consumed quantity exceeds on-hand quantity.");
+
+        ReservedQuantity -= quantity;
+        OnHandQuantity -= quantity;
+        UpdatedAtUtc = occurredAtUtc;
+    }
+
+    /// <summary>
     /// يصرف كمية من المخزون الفعلي بشرط أن تكون متاحة وغير محجوزة أو معزولة.
     /// </summary>
     public void Issue(decimal quantity, DateTime occurredAtUtc)

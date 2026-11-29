@@ -4,7 +4,7 @@ using Xunit;
 namespace Branch.Domain.UnitTests.Inventory.Stock;
 
 /// <summary>
-/// يختبر معادلة الرصيد المتاح وحدود الحجز والصرف والعزل والكميات غير المتاحة.
+/// يختبر معادلة الرصيد المتاح وحدود الحجز والصرف والعزل والكميات غير المتاحة واستهلاك الحجز.
 /// </summary>
 public sealed class InventoryBalanceTests
 {
@@ -38,6 +38,32 @@ public sealed class InventoryBalanceTests
         Assert.Equal(4m, balance.OnHandQuantity);
         Assert.Equal(4m, balance.ReservedQuantity);
         Assert.Equal(0m, balance.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ConsumeReserved_ShouldDecreaseOnHandAndReservedTogether()
+    {
+        var balance = CreateBalance();
+        balance.Receive(10m, Now.AddMinutes(1));
+        balance.Reserve(4m, Now.AddMinutes(2));
+
+        balance.ConsumeReserved(3m, Now.AddMinutes(3));
+
+        Assert.Equal(7m, balance.OnHandQuantity);
+        Assert.Equal(1m, balance.ReservedQuantity);
+        Assert.Equal(6m, balance.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ConsumeReserved_ShouldNotExceedReservedQuantity()
+    {
+        var balance = CreateBalance();
+        balance.Receive(10m, Now.AddMinutes(1));
+        balance.Reserve(2m, Now.AddMinutes(2));
+
+        Assert.Throws<InvalidOperationException>(() => balance.ConsumeReserved(3m, Now.AddMinutes(3)));
+        Assert.Equal(10m, balance.OnHandQuantity);
+        Assert.Equal(2m, balance.ReservedQuantity);
     }
 
     [Fact]
