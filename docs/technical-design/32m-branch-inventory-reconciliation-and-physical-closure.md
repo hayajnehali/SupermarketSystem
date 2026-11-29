@@ -20,6 +20,14 @@ This supplement closes the inventory design gates identified in TD-24 and reconc
 5. The Branch StocktakeLock scope is ProductId + WarehouseLocationId (or all locations when location is NULL); ProductId uniquely identifies its single inventory base unit. Thus a lock cannot miss stock because a caller supplied a different sellable ProductUnitId.
 6. Reject a stock-affecting command if its ProductUnitId is not the configured base unit, its conversion is missing/ambiguous, or its conversion version does not match the source operation snapshot.
 
+### 2.1 Commercial-unit conversion snapshots
+
+The Branch StockReservations row stores ProductUnitId as the inventory base unit and Quantity as the reserved base-unit quantity. Add RequestedProductUnitId (the order-line commercial unit), RequestedQuantity (the original commercial quantity), BaseUnitConversionFactorSnapshot decimal(18,9), and ConversionEffectiveFromUtc datetime2(3). The tuple ProductId + RequestedProductUnitId must match the Central order line; ProductId + ProductUnitId must match the Product's inventory base unit. CHECK RequestedQuantity > 0, BaseUnitConversionFactorSnapshot > 0, and Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3) under the approved quantity rounding rule. StockReservationAllocations are always in base units and their sum equals Quantity.
+
+The Central StockReservations projection carries the same commercial-unit evidence and base-unit ProductUnitId. Its order-line composite FK uses RequestedProductUnitId, not the base ProductUnitId. This avoids pairing the base unit with a different commercial order-line unit while retaining an auditable conversion snapshot. Reservation creation rejects missing, ambiguous or stale effective conversions.
+
+StocktakeLines and StocktakeRecounts add EnteredQuantity decimal(18,3), EnteredProductUnitId Guid, BaseUnitConversionFactorSnapshot decimal(18,9), and ConversionEffectiveFromUtc datetime2(3). CountedQuantity/RecountedQuantity remain normalized base-unit quantities. When EnteredProductUnitId is the base unit, the factor is exactly 1 and ConversionEffectiveFromUtc is NULL; otherwise the conversion tuple must be effective at the count time and the stored normalized quantity must equal the rounded converted quantity. The entered quantity and conversion snapshot are immutable.
+
 ## 3. Exact stocktake snapshot and batch detail
 
 ### 3.1 Snapshot meaning
@@ -52,7 +60,7 @@ Constraints:
 - Composite FKs prove the scope line, Branch, Product/base unit, batch and location belong together.
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId).
 - All quantity buckets are non-negative and Reserved + Quarantined + OtherUnavailable <= OnHand.
-- The sum of OnHandQuantitySnapshot for a scope line must equal its ExpectedQuantitySnapshot exactly. Central validates this before transitioning the session to Counting.
+- The sum of OnHandQuantitySnapshot for a scope line must equal its ExpectedQuantitySnapshot exactly. CHECK all quantity snapshots >= 0, UnitCostSnapshot >= 0 and BatchStatusSnapshot IN (1,2,3,4,5). Central validates this before transitioning the session to Counting.
 - Rows are immutable after freeze acknowledgement. A changed or incomplete payload fails the acknowledgement; it cannot replace an already frozen snapshot.
 - The blind counter receives only the scope identity and count instructions, not these snapshot values.
 
@@ -73,7 +81,7 @@ A variance decision must identify exactly which batch/location balance is change
 | CentralWarehouseLocationId | uniqueidentifier | No | Target location in the stocktake Branch |
 | AllocatedQuantity | decimal(18,3) | No | Positive quantity in inventory base unit |
 | UnitCostSnapshot | decimal(18,3) | No | Required for type 3; for types 1/2 must equal frozen batch cost |
-| CostBasisCode | tinyint | Yes | Required for type 3; approved documented basis |
+| CostBasisCode | tinyint | Yes | Required for type 3; SupplierEvidence=1 / TransferEvidence=2 / CentralApprovedValuation=3 |
 | CostBasisReference | nvarchar(300) | Yes | Supporting source/evidence reference |
 | NewBatchExpiryDate | date | Yes | Required for expiry-tracked Product when type 3 |
 | Reason | nvarchar(500) | Yes | Allocation-specific explanation |
@@ -84,7 +92,7 @@ Constraints and validation:
 - DecreaseExistingBatch is valid only for a negative variance. IncreaseExistingBatch and IncreaseNewAdjustmentBatch are valid only for a positive variance.
 - For a decrease, AllocatedQuantity cannot exceed the batch/location quantity that can safely be removed without making OnHand lower than Reserved + Quarantined + OtherUnavailable. Any conflict must be resolved through the appropriate reservation/quarantine workflow before posting.
 - IncreaseExistingBatch retains that batch's immutable UnitCost. IncreaseNewAdjustmentBatch creates a new batch whose OriginalQuantity equals AllocatedQuantity and whose UnitCost equals the explicitly approved UnitCostSnapshot. It carries SourceStocktakeVarianceDecisionAllocationId as unique provenance. No weighted-average cost is introduced.
-- CostBasisCode and reference are mandatory for a new adjustment batch; the cost basis must be approved in the Central decision. If expiry tracking applies, NewBatchExpiryDate is mandatory and cannot be bypassed.
+- CostBasisCode and reference are mandatory for a new adjustment batch; CHECK CostBasisCode IN (1,2,3). The cost basis must be approved in the Central decision. If expiry tracking applies, NewBatchExpiryDate is mandatory and cannot be bypassed.
 - The sum of AllocatedQuantity for one decision must equal ApprovedAdjustmentQuantity exactly. The decision cannot be applied if allocation totals, direction, Product/base unit, Branch, location, batch cost or remaining quantity do not match.
 - A durable Branch command carries the decision and all allocation rows. Branch posts all affected batches, movement lines, balances, provenance, processed-operation record and Outbox message in one Branch transaction. It acknowledges only after commit. Replay returns the original outcome and cannot post twice.
 
@@ -150,7 +158,7 @@ Constraints:
 
 Remove the provisional one-to-one CentralDestinationInventoryBatchId and ReceivedQuantity from StockTransferLines as authoritative stored values. Cumulative received quantity is SUM(StockTransferReceiptLines.ReceivedQuantity); remaining quantity is DispatchedQuantity minus that sum; DifferenceQuantity is derived from the same facts. If a cached aggregate is retained for query performance, it is a rebuildable projection updated in the same Central transaction and never the source of truth.
 
-Remove the filtered unique constraint that permits only one ReceiptApplied event per Branch/StockTransferLine. Each ReceiptApplied event must correlate to exactly one CentralStockTransferReceiptLineId/ReceiptAuthorizationId and Branch OperationId. Keep dispatch idempotency once per transfer line. Duplicate replay of the same receipt authorization is idempotent; a new authorization creates a distinct receipt installment.
+Remove the filtered unique constraint that permits only one ReceiptApplied event per Branch/StockTransferLine. Each ReceiptApplied event must correlate to exactly one CentralStockTransferReceiptLineId/ReceiptAuthorizationId and Branch OperationId. Add nullable CentralStockTransferReceiptLineId to StockTransferBranchEvents; it is required when EventType=ReceiptApplied and NULL for DispatchApplied/DifferenceObserved. It is a local FK to Central StockTransferReceiptLines. Keep dispatch idempotency once per transfer line. Duplicate replay of the same receipt authorization is idempotent; a new authorization creates a distinct receipt installment.
 
 The transfer header may remain PartiallyReceived while any dispatched line has a positive remaining quantity. It becomes Received only when all dispatched quantities have been accounted for by accepted receipt installments or an explicit Central shortage/difference resolution. Unreceived quantity never becomes destination stock.
 
