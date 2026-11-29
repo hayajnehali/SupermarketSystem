@@ -185,3 +185,20 @@ The owner approved the following physical-design clarifications for incorporatio
 - TD-32L specifies Central stocktaking, transfers, policy authority and Branch-originated stock projection schema.
 
 TD-32L is a physical design supplement only. It does not authorize DDL, EF Core entities or migrations. Central and Branch full schema approval remains a separate gate.
+
+
+## 11. Approved Branch inventory reconciliation package — 2026-11-29
+
+The owner approved TD-32M and its nine-point recommendation package. The following design decisions are binding for physical mapping and implementation:
+
+- Inventory quantities, stocktake scopes and variance allocations use the Product inventory base unit; commercial units are converted with a retained conversion snapshot.
+- Stocktake expected quantity is physical OnHandQuantity. Central retains exact batch/location snapshots, including reserved, quarantined and other-unavailable buckets.
+- Variance decisions require batch/location allocations and explicit cost handling. Partial approvals leave the remainder open; they do not resolve the case.
+- Partial inter-branch receipt uses separate receipt-line identities and one destination batch per accepted installment. OriginalQuantity remains immutable; receipt totals are derived from receipt lines.
+- Batch lifecycle is based on aggregate balances and Branch-local expiry date. Partial quarantine does not make unaffected quantities unavailable.
+- Movement location rules are explicit for every movement type; QuarantineRelease is code 12 and Reversal references and fully reverses one original movement.
+- Stocktake locks are normalized to ProductId + location scope and enforced transactionally against all stock mutations.
+- Central projections remain read-only, source-identified and versioned; no cross-database FK or distributed transaction is introduced.
+- TD-32M SQL Server 2025 concurrency/idempotency tests are mandatory before production approval.
+
+TD-32M closes the previously open TD-24 partial-receipt gate. This approval records design authority only. The complete Central and Branch physical schema packages still require final reconciliation/sign-off before EF Core DbContexts or migrations.
