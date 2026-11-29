@@ -80,4 +80,48 @@ public sealed class StocktakeLockTests
         Assert.False(stocktakeLock.IsActive);
         Assert.Equal(firstRelease, stocktakeLock.ReleasedAtUtc);
     }
+
+    [Fact]
+    public void ConflictsWith_ShouldDetectTwoAllLocationLocksForTheSameProduct()
+    {
+        var productId = Guid.NewGuid();
+        var first = StocktakeLock.Create(Guid.NewGuid(), Guid.NewGuid(), productId, LockedAt);
+        var second = StocktakeLock.Create(Guid.NewGuid(), Guid.NewGuid(), productId, LockedAt.AddMinutes(1));
+
+        Assert.True(first.ConflictsWith(second));
+        Assert.True(second.ConflictsWith(first));
+    }
+
+    [Fact]
+    public void Create_ShouldRejectEmptyRequiredIdentities()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            StocktakeLock.Create(Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), LockedAt));
+        Assert.Throws<ArgumentException>(() =>
+            StocktakeLock.Create(Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), LockedAt));
+        Assert.Throws<ArgumentException>(() =>
+            StocktakeLock.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, LockedAt));
+    }
+
+    [Fact]
+    public void Create_ShouldRejectEmptyOptionalLocationIdentity()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            StocktakeLock.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), LockedAt, Guid.Empty));
+    }
+
+    [Fact]
+    public void Release_ShouldRejectNonUtcOrEarlierTimestamp()
+    {
+        var stocktakeLock = StocktakeLock.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), LockedAt);
+
+        Assert.Throws<ArgumentException>(() =>
+            stocktakeLock.Release(DateTime.SpecifyKind(LockedAt.AddMinutes(1), DateTimeKind.Local)));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            stocktakeLock.Release(LockedAt.AddTicks(-1)));
+
+        Assert.True(stocktakeLock.IsActive);
+        Assert.Null(stocktakeLock.ReleasedAtUtc);
+    }
+
 }
