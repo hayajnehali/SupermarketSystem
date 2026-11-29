@@ -3,7 +3,7 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Inventory.Stock;
 
 /// <summary>
-/// يمثل سطراً تاريخياً تابعاً لحركة مخزنية، ويحتفظ بالدفعة والتكلفة الفعلية والموقعين عند الحاجة.
+/// يمثل سطراً تاريخياً تابعاً لحركة مخزنية؛ يفرض موقع المصدر والوجهة وفق نوع الحركة ويحفظ الدفعة والتكلفة الفعلية.
 /// </summary>
 public sealed class InventoryMovementLine : EntityBase
 {
@@ -19,6 +19,7 @@ public sealed class InventoryMovementLine : EntityBase
     public decimal Quantity { get; private set; }
     public decimal UnitCostSnapshot { get; private set; }
     public decimal LineValue { get; private set; }
+    public Guid? SourceStocktakeVarianceDecisionAllocationId { get; private set; }
 
     internal static InventoryMovementLine Create(InventoryMovementType movementType, InventoryMovementLineInput input)
     {
@@ -28,17 +29,8 @@ public sealed class InventoryMovementLine : EntityBase
         if (input.Quantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(input), "Movement quantity must be positive.");
 
-        if (movementType is InventoryMovementType.Receipt or InventoryMovementType.BranchTransferIn
-            && input.DestinationLocation is null)
-            throw new ArgumentException("This movement type requires a destination location.", nameof(input));
-
-        if (movementType is InventoryMovementType.SaleIssue or InventoryMovementType.BranchTransferOut or InventoryMovementType.Disposal
-            && input.SourceLocation is null)
-            throw new ArgumentException("This movement type requires a source location.", nameof(input));
-
-        if (movementType == InventoryMovementType.LocationTransfer
-            && (input.SourceLocation is null || input.DestinationLocation is null))
-            throw new ArgumentException("A location transfer requires both source and destination locations.", nameof(input));
+        ValidateLocationMatrix(movementType, input);
+        ValidateVarianceAllocation(movementType, input.SourceStocktakeVarianceDecisionAllocationId);
 
         if (input.SourceLocation is not null && input.SourceLocation.WarehouseId != input.Batch.WarehouseId)
             throw new ArgumentException("The source location must belong to the inventory batch warehouse.", nameof(input));
@@ -55,7 +47,70 @@ public sealed class InventoryMovementLine : EntityBase
             DestinationLocationId = input.DestinationLocation?.Id,
             Quantity = input.Quantity,
             UnitCostSnapshot = input.Batch.UnitCost,
-            LineValue = checked(input.Quantity * input.Batch.UnitCost)
+            LineValue = checked(input.Quantity * input.Batch.UnitCost),
+            SourceStocktakeVarianceDecisionAllocationId = input.SourceStocktakeVarianceDecisionAllocationId
         };
+    }
+
+    private static void ValidateLocationMatrix(InventoryMovementType movementType, InventoryMovementLineInput input)
+    {
+        var hasSource = input.SourceLocation is not null;
+        var hasDestination = input.DestinationLocation is not null;
+
+        switch (movementType)
+        {
+            case InventoryMovementType.Receipt:
+            case InventoryMovementType.SaleReturn:
+            case InventoryMovementType.BranchTransferIn:
+                if (hasSource || !hasDestination)
+                    throw new ArgumentException("This movement type requires only a destination location.", nameof(input));
+                break;
+
+            case InventoryMovementType.SaleIssue:
+            case InventoryMovementType.BranchTransferOut:
+            case InventoryMovementType.Disposal:
+                if (!hasSource || hasDestination)
+                    throw new ArgumentException("This movement type requires only a source location.", nameof(input));
+                break;
+
+            case InventoryMovementType.LocationTransfer:
+                if (!hasSource || !hasDestination || input.SourceLocation!.Id == input.DestinationLocation!.Id)
+                    throw new ArgumentException("A location transfer requires two different source and destination locations.", nameof(input));
+                break;
+
+            case InventoryMovementType.Quarantine:
+            case InventoryMovementType.QuarantineRelease:
+                if (!hasSource || !hasDestination || input.SourceLocation!.Id != input.DestinationLocation!.Id)
+                    throw new ArgumentException("Quarantine movements require source and destination to be the same physical location.", nameof(input));
+                break;
+
+            case InventoryMovementType.StocktakeAdjustment:
+            case InventoryMovementType.ManualAdjustment:
+                if (hasSource == hasDestination)
+                    throw new ArgumentException("An adjustment requires exactly one source location for a decrease or destination location for an increase.", nameof(input));
+                break;
+
+            case InventoryMovementType.Reversal:
+                if (!hasSource && !hasDestination)
+                    throw new ArgumentException("A reversal line must identify the location affected by the original movement.", nameof(input));
+                break;
+
+            default:
+                throw new ArgumentOutOfRangeException(nameof(movementType));
+        }
+    }
+
+    private static void ValidateVarianceAllocation(
+        InventoryMovementType movementType,
+        Guid? allocationId)
+    {
+        if (allocationId == Guid.Empty)
+            throw new ArgumentException("Stocktake variance allocation ID cannot be empty when provided.", nameof(allocationId));
+
+        if (movementType == InventoryMovementType.StocktakeAdjustment && allocationId is null)
+            throw new ArgumentException("A stocktake adjustment line must reference its approved batch allocation.", nameof(allocationId));
+
+        if (movementType != InventoryMovementType.StocktakeAdjustment && allocationId is not null)
+            throw new ArgumentException("Only stocktake adjustment lines can reference a variance allocation.", nameof(allocationId));
     }
 }
