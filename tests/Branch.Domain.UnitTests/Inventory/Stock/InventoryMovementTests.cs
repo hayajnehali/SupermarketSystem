@@ -95,7 +95,6 @@ public sealed class InventoryMovementTests
             "MOV-004", InventoryMovementType.ManualAdjustment, "Adjustment", Guid.NewGuid(), Guid.NewGuid(),
             Now, Now.AddSeconds(1), Guid.NewGuid(), Guid.NewGuid(), []));
     }
-}
 
 
     [Fact]
@@ -227,3 +226,4 @@ public sealed class InventoryMovementTests
             [new InventoryMovementLineInput(inventory.Batch, 1m, DestinationLocation: inventory.Location)],
             reversesInventoryMovementId: reversalId));
     }
+}
