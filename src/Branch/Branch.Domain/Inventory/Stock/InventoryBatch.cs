@@ -3,7 +3,7 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Inventory.Stock;
 
 /// <summary>
-/// يمثل دفعة مخزنية ذات تكلفة فعلية ثابتة؛ يحتفظ بمصدر الاستلام والكمية الأصلية وتاريخ الصلاحية دون إعادة كتابة بيانات التكلفة التاريخية.
+/// يمثل دفعة مخزنية ذات تكلفة فعلية ثابتة؛ يحتفظ بمصدر الاستلام والكمية الأصلية وتاريخ الصلاحية، ويدير انتقالات دورة حياتها وفق إجمالي أرصدتها.
 /// </summary>
 public sealed class InventoryBatch : EntityBase
 {
@@ -16,6 +16,8 @@ public sealed class InventoryBatch : EntityBase
     public Guid WarehouseId { get; private set; }
     public Guid? SourcePurchaseReceiptLineId { get; private set; }
     public Guid? SourceStockTransferLineId { get; private set; }
+    public Guid? SourceStockTransferReceiptLineId { get; private set; }
+    public Guid? SourceStocktakeVarianceDecisionAllocationId { get; private set; }
     public string? BatchCode { get; private set; }
     public DateTime ReceivedAtUtc { get; private set; }
     public DateOnly? ExpiryDate { get; private set; }
@@ -31,7 +33,7 @@ public sealed class InventoryBatch : EntityBase
         && (ExpiryDate is null || ExpiryDate.Value >= branchLocalBusinessDate);
 
     /// <summary>
-    /// ينشئ دفعة جديدة بعد التحقق من هويات المنتج والوحدة والمستودع والكمية والتكلفة ومتطلبات تتبع الصلاحية.
+    /// ينشئ دفعة جديدة بعد التحقق من هويات المنتج والوحدة والمستودع والكمية والتكلفة ومتطلبات تتبع الصلاحية ومصدرها.
     /// </summary>
     public static InventoryBatch Create(
         Guid productId,
@@ -44,16 +46,15 @@ public sealed class InventoryBatch : EntityBase
         DateOnly? expiryDate = null,
         string? batchCode = null,
         Guid? sourcePurchaseReceiptLineId = null,
-        Guid? sourceStockTransferLineId = null)
+        Guid? sourceStockTransferLineId = null,
+        Guid? sourceStockTransferReceiptLineId = null,
+        Guid? sourceStocktakeVarianceDecisionAllocationId = null)
     {
-        if (productId == Guid.Empty)
-            throw new ArgumentException("Product ID cannot be empty.", nameof(productId));
-        if (productUnitId == Guid.Empty)
-            throw new ArgumentException("Product unit ID cannot be empty.", nameof(productUnitId));
-        if (warehouseId == Guid.Empty)
-            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
-        if (receivedAtUtc.Kind != DateTimeKind.Utc)
-            throw new ArgumentException("Received time must be UTC.", nameof(receivedAtUtc));
+        EnsureIdentity(productId, nameof(productId));
+        EnsureIdentity(productUnitId, nameof(productUnitId));
+        EnsureIdentity(warehouseId, nameof(warehouseId));
+        EnsureUtc(receivedAtUtc, nameof(receivedAtUtc));
+
         if (originalQuantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(originalQuantity), "Original quantity must be positive.");
         if (unitCost < 0)
@@ -62,10 +63,21 @@ public sealed class InventoryBatch : EntityBase
             throw new ArgumentException("Expiry date is required for expiry-tracked products.", nameof(expiryDate));
         if (batchCode is { Length: > 80 })
             throw new ArgumentOutOfRangeException(nameof(batchCode), "Batch code cannot exceed 80 characters.");
-        if (sourcePurchaseReceiptLineId == Guid.Empty)
-            throw new ArgumentException("Source receipt line ID cannot be empty when provided.", nameof(sourcePurchaseReceiptLineId));
-        if (sourceStockTransferLineId == Guid.Empty)
-            throw new ArgumentException("Source transfer line ID cannot be empty when provided.", nameof(sourceStockTransferLineId));
+
+        EnsureOptionalIdentity(sourcePurchaseReceiptLineId, nameof(sourcePurchaseReceiptLineId));
+        EnsureOptionalIdentity(sourceStockTransferLineId, nameof(sourceStockTransferLineId));
+        EnsureOptionalIdentity(sourceStockTransferReceiptLineId, nameof(sourceStockTransferReceiptLineId));
+        EnsureOptionalIdentity(sourceStocktakeVarianceDecisionAllocationId, nameof(sourceStocktakeVarianceDecisionAllocationId));
+
+        if (sourceStockTransferReceiptLineId is not null && sourceStockTransferLineId is null)
+            throw new ArgumentException("A transfer receipt line requires its parent transfer line identity.", nameof(sourceStockTransferLineId));
+
+        if (sourceStocktakeVarianceDecisionAllocationId is not null
+            && (sourcePurchaseReceiptLineId is not null
+                || sourceStockTransferLineId is not null
+                || sourceStockTransferReceiptLineId is not null))
+            throw new ArgumentException("A stocktake adjustment batch cannot also have a purchase or transfer receipt source.",
+                nameof(sourceStocktakeVarianceDecisionAllocationId));
 
         return new InventoryBatch
         {
@@ -79,7 +91,144 @@ public sealed class InventoryBatch : EntityBase
             BatchCode = batchCode,
             SourcePurchaseReceiptLineId = sourcePurchaseReceiptLineId,
             SourceStockTransferLineId = sourceStockTransferLineId,
+            SourceStockTransferReceiptLineId = sourceStockTransferReceiptLineId,
+            SourceStocktakeVarianceDecisionAllocationId = sourceStocktakeVarianceDecisionAllocationId,
             Status = InventoryBatchStatus.Active
         };
+    }
+
+    /// <summary>
+    /// يحول حالة الدفعة إلى Quarantined فقط عندما تكون كل كميتها الفعلية في جميع المواقع معزولة بالكامل.
+    /// يجب تمرير الإجماليات المحسوبة داخل معاملة Branch التي تغيّر أرصدة العزل.
+    /// </summary>
+    public void MarkFullyQuarantined(
+        decimal totalOnHand,
+        decimal totalReserved,
+        decimal totalQuarantined,
+        decimal totalOtherUnavailable)
+    {
+        EnsureStatus(InventoryBatchStatus.Active);
+        ValidateTotals(totalOnHand, totalReserved, totalQuarantined, totalOtherUnavailable);
+
+        if (totalOnHand <= 0
+            || totalQuarantined != totalOnHand
+            || totalReserved != 0
+            || totalOtherUnavailable != 0)
+            throw new InvalidOperationException("A batch is Quarantined only when all physical quantity is quarantined.");
+
+        Status = InventoryBatchStatus.Quarantined;
+    }
+
+    /// <summary>
+    /// يعيد الدفعة من Quarantined إلى Active عند بقاء كمية غير معزولة، أو يحولها إلى Expired وفق تاريخ الفرع المحلي.
+    /// يجب أن تعكس الإجماليات الحالة النهائية لكل المواقع داخل معاملة واحدة.
+    /// </summary>
+    public void RestoreAfterQuarantineRelease(
+        decimal totalOnHand,
+        decimal totalQuarantined,
+        DateOnly branchLocalBusinessDate)
+    {
+        EnsureStatus(InventoryBatchStatus.Quarantined);
+        ValidateTotals(totalOnHand, 0m, totalQuarantined, 0m);
+
+        if (totalOnHand <= 0)
+            throw new InvalidOperationException("A zero-balance batch must be marked Depleted, not restored to Active.");
+        if (totalQuarantined >= totalOnHand)
+            throw new InvalidOperationException("The batch remains fully quarantined.");
+
+        if (ExpiryDate is not null && branchLocalBusinessDate > ExpiryDate.Value)
+        {
+            Status = InventoryBatchStatus.Expired;
+            return;
+        }
+
+        Status = InventoryBatchStatus.Active;
+    }
+
+    /// <summary>
+    /// يثبت انتهاء صلاحية الدفعة باستخدام تاريخ العمل المحلي للفرع، وليس تاريخ UTC؛ تبقى غير صالحة للصرف حتى لو لم تُحدّث حالتها بعد.
+    /// </summary>
+    public void MarkExpired(DateOnly branchLocalBusinessDate)
+    {
+        if (Status == InventoryBatchStatus.Expired)
+            return;
+        if (Status is not (InventoryBatchStatus.Active or InventoryBatchStatus.Quarantined))
+            throw new InvalidOperationException("Only an Active or Quarantined batch can become Expired.");
+        if (ExpiryDate is null || branchLocalBusinessDate <= ExpiryDate.Value)
+            throw new InvalidOperationException("A batch expires only after its Branch-local expiry date.");
+
+        Status = InventoryBatchStatus.Expired;
+    }
+
+    /// <summary>
+    /// يثبت نفاد الدفعة بعد التحقق من أن إجمالي OnHand والحجوزات والعزل والكميات غير المتاحة يساوي صفراً في جميع المواقع.
+    /// يجب حساب الإجماليات تحت معاملة Branch نفسها التي تسجل آخر حركة.
+    /// </summary>
+    public void MarkDepleted(
+        decimal totalOnHand,
+        decimal totalReserved,
+        decimal totalQuarantined,
+        decimal totalOtherUnavailable)
+    {
+        if (Status == InventoryBatchStatus.Closed)
+            throw new InvalidOperationException("A Closed batch cannot change state.");
+        ValidateTotals(totalOnHand, totalReserved, totalQuarantined, totalOtherUnavailable);
+
+        if (totalOnHand != 0 || totalReserved != 0 || totalQuarantined != 0 || totalOtherUnavailable != 0)
+            throw new InvalidOperationException("A batch is Depleted only when all quantities across all locations are zero.");
+
+        Status = InventoryBatchStatus.Depleted;
+    }
+
+    /// <summary>
+    /// يغلق الدفعة نهائياً بعد نفادها وتسوية جميع الحجوزات والعزلات والطلبات المرتبطة بها؛ لا يمكن إعادة فتحها.
+    /// </summary>
+    public void Close(bool hasOpenWorkflow)
+    {
+        if (Status == InventoryBatchStatus.Closed)
+            return;
+        if (Status != InventoryBatchStatus.Depleted)
+            throw new InvalidOperationException("Only a Depleted batch can be Closed.");
+        if (hasOpenWorkflow)
+            throw new InvalidOperationException("A batch with an open reservation, quarantine, disposal, receipt or stocktake workflow cannot be Closed.");
+
+        Status = InventoryBatchStatus.Closed;
+    }
+
+    private void EnsureStatus(InventoryBatchStatus expected)
+    {
+        if (Status != expected)
+            throw new InvalidOperationException($"Batch must be in {expected} status to perform this operation.");
+    }
+
+    private static void ValidateTotals(
+        decimal totalOnHand,
+        decimal totalReserved,
+        decimal totalQuarantined,
+        decimal totalOtherUnavailable)
+    {
+        if (totalOnHand < 0 || totalReserved < 0 || totalQuarantined < 0 || totalOtherUnavailable < 0)
+            throw new ArgumentOutOfRangeException(nameof(totalOnHand), "Inventory totals cannot be negative.");
+
+        if (totalReserved + totalQuarantined + totalOtherUnavailable > totalOnHand)
+            throw new InvalidOperationException("Unavailable inventory buckets cannot exceed OnHand quantity.");
+    }
+
+    private static void EnsureIdentity(Guid value, string parameterName)
+    {
+        if (value == Guid.Empty)
+            throw new ArgumentException("Identifier cannot be empty.", parameterName);
+    }
+
+    private static void EnsureOptionalIdentity(Guid? value, string parameterName)
+    {
+        if (value == Guid.Empty)
+            throw new ArgumentException("Identifier cannot be empty when provided.", parameterName);
+    }
+
+    private static void EnsureUtc(DateTime value, string parameterName)
+    {
+        if (value.Kind != DateTimeKind.Utc)
+            throw new ArgumentException("Received time must be UTC.", parameterName);
     }
 }
