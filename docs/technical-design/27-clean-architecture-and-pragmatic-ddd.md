@@ -106,7 +106,7 @@ This decision does not introduce:
 - Event Sourcing.
 - Mandatory full CQRS or a mediator framework.
 - A universal repository for every entity.
-- A shared Domain model between Central and Branch. (A narrowly scoped, dependency-free shared Value Object kernel is allowed; no shared Aggregates or host business models.)
+- A shared Central/Branch business model or shared concrete business Aggregates. A dependency-free shared Domain kernel may contain genuinely identical foundational abstractions (including EntityBase/AggregateRoot identity bases) and immutable Value Objects; concrete business models and rules remain host-owned.
 - Cross-database EF transactions or direct cross-site database access.
 
 ## 10. Approval boundary and next step
