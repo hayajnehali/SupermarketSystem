@@ -96,3 +96,17 @@ Each Branch database is authoritative only for that Branch's physical stock, bat
 ## 10. Approval record
 
 The owner delegated detailed design decisions on 2026-11-28. This Branch inventory physical design is approved for mapping. Exact SQL conditional-update statements and lock-overlap queries must be implemented and proven with SQL Server 2025 integration tests before production use.
+
+
+## 11. Approved reconciliation and closure — TD-32M (2026-11-29)
+
+TD-32M is an owner-approved supplement to this Branch physical schema. Incorporate its exact mappings before physical-schema sign-off:
+
+- Stock quantities and stocktake use the Product inventory base unit; stocktake snapshot is physical OnHandQuantity with separate reserved/quarantined/other-unavailable buckets and immutable per-batch/location snapshot rows.
+- Add Branch-authoritative StockTransferReceiptLines. Each accepted installment creates one batch and one movement atomically. SourceStockTransferLineId is non-unique; SourceStockTransferReceiptLineId is unique per batch.
+- Batch-level stocktake variance allocations identify direction, exact batch/location and cost treatment. Partial approvals retain an open remainder.
+- Partial quarantine does not quarantine the whole batch. Depleted is derived from all location balances; expiry uses Branch local business date; Closed is terminal after zero balances and completed workflows.
+- Apply the TD-32M movement matrix, add QuarantineRelease=12, and require a full original-movement reference for Reversal.
+- Persist and enforce stocktake locks against ProductId + location scope in the same SQL transaction as every stock mutation.
+
+TD-32M supersedes any conflicting provisional single-receipt-per-transfer-line, whole-batch-quarantine or incomplete movement-location rules. SQL Server 2025 integration tests listed in TD-32M are mandatory before production use. This approval remains a design approval, not migration authorization.
