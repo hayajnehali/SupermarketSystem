@@ -1,3 +1,4 @@
+using Branch.Domain.Inventory.Disposals;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.Quarantines;
@@ -88,13 +89,20 @@ public sealed class InventoryQuarantine : AggregateRoot
     }
 
     /// <summary>
-    /// ينهي طلب الإتلاف بعد تنفيذ كامل كميته؛ يعيد الحالة إلى Active إذا بقيت كمية معزولة، وإلى Disposed إذا نفدت.
+    /// ينهي طلب الإتلاف بعد وجود سجل تنفيذ مادي معتمد يتضمن هذا العزل؛ تبقى الحالة نشطة إذا بقيت كمية معزولة.
+    /// يجب على Application حساب المتبقي من سجلات التنفيذ والأرصدة داخل معاملة الفرع نفسها.
     /// </summary>
-    public void CompleteDisposalRequest(decimal remainingQuarantinedQuantity)
+    public void CompleteDisposalRequest(InventoryDisposal disposal, decimal remainingQuarantinedQuantity)
     {
         EnsureStatus(InventoryQuarantineStatus.DisposalRequested);
+        ArgumentNullException.ThrowIfNull(disposal);
 
-        if (remainingQuarantinedQuantity < 0 || remainingQuarantinedQuantity > Quantity)
+        var disposalLine = disposal.Lines.SingleOrDefault(line =>
+            line.InventoryQuarantineId == Id && line.InventoryBatchId == InventoryBatchId)
+            ?? throw new InvalidOperationException("The disposal execution must contain this quarantine and its batch.");
+
+        if (remainingQuarantinedQuantity < 0
+            || remainingQuarantinedQuantity + disposalLine.DisposedQuantity > Quantity)
             throw new ArgumentOutOfRangeException(nameof(remainingQuarantinedQuantity));
 
         Status = remainingQuarantinedQuantity == 0
