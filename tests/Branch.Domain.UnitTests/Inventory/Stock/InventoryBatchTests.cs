@@ -64,7 +64,6 @@ public sealed class InventoryBatchTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             InventoryBatch.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, quantity, 0m, false));
     }
-}
 
 
     [Fact]
@@ -167,3 +166,4 @@ public sealed class InventoryBatchTests
         Assert.Throws<InvalidOperationException>(() =>
             batch.MarkDepleted(0m, 0m, 0m, 0m));
     }
+}
