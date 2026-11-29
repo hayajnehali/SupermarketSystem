@@ -101,6 +101,43 @@ The above mapping makes the approved mixed-outcome behavior measurable and audit
 - The original invoice, payments, batch issue, cancellation request/decision and compensating records remain traceable.
 - A duplicate cancellation command returns the original result and cannot reverse stock or cash twice.
 
+
+### 7.1 Offline Central authorization and cancellation recovery
+
+This workflow applies only to cancellation cases whose approved policy requires a Central decision. It does not make ordinary Branch-local POS operations dependent on Central availability.
+
+**Separate request state from invoice state**
+- The Branch creates a durable `InvoiceCancellationRequest` with a stable `CancellationRequestId`, `OperationId`, invoice reference, reason, requester and UTC creation time.
+- The request state is `PendingCentralAuthorization`; the paid invoice remains paid and unchanged while the request is pending.
+- Creating the request and its outbound message is one Branch database transaction. The Outbox message is retried until acknowledged; a local queue entry is not an approval.
+- The request state may progress to `Approved`, `Rejected`, `Expired` or `Applied`. The invoice lifecycle changes to Cancelled only after the Branch has successfully applied an approved decision and all required local compensations.
+
+**Central decision**
+- Central receives the request idempotently, validates the invoice/request identity, the policy, the requester authority and the supplied reason, then durably records one decision for that request.
+- The decision message carries the original `CancellationRequestId` and `OperationId`, a unique `CentralCommandId`, decision, decision time and the required authorization/audit context.
+- Central sends the durable decision through its Outbox. Branch stores the received decision in its Inbox before attempting local application.
+- A Central approval authorizes Branch to attempt the operation; it does not itself cancel the invoice, refund cash or reverse stock.
+
+**Branch application and atomicity**
+- Before applying the decision, Branch verifies the command authenticity, correlation IDs, request/invoice identity, decision validity and current invoice state. A stale decision is not blindly applied; if the invoice or request has changed, Branch records a conflict/rejection outcome and routes it for reconciliation.
+- For an approved, still-valid request, Branch applies the cancellation in one local SQL transaction: mark the request as applied and invoice as cancelled; create required compensating inventory movements; execute the cash refund and matching cash-drawer event when the approved cancellation includes a refund; record the `ProcessedOperations` result; and enqueue the outbound acknowledgement in the Outbox. All local effects commit or roll back together.
+- The cash refund remains subject to TD-32H: refunds are paid from the Branch cash drawer; if any original successful tender was electronic, the required prior Central approval and reason must be present. No provider refund API is called.
+- A rejected decision changes only the cancellation-request outcome; the paid invoice, stock and drawer remain unchanged. A failed local transaction leaves the approved request available for safe retry and does not partially cancel the invoice.
+
+**Retry, duplicate delivery and recovery**
+- Outbox delivery is at-least-once. Inbox receipt and `ProcessedOperations` enforce idempotency using the stable operation identity; duplicate requests or decisions return the previously recorded outcome and never repeat stock or cash effects.
+- If Branch commits the cancellation but its acknowledgement is lost, Central retries the same command; Branch returns the stored result without applying the compensations again.
+- If Branch is offline, only the Central-dependent cancellation remains pending. Normal authorized local sales and other independent operations continue.
+- On reconnect/restart, workers resume pending Outbox/Inbox work from durable records. No distributed transaction spans Branch and Central databases; each side commits its own local state and communicates through durable messages.
+- A decision arriving after expiry, after a conflicting invoice transition, or for a mismatched request/operation is not applied automatically; it is rejected or sent to an explicit reconciliation path.
+
+**Required verification**
+- Disconnect before request delivery, after Central approval, after Branch application but before acknowledgement, and during retry/restart.
+- Replay duplicate requests and decisions; verify exactly one invoice cancellation, stock compensation, refund and drawer event.
+- Deliver a late or mismatched decision and verify no stale command is applied.
+- Force any local compensation step to fail and verify the entire Branch transaction rolls back while the durable approved command remains retryable.
+- Verify ordinary Branch-local POS sales continue while Central is unreachable.
+
 ## 8. Physical constraints and indexes
 
 - Unique Branch/year/sequence and formatted invoice number.
