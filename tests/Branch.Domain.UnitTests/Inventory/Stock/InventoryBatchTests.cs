@@ -167,3 +167,17 @@ public sealed class InventoryBatchTests
             batch.MarkDepleted(0m, 0m, 0m, 0m));
     }
 }
+
+
+    [Fact]
+    public void RestoreAfterQuarantineRelease_ShouldKeepExpiredStateWhenExpiryWasMarkedDuringQuarantine()
+    {
+        var batch = CreateBatch(BusinessDate, requiresExpiryTracking: true);
+        batch.MarkFullyQuarantined(12.5m, 0m, 12.5m, 0m);
+
+        batch.MarkExpired(BusinessDate.AddDays(1));
+        batch.RestoreAfterQuarantineRelease(12.5m, 4m, BusinessDate.AddDays(1));
+
+        Assert.Equal(InventoryBatchStatus.Expired, batch.Status);
+        Assert.False(batch.CanBeIssuedOn(BusinessDate.AddDays(1)));
+    }
