@@ -45,6 +45,28 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Central_and_Branch_must_reuse_the_shared_domain_identity_bases()
+    {
+        var sharedDirectory = FullPath("src/Shared/Supermarket.Domain.Shared");
+        var centralDirectory = FullPath("src/Central/Central.Domain");
+        var branchDirectory = FullPath("src/Branch/Branch.Domain");
+
+        Assert.Contains(Directory.EnumerateFiles(sharedDirectory, "EntityBase.cs", SearchOption.AllDirectories));
+        Assert.Contains(Directory.EnumerateFiles(sharedDirectory, "AggregateRoot.cs", SearchOption.AllDirectories));
+
+        foreach (var domainDirectory in new[] { centralDirectory, branchDirectory })
+        {
+            var sourceFiles = Directory.EnumerateFiles(domainDirectory, "*.cs", SearchOption.AllDirectories);
+            foreach (var sourceFile in sourceFiles)
+            {
+                var source = File.ReadAllText(sourceFile);
+                Assert.DoesNotContain("class EntityBase", source);
+                Assert.DoesNotContain("class AggregateRoot", source);
+            }
+        }
+    }
+
+    [Fact]
     public void Application_projects_must_depend_only_on_inward_contracts()
     {
         AssertProjectReferences(
