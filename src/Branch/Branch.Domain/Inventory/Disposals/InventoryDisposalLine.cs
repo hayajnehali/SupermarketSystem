@@ -1,3 +1,5 @@
+using Branch.Domain.Inventory.Quarantines;
+using Branch.Domain.Inventory.Stock;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.Disposals;
