@@ -60,7 +60,7 @@ Constraints:
 - Composite FKs prove the scope line, Branch, Product/base unit, batch and location belong together.
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId).
 - All quantity buckets are non-negative and Reserved + Quarantined + OtherUnavailable <= OnHand.
-- The sum of OnHandQuantitySnapshot for a scope line must equal its ExpectedQuantitySnapshot exactly. CHECK all quantity snapshots >= 0, UnitCostSnapshot >= 0 and BatchStatusSnapshot IN (1,2,3,4,5). Central validates this before transitioning the session to Counting.
+- The sum of OnHandQuantitySnapshot for a scope line must equal its ExpectedQuantitySnapshot exactly. CHECK all quantity snapshots >= 0, UnitCostSnapshot >= 0 and BatchStatusSnapshot IN (1,2,3,4,5). Add alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) for variance-allocation FKs. Central validates this before transitioning the session to Counting.
 - Rows are immutable after freeze acknowledgement. A changed or incomplete payload fails the acknowledgement; it cannot replace an already frozen snapshot.
 - The blind counter receives only the scope identity and count instructions, not these snapshot values.
 
@@ -75,6 +75,8 @@ A variance decision must identify exactly which batch/location balance is change
 | StocktakeVarianceDecisionAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeVarianceDecisionId | uniqueidentifier | No | FK → StocktakeVarianceDecisions |
 | StocktakeVarianceCaseId | uniqueidentifier | No | FK → StocktakeVarianceCases |
+| StocktakeScopeLineId | uniqueidentifier | No | Same scope line referenced by the variance case |
+| StocktakeScopeLineBatchSnapshotId | uniqueidentifier | Yes | Required for existing-batch allocations; NULL for a new adjustment batch |
 | AllocationSequence | int | No | Positive order within the decision |
 | AllocationType | tinyint | No | DecreaseExistingBatch=1 / IncreaseExistingBatch=2 / IncreaseNewAdjustmentBatch=3 |
 | CentralInventoryBatchId | uniqueidentifier | Yes | Required for types 1 and 2; NULL only for type 3 |
@@ -87,8 +89,9 @@ A variance decision must identify exactly which batch/location balance is change
 | Reason | nvarchar(500) | Yes | Allocation-specific explanation |
 
 Constraints and validation:
+- Composite FK (StocktakeVarianceCaseId, StocktakeScopeLineId) → StocktakeVarianceCases; composite FK (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) → StocktakeScopeLineBatchSnapshots using alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId).
 - Unique (StocktakeVarianceDecisionId, AllocationSequence); unique (StocktakeVarianceDecisionId, CentralInventoryBatchId, CentralWarehouseLocationId) when CentralInventoryBatchId is not NULL.
-- AllocationType 1/2 requires a same-Branch, same-Product, same-base-unit batch and a matching location. Type 3 requires CentralInventoryBatchId NULL and creates a new Branch adjustment batch.
+- AllocationType 1/2 requires a frozen batch snapshot row and a same-Branch, same-Product, same-base-unit batch/location matching that snapshot; the allocation's cost must equal the snapshot UnitCostSnapshot. Type 3 requires both CentralInventoryBatchId and StocktakeScopeLineBatchSnapshotId NULL and creates a new Branch adjustment batch.
 - DecreaseExistingBatch is valid only for a negative variance. IncreaseExistingBatch and IncreaseNewAdjustmentBatch are valid only for a positive variance.
 - For a decrease, AllocatedQuantity cannot exceed the batch/location quantity that can safely be removed without making OnHand lower than Reserved + Quarantined + OtherUnavailable. Any conflict must be resolved through the appropriate reservation/quarantine workflow before posting.
 - IncreaseExistingBatch retains that batch's immutable UnitCost. IncreaseNewAdjustmentBatch creates a new batch whose OriginalQuantity equals AllocatedQuantity and whose UnitCost equals the explicitly approved UnitCostSnapshot. It carries SourceStocktakeVarianceDecisionAllocationId as unique provenance. Add this nullable correlation field to Branch InventoryBatches and the Central InventoryBatches projection, with a filtered unique index per Branch. No weighted-average cost is introduced.
@@ -117,6 +120,7 @@ A StockTransferLine may have multiple independently authorized and physically ac
 | ReceivedQuantity | decimal(18,3) | No | Positive accepted quantity |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches; one batch per installment |
 | InventoryMovementId | uniqueidentifier | No | FK → local InventoryMovements |
+| InventoryMovementLineId | uniqueidentifier | No | FK → one matching BranchTransferIn line in InventoryMovementLines |
 | ReceivedByEmployeeId | uniqueidentifier | No | Local Branch employee |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
 | OperationId | uniqueidentifier | No | Stable idempotency identity |
@@ -142,6 +146,7 @@ Constraints:
 | ReceivedQuantity | decimal(18,3) | No | Branch accepted quantity |
 | CentralDestinationInventoryBatchId | uniqueidentifier | No | Central projected batch FK, same destination Branch/Product/base unit |
 | CentralInventoryMovementId | uniqueidentifier | No | Central projected movement FK, same destination Branch |
+| CentralInventoryMovementLineId | uniqueidentifier | No | Central projected movement-line FK, same movement/batch/quantity |
 | SourceOperationId | uniqueidentifier | No | Branch operation identity |
 | ReceivedAtUtc | datetime2(3) | No | Branch event time |
 | SynchronizedAtUtc | datetime2(3) | No | Central receipt time |
@@ -151,7 +156,7 @@ Constraints:
 Constraints:
 - Unique (DestinationBranchId, SourceRecordId), unique (DestinationBranchId, SourceOperationId), unique ReceiptAuthorizationId, and unique (StockTransferLineId, ReceiptAuthorizationId).
 - Composite FKs prove that the transfer line belongs to the transfer, the destination batch belongs to DestinationBranchId and matches ProductId/ProductUnitId, and the movement belongs to DestinationBranchId.
-- One receipt line maps to exactly one destination batch and one posted receipt movement. Different receipt lines may reference the same StockTransferLine but must never reference the same batch.
+- One receipt line maps to exactly one destination batch and one exact BranchTransferIn movement line. Multiple receipt lines may share a movement header only if each points to its own matching movement line. Different receipt lines may reference the same StockTransferLine but must never reference the same batch or movement line.
 - Central projection is read-only and advances only from a newer Branch source version.
 
 ### 5.3 Superseded StockTransferLine and event fields
