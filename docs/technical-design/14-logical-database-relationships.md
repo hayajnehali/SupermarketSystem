@@ -79,7 +79,9 @@
 | `procurement.PurchaseReceipts` | `procurement.PurchaseReceiptLines` | 1:N | Receipt execution is Branch-owned; Central receives synchronized projection. |
 | `procurement.PurchaseOrderLines` | `procurement.PurchaseReceiptLines` | 1:N or 0..N | Optional on exceptional receipt; a receipt line may map to an approved PO line. |
 | `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:N | Each accepted received batch retains its own cost and optional expiry. Excess quantity is not available until Central approval. |
-| `inventory.StockTransferLines` (Central) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:0..1 logical cross-site link | A received transfer line creates one destination Branch batch. The batch preserves the Central StockTransferLineId as its transfer-in provenance; the projection has a local FK to the Central transfer line, while Branch source identity remains separately recorded. |
+| `inventory.StockTransferLines` (Central) | `inventory.StockTransferReceiptLines` (Branch source; Central projection) | 1:N logical cross-site link | One transfer line may have multiple separately authorized receipt installments; each receipt line preserves its own Branch source identity and Central projection. |
+| `inventory.StockTransferReceiptLines` (Branch source; Central projection) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:1 per receipt installment | Each accepted receipt line creates exactly one destination batch whose immutable OriginalQuantity equals that installment's accepted quantity. A StockTransferLine may therefore create multiple batches through multiple receipt lines. |
+| `inventory.StockTransferReceiptLines` (Branch source; Central projection) | `inventory.InventoryMovementLines` (Branch source; Central projection) | 1:1 per receipt installment | Each receipt line references the exact BranchTransferIn movement line that posts its batch and quantity. |
 | `inventory.InventoryBatches` (Central projection) | `inventory.StockTransferLines` (Central) | 1:N logical | A projected batch may be selected as the source batch for multiple transfer lines; each line references one Central batch and validates it belongs to the transfer's SourceBranchId. |
 | `procurement.PurchaseReceiptLines` | `procurement.PurchaseReceiptDecisions` | 1:N | Central decisions for excess/difference handling. |
 | `procurement.PurchaseReceiptDecisions` | `procurement.PurchaseReceiptDecisionLines` | 1:N | Line-level approved excess quantity and stock eligibility outcome. |
@@ -413,3 +415,10 @@ The following are Central-local relationships to the read-only Branch reference 
 | inventory.WarehouseLocations (Central projection) | inventory.InventoryQuarantines | 1:N | Quarantine location belongs to the same Branch as the quarantined batch. |
 | inventory.WarehouseLocations (Central projection) | inventory.StocktakeScopeLines | 0..N | Nullable location means all eligible locations for the product/unit in the stocktake Branch. |
 | inventory.Warehouses (Central projection) | inventory.ReorderPolicies | 0..N | Optional warehouse-specific policy; company defaults and Branch-wide policies may have NULL warehouse. |
+
+
+## 12. TD-32M inventory relationship reconciliation — 2026-11-29
+
+TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
+
+StocktakeScopeLines have 1:N immutable StocktakeScopeLineBatchSnapshots. StocktakeVarianceDecisions have 1:N StocktakeVarianceDecisionAllocations; each allocation maps to one adjustment movement line, and an allocation that creates a new adjustment batch also maps to that new batch. Inventory quantity relationships use the Product inventory base unit. See TD-32M for the authoritative FK and transaction contract.
