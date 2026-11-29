@@ -91,7 +91,8 @@
 | ProductUnitId | uniqueidentifier | No | Central unit GUID; local FK only if local Catalog projection exists |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
 | SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Source receipt-line GUID; local FK to Procurement projection only if colocated |
-| SourceStockTransferLineId | uniqueidentifier | Yes | Source transfer-line GUID; logical reference |
+| SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
+| SourceStockTransferReceiptLineId | uniqueidentifier | Yes | Unique receipt-installment GUID; one destination batch per accepted installment |
 | BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
 | ExpiryDate | date | Yes | Required only if Product.RequiresExpiryTracking |
@@ -107,7 +108,7 @@
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
-- Filtered unique index on SourceStockTransferLineId WHERE SourceStockTransferLineId IS NOT NULL; one Central StockTransferLine maps to at most one destination InventoryBatch. OriginalQuantity is immutable after batch creation. If one transfer line is physically received in multiple installments, the workflow for representing later installments without rewriting OriginalQuantity or violating one-batch-per-line remains an explicit design gate; resolve it before implementation.
+- SourceStockTransferLineId is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on SourceStockTransferReceiptLineId WHERE SourceStockTransferReceiptLineId IS NOT NULL; each accepted installment maps to exactly one destination InventoryBatch. OriginalQuantity remains immutable and equals that installment's accepted quantity. TD-32M defines the Branch receipt-line fact and Central projection.
 
 ### 4.2 `inventory.InventoryBalances` — Branch operational projection; Central reporting projection
 
@@ -141,7 +142,7 @@
 |---|---|---:|---|
 | InventoryMovementId | uniqueidentifier | No | PK; UUID v4 |
 | MovementNumber | nvarchar(50) | No | Unique Branch-readable reference if required |
-| MovementType | tinyint | No | Receipt / SaleIssue / SaleReturn / LocationTransfer / BranchTransferOut / BranchTransferIn / Quarantine / Disposal / StocktakeAdjustment / ManualAdjustment / Reversal |
+| MovementType | tinyint | No | Receipt / SaleIssue / SaleReturn / LocationTransfer / BranchTransferOut / BranchTransferIn / Quarantine / Disposal / StocktakeAdjustment / ManualAdjustment / Reversal / QuarantineRelease (12) |
 | SourceTransactionType | nvarchar(80) | No | Stable source aggregate type |
 | SourceTransactionId | uniqueidentifier | No | Source transaction GUID |
 | OperationId | uniqueidentifier | No | Stable idempotent operation identity |
@@ -638,3 +639,18 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 TD-18 specifies Inventory & Stock only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Pricing & Promotions, followed by POS/Sales/Returns, Payments, Online/CRM/Fulfillment, Operations, Alerts, Audit and Reporting.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 13. Approved inventory reconciliation supplement — TD-32M (2026-11-29)
+
+The owner approved TD-32M as the binding reconciliation for the inventory design gates. Apply it together with this logical specification:
+
+- Stock quantities and stocktake scope/count/variance use the Product inventory base unit. Commercial selling units are converted before stock effects and the conversion snapshot is retained.
+- ExpectedQuantitySnapshot means physical OnHandQuantity, including reserved, quarantined and other-unavailable buckets. Central also stores immutable batch/location snapshot rows and verifies their sum against the scope line.
+- Stocktake variance decisions require explicit batch/location allocations. A partial approval leaves the unapproved remainder open. Negative allocations cannot consume reserved/quarantined/unavailable quantity; positive unknown stock requires a separately costed adjustment batch.
+- A StockTransferLine may have multiple receipt installments. Each accepted installment has its own Branch StockTransferReceiptLine, movement and destination batch; OriginalQuantity equals that installment quantity. SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId is the unique installment correlation.
+- Partial quarantine is tracked by balance buckets and does not block unaffected stock. Batch lifecycle transitions are evaluated across all locations and using Branch local business date for expiry.
+- Movement location semantics are defined for all existing types; QuarantineRelease is added as code 12. Reversal is a full, explicit reversal of one original movement.
+- The detailed physical tables, indexes, transaction rules and SQL Server tests are defined in TD-32M. Where TD-32M conflicts with the earlier provisional transfer or movement mapping, TD-32M takes precedence.
+
+TD-32M closes the corresponding inventory design questions; it does not by itself authorize EF Core migrations or database deployment.
