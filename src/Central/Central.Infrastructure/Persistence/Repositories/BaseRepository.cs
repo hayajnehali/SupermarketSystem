@@ -1,4 +1,4 @@
-using Central.Domain.Common;
+using Supermarket.Domain.Shared.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Central.Infrastructure.Persistence.Repositories;

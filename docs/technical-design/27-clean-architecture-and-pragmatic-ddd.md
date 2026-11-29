@@ -47,10 +47,10 @@ The initial solution should preserve strong boundaries without creating one proj
 ### Shared projects
 
 - `Supermarket.BuildingBlocks`: minimal technical primitives only (clock, current actor/operation context, result/error abstractions and similarly stable technical code). It must not contain business concepts, Domain entities or Value Objects.
-- `Supermarket.Domain.Shared`: a deliberately small shared Domain kernel for genuinely identical, identity-free Value Objects used by both Central and Branch (for example `LocalizedString`). It has no project or package dependencies and must never reference either host. It must not contain Aggregates, Entities, repositories, persistence mappings, host-specific policies or feature workflows. Add a type here only when both Domains need the same semantics; otherwise keep it in its owning Domain.
+- `Supermarket.Domain.Shared`: the dependency-free shared Domain kernel for genuinely common Domain primitives whose meaning, invariants, and behavior are identical in Central and Branch. It may contain immutable identity-free Value Objects (for example `LocalizedString`) and foundational identity abstractions (`EntityBase` and `AggregateRoot`) when their identity/equality semantics are exactly the same in both Domains. It must never reference Central, Branch, EF Core, persistence, or outer layers. It must not contain business Aggregates, concrete business Entities, repositories, host-specific policies, feature workflows, or concepts whose rules differ by host. Add a type here only after verifying that both Domains use the same semantics and that sharing does not couple their business models.
 - `Supermarket.Contracts`: versioned API/integration/synchronization contracts. No EF Core entities and no references to Central/Branch implementation projects.
 
-`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for these narrowly scoped Value Objects. This does not create a shared Central/Branch business model: Aggregates, Entities, business rules and data ownership remain independent.
+`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for approved common primitives. Sharing foundational identity behavior does not create a shared Central/Branch business model: concrete Aggregates, Entities, business rules and data ownership remain independent.
 
 ### Central application
 
@@ -106,7 +106,7 @@ This decision does not introduce:
 - Event Sourcing.
 - Mandatory full CQRS or a mediator framework.
 - A universal repository for every entity.
-- A shared Domain model between Central and Branch. (A narrowly scoped, dependency-free shared Value Object kernel is allowed; no shared Aggregates or host business models.)
+- A shared Central/Branch business model or shared concrete business Aggregates. A dependency-free shared Domain kernel may contain genuinely identical foundational abstractions (including EntityBase/AggregateRoot identity bases) and immutable Value Objects; concrete business models and rules remain host-owned.
 - Cross-database EF transactions or direct cross-site database access.
 
 ## 10. Approval boundary and next step
