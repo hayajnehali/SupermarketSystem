@@ -32,6 +32,11 @@ public sealed class InventoryMovementLine : EntityBase
         ValidateLocationMatrix(movementType, input);
         ValidateVarianceAllocation(movementType, input.SourceStocktakeVarianceDecisionAllocationId);
 
+        if (movementType == InventoryMovementType.StocktakeAdjustment
+            && input.Batch.SourceStocktakeVarianceDecisionAllocationId is Guid batchAllocationId
+            && batchAllocationId != input.SourceStocktakeVarianceDecisionAllocationId)
+            throw new InvalidOperationException("The adjustment batch must match its approved variance allocation identity.");
+
         if (input.SourceLocation is not null && input.SourceLocation.WarehouseId != input.Batch.WarehouseId)
             throw new ArgumentException("The source location must belong to the inventory batch warehouse.", nameof(input));
 
