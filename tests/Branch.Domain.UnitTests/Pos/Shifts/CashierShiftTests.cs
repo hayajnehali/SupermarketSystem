@@ -131,7 +131,8 @@ public sealed class CashierShiftTests
 
         Assert.Throws<InvalidOperationException>(() =>
             shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashOut, 1m, Guid.NewGuid(), Now, operationId, reason: "Withdrawal"));
-        Assert.Single(shift.CashDrawerTransactions);
+        Assert.Equal(2, shift.CashDrawerTransactions.Count);
+        Assert.Contains(shift.CashDrawerTransactions, x => x.OperationId == operationId);
     }
 
     [Fact]
