@@ -117,6 +117,9 @@ public sealed class CashierShiftTests
         Assert.Throws<ArgumentException>(() =>
             shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(),
                 DateTime.SpecifyKind(Now, DateTimeKind.Local), Guid.NewGuid(), reason: "Deposit"));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(),
+                Now.AddMinutes(-1), Guid.NewGuid(), reason: "Backdated deposit"));
     }
 
     [Fact]
@@ -202,7 +205,20 @@ public sealed class CashierShiftTests
         shift.BeginClosing();
 
         Assert.Throws<ArgumentException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, 99m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, 49m));
+
+        Assert.Equal(CashierShiftStatus.Closing, shift.Status);
+        Assert.Null(shift.Reconciliation);
+    }
+
+    [Fact]
+    public void CompleteClosing_ShouldRejectExpectedCashThatDoesNotMatchDrawerLedger()
+    {
+        var shift = CreateOpenShift();
+        shift.BeginClosing();
+
+        Assert.Throws<ArgumentException>(() =>
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 51m, 51m));
 
         Assert.Equal(CashierShiftStatus.Closing, shift.Status);
         Assert.Null(shift.Reconciliation);
