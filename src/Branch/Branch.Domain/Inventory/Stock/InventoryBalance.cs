@@ -140,6 +140,21 @@ public sealed class InventoryBalance : AggregateRoot
     }
 
     /// <summary>
+    /// يثبت إتلاف كمية سبق عزلها بعد اعتماد Central وتنفيذ الإتلاف فعلياً؛ يخفض الكمية الفعلية والمعزولة معاً.
+    /// </summary>
+    public void DisposeQuarantined(decimal quantity, DateTime occurredAtUtc)
+    {
+        EnsurePositive(quantity, nameof(quantity));
+        EnsureUtc(occurredAtUtc, nameof(occurredAtUtc));
+        EnsureAtMost(quantity, QuarantinedQuantity, nameof(quantity), "Disposed quantity exceeds quarantined quantity.");
+        EnsureAtMost(quantity, OnHandQuantity, nameof(quantity), "Disposed quantity exceeds on-hand quantity.");
+
+        QuarantinedQuantity -= quantity;
+        OnHandQuantity -= quantity;
+        UpdatedAtUtc = occurredAtUtc;
+    }
+
+    /// <summary>
     /// يستبعد كمية من المتاح لسبب تشغيلي معتمد دون إنقاص الكمية الفعلية.
     /// </summary>
     public void MarkOtherUnavailable(decimal quantity, DateTime occurredAtUtc)
