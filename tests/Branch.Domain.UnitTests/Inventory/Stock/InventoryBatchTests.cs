@@ -65,3 +65,105 @@ public sealed class InventoryBatchTests
             InventoryBatch.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, quantity, 0m, false));
     }
 }
+
+
+    [Fact]
+    public void Create_ShouldRequireParentTransferLineForReceiptInstallment()
+    {
+        Assert.Throws<ArgumentException>(() => InventoryBatch.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, 2m, 1m, false,
+            sourceStockTransferReceiptLineId: Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void MarkFullyQuarantined_ShouldRejectPartialQuarantineAndPreserveActiveBatch()
+    {
+        var batch = CreateBatch();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            batch.MarkFullyQuarantined(12.5m, 0m, 5m, 0m));
+
+        Assert.Equal(InventoryBatchStatus.Active, batch.Status);
+        Assert.True(batch.CanBeIssuedOn(BusinessDate));
+    }
+
+    [Fact]
+    public void MarkFullyQuarantined_ShouldBlockWholeBatchOnlyWhenAllPhysicalQuantityIsQuarantined()
+    {
+        var batch = CreateBatch();
+
+        batch.MarkFullyQuarantined(12.5m, 0m, 12.5m, 0m);
+
+        Assert.Equal(InventoryBatchStatus.Quarantined, batch.Status);
+        Assert.False(batch.CanBeIssuedOn(BusinessDate));
+    }
+
+    [Fact]
+    public void MarkExpired_ShouldUseBranchLocalDateAndKeepExpiryDateSellable()
+    {
+        var batch = CreateBatch(BusinessDate, requiresExpiryTracking: true);
+
+        Assert.Throws<InvalidOperationException>(() => batch.MarkExpired(BusinessDate));
+        Assert.Equal(InventoryBatchStatus.Active, batch.Status);
+
+        batch.MarkExpired(BusinessDate.AddDays(1));
+
+        Assert.Equal(InventoryBatchStatus.Expired, batch.Status);
+        Assert.False(batch.CanBeIssuedOn(BusinessDate.AddDays(1)));
+    }
+
+    [Fact]
+    public void RestoreAfterQuarantineRelease_ShouldRestoreActiveWhenSomeQuantityIsNoLongerQuarantined()
+    {
+        var batch = CreateBatch();
+        batch.MarkFullyQuarantined(12.5m, 0m, 12.5m, 0m);
+
+        batch.RestoreAfterQuarantineRelease(12.5m, 4m, BusinessDate);
+
+        Assert.Equal(InventoryBatchStatus.Active, batch.Status);
+        Assert.True(batch.CanBeIssuedOn(BusinessDate));
+    }
+
+    [Fact]
+    public void RestoreAfterQuarantineRelease_ShouldRemainExpiredAfterLocalExpiryDate()
+    {
+        var batch = CreateBatch(BusinessDate, requiresExpiryTracking: true);
+        batch.MarkFullyQuarantined(12.5m, 0m, 12.5m, 0m);
+
+        batch.RestoreAfterQuarantineRelease(12.5m, 4m, BusinessDate.AddDays(1));
+
+        Assert.Equal(InventoryBatchStatus.Expired, batch.Status);
+        Assert.False(batch.CanBeIssuedOn(BusinessDate.AddDays(1)));
+    }
+
+    [Fact]
+    public void MarkDepleted_ShouldRequireAllLocationBucketsToBeZero()
+    {
+        var batch = CreateBatch();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            batch.MarkDepleted(1m, 0m, 0m, 0m));
+        Assert.Throws<InvalidOperationException>(() =>
+            batch.MarkDepleted(0m, 0m, 1m, 0m));
+
+        batch.MarkDepleted(0m, 0m, 0m, 0m);
+
+        Assert.Equal(InventoryBatchStatus.Depleted, batch.Status);
+    }
+
+    [Fact]
+    public void Close_ShouldRequireDepletedBatchAndNoOpenWorkflow()
+    {
+        var batch = CreateBatch();
+
+        Assert.Throws<InvalidOperationException>(() => batch.Close(hasOpenWorkflow: false));
+        batch.MarkDepleted(0m, 0m, 0m, 0m);
+        Assert.Throws<InvalidOperationException>(() => batch.Close(hasOpenWorkflow: true));
+
+        batch.Close(hasOpenWorkflow: false);
+
+        Assert.Equal(InventoryBatchStatus.Closed, batch.Status);
+        Assert.False(batch.CanBeIssuedOn(BusinessDate));
+        Assert.Throws<InvalidOperationException>(() =>
+            batch.MarkDepleted(0m, 0m, 0m, 0m));
+    }
