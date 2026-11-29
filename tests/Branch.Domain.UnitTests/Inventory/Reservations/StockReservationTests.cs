@@ -1,37 +1,158 @@
 using Branch.Domain.Inventory.Reservations;
+using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.Warehouses;
 using Xunit;
 
 namespace Branch.Domain.UnitTests.Inventory.Reservations;
 
 /// <summary>
-/// يختبر دورة حجز المخزون وتخصيصه الكامل ومنع تحريره اعتماداً على مؤقت محلي.
+/// يختبر دورة حجز المخزون والتحقق من أن كل تخصيص يشير إلى دفعة وموقع ومستودع فعليين صالحين للبيع.
 /// </summary>
 public sealed class StockReservationTests
 {
     private static readonly DateTime Now = new(2026, 11, 29, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly DateOnly BranchBusinessDate = new(2026, 11, 29);
 
     private static StockReservation CreatePending() =>
         StockReservation.CreatePending(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             Guid.NewGuid(), Guid.NewGuid(), 5m, Now, Guid.NewGuid());
 
+    private static StockReservationAllocationInput CreateAllocation(
+        StockReservation reservation,
+        decimal quantity,
+        Guid? batchProductId = null,
+        Guid? batchUnitId = null,
+        Guid? batchWarehouseId = null,
+        DateOnly? expiryDate = null,
+        bool sellableLocation = true,
+        bool deactivateLocation = false,
+        bool deactivateWarehouse = false)
+    {
+        var warehouse = Warehouse.Create("MAIN", "Main warehouse");
+        var locationId = warehouse.AddLocation(
+            "FLOOR",
+            "Sales floor",
+            WarehouseLocationType.SalesFloor,
+            sellableLocation);
+
+        var location = warehouse.Locations.Single();
+        if (deactivateLocation)
+            warehouse.DeactivateLocation(locationId);
+        if (deactivateWarehouse)
+            warehouse.Deactivate();
+
+        var batch = InventoryBatch.Create(
+            batchProductId ?? reservation.ProductId,
+            batchUnitId ?? reservation.ProductUnitId,
+            batchWarehouseId ?? warehouse.Id,
+            Now,
+            originalQuantity: 20m,
+            unitCost: 1m,
+            requiresExpiryTracking: expiryDate.HasValue,
+            expiryDate: expiryDate);
+
+        return new StockReservationAllocationInput(batch, warehouse, location, quantity);
+    }
+
     [Fact]
-    public void Accept_ShouldRequireFullAllocationAndPreserveAllocationDetails()
+    public void Accept_ShouldRequireFullAllocationAndPreserveActualBatchAndLocationIds()
     {
         var reservation = CreatePending();
-        var productId = reservation.ProductId;
-        var unitId = reservation.ProductUnitId;
+        var first = CreateAllocation(reservation, 2m);
+        var second = CreateAllocation(reservation, 3m);
 
-        Assert.Throws<InvalidOperationException>(() => reservation.Accept(
-            [new StockReservationAllocationInput(productId, unitId, Guid.NewGuid(), Guid.NewGuid(), 4m)],
-            Now.AddMinutes(1)));
+        Assert.Throws<InvalidOperationException>(() => reservation.Accept([first with { AllocatedQuantity = 4m }],
+            Now.AddMinutes(1), BranchBusinessDate));
 
-        reservation.Accept(
-            [new StockReservationAllocationInput(productId, unitId, Guid.NewGuid(), Guid.NewGuid(), 2m),
-             new StockReservationAllocationInput(productId, unitId, Guid.NewGuid(), Guid.NewGuid(), 3m)],
-            Now.AddMinutes(1));
+        reservation.Accept([first, second], Now.AddMinutes(1), BranchBusinessDate);
 
         Assert.Equal(StockReservationStatus.Accepted, reservation.Status);
         Assert.Equal(5m, reservation.Allocations.Sum(x => x.AllocatedQuantity));
+        Assert.Equal(first.Batch.Id, reservation.Allocations.First().InventoryBatchId);
+        Assert.Equal(first.Location.Id, reservation.Allocations.First().WarehouseLocationId);
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectBatchForDifferentProduct()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, batchProductId: Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+        Assert.Equal(StockReservationStatus.Pending, reservation.Status);
+        Assert.Empty(reservation.Allocations);
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectBatchForDifferentProductUnit()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, batchUnitId: Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectBatchFromDifferentWarehouseThanAllocationLocation()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, batchWarehouseId: Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectInactiveWarehouse()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, deactivateWarehouse: true);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectInactiveLocation()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, deactivateLocation: true);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectNonSellableLocation()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, sellableLocation: false);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldRejectBatchExpiredBeforeBranchLocalBusinessDate()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, expiryDate: BranchBusinessDate.AddDays(-1));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate));
+    }
+
+    [Fact]
+    public void Accept_ShouldAllowBatchThroughItsExpiryDateInBranchLocalTime()
+    {
+        var reservation = CreatePending();
+        var allocation = CreateAllocation(reservation, 5m, expiryDate: BranchBusinessDate);
+
+        reservation.Accept([allocation], Now.AddMinutes(1), BranchBusinessDate);
+
+        Assert.Equal(StockReservationStatus.Accepted, reservation.Status);
     }
 
     [Fact]
@@ -39,9 +160,9 @@ public sealed class StockReservationTests
     {
         var reservation = CreatePending();
         reservation.Accept(
-            [new StockReservationAllocationInput(reservation.ProductId, reservation.ProductUnitId,
-                Guid.NewGuid(), Guid.NewGuid(), 5m)],
-            Now.AddMinutes(1));
+            [CreateAllocation(reservation, 5m)],
+            Now.AddMinutes(1),
+            BranchBusinessDate);
 
         reservation.Release(StockReservationReleaseReason.CentralCommand, Now.AddMinutes(2));
 
@@ -54,9 +175,9 @@ public sealed class StockReservationTests
     {
         var reservation = CreatePending();
         reservation.Accept(
-            [new StockReservationAllocationInput(reservation.ProductId, reservation.ProductUnitId,
-                Guid.NewGuid(), Guid.NewGuid(), 5m)],
-            Now.AddMinutes(1));
+            [CreateAllocation(reservation, 5m)],
+            Now.AddMinutes(1),
+            BranchBusinessDate);
 
         reservation.Release(StockReservationReleaseReason.PaymentExpired, Now.AddMinutes(2));
 
@@ -70,9 +191,9 @@ public sealed class StockReservationTests
     {
         var reservation = CreatePending();
         reservation.Accept(
-            [new StockReservationAllocationInput(reservation.ProductId, reservation.ProductUnitId,
-                Guid.NewGuid(), Guid.NewGuid(), 5m)],
-            Now.AddMinutes(1));
+            [CreateAllocation(reservation, 5m)],
+            Now.AddMinutes(1),
+            BranchBusinessDate);
 
         reservation.Release(StockReservationReleaseReason.FulfillmentComplete, Now.AddMinutes(2));
 
