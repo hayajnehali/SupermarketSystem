@@ -127,7 +127,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `inventory.StockReservations` | B authoritative for physical reservation; C coordination record/projection | Website order reservations and other explicitly approved reserved quantities. The branch's atomic stock state remains final for acceptance and POS exclusion. |
 | `inventory.StockReservationAllocations` | B | Optional exact batch allocations for a reservation when batch-level reservation is required; one reservation may span multiple batches. |
 | `inventory.Stocktakes` | C | Central-created and controlled stocktake session; central employees perform the physical count at the branch. |
-| `inventory.StocktakeScopeLines` | C | Explicit product/area scope for full-branch or partial stocktake. |
+| `inventory.StocktakeScopeLines` | C | Explicit Product inventory-base-unit/location scope for full-branch or partial stocktake. |
+| `inventory.StocktakeScopeLineBatchSnapshots` | C | Immutable Branch freeze snapshot by batch/location, including OnHand and unavailable buckets plus cost. |
 | `inventory.StocktakeFreezeAcknowledgements` | C record of B acknowledgement | Confirms the branch has frozen stock-changing operations for the session scope before counting. |
 | `inventory.StocktakeLocks` | B | Durable local enforcement of active stocktake freeze by product/location scope; released only by an authorized central command after session closure/cancellation. |
 | `inventory.StocktakeAssignments` | C | Assigned counters and scoped responsibility. |
@@ -135,9 +136,11 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `inventory.StocktakeRecounts` | C | Second count and any further controlled recount attempts. |
 | `inventory.StocktakeVarianceCases` | C | Individually tracked variance case per product/scope, reason and investigation. |
 | `inventory.StocktakeVarianceDecisions` | C | Central investigation result and approval/rejection of adjustment. |
+| `inventory.StocktakeVarianceDecisionAllocations` | C | Exact batch/location allocations and approved cost basis for each adjustment decision. |
 | `inventory.StocktakeSessionEvents` | C | Start, cancel, close and freeze-release history; cancellation requires reason. |
 | `inventory.StockTransfers` | C | Branch-originated transfer request; central review, approval and execution control. |
-| `inventory.StockTransferLines` | C | Products, source/destination branches, quantities, batch and cost lineage. |
+| `inventory.StockTransferLines` | C | Products, source/destination branches, approved/dispatched quantities and source batch/cost lineage; received totals are derived. |
+| `inventory.StockTransferReceiptLines` | B authoritative; C synchronized projection | One immutable receipt fact per authorized installment, each linked to one destination batch and one movement line. |
 | `inventory.StockTransferBranchEvents` | B source/destination event facts; C synchronized | Branch-side execution acknowledgements and stock-ledger posting references generated from central commands. |
 | `inventory.StockTransferEvents` | C | Central transfer lifecycle and command history; branch physical stock effects remain in each branch ledger. |
 | `inventory.InventoryQuarantines` | B authoritative; C projection | Quarantined/damaged/expired stock, reason, batch, quantity, actor and timestamp. |
@@ -429,7 +432,7 @@ The TD-32I/TD-32J/TD-32L physical mappings also clarify ownership and implementa
 ## 9. Owner-approved Central schema reconciliation directions (2026-11-29)
 
 The added Identity tables auth.LoginAttempts and auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions are included in their owning module inventories in section 3; their detailed physical mappings remain subject to the TD-32 review/approval gate. The remaining Central/Branch projection and authority clarifications are recorded below.
-Central also stores read-only, idempotent synchronized projections of Branch-authoritative Warehouses/WarehouseLocations, InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations, InventoryQuarantines, InventoryDisposalRequests/Lines and InventoryDisposals/Lines. StockReservationAllocations remain Branch-only. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
+Central also stores read-only, idempotent synchronized projections of Branch-authoritative Warehouses/WarehouseLocations, InventoryBatches, InventoryMovements/Lines, InventoryBalances, StockReservations, StockTransferReceiptLines, InventoryQuarantines, InventoryDisposalRequests/Lines and InventoryDisposals/Lines. StockReservationAllocations remain Branch-only. StockTransferReceiptLines are Branch source facts with a Central-generated projection key. StocktakeScopeLineBatchSnapshots and StocktakeVarianceDecisionAllocations are Central-owned governance/evidence rows. Each Branch-originated header/fact projection includes SourceBranchId and SourceRecordId, with unique (SourceBranchId, SourceRecordId); child rows use local parent FKs and retain stable source record GUIDs. Central stocktake, transfer, reorder and expiry policy tables are authoritative Central records as defined in TD-32L.
 
 PromotionUsageQuotas and CouponUsageQuotas are Central authority tables with finite Branch projections. Their exact SQL types, status codes, constraints and indexes are defined in TD-32F section 11.
 
@@ -439,3 +442,8 @@ SupplierPayments is a payment header with SupplierPaymentAllocations only; no in
 Add Branch-owned `payments.RefundExecutions` as the immutable cash handover record. It references RefundId by GUID correlation (no cross-database FK), links to the local CashDrawerTransaction and Employee, and is unique by RefundId/OperationId. POS Refunds are Branch-authoritative; Central stores a read-only synchronized copy. Online Refunds are Central-authoritative for approval and are executed at the responsible Branch through a durable command using the same RefundId.
 
 TD-32L also defines Branch-originated `inventory.StockIncreaseRequests` with a Central review projection and Central-owned `inventory.StockIncreaseRequestDecisions`; the request source remains Branch and approval authority remains Central.
+
+
+## 10. TD-32M inventory table reconciliation — 2026-11-29
+
+TD-32M adds the Central `StocktakeScopeLineBatchSnapshots` and `StocktakeVarianceDecisionAllocations` tables and the Branch-authoritative `StockTransferReceiptLines` table with a synchronized Central projection. Stock quantities and stocktake scopes use the Product inventory base unit; reservations retain the commercial order unit and immutable conversion evidence. The complete column/FK/index definitions are in TD-32M and supersede the earlier one-receipt-per-transfer-line inventory listing.

@@ -26,6 +26,7 @@ public sealed class InventoryMovement : AggregateRoot
     public string? ReasonCode { get; private set; }
     public string? ReasonDescription { get; private set; }
     public Guid CorrelationId { get; private set; }
+    public Guid? ReversesInventoryMovementId { get; private set; }
     public IReadOnlyCollection<InventoryMovementLine> Lines => _lines.AsReadOnly();
 
     /// <summary>
@@ -44,7 +45,8 @@ public sealed class InventoryMovement : AggregateRoot
         IEnumerable<InventoryMovementLineInput> lines,
         Guid? deviceId = null,
         string? reasonCode = null,
-        string? reasonDescription = null)
+        string? reasonDescription = null,
+        Guid? reversesInventoryMovementId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(movementNumber);
         if (movementNumber.Length > 50)
@@ -66,6 +68,12 @@ public sealed class InventoryMovement : AggregateRoot
             throw new ArgumentOutOfRangeException(nameof(reasonCode));
         if (reasonDescription is { Length: > 500 })
             throw new ArgumentOutOfRangeException(nameof(reasonDescription));
+        if (reversesInventoryMovementId == Guid.Empty)
+            throw new ArgumentException("Original movement ID cannot be empty when provided.", nameof(reversesInventoryMovementId));
+        if (type == InventoryMovementType.Reversal && reversesInventoryMovementId is null)
+            throw new ArgumentException("A reversal must reference the original movement.", nameof(reversesInventoryMovementId));
+        if (type != InventoryMovementType.Reversal && reversesInventoryMovementId is not null)
+            throw new ArgumentException("Only a reversal can reference an original movement.", nameof(reversesInventoryMovementId));
 
         ArgumentNullException.ThrowIfNull(lines);
         var inputs = lines.ToArray();
@@ -85,7 +93,8 @@ public sealed class InventoryMovement : AggregateRoot
             DeviceId = deviceId,
             ReasonCode = reasonCode,
             ReasonDescription = reasonDescription,
-            CorrelationId = correlationId
+            CorrelationId = correlationId,
+            ReversesInventoryMovementId = reversesInventoryMovementId
         };
 
         movement._lines.AddRange(inputs.Select(input => InventoryMovementLine.Create(type, input)));
@@ -112,5 +121,6 @@ public sealed record InventoryMovementLineInput(
     InventoryBatch Batch,
     decimal Quantity,
     WarehouseLocation? SourceLocation = null,
-    WarehouseLocation? DestinationLocation = null);
+    WarehouseLocation? DestinationLocation = null,
+    Guid? SourceStocktakeVarianceDecisionAllocationId = null);
 

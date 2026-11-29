@@ -178,6 +178,29 @@ public sealed class InventoryBalance : AggregateRoot
         UpdatedAtUtc = occurredAtUtc;
     }
 
+    /// <summary>
+    /// يضيف كمية زيادة جرد معتمدة إلى الرصيد الفعلي؛ يجب أن يكون سطر الحركة وربط قرار Central قد تحققا في طبقة التطبيق.
+    /// </summary>
+    public void ApplyStocktakeIncrease(decimal quantity, DateTime occurredAtUtc)
+    {
+        EnsurePositive(quantity, nameof(quantity));
+        EnsureUtc(occurredAtUtc, nameof(occurredAtUtc));
+        OnHandQuantity = checked(OnHandQuantity + quantity);
+        UpdatedAtUtc = occurredAtUtc;
+    }
+
+    /// <summary>
+    /// يطبق نقص جرد معتمداً بشرط ألا يخفض الرصيد الفعلي عن الكميات المحجوزة أو المعزولة أو غير المتاحة.
+    /// </summary>
+    public void ApplyStocktakeDecrease(decimal quantity, DateTime occurredAtUtc)
+    {
+        EnsurePositive(quantity, nameof(quantity));
+        EnsureUtc(occurredAtUtc, nameof(occurredAtUtc));
+        EnsureAvailable(quantity);
+        OnHandQuantity -= quantity;
+        UpdatedAtUtc = occurredAtUtc;
+    }
+
     private void EnsureAvailable(decimal quantity)
     {
         if (quantity > AvailableQuantity)

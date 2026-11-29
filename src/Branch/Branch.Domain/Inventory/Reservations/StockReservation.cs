@@ -20,6 +20,10 @@ public sealed class StockReservation : AggregateRoot
     public Guid OnlineOrderLineId { get; private set; }
     public Guid ProductId { get; private set; }
     public Guid ProductUnitId { get; private set; }
+    public Guid RequestedProductUnitId { get; private set; }
+    public decimal RequestedQuantity { get; private set; }
+    public decimal BaseUnitConversionFactorSnapshot { get; private set; }
+    public DateTime? ConversionEffectiveFromUtc { get; private set; }
     public decimal Quantity { get; private set; }
     public StockReservationStatus Status { get; private set; }
     public DateTime RequestedAtUtc { get; private set; }
@@ -37,8 +41,11 @@ public sealed class StockReservation : AggregateRoot
         Guid onlineOrderId,
         Guid onlineOrderLineId,
         Guid productId,
-        Guid productUnitId,
-        decimal quantity,
+        Guid inventoryBaseProductUnitId,
+        Guid requestedProductUnitId,
+        decimal requestedQuantity,
+        decimal baseUnitConversionFactorSnapshot,
+        DateTime? conversionEffectiveFromUtc,
         DateTime requestedAtUtc,
         Guid operationId)
     {
@@ -46,11 +53,40 @@ public sealed class StockReservation : AggregateRoot
         EnsureIdentity(onlineOrderId, nameof(onlineOrderId));
         EnsureIdentity(onlineOrderLineId, nameof(onlineOrderLineId));
         EnsureIdentity(productId, nameof(productId));
-        EnsureIdentity(productUnitId, nameof(productUnitId));
+        EnsureIdentity(inventoryBaseProductUnitId, nameof(inventoryBaseProductUnitId));
+        EnsureIdentity(requestedProductUnitId, nameof(requestedProductUnitId));
         EnsureIdentity(operationId, nameof(operationId));
-        if (quantity <= 0)
-            throw new ArgumentOutOfRangeException(nameof(quantity), "Reservation quantity must be positive.");
+
+        if (requestedQuantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(requestedQuantity), "Requested quantity must be positive.");
+        if (baseUnitConversionFactorSnapshot <= 0)
+            throw new ArgumentOutOfRangeException(nameof(baseUnitConversionFactorSnapshot), "Conversion factor must be positive.");
+
         EnsureUtc(requestedAtUtc, nameof(requestedAtUtc));
+
+        if (requestedProductUnitId == inventoryBaseProductUnitId)
+        {
+            if (baseUnitConversionFactorSnapshot != 1m || conversionEffectiveFromUtc is not null)
+                throw new ArgumentException("A base-unit request must use a factor of one and no conversion effective timestamp.",
+                    nameof(baseUnitConversionFactorSnapshot));
+        }
+        else
+        {
+            if (conversionEffectiveFromUtc is null)
+                throw new ArgumentException("A non-base selling unit requires an effective conversion snapshot.",
+                    nameof(conversionEffectiveFromUtc));
+            EnsureUtc(conversionEffectiveFromUtc.Value, nameof(conversionEffectiveFromUtc));
+            if (conversionEffectiveFromUtc.Value > requestedAtUtc)
+                throw new ArgumentException("The unit conversion must be effective at the reservation request time.",
+                    nameof(conversionEffectiveFromUtc));
+        }
+
+        var baseUnitQuantity = decimal.Round(
+            checked(requestedQuantity * baseUnitConversionFactorSnapshot),
+            3,
+            MidpointRounding.AwayFromZero);
+        if (baseUnitQuantity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(requestedQuantity), "Converted base-unit quantity must be positive.");
 
         return new StockReservation
         {
@@ -58,8 +94,12 @@ public sealed class StockReservation : AggregateRoot
             OnlineOrderId = onlineOrderId,
             OnlineOrderLineId = onlineOrderLineId,
             ProductId = productId,
-            ProductUnitId = productUnitId,
-            Quantity = quantity,
+            ProductUnitId = inventoryBaseProductUnitId,
+            RequestedProductUnitId = requestedProductUnitId,
+            RequestedQuantity = requestedQuantity,
+            BaseUnitConversionFactorSnapshot = baseUnitConversionFactorSnapshot,
+            ConversionEffectiveFromUtc = conversionEffectiveFromUtc,
+            Quantity = baseUnitQuantity,
             RequestedAtUtc = requestedAtUtc,
             OperationId = operationId,
             Status = StockReservationStatus.Pending

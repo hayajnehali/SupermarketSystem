@@ -117,4 +117,40 @@ public sealed class InventoryBalanceTests
         Assert.Equal(0m, balance.ReservedQuantity);
         Assert.Equal(5m, balance.AvailableQuantity);
     }
+
+
+    [Fact]
+    public void ApplyStocktakeDecrease_ShouldNotConsumeReservedQuarantinedOrOtherUnavailableQuantity()
+    {
+        var balance = CreateBalance();
+        balance.Receive(10m, Now.AddMinutes(1));
+        balance.Reserve(2m, Now.AddMinutes(2));
+        balance.Quarantine(3m, Now.AddMinutes(3));
+        balance.MarkOtherUnavailable(1m, Now.AddMinutes(4));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            balance.ApplyStocktakeDecrease(5m, Now.AddMinutes(5)));
+
+        balance.ApplyStocktakeDecrease(4m, Now.AddMinutes(5));
+
+        Assert.Equal(6m, balance.OnHandQuantity);
+        Assert.Equal(2m, balance.ReservedQuantity);
+        Assert.Equal(3m, balance.QuarantinedQuantity);
+        Assert.Equal(1m, balance.OtherUnavailableQuantity);
+        Assert.Equal(0m, balance.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ApplyStocktakeIncrease_ShouldIncreaseOnlyPhysicalOnHandQuantity()
+    {
+        var balance = CreateBalance();
+        balance.Receive(5m, Now.AddMinutes(1));
+        balance.Reserve(2m, Now.AddMinutes(2));
+
+        balance.ApplyStocktakeIncrease(3m, Now.AddMinutes(3));
+
+        Assert.Equal(8m, balance.OnHandQuantity);
+        Assert.Equal(2m, balance.ReservedQuantity);
+        Assert.Equal(6m, balance.AvailableQuantity);
+    }
 }

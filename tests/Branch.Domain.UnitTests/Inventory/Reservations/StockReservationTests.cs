@@ -13,9 +13,14 @@ public sealed class StockReservationTests
     private static readonly DateTime Now = new(2026, 11, 29, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateOnly BranchBusinessDate = new(2026, 11, 29);
 
-    private static StockReservation CreatePending() =>
-        StockReservation.CreatePending(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            Guid.NewGuid(), Guid.NewGuid(), 5m, Now, Guid.NewGuid());
+    private static StockReservation CreatePending()
+    {
+        var productId = Guid.NewGuid();
+        var baseUnitId = Guid.NewGuid();
+        return StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            productId, baseUnitId, baseUnitId, 5m, 1m, null, Now, Guid.NewGuid());
+    }
 
     private static StockReservationAllocationInput CreateAllocation(
         StockReservation reservation,
@@ -200,5 +205,83 @@ public sealed class StockReservationTests
         Assert.Equal(StockReservationStatus.Consumed, reservation.Status);
         Assert.Equal(StockReservationReleaseReason.FulfillmentComplete, reservation.ReleaseReason);
         Assert.Equal(Now.AddMinutes(2), reservation.ReleasedAtUtc);
+    }
+
+
+    [Fact]
+    public void CreatePending_ShouldConvertCommercialQuantityToInventoryBaseUnitAndKeepSnapshot()
+    {
+        var productId = Guid.NewGuid();
+        var baseUnitId = Guid.NewGuid();
+        var boxUnitId = Guid.NewGuid();
+        var effectiveFrom = Now.AddDays(-10);
+
+        var reservation = StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            productId, baseUnitId, boxUnitId,
+            requestedQuantity: 2m,
+            baseUnitConversionFactorSnapshot: 6m,
+            conversionEffectiveFromUtc: effectiveFrom,
+            requestedAtUtc: Now,
+            operationId: Guid.NewGuid());
+
+        Assert.Equal(baseUnitId, reservation.ProductUnitId);
+        Assert.Equal(boxUnitId, reservation.RequestedProductUnitId);
+        Assert.Equal(2m, reservation.RequestedQuantity);
+        Assert.Equal(6m, reservation.BaseUnitConversionFactorSnapshot);
+        Assert.Equal(effectiveFrom, reservation.ConversionEffectiveFromUtc);
+        Assert.Equal(12m, reservation.Quantity);
+
+        reservation.Accept([CreateAllocation(reservation, 12m)], Now.AddMinutes(1), BranchBusinessDate);
+
+        Assert.Equal(12m, reservation.Allocations.Sum(x => x.AllocatedQuantity));
+    }
+
+    [Fact]
+    public void CreatePending_ShouldRoundConvertedQuantityAwayFromZeroToThreeDecimals()
+    {
+        var productId = Guid.NewGuid();
+        var baseUnitId = Guid.NewGuid();
+        var sellingUnitId = Guid.NewGuid();
+
+        var reservation = StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            productId, baseUnitId, sellingUnitId,
+            requestedQuantity: 0.001m,
+            baseUnitConversionFactorSnapshot: 0.5m,
+            conversionEffectiveFromUtc: Now.AddDays(-1),
+            requestedAtUtc: Now,
+            operationId: Guid.NewGuid());
+
+        Assert.Equal(0.001m, reservation.Quantity);
+    }
+
+    [Fact]
+    public void CreatePending_ShouldRejectNonBaseUnitWithoutEffectiveConversion()
+    {
+        Assert.Throws<ArgumentException>(() => StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            2m, 6m, null, Now, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void CreatePending_ShouldRejectFutureDatedConversion()
+    {
+        Assert.Throws<ArgumentException>(() => StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            2m, 6m, Now.AddSeconds(1), Now, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void CreatePending_ShouldRejectNonUnitFactorForBaseUnitRequest()
+    {
+        var baseUnitId = Guid.NewGuid();
+
+        Assert.Throws<ArgumentException>(() => StockReservation.CreatePending(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            Guid.NewGuid(), baseUnitId, baseUnitId,
+            2m, 6m, null, Now, Guid.NewGuid()));
     }
 }

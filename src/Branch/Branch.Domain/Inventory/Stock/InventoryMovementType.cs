@@ -1,7 +1,7 @@
 namespace Branch.Domain.Inventory.Stock;
 
 /// <summary>
-/// يحدد نوع الحركة التي تسجل أثراً مخزنياً دائماً في دفتر الحركات.
+/// يحدد نوع الحركة التي تسجل أثراً مخزنياً دائماً في دفتر الحركات؛ القيم رقمية ثابتة ومتوافقة مع المخطط الفيزيائي.
 /// </summary>
 public enum InventoryMovementType : byte
 {
@@ -15,5 +15,6 @@ public enum InventoryMovementType : byte
     Disposal = 8,
     StocktakeAdjustment = 9,
     ManualAdjustment = 10,
-    Reversal = 11
+    Reversal = 11,
+    QuarantineRelease = 12
 }
