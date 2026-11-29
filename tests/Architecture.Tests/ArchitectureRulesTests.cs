@@ -51,8 +51,8 @@ public sealed class ArchitectureRulesTests
         var centralDirectory = FullPath("src/Central/Central.Domain");
         var branchDirectory = FullPath("src/Branch/Branch.Domain");
 
-        Assert.Contains(Directory.EnumerateFiles(sharedDirectory, "EntityBase.cs", SearchOption.AllDirectories));
-        Assert.Contains(Directory.EnumerateFiles(sharedDirectory, "AggregateRoot.cs", SearchOption.AllDirectories));
+        Assert.Single(Directory.EnumerateFiles(sharedDirectory, "EntityBase.cs", SearchOption.AllDirectories));
+        Assert.Single(Directory.EnumerateFiles(sharedDirectory, "AggregateRoot.cs", SearchOption.AllDirectories));
 
         foreach (var domainDirectory in new[] { centralDirectory, branchDirectory })
         {
