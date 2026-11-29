@@ -61,7 +61,7 @@ Angular clients remain the three separately managed applications already approve
 | Project | Contains | Must not contain |
 |---|---|---|
 | `Supermarket.BuildingBlocks` | Stable technical abstractions such as clock, current actor/operation context and result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
-| `Supermarket.Domain.Shared` | Only genuinely common, identity-free Domain Value Objects with identical semantics in Central and Branch (for example `LocalizedString`) | Entities, Aggregate Roots, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
+| `Supermarket.Domain.Shared` | Genuinely common Domain primitives with identical semantics in Central and Branch: immutable identity-free Value Objects (for example `LocalizedString`) and foundational `EntityBase` / `AggregateRoot` identity abstractions | Concrete business Entities/Aggregates, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
 | `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
 
 `Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. Central and Branch remain separate authorities with independent Aggregates, Entities, rules and persistence. A Value Object belongs here only when both sides require the same meaning and validation; otherwise it stays in its owning Domain.
