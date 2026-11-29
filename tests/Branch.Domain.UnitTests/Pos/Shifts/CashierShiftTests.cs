@@ -4,7 +4,7 @@ using Xunit;
 namespace Branch.Domain.UnitTests.Pos.Shifts;
 
 /// <summary>
-/// يختبر فتح وردية الكاشير وانتقالاتها وتسوية درج النقد والتحقق من حفظ فرق النقد بصورة صحيحة.
+/// يختبر فتح وردية الكاشير وحركات درج النقد غير القابلة للتعديل ومنع التكرار وأثر كل حركة على الرصيد المتوقع والتسوية.
 /// </summary>
 public sealed class CashierShiftTests
 {
@@ -14,7 +14,7 @@ public sealed class CashierShiftTests
         => CashierShift.Open(Guid.NewGuid(), Guid.NewGuid(), Now, 50m, Guid.NewGuid());
 
     [Fact]
-    public void Open_ShouldCreateShiftWithOpeningFloatAndOpenStatus()
+    public void Open_ShouldCreateShiftAndOpeningFloatTransaction()
     {
         var shift = CreateOpenShift();
 
@@ -24,6 +24,20 @@ public sealed class CashierShiftTests
         Assert.Equal(Now, shift.OpenedAtUtc);
         Assert.Null(shift.Reconciliation);
         Assert.Null(shift.ClosedAtUtc);
+        var opening = Assert.Single(shift.CashDrawerTransactions);
+        Assert.Equal(CashDrawerTransactionType.OpeningFloat, opening.TransactionType);
+        Assert.Equal(50m, opening.Amount);
+        Assert.Equal(shift.CreatedOperationId, opening.OperationId);
+        Assert.Equal(50m, shift.CalculateExpectedCashAmount());
+    }
+
+    [Fact]
+    public void Open_ShouldNotCreateZeroValueOpeningTransaction()
+    {
+        var shift = CashierShift.Open(Guid.NewGuid(), Guid.NewGuid(), Now, 0m, Guid.NewGuid());
+
+        Assert.Empty(shift.CashDrawerTransactions);
+        Assert.Equal(0m, shift.CalculateExpectedCashAmount());
     }
 
     [Fact]
@@ -47,6 +61,100 @@ public sealed class CashierShiftTests
     }
 
     [Fact]
+    public void RecordCashDrawerTransaction_ShouldApplyCorrectCashDirections()
+    {
+        var shift = CreateOpenShift();
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashSale, 30m, Guid.NewGuid(), Now.AddMinutes(1),
+            Guid.NewGuid(), "Invoice", Guid.NewGuid());
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashRefund, 5m, Guid.NewGuid(), Now.AddMinutes(2),
+            Guid.NewGuid(), "Refund", Guid.NewGuid());
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 10m, Guid.NewGuid(), Now.AddMinutes(3),
+            Guid.NewGuid(), reason: "Petty cash returned");
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashOut, 8m, Guid.NewGuid(), Now.AddMinutes(4),
+            Guid.NewGuid(), reason: "Cash collection");
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.ApprovedAdjustment, 2m, Guid.NewGuid(), Now.AddMinutes(5),
+            Guid.NewGuid(), reason: "Approved positive correction");
+
+        Assert.Equal(79m, shift.CalculateExpectedCashAmount());
+        Assert.Equal(6, shift.CashDrawerTransactions.Count);
+    }
+
+    [Fact]
+    public void RecordCashDrawerTransaction_ShouldRequireInvoiceAndRefundSources()
+    {
+        var shift = CreateOpenShift();
+
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashSale, 10m, Guid.NewGuid(), Now,
+                Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashRefund, 10m, Guid.NewGuid(), Now,
+                Guid.NewGuid(), "Invoice", Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void RecordCashDrawerTransaction_ShouldRequireReasonsForManualMovements()
+    {
+        var shift = CreateOpenShift();
+
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(), Now, Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashOut, 1m, Guid.NewGuid(), Now, Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.ApprovedAdjustment, 1m, Guid.NewGuid(), Now, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void RecordCashDrawerTransaction_ShouldRejectNonPositiveAmountsAndInvalidActors()
+    {
+        var shift = CreateOpenShift();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 0m, Guid.NewGuid(), Now, Guid.NewGuid(), reason: "Deposit"));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.Empty, Now, Guid.NewGuid(), reason: "Deposit"));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(),
+                DateTime.SpecifyKind(Now, DateTimeKind.Local), Guid.NewGuid(), reason: "Deposit"));
+        Assert.Throws<ArgumentException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(),
+                Now.AddMinutes(-1), Guid.NewGuid(), reason: "Backdated deposit"));
+    }
+
+    [Fact]
+    public void RecordCashDrawerTransaction_ShouldRejectDuplicateOperationId()
+    {
+        var shift = CreateOpenShift();
+        var operationId = Guid.NewGuid();
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(), Now, operationId, reason: "Deposit");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashOut, 1m, Guid.NewGuid(), Now, operationId, reason: "Withdrawal"));
+        Assert.Equal(2, shift.CashDrawerTransactions.Count);
+        Assert.Contains(shift.CashDrawerTransactions, x => x.OperationId == operationId);
+    }
+
+    [Fact]
+    public void RecordCashDrawerTransaction_ShouldRejectOpeningFloatFromPublicWorkflow()
+    {
+        var shift = CreateOpenShift();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.OpeningFloat, 1m, Guid.NewGuid(), Now, Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void BeginClosing_ShouldPreventFurtherDrawerTransactions()
+    {
+        var shift = CreateOpenShift();
+        shift.BeginClosing();
+
+        Assert.Throws<InvalidOperationException>(() =>
+            shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 1m, Guid.NewGuid(), Now, Guid.NewGuid(), reason: "Late deposit"));
+    }
+
+    [Fact]
     public void BeginClosing_ShouldMoveOnlyOpenShiftToClosing()
     {
         var shift = CreateOpenShift();
@@ -61,6 +169,8 @@ public sealed class CashierShiftTests
     public void CompleteClosing_ShouldCreateReconciliationAndCloseShift()
     {
         var shift = CreateOpenShift();
+        shift.RecordCashDrawerTransaction(CashDrawerTransactionType.CashIn, 75.5m, Guid.NewGuid(), Now.AddHours(1),
+            Guid.NewGuid(), reason: "Cash replenishment");
         shift.BeginClosing();
 
         shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 125.500m, 120.000m, "Short cash");
@@ -82,7 +192,7 @@ public sealed class CashierShiftTests
         var shift = CreateOpenShift();
         shift.BeginClosing();
 
-        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, 100m);
+        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, 50m);
 
         Assert.Equal(0m, shift.Reconciliation!.DifferenceAmount);
         Assert.Null(shift.Reconciliation.DifferenceReason);
@@ -96,7 +206,20 @@ public sealed class CashierShiftTests
         shift.BeginClosing();
 
         Assert.Throws<ArgumentException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, 99m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, 49m));
+
+        Assert.Equal(CashierShiftStatus.Closing, shift.Status);
+        Assert.Null(shift.Reconciliation);
+    }
+
+    [Fact]
+    public void CompleteClosing_ShouldRejectExpectedCashThatDoesNotMatchDrawerLedger()
+    {
+        var shift = CreateOpenShift();
+        shift.BeginClosing();
+
+        Assert.Throws<ArgumentException>(() =>
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 51m, 51m));
 
         Assert.Equal(CashierShiftStatus.Closing, shift.Status);
         Assert.Null(shift.Reconciliation);
@@ -109,15 +232,15 @@ public sealed class CashierShiftTests
         shift.BeginClosing();
 
         Assert.Throws<ArgumentException>(() =>
-            shift.CompleteClosing(Guid.Empty, Now.AddHours(8), 100m, 100m));
+            shift.CompleteClosing(Guid.Empty, Now.AddHours(8), 50m, 50m));
         Assert.Throws<ArgumentException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), DateTime.SpecifyKind(Now.AddHours(8), DateTimeKind.Local), 100m, 100m));
+            shift.CompleteClosing(Guid.NewGuid(), DateTime.SpecifyKind(Now.AddHours(8), DateTimeKind.Local), 50m, 50m));
         Assert.Throws<ArgumentException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(-1), 100m, 100m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(-1), 50m, 50m));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), -1m, 100m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), -1m, 50m));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, -1m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, -1m));
 
         Assert.Equal(CashierShiftStatus.Closing, shift.Status);
         Assert.Null(shift.Reconciliation);
@@ -129,10 +252,10 @@ public sealed class CashierShiftTests
     {
         var shift = CreateOpenShift();
         shift.BeginClosing();
-        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, 100m);
+        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, 50m);
 
         Assert.Throws<InvalidOperationException>(() =>
-            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(9), 100m, 100m));
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(9), 50m, 50m));
     }
 
     [Fact]
@@ -140,7 +263,7 @@ public sealed class CashierShiftTests
     {
         var shift = CreateOpenShift();
         shift.BeginClosing();
-        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 100m, 100m);
+        shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(8), 50m, 50m);
 
         Assert.Throws<InvalidOperationException>(() => shift.BeginClosing());
     }
