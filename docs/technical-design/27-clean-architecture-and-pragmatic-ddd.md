@@ -50,7 +50,7 @@ The initial solution should preserve strong boundaries without creating one proj
 - `Supermarket.Domain.Shared`: the dependency-free shared Domain kernel for genuinely common Domain primitives whose meaning, invariants, and behavior are identical in Central and Branch. It may contain immutable identity-free Value Objects (for example `LocalizedString`) and foundational identity abstractions (`EntityBase` and `AggregateRoot`) when their identity/equality semantics are exactly the same in both Domains. It must never reference Central, Branch, EF Core, persistence, or outer layers. It must not contain business Aggregates, concrete business Entities, repositories, host-specific policies, feature workflows, or concepts whose rules differ by host. Add a type here only after verifying that both Domains use the same semantics and that sharing does not couple their business models.
 - `Supermarket.Contracts`: versioned API/integration/synchronization contracts. No EF Core entities and no references to Central/Branch implementation projects.
 
-`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for these narrowly scoped Value Objects. This does not create a shared Central/Branch business model: Aggregates, Entities, business rules and data ownership remain independent.
+`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for approved common primitives. Sharing foundational identity behavior does not create a shared Central/Branch business model: concrete Aggregates, Entities, business rules and data ownership remain independent.
 
 ### Central application
 
