@@ -226,4 +226,30 @@ public sealed class InventoryMovementTests
             [new InventoryMovementLineInput(inventory.Batch, 1m, DestinationLocation: inventory.Location)],
             reversesInventoryMovementId: reversalId));
     }
+
+    [Fact]
+    public void StocktakeAdjustment_ShouldRejectBatchWithDifferentAllocationProvenance()
+    {
+        var inventory = CreateInventory();
+        var lineAllocationId = Guid.NewGuid();
+        var batchAllocationId = Guid.NewGuid();
+
+        var adjustmentBatch = InventoryBatch.Create(
+            inventory.Batch.ProductId,
+            inventory.Batch.ProductUnitId,
+            inventory.Batch.WarehouseId,
+            Now,
+            1m,
+            inventory.Batch.UnitCost,
+            false,
+            sourceStocktakeVarianceDecisionAllocationId: batchAllocationId);
+
+        Assert.Throws<InvalidOperationException>(() => InventoryMovement.Create(
+            "MOV-018", InventoryMovementType.StocktakeAdjustment, "StocktakeVariance", Guid.NewGuid(), Guid.NewGuid(),
+            Now, Now.AddSeconds(1), Guid.NewGuid(), Guid.NewGuid(),
+            [new InventoryMovementLineInput(
+                adjustmentBatch, 1m, DestinationLocation: inventory.Location,
+                SourceStocktakeVarianceDecisionAllocationId: lineAllocationId)]));
+    }
+
 }
