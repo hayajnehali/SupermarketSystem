@@ -128,7 +128,9 @@ public sealed class InventoryBatch : EntityBase
         decimal totalQuarantined,
         DateOnly branchLocalBusinessDate)
     {
-        EnsureStatus(InventoryBatchStatus.Quarantined);
+        if (Status is not (InventoryBatchStatus.Quarantined or InventoryBatchStatus.Expired))
+            throw new InvalidOperationException("Only a Quarantined or Expired batch can complete a quarantine release.");
+        var wasExpired = Status == InventoryBatchStatus.Expired;
         ValidateTotals(totalOnHand, 0m, totalQuarantined, 0m);
 
         if (totalOnHand <= 0)
@@ -136,7 +138,7 @@ public sealed class InventoryBatch : EntityBase
         if (totalQuarantined >= totalOnHand)
             throw new InvalidOperationException("The batch remains fully quarantined.");
 
-        if (ExpiryDate is not null && branchLocalBusinessDate > ExpiryDate.Value)
+        if (wasExpired || (ExpiryDate is not null && branchLocalBusinessDate > ExpiryDate.Value))
         {
             Status = InventoryBatchStatus.Expired;
             return;
