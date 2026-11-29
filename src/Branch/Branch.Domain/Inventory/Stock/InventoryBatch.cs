@@ -69,8 +69,14 @@ public sealed class InventoryBatch : EntityBase
         EnsureOptionalIdentity(sourceStockTransferReceiptLineId, nameof(sourceStockTransferReceiptLineId));
         EnsureOptionalIdentity(sourceStocktakeVarianceDecisionAllocationId, nameof(sourceStocktakeVarianceDecisionAllocationId));
 
-        if (sourceStockTransferReceiptLineId is not null && sourceStockTransferLineId is null)
-            throw new ArgumentException("A transfer receipt line requires its parent transfer line identity.", nameof(sourceStockTransferLineId));
+        if ((sourceStockTransferReceiptLineId is null) != (sourceStockTransferLineId is null))
+            throw new ArgumentException("A transfer-sourced batch must identify both its transfer line and its receipt installment.",
+                nameof(sourceStockTransferReceiptLineId));
+
+        if (sourcePurchaseReceiptLineId is not null
+            && (sourceStockTransferLineId is not null || sourceStockTransferReceiptLineId is not null))
+            throw new ArgumentException("A batch cannot originate from both a purchase receipt and a stock transfer.",
+                nameof(sourcePurchaseReceiptLineId));
 
         if (sourceStocktakeVarianceDecisionAllocationId is not null
             && (sourcePurchaseReceiptLineId is not null
