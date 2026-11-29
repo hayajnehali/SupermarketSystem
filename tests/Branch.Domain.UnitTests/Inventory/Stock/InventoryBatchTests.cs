@@ -203,3 +203,4 @@ public sealed class InventoryBatchTests
             sourceStockTransferLineId: Guid.NewGuid(),
             sourceStockTransferReceiptLineId: Guid.NewGuid()));
     }
+}
