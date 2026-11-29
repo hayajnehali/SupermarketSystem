@@ -69,6 +69,30 @@ A sale is completed only after confirmed tender allocations cover the final paya
 8. Refund amount cannot exceed original paid amount or the remaining refundable amount of each original tender. The refund control row and cash drawer posting are concurrency-controlled in one transaction.
 9. An exchange is a linked completed return plus a separate replacement sale; the two invoices/payment/stock effects are never merged.
 
+### 6.1 Physical inspection and disposition mapping
+
+The logical TD-20 inspection/disposition tables are refined as follows so the approved per-quantity inspection rule is enforceable:
+
+**Branch table `sales.SalesReturnInspections`**
+- `SalesReturnInspectionId` — Guid v4 PK.
+- `SalesReturnLineId` — required local FK to `SalesReturnLines`.
+- `InspectedQuantity` — `decimal(18,3)`, required and greater than zero.
+- `InspectionOutcome` — stable codes: `1 = Sellable`, `2 = QuarantineOrReview`, `3 = DamagedOrExpired`.
+- `InspectionNotes` — nullable, max 1000.
+- `InspectedByEmployeeId` — required local employee reference.
+- `InspectedAtUtc` — required UTC instant.
+- A unique alternate key on `(SalesReturnInspectionId, SalesReturnLineId)` supports the disposition consistency FK.
+- Each row records one inspected quantity portion and exactly one outcome. Multiple rows for one return line represent mixed outcomes. The sum of inspected quantities across a line cannot exceed its returned quantity.
+
+**Branch table `sales.SalesReturnDispositions`**
+- Retain `SalesReturnDispositionId`, `SalesReturnLineId`, `DispositionType`, `Quantity`, `InventoryMovementId`, `InventoryQuarantineId`, `InventoryDisposalRequestId`, `DecidedByEmployeeId` and `DispositionAtUtc` as defined in TD-20.
+- Add required `SalesReturnInspectionId` and a composite local FK `(SalesReturnInspectionId, SalesReturnLineId)` to the matching inspection row. This prevents a disposition from consuming another return line's inspection.
+- Each disposition applies to one inspection row. Its cumulative disposition quantity cannot exceed that inspection's InspectedQuantity; enforce this in the Branch transaction with concurrency control, not a row-local CHECK.
+- Application validation permits `ReturnToSellableStock` only for `Sellable` inspection; `Quarantine` only for `QuarantineOrReview` or `DamagedOrExpired`; and `AwaitCentralDisposalApproval` only for `DamagedOrExpired`.
+- The stock/quarantine/disposal effect and its disposition record commit atomically. An inspection alone never changes available stock.
+
+The above mapping makes the approved mixed-outcome behavior measurable and auditable. It does not decide how a returned item is physically reintroduced when its original batch has been depleted, transferred or closed; that batch-restoration policy remains an explicit design gate and must not be inferred from the historical batch-cost reference.
+
 ## 7. Paid invoice cancellation
 
 - A paid invoice is never deleted or directly changed to erase its financial effect.
