@@ -181,3 +181,27 @@ public sealed class InventoryBatchTests
         Assert.Equal(InventoryBatchStatus.Expired, batch.Status);
         Assert.False(batch.CanBeIssuedOn(BusinessDate.AddDays(1)));
     }
+
+
+    [Fact]
+    public void Create_ShouldRequireTransferLineAndReceiptInstallmentTogether()
+    {
+        var transferLineId = Guid.NewGuid();
+        Assert.Throws<ArgumentException>(() => InventoryBatch.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, 2m, 1m, false,
+            sourceStockTransferLineId: transferLineId));
+
+        Assert.Throws<ArgumentException>(() => InventoryBatch.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, 2m, 1m, false,
+            sourceStockTransferReceiptLineId: Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void Create_ShouldRejectMultipleReceiptOrigins()
+    {
+        Assert.Throws<ArgumentException>(() => InventoryBatch.Create(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), ReceivedAt, 2m, 1m, false,
+            sourcePurchaseReceiptLineId: Guid.NewGuid(),
+            sourceStockTransferLineId: Guid.NewGuid(),
+            sourceStockTransferReceiptLineId: Guid.NewGuid()));
+    }
