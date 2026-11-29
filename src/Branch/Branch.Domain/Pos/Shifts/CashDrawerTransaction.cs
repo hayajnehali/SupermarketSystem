@@ -48,6 +48,8 @@ public sealed class CashDrawerTransaction : EntityBase
 
         if (sourceTransactionType is { Length: > 80 })
             throw new ArgumentOutOfRangeException(nameof(sourceTransactionType));
+        if (sourceTransactionType is not null && sourceTransactionType is not ("Invoice" or "Refund" or "Other"))
+            throw new ArgumentException("Source transaction type must be Invoice, Refund, or Other.", nameof(sourceTransactionType));
         if (sourceTransactionId == Guid.Empty)
             throw new ArgumentException("Source transaction ID cannot be empty.", nameof(sourceTransactionId));
         if ((sourceTransactionType is null) != (sourceTransactionId is null))
