@@ -5,7 +5,7 @@ Before changing code, read the repository-root `AGENTS.md` and all relevant appr
 The rules in `AGENTS.md` are mandatory. In particular:
 - Preserve Clean Architecture dependency direction and the approved Modular Monolith.
 - Use the conventional Application Service Layer. Do not introduce CQRS, MediatR, handlers, or message buses.
-- Follow DDD aggregate boundaries. Repositories are for aggregate roots, not every entity/table.
+- Follow DDD aggregate boundaries. Repositories are for aggregate roots, not every entity/table. Reuse `Supermarket.Domain.Shared.Entities.EntityBase` and `AggregateRoot`; never define host-local copies. Before adding any common Domain type, verify that both hosts require identical semantics and behavior; share only genuinely common primitives, otherwise keep the type host-owned.
 - Keep repository interfaces in Application and EF Core implementations in Infrastructure.
 - The owner-approved repository pattern is mandatory: Infrastructure contains a scoped generic BaseRepository<TEntity> constrained to AggregateRoot. It alone receives the relevant DbContext.
 - Specialized Infrastructure repositories receive IBaseRepository<AggregateRootType>, never CentralDbContext/BranchDbContext, and place aggregate-specific EF queries in that repository using Query().
