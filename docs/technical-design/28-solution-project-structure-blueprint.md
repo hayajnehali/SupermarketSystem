@@ -64,7 +64,7 @@ Angular clients remain the three separately managed applications already approve
 | `Supermarket.Domain.Shared` | Genuinely common Domain primitives with identical semantics in Central and Branch: immutable identity-free Value Objects (for example `LocalizedString`) and foundational `EntityBase` / `AggregateRoot` identity abstractions | Concrete business Entities/Aggregates, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
 | `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
 
-`Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. Central and Branch remain separate authorities with independent Aggregates, Entities, rules and persistence. A Value Object belongs here only when both sides require the same meaning and validation; otherwise it stays in its owning Domain.
+`Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. It contains immutable Value Objects and foundational identity abstractions (`EntityBase` and `AggregateRoot`) only when their semantics are identical in both hosts. Central and Branch remain separate authorities with independent concrete business Aggregates, Entities, rules and persistence. A type belongs here only when both sides require exactly the same meaning, invariants and behavior; otherwise it stays in its owning Domain.
 
 Contracts must remain backward-compatible according to the synchronization/API versioning rules. A contract change is not a shortcut for sharing internal Domain types.
 
