@@ -1,4 +1,4 @@
-using Central.Domain.Common;
+using Supermarket.Domain.Shared.Entities;
 using Xunit;
 
 namespace Central.Domain.UnitTests.Common;
