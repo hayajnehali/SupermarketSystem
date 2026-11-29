@@ -1,4 +1,4 @@
-using Branch.Domain.Common;
+using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.Warehouses;
 
