@@ -128,8 +128,8 @@ A StockTransferLine may have multiple independently authorized and physically ac
 
 Constraints:
 - Unique ReceiptAuthorizationId and unique OperationId; one Branch receipt fact can be committed for an authorization only once.
-- Unique InventoryBatchId and alternate key (StockTransferReceiptLineId, InventoryBatchId).
-- Receipt row, destination InventoryBatch, immutable InventoryMovement/lines, InventoryBalances, Inbox/ProcessedOperations and Outbox event commit atomically.
+- Unique InventoryBatchId and InventoryMovementLineId, plus alternate key (StockTransferReceiptLineId, InventoryBatchId).
+- Receipt row, destination InventoryBatch, immutable InventoryMovement/lines, InventoryBalances, Inbox/ProcessedOperations and Outbox event commit atomically. The movement header uses SourceTransactionType=StockTransferReceiptLine, SourceTransactionId=StockTransferReceiptLineId and the same OperationId/OccurredAtUtc/ActorEmployeeId as the receipt row.
 - The destination batch OriginalQuantity equals this installment's ReceivedQuantity and never changes. Its UnitCost is copied from the authorized source batch cost snapshot.
 - InventoryBatches.SourceStockTransferLineId remains a non-unique lineage correlation. Add nullable SourceStockTransferReceiptLineId with a unique filtered index; it identifies exactly one installment and is the authoritative one-batch-per-receipt link. Preserve original supplier-receipt lineage where it exists.
 - A receipt installment cannot exceed the remaining authorized/dispatched quantity unless a separate Central over-receipt exception explicitly authorizes it.
@@ -155,9 +155,9 @@ Constraints:
 | RowVersion | rowversion | No | Central projection concurrency |
 
 Constraints:
-- Unique (DestinationBranchId, SourceRecordId), unique (DestinationBranchId, SourceOperationId), unique ReceiptAuthorizationId, and unique (StockTransferLineId, ReceiptAuthorizationId).
+- Unique (DestinationBranchId, SourceRecordId), unique (DestinationBranchId, SourceOperationId), unique ReceiptAuthorizationId, unique CentralInventoryMovementLineId, and unique (StockTransferLineId, ReceiptAuthorizationId).
 - Composite FKs prove that the transfer line belongs to the transfer, the destination batch belongs to DestinationBranchId and matches ProductId/ProductUnitId, and the movement belongs to DestinationBranchId.
-- One receipt line maps to exactly one destination batch and one exact BranchTransferIn movement line. Multiple receipt lines may share a movement header only if each points to its own matching movement line. Different receipt lines may reference the same StockTransferLine but must never reference the same batch or movement line.
+- One receipt line maps to exactly one destination batch and one exact BranchTransferIn movement line. The movement line quantity and batch must equal the receipt quantity and batch; its source location is NULL and destination location is required. Multiple receipt lines may share a movement header only if each points to its own matching movement line. Different receipt lines may reference the same StockTransferLine but must never reference the same batch or movement line.
 - Central projection is read-only and advances only from a newer Branch source version.
 
 ### 5.3 Superseded StockTransferLine and event fields
