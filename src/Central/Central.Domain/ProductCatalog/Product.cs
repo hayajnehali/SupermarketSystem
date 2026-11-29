@@ -1,4 +1,4 @@
-using Central.Domain.Common;
+using Supermarket.Domain.Shared.Entities;
 using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog;
