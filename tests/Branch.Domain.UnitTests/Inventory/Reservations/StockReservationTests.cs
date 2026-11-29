@@ -206,7 +206,6 @@ public sealed class StockReservationTests
         Assert.Equal(StockReservationReleaseReason.FulfillmentComplete, reservation.ReleaseReason);
         Assert.Equal(Now.AddMinutes(2), reservation.ReleasedAtUtc);
     }
-}
 
 
     [Fact]
@@ -285,3 +284,4 @@ public sealed class StockReservationTests
             Guid.NewGuid(), baseUnitId, baseUnitId,
             2m, 6m, null, Now, Guid.NewGuid()));
     }
+}
