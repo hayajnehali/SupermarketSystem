@@ -47,6 +47,23 @@ public sealed class StocktakeLock : AggregateRoot
     }
 
     /// <summary>
+    /// يحدد ما إذا كان نطاق هذا القفل النشط يتداخل مع نطاق قفل آخر نشط للمنتج نفسه.
+    /// الموقع الفارغ يعني نطاق جميع مواقع المنتج، أما الموقع المحدد فيتداخل مع الموقع نفسه فقط.
+    /// هذا فحص نطاق Domain مساعد؛ يجب فرض عدم التداخل فعلياً داخل معاملة قاعدة البيانات.
+    /// </summary>
+    public bool ConflictsWith(StocktakeLock other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        if (!IsActive || !other.IsActive || ProductId != other.ProductId)
+            return false;
+
+        return WarehouseLocationId is null
+            || other.WarehouseLocationId is null
+            || WarehouseLocationId == other.WarehouseLocationId;
+    }
+
+    /// <summary>
     /// يحرر القفل بعد التحقق من أمر الإكمال أو الإلغاء المركزي في طبقة التطبيق؛ التكرار لا يغير وقت التحرير الأول.
     /// </summary>
     public void Release(DateTime releasedAtUtc)

@@ -1,3 +1,4 @@
+using Branch.Domain.Inventory.Warehouses;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.Stock;
@@ -105,16 +106,13 @@ public sealed class InventoryMovement : AggregateRoot
 }
 
 /// <summary>
-/// يحمل بيانات إنشاء خط حركة مخزنية قبل ضمه إلى الحركة غير القابلة للتعديل.
+/// يحمل الدفعة ومواقعها الفعلية لإنشاء خط حركة؛ تُستمد هوية المنتج والوحدة والتكلفة من الدفعة نفسها لمنع عدم التطابق.
 /// </summary>
 public sealed record InventoryMovementLineInput(
-    Guid ProductId,
-    Guid ProductUnitId,
-    Guid InventoryBatchId,
+    InventoryBatch Batch,
     decimal Quantity,
-    decimal UnitCostSnapshot,
-    Guid? SourceLocationId = null,
-    Guid? DestinationLocationId = null);
+    WarehouseLocation? SourceLocation = null,
+    WarehouseLocation? DestinationLocation = null);
 
 /// <summary>
 /// يمثل سطراً تاريخياً تابعاً لحركة مخزنية، ويحتفظ بالدفعة والتكلفة الفعلية والموقعين عند الحاجة.
@@ -136,37 +134,40 @@ public sealed class InventoryMovementLine : EntityBase
 
     internal static InventoryMovementLine Create(InventoryMovementType movementType, InventoryMovementLineInput input)
     {
-        if (input.ProductId == Guid.Empty || input.ProductUnitId == Guid.Empty || input.InventoryBatchId == Guid.Empty)
-            throw new ArgumentException("Product, unit and batch identifiers are required.");
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(input.Batch);
+
         if (input.Quantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(input), "Movement quantity must be positive.");
-        if (input.UnitCostSnapshot < 0)
-            throw new ArgumentOutOfRangeException(nameof(input), "Unit cost cannot be negative.");
-        if (input.SourceLocationId == Guid.Empty || input.DestinationLocationId == Guid.Empty)
-            throw new ArgumentException("Location identifiers cannot be empty when provided.", nameof(input));
 
         if (movementType is InventoryMovementType.Receipt or InventoryMovementType.BranchTransferIn
-            && input.DestinationLocationId is null)
+            && input.DestinationLocation is null)
             throw new ArgumentException("This movement type requires a destination location.", nameof(input));
 
         if (movementType is InventoryMovementType.SaleIssue or InventoryMovementType.BranchTransferOut or InventoryMovementType.Disposal
-            && input.SourceLocationId is null)
+            && input.SourceLocation is null)
             throw new ArgumentException("This movement type requires a source location.", nameof(input));
 
         if (movementType == InventoryMovementType.LocationTransfer
-            && (input.SourceLocationId is null || input.DestinationLocationId is null))
+            && (input.SourceLocation is null || input.DestinationLocation is null))
             throw new ArgumentException("A location transfer requires both source and destination locations.", nameof(input));
+
+        if (input.SourceLocation is not null && input.SourceLocation.WarehouseId != input.Batch.WarehouseId)
+            throw new ArgumentException("The source location must belong to the inventory batch warehouse.", nameof(input));
+
+        if (input.DestinationLocation is not null && input.DestinationLocation.WarehouseId != input.Batch.WarehouseId)
+            throw new ArgumentException("The destination location must belong to the inventory batch warehouse.", nameof(input));
 
         return new InventoryMovementLine
         {
-            ProductId = input.ProductId,
-            ProductUnitId = input.ProductUnitId,
-            InventoryBatchId = input.InventoryBatchId,
-            SourceLocationId = input.SourceLocationId,
-            DestinationLocationId = input.DestinationLocationId,
+            ProductId = input.Batch.ProductId,
+            ProductUnitId = input.Batch.ProductUnitId,
+            InventoryBatchId = input.Batch.Id,
+            SourceLocationId = input.SourceLocation?.Id,
+            DestinationLocationId = input.DestinationLocation?.Id,
             Quantity = input.Quantity,
-            UnitCostSnapshot = input.UnitCostSnapshot,
-            LineValue = checked(input.Quantity * input.UnitCostSnapshot)
+            UnitCostSnapshot = input.Batch.UnitCost,
+            LineValue = checked(input.Quantity * input.Batch.UnitCost)
         };
     }
 }

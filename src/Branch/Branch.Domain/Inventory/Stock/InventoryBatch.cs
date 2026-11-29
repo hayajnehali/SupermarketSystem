@@ -24,6 +24,13 @@ public sealed class InventoryBatch : EntityBase
     public InventoryBatchStatus Status { get; private set; }
 
     /// <summary>
+    /// يحدد أهلية الدفعة للصرف في تاريخ العمل المحلي للفرع؛ تبقى صالحة طوال يوم الانتهاء وتُستبعد ابتداءً من اليوم التالي.
+    /// </summary>
+    public bool CanBeIssuedOn(DateOnly branchLocalBusinessDate) =>
+        Status == InventoryBatchStatus.Active
+        && (ExpiryDate is null || ExpiryDate.Value >= branchLocalBusinessDate);
+
+    /// <summary>
     /// ينشئ دفعة جديدة بعد التحقق من هويات المنتج والوحدة والمستودع والكمية والتكلفة ومتطلبات تتبع الصلاحية.
     /// </summary>
     public static InventoryBatch Create(

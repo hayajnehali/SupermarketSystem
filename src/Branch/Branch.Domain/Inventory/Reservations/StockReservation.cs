@@ -1,3 +1,5 @@
+using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.Warehouses;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.Reservations;
@@ -65,9 +67,13 @@ public sealed class StockReservation : AggregateRoot
     }
 
     /// <summary>
-    /// يقبل الحجز بعد تخصيص كامل كميته على دفعات ومواقع فعلية؛ لا يقبل تخصيصاً جزئياً أو فارغاً.
+    /// يقبل الحجز بعد التحقق من الدفعات والمستودعات ومواقع التخزين الفعلية، ومن صلاحيتها للبيع في تاريخ الفرع المحلي.
+    /// يجب على Application تحميل هذه الكيانات والتحقق من الأرصدة والتخصيصات داخل معاملة الفرع نفسها.
     /// </summary>
-    public void Accept(IEnumerable<StockReservationAllocationInput> allocations, DateTime acceptedAtUtc)
+    public void Accept(
+        IEnumerable<StockReservationAllocationInput> allocations,
+        DateTime acceptedAtUtc,
+        DateOnly branchLocalBusinessDate)
     {
         EnsurePending();
         ArgumentNullException.ThrowIfNull(allocations);
@@ -77,14 +83,39 @@ public sealed class StockReservation : AggregateRoot
         if (items.Length == 0)
             throw new ArgumentException("An accepted reservation must have allocations.", nameof(allocations));
 
+        foreach (var item in items)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+            ArgumentNullException.ThrowIfNull(item.Batch);
+            ArgumentNullException.ThrowIfNull(item.Warehouse);
+            ArgumentNullException.ThrowIfNull(item.Location);
+
+            if (item.AllocatedQuantity <= 0)
+                throw new ArgumentOutOfRangeException(nameof(allocations), "Allocated quantity must be positive.");
+
+            if (item.Batch.ProductId != ProductId || item.Batch.ProductUnitId != ProductUnitId)
+                throw new InvalidOperationException("The actual inventory batch must match the reserved product and unit.");
+
+            if (!item.Batch.CanBeIssuedOn(branchLocalBusinessDate))
+                throw new InvalidOperationException("The inventory batch is not eligible for reservation.");
+
+            if (!item.Warehouse.IsActive
+                || item.Location.WarehouseId != item.Warehouse.Id
+                || item.Warehouse.Locations.All(location => location.Id != item.Location.Id))
+                throw new InvalidOperationException("The allocation location must belong to an active warehouse.");
+
+            if (!item.Location.IsActive || !item.Location.IsSellableLocation)
+                throw new InvalidOperationException("Reservations require an active sellable warehouse location.");
+
+            if (item.Batch.WarehouseId != item.Warehouse.Id)
+                throw new InvalidOperationException("The inventory batch and allocation location must belong to the same warehouse.");
+        }
+
         var total = items.Sum(x => x.AllocatedQuantity);
         if (total != Quantity)
             throw new InvalidOperationException("The sum of reservation allocations must equal the reservation quantity.");
 
-        if (items.Any(x => x.ProductId != ProductId || x.ProductUnitId != ProductUnitId))
-            throw new InvalidOperationException("Reservation allocations must match the reserved product and unit.");
-
-        if (items.Select(x => (x.InventoryBatchId, x.WarehouseLocationId)).Distinct().Count() != items.Length)
+        if (items.Select(x => (x.Batch.Id, x.Location.Id)).Distinct().Count() != items.Length)
             throw new InvalidOperationException("Duplicate batch/location allocations are not allowed.");
 
         _allocations.AddRange(items.Select(StockReservationAllocation.Create));
@@ -159,13 +190,12 @@ public sealed class StockReservation : AggregateRoot
 }
 
 /// <summary>
-/// يحمل بيانات تخصيص كمية الحجز لدفعة وموقع محددين قبل اعتماد الحجز.
+/// يحمل مراجع الكيانات الفعلية التي يخصص إليها الحجز، وليس هويات يرسلها المستدعي دون تحقق.
 /// </summary>
 public sealed record StockReservationAllocationInput(
-    Guid ProductId,
-    Guid ProductUnitId,
-    Guid InventoryBatchId,
-    Guid WarehouseLocationId,
+    InventoryBatch Batch,
+    Warehouse Warehouse,
+    WarehouseLocation Location,
     decimal AllocatedQuantity);
 
 /// <summary>
@@ -183,16 +213,10 @@ public sealed class StockReservationAllocation : EntityBase
 
     internal static StockReservationAllocation Create(StockReservationAllocationInput input)
     {
-        if (input.ProductId == Guid.Empty || input.ProductUnitId == Guid.Empty
-            || input.InventoryBatchId == Guid.Empty || input.WarehouseLocationId == Guid.Empty)
-            throw new ArgumentException("Allocation identifiers cannot be empty.", nameof(input));
-        if (input.AllocatedQuantity <= 0)
-            throw new ArgumentOutOfRangeException(nameof(input), "Allocated quantity must be positive.");
-
         return new StockReservationAllocation
         {
-            InventoryBatchId = input.InventoryBatchId,
-            WarehouseLocationId = input.WarehouseLocationId,
+            InventoryBatchId = input.Batch.Id,
+            WarehouseLocationId = input.Location.Id,
             AllocatedQuantity = input.AllocatedQuantity
         };
     }
