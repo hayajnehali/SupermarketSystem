@@ -1,4 +1,4 @@
-using Central.Domain.Common;
+using Supermarket.Domain.Shared.Entities;
 using System.Linq.Expressions;
 
 namespace Central.Infrastructure.Persistence.Repositories;
