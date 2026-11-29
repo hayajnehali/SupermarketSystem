@@ -117,7 +117,6 @@ public sealed class InventoryBalanceTests
         Assert.Equal(0m, balance.ReservedQuantity);
         Assert.Equal(5m, balance.AvailableQuantity);
     }
-}
 
 
     [Fact]
@@ -154,3 +153,4 @@ public sealed class InventoryBalanceTests
         Assert.Equal(2m, balance.ReservedQuantity);
         Assert.Equal(6m, balance.AvailableQuantity);
     }
+}
