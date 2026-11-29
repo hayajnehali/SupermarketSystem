@@ -96,8 +96,7 @@ public sealed class StockReservation : AggregateRoot
             if (item.Batch.ProductId != ProductId || item.Batch.ProductUnitId != ProductUnitId)
                 throw new InvalidOperationException("The actual inventory batch must match the reserved product and unit.");
 
-            if (item.Batch.Status != InventoryBatchStatus.Active
-                || item.Batch.ExpiryDate is { } expiryDate && expiryDate < branchLocalBusinessDate)
+            if (!item.Batch.CanBeIssuedOn(branchLocalBusinessDate))
                 throw new InvalidOperationException("The inventory batch is not eligible for reservation.");
 
             if (!item.Warehouse.IsActive
