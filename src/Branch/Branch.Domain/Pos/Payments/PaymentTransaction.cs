@@ -25,7 +25,7 @@ public sealed class PaymentTransaction : AggregateRoot
     public Guid IdempotencyKey { get; private set; }
     public DateTime InitiatedAtUtc { get; private set; }
     public DateTime? ConfirmedAtUtc { get; private set; }
-    public PaymentConfirmationSource? ConfirmationSource { get; private set; }
+    public PaymentConfirmationSource ConfirmationSource { get; private set; }
     public Guid? ConfirmedByEmployeeId { get; private set; }
     public string? FailureCode { get; private set; }
     public string? FailureDescription { get; private set; }
@@ -71,6 +71,7 @@ public sealed class PaymentTransaction : AggregateRoot
             Amount = amount,
             CurrencyCode = currencyCode,
             TransactionStatus = PaymentTransactionStatus.Initiated,
+            ConfirmationSource = PaymentConfirmationSource.CashierRecorded,
             IdempotencyKey = idempotencyKey,
             InitiatedAtUtc = initiatedAtUtc
         };
