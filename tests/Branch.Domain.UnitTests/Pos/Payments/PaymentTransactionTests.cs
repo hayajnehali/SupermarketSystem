@@ -47,7 +47,7 @@ public sealed class PaymentTransactionTests
         Assert.Equal("JOD", payment.CurrencyCode);
         Assert.Equal(PaymentTransactionStatus.Initiated, payment.TransactionStatus);
         Assert.Null(payment.ConfirmedAtUtc);
-        Assert.Null(payment.ConfirmationSource);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
         Assert.Null(payment.ConfirmedByEmployeeId);
         Assert.Null(payment.ExternalReference);
     }
