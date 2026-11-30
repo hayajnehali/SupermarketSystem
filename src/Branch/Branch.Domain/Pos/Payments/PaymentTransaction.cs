@@ -3,8 +3,8 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Pos.Payments;
 
 /// <summary>
-/// يمثل معاملة دفع واحدة صادرة عن فاتورة POS في قاعدة الفرع؛ يحتفظ بنتيجة الدفع وتأكيد الكاشير ومفتاح منع التكرار،
-/// ولا يتصل بمزود دفع أو جهاز البنك ولا يدّعي التحقق الآلي من نتيجة جهاز البنك المستقل.
+/// يمثل معاملة دفع واحدة لفاتورة POS في قاعدة الفرع، ويربطها بالفرع والوردية وجهاز نقطة البيع وطريقة الدفع؛
+/// يسجل تأكيد الكاشير كما شاهده دون ادعاء تحقق آلي من البنك أو الاتصال بمزود دفع.
 /// </summary>
 public sealed class PaymentTransaction : AggregateRoot
 {
@@ -12,6 +12,10 @@ public sealed class PaymentTransaction : AggregateRoot
     {
     }
 
+    public Guid BranchId { get; private set; }
+    public Guid CashierShiftId { get; private set; }
+    public Guid POSDeviceId { get; private set; }
+    public PaymentSourceType SourceType { get; private set; }
     public Guid PaymentMethodId { get; private set; }
     public Guid SourceTransactionId { get; private set; }
     public decimal Amount { get; private set; }
@@ -21,14 +25,18 @@ public sealed class PaymentTransaction : AggregateRoot
     public Guid IdempotencyKey { get; private set; }
     public DateTime InitiatedAtUtc { get; private set; }
     public DateTime? ConfirmedAtUtc { get; private set; }
+    public PaymentConfirmationSource ConfirmationSource { get; private set; }
     public Guid? ConfirmedByEmployeeId { get; private set; }
     public string? FailureCode { get; private set; }
     public string? FailureDescription { get; private set; }
 
     /// <summary>
-    /// ينشئ معاملة دفع POS محلية مرتبطة بفاتورة وبطريقة دفع معتمدة؛ تبقى غير مؤكدة حتى يسجل الكاشير النتيجة الناجحة.
+    /// ينشئ معاملة دفع POS مرتبطة بالفرع والوردية والجهاز والفاتورة؛ لا يستهلك رقم فاتورة ولا يؤكد الدفع عند الإنشاء.
     /// </summary>
     public static PaymentTransaction InitiatePos(
+        Guid branchId,
+        Guid cashierShiftId,
+        Guid posDeviceId,
         Guid paymentMethodId,
         Guid invoiceId,
         decimal amount,
@@ -36,6 +44,9 @@ public sealed class PaymentTransaction : AggregateRoot
         Guid idempotencyKey,
         DateTime initiatedAtUtc)
     {
+        EnsureIdentity(branchId, nameof(branchId));
+        EnsureIdentity(cashierShiftId, nameof(cashierShiftId));
+        EnsureIdentity(posDeviceId, nameof(posDeviceId));
         EnsureIdentity(paymentMethodId, nameof(paymentMethodId));
         EnsureIdentity(invoiceId, nameof(invoiceId));
         EnsureIdentity(idempotencyKey, nameof(idempotencyKey));
@@ -51,11 +62,16 @@ public sealed class PaymentTransaction : AggregateRoot
 
         return new PaymentTransaction
         {
+            BranchId = branchId,
+            CashierShiftId = cashierShiftId,
+            POSDeviceId = posDeviceId,
+            SourceType = PaymentSourceType.PosInvoice,
             PaymentMethodId = paymentMethodId,
             SourceTransactionId = invoiceId,
             Amount = amount,
             CurrencyCode = currencyCode,
             TransactionStatus = PaymentTransactionStatus.Initiated,
+            ConfirmationSource = PaymentConfirmationSource.CashierRecorded,
             IdempotencyKey = idempotencyKey,
             InitiatedAtUtc = initiatedAtUtc
         };
@@ -74,7 +90,7 @@ public sealed class PaymentTransaction : AggregateRoot
     }
 
     /// <summary>
-    /// يسجل تأكيد الكاشير لنتيجة الدفع التي شاهدها فعلياً؛ لا يمثل هذا التأكيد تحققاً آلياً من البنك أو مزود الدفع.
+    /// يسجل تأكيد الكاشير للنتيجة التي شاهدها فعلياً، ويثبت مصدر التأكيد CashierRecorded مع الموظف والوقت.
     /// </summary>
     public void ConfirmByCashier(Guid employeeId, DateTime confirmedAtUtc, string? externalReference = null)
     {
@@ -89,6 +105,7 @@ public sealed class PaymentTransaction : AggregateRoot
 
         ConfirmedByEmployeeId = employeeId;
         ConfirmedAtUtc = confirmedAtUtc;
+        ConfirmationSource = PaymentConfirmationSource.CashierRecorded;
         ExternalReference = string.IsNullOrWhiteSpace(externalReference) ? null : externalReference.Trim();
         FailureCode = null;
         FailureDescription = null;

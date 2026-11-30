@@ -4,7 +4,7 @@ using Xunit;
 namespace Branch.Domain.UnitTests.Pos.Payments;
 
 /// <summary>
-/// يختبر إنشاء معاملة دفع POS وانتقالاتها وتأكيد الكاشير والتحقق من ثبات النتائج النهائية.
+/// يختبر إنشاء معاملة دفع POS وربط سياقها التشغيلي وانتقالاتها ومصدر التأكيد وثبات النتائج النهائية.
 /// </summary>
 public sealed class PaymentTransactionTests
 {
@@ -14,24 +14,40 @@ public sealed class PaymentTransactionTests
         => PaymentTransaction.InitiatePos(
             Guid.NewGuid(),
             Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
             25.500m,
             "JOD",
             Guid.NewGuid(),
             Now);
 
     [Fact]
-    public void InitiatePos_ShouldCreateInitiatedTransactionWithStableIdentity()
+    public void InitiatePos_ShouldCreateInitiatedTransactionWithRequiredPOSContext()
     {
-        var payment = CreateTransaction();
+        var branchId = Guid.NewGuid();
+        var shiftId = Guid.NewGuid();
+        var deviceId = Guid.NewGuid();
+        var paymentMethodId = Guid.NewGuid();
+        var invoiceId = Guid.NewGuid();
+        var operationId = Guid.NewGuid();
+
+        var payment = PaymentTransaction.InitiatePos(
+            branchId, shiftId, deviceId, paymentMethodId, invoiceId, 25.500m, "JOD", operationId, Now);
 
         Assert.NotEqual(Guid.Empty, payment.Id);
-        Assert.NotEqual(Guid.Empty, payment.PaymentMethodId);
-        Assert.NotEqual(Guid.Empty, payment.SourceTransactionId);
-        Assert.NotEqual(Guid.Empty, payment.IdempotencyKey);
+        Assert.Equal(branchId, payment.BranchId);
+        Assert.Equal(shiftId, payment.CashierShiftId);
+        Assert.Equal(deviceId, payment.POSDeviceId);
+        Assert.Equal(PaymentSourceType.PosInvoice, payment.SourceType);
+        Assert.Equal(paymentMethodId, payment.PaymentMethodId);
+        Assert.Equal(invoiceId, payment.SourceTransactionId);
+        Assert.Equal(operationId, payment.IdempotencyKey);
         Assert.Equal(25.500m, payment.Amount);
         Assert.Equal("JOD", payment.CurrencyCode);
         Assert.Equal(PaymentTransactionStatus.Initiated, payment.TransactionStatus);
         Assert.Null(payment.ConfirmedAtUtc);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
         Assert.Null(payment.ConfirmedByEmployeeId);
         Assert.Null(payment.ExternalReference);
     }
@@ -40,11 +56,17 @@ public sealed class PaymentTransactionTests
     public void InitiatePos_ShouldRejectEmptyIdentities()
     {
         Assert.Throws<ArgumentException>(() =>
-            PaymentTransaction.InitiatePos(Guid.Empty, Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(), Now));
+            PaymentTransaction.InitiatePos(Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(), Now));
         Assert.Throws<ArgumentException>(() =>
-            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.Empty, 1m, "JOD", Guid.NewGuid(), Now));
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(), Now));
         Assert.Throws<ArgumentException>(() =>
-            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.Empty, Now));
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(), Now));
+        Assert.Throws<ArgumentException>(() =>
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(), Now));
+        Assert.Throws<ArgumentException>(() =>
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, 1m, "JOD", Guid.NewGuid(), Now));
+        Assert.Throws<ArgumentException>(() =>
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.Empty, Now));
     }
 
     [Theory]
@@ -53,7 +75,7 @@ public sealed class PaymentTransactionTests
     public void InitiatePos_ShouldRejectNonPositiveAmount(decimal amount)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), amount, "JOD", Guid.NewGuid(), Now));
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), amount, "JOD", Guid.NewGuid(), Now));
     }
 
     [Theory]
@@ -64,7 +86,7 @@ public sealed class PaymentTransactionTests
     public void InitiatePos_ShouldRejectInvalidCurrencyCode(string currencyCode)
     {
         Assert.Throws<ArgumentException>(() =>
-            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), 1m, currencyCode, Guid.NewGuid(), Now));
+            PaymentTransaction.InitiatePos(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1m, currencyCode, Guid.NewGuid(), Now));
     }
 
     [Fact]
@@ -72,7 +94,7 @@ public sealed class PaymentTransactionTests
     {
         Assert.Throws<ArgumentException>(() =>
             PaymentTransaction.InitiatePos(
-                Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(),
+                Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1m, "JOD", Guid.NewGuid(),
                 DateTime.SpecifyKind(Now, DateTimeKind.Local)));
     }
 
@@ -85,10 +107,11 @@ public sealed class PaymentTransactionTests
 
         Assert.Equal(PaymentTransactionStatus.Pending, payment.TransactionStatus);
         Assert.Null(payment.ConfirmedAtUtc);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
     }
 
     [Fact]
-    public void ConfirmByCashier_ShouldRecordCashierAndOptionalTerminalReference()
+    public void ConfirmByCashier_ShouldRecordActorTimeSourceAndOptionalTerminalReference()
     {
         var payment = CreateTransaction();
         var employeeId = Guid.NewGuid();
@@ -99,6 +122,7 @@ public sealed class PaymentTransactionTests
         Assert.Equal(PaymentTransactionStatus.Confirmed, payment.TransactionStatus);
         Assert.Equal(employeeId, payment.ConfirmedByEmployeeId);
         Assert.Equal(Now.AddMinutes(2), payment.ConfirmedAtUtc);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
         Assert.Equal("BANK-REF-123", payment.ExternalReference);
         Assert.Null(payment.FailureCode);
         Assert.Null(payment.FailureDescription);
@@ -109,12 +133,9 @@ public sealed class PaymentTransactionTests
     {
         var payment = CreateTransaction();
 
-        Assert.Throws<ArgumentException>(() =>
-            payment.ConfirmByCashier(Guid.Empty, Now.AddMinutes(1)));
-        Assert.Throws<ArgumentException>(() =>
-            payment.ConfirmByCashier(Guid.NewGuid(), DateTime.SpecifyKind(Now, DateTimeKind.Local)));
-        Assert.Throws<ArgumentException>(() =>
-            payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(-1)));
+        Assert.Throws<ArgumentException>(() => payment.ConfirmByCashier(Guid.Empty, Now.AddMinutes(1)));
+        Assert.Throws<ArgumentException>(() => payment.ConfirmByCashier(Guid.NewGuid(), DateTime.SpecifyKind(Now, DateTimeKind.Local)));
+        Assert.Throws<ArgumentException>(() => payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(-1)));
     }
 
     [Fact]
@@ -136,6 +157,7 @@ public sealed class PaymentTransactionTests
         Assert.Equal(PaymentTransactionStatus.Failed, payment.TransactionStatus);
         Assert.Equal("DECLINED", payment.FailureCode);
         Assert.Equal("Bank terminal declined", payment.FailureDescription);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
     }
 
     [Fact]
