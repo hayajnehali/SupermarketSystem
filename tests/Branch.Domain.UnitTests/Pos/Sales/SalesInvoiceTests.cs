@@ -146,6 +146,20 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void Complete_ShouldRoundFinalPayableOnceAwayFromZero()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-ROUND", "منتج", "Product", "قطعة", "Piece", "PCS",
+            1m, 1m, 1m, 20.005m, 20.005m, 0m);
+        var payment = CreateConfirmedPayment(invoice.Id, 20.01m);
+        invoice.AddConfirmedPaymentAllocation(payment, 20.01m, Now.AddMinutes(2), Guid.NewGuid());
+
+        invoice.Complete("BR01-2026-000002", 2026, 2, Now.AddMinutes(3));
+
+        Assert.Equal(20.01m, invoice.FinalAmount);
+    }
+
+    [Fact]
     public void CreateDraft_ShouldRejectEmptyIdentityAndNonUtcTime()
     {
         Assert.Throws<ArgumentException>(() =>
