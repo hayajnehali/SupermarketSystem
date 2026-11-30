@@ -18,9 +18,23 @@ public sealed class SalesInvoiceTests
         => invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
             "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, gross, discount);
 
-    private static PaymentTransaction CreateConfirmedPayment(Guid invoiceId, decimal amount)
+    private static PaymentTransaction CreateConfirmedPayment(
+        SalesInvoice invoice,
+        decimal amount,
+        string currencyCode = "JOD",
+        Guid? cashierShiftId = null,
+        Guid? posDeviceId = null)
     {
-        var payment = PaymentTransaction.InitiatePos(Guid.NewGuid(), invoiceId, amount, "JOD", Guid.NewGuid(), Now);
+        var payment = PaymentTransaction.InitiatePos(
+            Guid.NewGuid(),
+            cashierShiftId ?? invoice.CashierShiftId,
+            posDeviceId ?? invoice.PosDeviceId,
+            Guid.NewGuid(),
+            invoice.Id,
+            amount,
+            currencyCode,
+            Guid.NewGuid(),
+            Now);
         payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(1));
         return payment;
     }
@@ -83,7 +97,7 @@ public sealed class SalesInvoiceTests
 
         Assert.Throws<InvalidOperationException>(() => invoice.Complete("BR01-2026-000001", 2026, 1, Now.AddMinutes(2)));
 
-        var payment = CreateConfirmedPayment(invoice.Id, 20m);
+        var payment = CreateConfirmedPayment(invoice, 20m);
         invoice.AddConfirmedPaymentAllocation(payment, 19m, Now.AddMinutes(2), Guid.NewGuid());
 
         Assert.Throws<InvalidOperationException>(() => invoice.Complete("BR01-2026-000001", 2026, 1, Now.AddMinutes(3)));
@@ -94,7 +108,10 @@ public sealed class SalesInvoiceTests
     {
         var invoice = CreateDraft();
         AddLine(invoice, 20m);
-        var otherPayment = CreateConfirmedPayment(Guid.NewGuid(), 20m);
+        var otherPayment = PaymentTransaction.InitiatePos(
+            Guid.NewGuid(), invoice.CashierShiftId, invoice.PosDeviceId, Guid.NewGuid(),
+            Guid.NewGuid(), 20m, "JOD", Guid.NewGuid(), Now);
+        otherPayment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(1));
 
         Assert.Throws<ArgumentException>(() =>
             invoice.AddConfirmedPaymentAllocation(otherPayment, 20m, Now.AddMinutes(2), Guid.NewGuid()));
@@ -105,8 +122,8 @@ public sealed class SalesInvoiceTests
     {
         var invoice = CreateDraft();
         AddLine(invoice, 20m, 2m);
-        var cash = CreateConfirmedPayment(invoice.Id, 10m);
-        var card = CreateConfirmedPayment(invoice.Id, 8m);
+        var cash = CreateConfirmedPayment(invoice, 10m);
+        var card = CreateConfirmedPayment(invoice, 8m);
         invoice.AddConfirmedPaymentAllocation(cash, 10m, Now.AddMinutes(2), Guid.NewGuid());
         invoice.AddConfirmedPaymentAllocation(card, 8m, Now.AddMinutes(2), Guid.NewGuid());
 
@@ -125,7 +142,7 @@ public sealed class SalesInvoiceTests
     {
         var invoice = CreateDraft();
         AddLine(invoice, 20m);
-        var payment = CreateConfirmedPayment(invoice.Id, 10m);
+        var payment = CreateConfirmedPayment(invoice, 10m);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             invoice.AddConfirmedPaymentAllocation(payment, 11m, Now.AddMinutes(2), Guid.NewGuid()));
@@ -133,6 +150,36 @@ public sealed class SalesInvoiceTests
         invoice.AddConfirmedPaymentAllocation(payment, 10m, Now.AddMinutes(2), Guid.NewGuid());
         Assert.Throws<InvalidOperationException>(() =>
             invoice.AddConfirmedPaymentAllocation(payment, 10m, Now.AddMinutes(2), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void AddConfirmedPaymentAllocation_ShouldRejectMismatchedShiftDeviceAndCurrency()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m);
+
+        var wrongShift = CreateConfirmedPayment(invoice, 5m, cashierShiftId: Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddConfirmedPaymentAllocation(wrongShift, 5m, Now.AddMinutes(2), Guid.NewGuid()));
+
+        var wrongDevice = CreateConfirmedPayment(invoice, 5m, posDeviceId: Guid.NewGuid());
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddConfirmedPaymentAllocation(wrongDevice, 5m, Now.AddMinutes(2), Guid.NewGuid()));
+
+        var wrongCurrency = CreateConfirmedPayment(invoice, 5m, currencyCode: "USD");
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddConfirmedPaymentAllocation(wrongCurrency, 5m, Now.AddMinutes(2), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void AddConfirmedPaymentAllocation_ShouldRejectAllocationBeforeConfirmation()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m);
+        var payment = CreateConfirmedPayment(invoice, 10m);
+
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddConfirmedPaymentAllocation(payment, 10m, Now, Guid.NewGuid()));
     }
 
     [Fact]
@@ -151,7 +198,7 @@ public sealed class SalesInvoiceTests
         var invoice = CreateDraft();
         invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-ROUND", "منتج", "Product", "قطعة", "Piece", "PCS",
             1m, 1m, 1m, 20.005m, 20.005m, 0m);
-        var payment = CreateConfirmedPayment(invoice.Id, 20.01m);
+        var payment = CreateConfirmedPayment(invoice, 20.01m);
         invoice.AddConfirmedPaymentAllocation(payment, 20.01m, Now.AddMinutes(2), Guid.NewGuid());
 
         invoice.Complete("BR01-2026-000002", 2026, 2, Now.AddMinutes(3));
