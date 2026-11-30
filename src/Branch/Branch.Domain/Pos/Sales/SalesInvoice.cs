@@ -1,0 +1,187 @@
+using System.Collections.ObjectModel;
+using Supermarket.Domain.Shared.Entities;
+using Branch.Domain.Pos.Payments;
+
+namespace Branch.Domain.Pos.Sales;
+
+/// <summary>
+/// جذر تجميع فاتورة POS المحلية؛ يدير لقطات بنود البيع وتخصيصات الدفعات وانتقال الفاتورة من المسودة إلى الإكمال.
+/// لا ينفذ حجز المخزون أو تخصيص أرقام SQL أو المعاملة الذرية متعددة الجداول؛ تتولاها طبقة Application/Infrastructure.
+/// </summary>
+public sealed class SalesInvoice : AggregateRoot
+{
+    private readonly List<SalesInvoiceLine> _lines = [];
+    private readonly List<SalePaymentAllocation> _paymentAllocations = [];
+
+    private SalesInvoice()
+    {
+    }
+
+    public string InvoiceNumber { get; private set; } = null!;
+    public int SequenceYear { get; private set; }
+    public long SequenceNumber { get; private set; }
+    public Guid CashierShiftId { get; private set; }
+    public Guid CashierEmployeeId { get; private set; }
+    public Guid PosDeviceId { get; private set; }
+    public Guid? CustomerId { get; private set; }
+    public SalesInvoiceStatus Status { get; private set; }
+    public string CurrencyCode { get; private set; } = "JOD";
+    public decimal SubtotalAmount { get; private set; }
+    public decimal DiscountAmount { get; private set; }
+    public decimal FinalAmount { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
+    public DateTime? CancelledAtUtc { get; private set; }
+    public Guid? CancelledByEmployeeId { get; private set; }
+    public string? CancellationReason { get; private set; }
+    public Guid OperationId { get; private set; }
+    public IReadOnlyCollection<SalesInvoiceLine> Lines => new ReadOnlyCollection<SalesInvoiceLine>(_lines);
+    public IReadOnlyCollection<SalePaymentAllocation> PaymentAllocations => new ReadOnlyCollection<SalePaymentAllocation>(_paymentAllocations);
+
+    /// <summary>
+    /// ينشئ مسودة فاتورة مرتبطة بالوردية والكاشير والجهاز؛ لا يستهلك رقم فاتورة قبل إتمام البيع.
+    /// </summary>
+    public static SalesInvoice CreateDraft(
+        Guid cashierShiftId,
+        Guid cashierEmployeeId,
+        Guid posDeviceId,
+        Guid? customerId,
+        DateTime createdAtUtc,
+        Guid operationId)
+    {
+        EnsureIdentity(cashierShiftId, nameof(cashierShiftId));
+        EnsureIdentity(cashierEmployeeId, nameof(cashierEmployeeId));
+        EnsureIdentity(posDeviceId, nameof(posDeviceId));
+        if (customerId == Guid.Empty) throw new ArgumentException("Customer identity cannot be empty.", nameof(customerId));
+        EnsureUtc(createdAtUtc, nameof(createdAtUtc));
+        EnsureIdentity(operationId, nameof(operationId));
+
+        return new SalesInvoice
+        {
+            Status = SalesInvoiceStatus.Draft,
+            CashierShiftId = cashierShiftId,
+            CashierEmployeeId = cashierEmployeeId,
+            PosDeviceId = posDeviceId,
+            CustomerId = customerId,
+            CreatedAtUtc = createdAtUtc,
+            OperationId = operationId,
+            CurrencyCode = "JOD"
+        };
+    }
+
+    /// <summary>
+    /// يضيف لقطة بند إلى المسودة ويعيد حساب الإجماليات من القيم المحفوظة دون الرجوع إلى الكتالوج الحالي.
+    /// </summary>
+    public void AddLine(
+        Guid productId,
+        Guid productUnitId,
+        string sku,
+        string productNameAr,
+        string productNameEn,
+        string unitNameAr,
+        string unitNameEn,
+        string unitCode,
+        decimal quantity,
+        decimal baseQuantity,
+        decimal conversionFactorSnapshot,
+        decimal unitPrice,
+        decimal grossLineAmount,
+        decimal discountAmount,
+        byte? weightSource = null,
+        Guid? manualWeightEnteredByEmployeeId = null)
+    {
+        EnsureDraft();
+        var line = SalesInvoiceLine.Create(
+            _lines.Count + 1, productId, productUnitId, sku, productNameAr, productNameEn,
+            unitNameAr, unitNameEn, unitCode, quantity, baseQuantity, conversionFactorSnapshot,
+            unitPrice, grossLineAmount, discountAmount, weightSource, manualWeightEnteredByEmployeeId);
+        _lines.Add(line);
+        SubtotalAmount += line.GrossLineAmount;
+        DiscountAmount += line.DiscountAmount;
+        FinalAmount = SubtotalAmount - DiscountAmount;
+    }
+
+    /// <summary>
+    /// يضيف تخصيص دفعة مؤكدة مرتبطة بهذه الفاتورة؛ لا يقبل الدفعات الفاشلة أو غير المؤكدة أو المكررة.
+    /// </summary>
+    public void AddConfirmedPaymentAllocation(
+        PaymentTransaction paymentTransaction,
+        decimal allocatedAmount,
+        DateTime allocatedAtUtc,
+        Guid operationId)
+    {
+        EnsureDraft();
+        ArgumentNullException.ThrowIfNull(paymentTransaction);
+        if (paymentTransaction.SourceTransactionId != Id)
+            throw new ArgumentException("Payment transaction must reference this invoice.", nameof(paymentTransaction));
+        if (paymentTransaction.TransactionStatus != PaymentTransactionStatus.Confirmed)
+            throw new InvalidOperationException("Only confirmed payment transactions can be allocated.");
+        if (_paymentAllocations.Any(x => x.PaymentTransactionId == paymentTransaction.Id))
+            throw new InvalidOperationException("A payment transaction cannot be allocated to this invoice more than once.");
+
+        var alreadyAllocatedFromTransaction = allocatedAmount;
+        if (alreadyAllocatedFromTransaction > paymentTransaction.Amount)
+            throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Allocation cannot exceed the payment transaction amount.");
+
+        var allocation = SalePaymentAllocation.Create(
+            paymentTransaction.Id, paymentTransaction.PaymentMethodId, allocatedAmount, allocatedAtUtc, operationId);
+        _paymentAllocations.Add(allocation);
+    }
+
+    /// <summary>
+    /// يكمل الفاتورة بعد توفر البنود وتغطية المبلغ النهائي بالكامل بتخصيصات دفع مؤكدة؛ يستقبل رقم التسلسل المحجوز ضمن المعاملة المحلية.
+    /// </summary>
+    public void Complete(string invoiceNumber, int sequenceYear, long sequenceNumber, DateTime completedAtUtc)
+    {
+        EnsureDraft();
+        if (_lines.Count == 0) throw new InvalidOperationException("An invoice must contain at least one line.");
+        if (_paymentAllocations.Count == 0 || _paymentAllocations.Sum(x => x.AllocatedAmount) != FinalAmount)
+            throw new InvalidOperationException("Confirmed payment allocations must cover the exact final invoice amount.");
+        if (string.IsNullOrWhiteSpace(invoiceNumber) || invoiceNumber.Length > 40)
+            throw new ArgumentException("Invoice number is required and cannot exceed 40 characters.", nameof(invoiceNumber));
+        if (sequenceYear < 2000 || sequenceNumber <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sequenceNumber), "Invoice sequence values must be valid.");
+        EnsureUtc(completedAtUtc, nameof(completedAtUtc));
+        if (completedAtUtc < CreatedAtUtc) throw new ArgumentException("Completion cannot precede invoice creation.", nameof(completedAtUtc));
+
+        InvoiceNumber = invoiceNumber.Trim();
+        SequenceYear = sequenceYear;
+        SequenceNumber = sequenceNumber;
+        CompletedAtUtc = completedAtUtc;
+        Status = SalesInvoiceStatus.Completed;
+    }
+
+    /// <summary>
+    /// يسجل إلغاء فاتورة مسودة فقط؛ الفاتورة المكتملة تتطلب مسار الإلغاء المعتمد والتعويضات المالية والمخزنية خارج هذا السلوك.
+    /// </summary>
+    public void CancelDraft(Guid cancelledByEmployeeId, DateTime cancelledAtUtc, string reason)
+    {
+        EnsureDraft();
+        EnsureIdentity(cancelledByEmployeeId, nameof(cancelledByEmployeeId));
+        EnsureUtc(cancelledAtUtc, nameof(cancelledAtUtc));
+        if (cancelledAtUtc < CreatedAtUtc) throw new ArgumentException("Cancellation cannot precede invoice creation.");
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000)
+            throw new ArgumentException("Cancellation reason is required and cannot exceed 1000 characters.", nameof(reason));
+
+        CancelledByEmployeeId = cancelledByEmployeeId;
+        CancelledAtUtc = cancelledAtUtc;
+        CancellationReason = reason.Trim();
+        Status = SalesInvoiceStatus.Cancelled;
+    }
+
+    private void EnsureDraft()
+    {
+        if (Status != SalesInvoiceStatus.Draft)
+            throw new InvalidOperationException("Only draft invoices can be modified.");
+    }
+
+    private static void EnsureIdentity(Guid value, string name)
+    {
+        if (value == Guid.Empty) throw new ArgumentException("Identifier cannot be empty.", name);
+    }
+
+    private static void EnsureUtc(DateTime value, string name)
+    {
+        if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name);
+    }
+}
