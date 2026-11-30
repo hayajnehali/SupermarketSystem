@@ -102,7 +102,7 @@ public sealed class SalesInvoice : AggregateRoot
     }
 
     /// <summary>
-    /// يضيف تخصيص دفعة مؤكدة مرتبطة بهذه الفاتورة؛ لا يقبل الدفعات الفاشلة أو غير المؤكدة أو المكررة.
+    /// يضيف تخصيص دفعة مؤكدة للفاتورة بعد التحقق من مرجعها وسياق الوردية والجهاز والعملة والتوقيت.
     /// </summary>
     public void AddConfirmedPaymentAllocation(
         PaymentTransaction paymentTransaction,
@@ -112,17 +112,31 @@ public sealed class SalesInvoice : AggregateRoot
     {
         EnsureDraft();
         ArgumentNullException.ThrowIfNull(paymentTransaction);
-        if (paymentTransaction.SourceTransactionId != Id)
-            throw new ArgumentException("Payment transaction must reference this invoice.", nameof(paymentTransaction));
+
+        if (paymentTransaction.SourceType != PaymentSourceType.PosInvoice ||
+            paymentTransaction.SourceTransactionId != Id)
+            throw new ArgumentException("Payment transaction must reference this POS invoice.", nameof(paymentTransaction));
+        if (paymentTransaction.CashierShiftId != CashierShiftId ||
+            paymentTransaction.POSDeviceId != PosDeviceId)
+            throw new ArgumentException("Payment transaction must use the invoice cashier shift and POS device.", nameof(paymentTransaction));
+        if (!string.Equals(paymentTransaction.CurrencyCode, CurrencyCode, StringComparison.Ordinal))
+            throw new ArgumentException("Payment transaction currency must match the invoice currency.", nameof(paymentTransaction));
         if (paymentTransaction.TransactionStatus != PaymentTransactionStatus.Confirmed)
             throw new InvalidOperationException("Only confirmed payment transactions can be allocated.");
+        if (paymentTransaction.ConfirmedAtUtc is null)
+            throw new InvalidOperationException("A confirmed payment transaction must have a confirmation timestamp.");
+        EnsureUtc(allocatedAtUtc, nameof(allocatedAtUtc));
+        if (allocatedAtUtc < paymentTransaction.ConfirmedAtUtc.Value)
+            throw new ArgumentException("Allocation cannot precede payment confirmation.", nameof(allocatedAtUtc));
+
         if (_paymentAllocations.Any(x => x.PaymentTransactionId == paymentTransaction.Id))
             throw new InvalidOperationException("A payment transaction cannot be allocated to this invoice more than once.");
         if (_paymentAllocations.Any(x => x.OperationId == operationId))
             throw new InvalidOperationException("An allocation operation cannot be repeated within the invoice.");
-
         if (allocatedAmount > paymentTransaction.Amount)
             throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Allocation cannot exceed the payment transaction amount.");
+        if (_paymentAllocations.Sum(x => x.AllocatedAmount) + allocatedAmount > FinalAmount)
+            throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Total payment allocations cannot exceed the invoice amount.");
 
         var allocation = SalePaymentAllocation.Create(
             paymentTransaction.Id, paymentTransaction.PaymentMethodId, allocatedAmount, allocatedAtUtc, operationId);
@@ -141,8 +155,8 @@ public sealed class SalesInvoice : AggregateRoot
             throw new InvalidOperationException("Confirmed payment allocations must cover the exact rounded final invoice amount.");
         if (string.IsNullOrWhiteSpace(invoiceNumber) || invoiceNumber.Length > 40)
             throw new ArgumentException("Invoice number is required and cannot exceed 40 characters.", nameof(invoiceNumber));
-        if (sequenceYear < 2000 || sequenceNumber <= 0)
-            throw new ArgumentOutOfRangeException(nameof(sequenceNumber), "Invoice sequence values must be valid.");
+        if (sequenceYear <= 0 || sequenceNumber <= 0)
+            throw new ArgumentOutOfRangeException(nameof(sequenceNumber), "Invoice sequence values must be positive.");
         EnsureUtc(completedAtUtc, nameof(completedAtUtc));
         if (completedAtUtc < CreatedAtUtc) throw new ArgumentException("Completion cannot precede invoice creation.", nameof(completedAtUtc));
 
