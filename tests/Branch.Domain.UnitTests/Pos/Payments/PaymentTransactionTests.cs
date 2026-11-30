@@ -107,7 +107,7 @@ public sealed class PaymentTransactionTests
 
         Assert.Equal(PaymentTransactionStatus.Pending, payment.TransactionStatus);
         Assert.Null(payment.ConfirmedAtUtc);
-        Assert.Null(payment.ConfirmationSource);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class PaymentTransactionTests
         Assert.Equal(PaymentTransactionStatus.Failed, payment.TransactionStatus);
         Assert.Equal("DECLINED", payment.FailureCode);
         Assert.Equal("Bank terminal declined", payment.FailureDescription);
-        Assert.Null(payment.ConfirmationSource);
+        Assert.Equal(PaymentConfirmationSource.CashierRecorded, payment.ConfirmationSource);
     }
 
     [Fact]
