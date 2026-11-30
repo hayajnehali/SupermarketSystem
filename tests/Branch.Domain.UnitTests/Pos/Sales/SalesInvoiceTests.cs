@@ -1,0 +1,157 @@
+using Branch.Domain.Pos.Payments;
+using Branch.Domain.Pos.Sales;
+using Xunit;
+
+namespace Branch.Domain.UnitTests.Pos.Sales;
+
+/// <summary>
+/// يختبر قواعد مسودة فاتورة POS ولقطات البنود وتخصيص الدفعات والإكمال والإلغاء.
+/// </summary>
+public sealed class SalesInvoiceTests
+{
+    private static readonly DateTime Now = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+
+    private static SalesInvoice CreateDraft()
+        => SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+
+    private static void AddLine(SalesInvoice invoice, decimal gross = 20m, decimal discount = 0m)
+        => invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, gross, discount);
+
+    private static PaymentTransaction CreateConfirmedPayment(Guid invoiceId, decimal amount)
+    {
+        var payment = PaymentTransaction.InitiatePos(Guid.NewGuid(), invoiceId, amount, "JOD", Guid.NewGuid(), Now);
+        payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(1));
+        return payment;
+    }
+
+    [Fact]
+    public void CreateDraft_ShouldGenerateIdentityAndKeepSequenceUnassigned()
+    {
+        var invoice = CreateDraft();
+
+        Assert.NotEqual(Guid.Empty, invoice.Id);
+        Assert.Equal(SalesInvoiceStatus.Draft, invoice.Status);
+        Assert.Equal("JOD", invoice.CurrencyCode);
+        Assert.Equal(0, invoice.SequenceNumber);
+        Assert.Empty(invoice.Lines);
+    }
+
+    [Fact]
+    public void AddLine_ShouldStoreHistoricalSnapshotsAndCalculateTotals()
+    {
+        var invoice = CreateDraft();
+
+        AddLine(invoice, 20m, 2m);
+
+        var line = Assert.Single(invoice.Lines);
+        Assert.Equal("SKU-01", line.Sku);
+        Assert.Equal("منتج", line.ProductNameAr);
+        Assert.Equal("Product", line.ProductNameEn);
+        Assert.Equal(20m, invoice.SubtotalAmount);
+        Assert.Equal(2m, invoice.DiscountAmount);
+        Assert.Equal(18m, invoice.FinalAmount);
+        Assert.Equal(18m, line.NetLineAmount);
+    }
+
+    [Fact]
+    public void AddLine_ShouldRejectInvalidQuantityAndDiscount()
+    {
+        var invoice = CreateDraft();
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU", "اسم", "Name", "قطعة", "Piece", "PCS",
+                0m, 1m, 1m, 1m, 1m, 0m));
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU", "اسم", "Name", "قطعة", "Piece", "PCS",
+                1m, 1m, 1m, 1m, 1m, 2m));
+    }
+
+    [Fact]
+    public void AddLine_ShouldRequireManualWeightActorOnlyForManualWeight()
+    {
+        var invoice = CreateDraft();
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU", "اسم", "Name", "قطعة", "Piece", "PCS",
+                1m, 1m, 1m, 1m, 1m, 0m, 2, null));
+    }
+
+    [Fact]
+    public void Complete_ShouldRequireFullConfirmedPayment()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m);
+
+        Assert.Throws<InvalidOperationException>(() => invoice.Complete("BR01-2026-000001", 2026, 1, Now.AddMinutes(2)));
+
+        var payment = CreateConfirmedPayment(invoice.Id, 20m);
+        invoice.AddConfirmedPaymentAllocation(payment, 19m, Now.AddMinutes(2), Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() => invoice.Complete("BR01-2026-000001", 2026, 1, Now.AddMinutes(3)));
+    }
+
+    [Fact]
+    public void Complete_ShouldRequireConfirmedPaymentForSameInvoice()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m);
+        var otherPayment = CreateConfirmedPayment(Guid.NewGuid(), 20m);
+
+        Assert.Throws<ArgumentException>(() =>
+            invoice.AddConfirmedPaymentAllocation(otherPayment, 20m, Now.AddMinutes(2), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void Complete_ShouldCompleteOnlyAfterExactConfirmedAllocations()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m, 2m);
+        var cash = CreateConfirmedPayment(invoice.Id, 10m);
+        var card = CreateConfirmedPayment(invoice.Id, 8m);
+        invoice.AddConfirmedPaymentAllocation(cash, 10m, Now.AddMinutes(2), Guid.NewGuid());
+        invoice.AddConfirmedPaymentAllocation(card, 8m, Now.AddMinutes(2), Guid.NewGuid());
+
+        invoice.Complete("BR01-2026-000001", 2026, 1, Now.AddMinutes(3));
+
+        Assert.Equal(SalesInvoiceStatus.Completed, invoice.Status);
+        Assert.Equal("BR01-2026-000001", invoice.InvoiceNumber);
+        Assert.Equal(2026, invoice.SequenceYear);
+        Assert.Equal(1, invoice.SequenceNumber);
+        Assert.Equal(2, invoice.PaymentAllocations.Count);
+        Assert.Throws<InvalidOperationException>(() => AddLine(invoice));
+    }
+
+    [Fact]
+    public void AddConfirmedPaymentAllocation_ShouldRejectOverAllocationAndDuplicates()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m);
+        var payment = CreateConfirmedPayment(invoice.Id, 10m);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            invoice.AddConfirmedPaymentAllocation(payment, 11m, Now.AddMinutes(2), Guid.NewGuid()));
+
+        invoice.AddConfirmedPaymentAllocation(payment, 10m, Now.AddMinutes(2), Guid.NewGuid());
+        Assert.Throws<InvalidOperationException>(() =>
+            invoice.AddConfirmedPaymentAllocation(payment, 10m, Now.AddMinutes(2), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void CancelDraft_ShouldRequireReasonAndKeepCompletedInvoiceImmutable()
+    {
+        var invoice = CreateDraft();
+        Assert.Throws<ArgumentException>(() => invoice.CancelDraft(Guid.NewGuid(), Now.AddMinutes(1), " "));
+        invoice.CancelDraft(Guid.NewGuid(), Now.AddMinutes(1), "Duplicate cart");
+        Assert.Equal(SalesInvoiceStatus.Cancelled, invoice.Status);
+        Assert.Throws<InvalidOperationException>(() => AddLine(invoice));
+    }
+
+    [Fact]
+    public void CreateDraft_ShouldRejectEmptyIdentityAndNonUtcTime()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            SalesInvoice.CreateDraft(Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(() =>
+            SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null,
+                DateTime.SpecifyKind(Now, DateTimeKind.Local), Guid.NewGuid()));
+    }
+}
