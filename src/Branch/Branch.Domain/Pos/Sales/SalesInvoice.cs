@@ -118,9 +118,10 @@ public sealed class SalesInvoice : AggregateRoot
             throw new InvalidOperationException("Only confirmed payment transactions can be allocated.");
         if (_paymentAllocations.Any(x => x.PaymentTransactionId == paymentTransaction.Id))
             throw new InvalidOperationException("A payment transaction cannot be allocated to this invoice more than once.");
+        if (_paymentAllocations.Any(x => x.OperationId == operationId))
+            throw new InvalidOperationException("An allocation operation cannot be repeated within the invoice.");
 
-        var alreadyAllocatedFromTransaction = allocatedAmount;
-        if (alreadyAllocatedFromTransaction > paymentTransaction.Amount)
+        if (allocatedAmount > paymentTransaction.Amount)
             throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Allocation cannot exceed the payment transaction amount.");
 
         var allocation = SalePaymentAllocation.Create(
@@ -135,8 +136,9 @@ public sealed class SalesInvoice : AggregateRoot
     {
         EnsureDraft();
         if (_lines.Count == 0) throw new InvalidOperationException("An invoice must contain at least one line.");
-        if (_paymentAllocations.Count == 0 || _paymentAllocations.Sum(x => x.AllocatedAmount) != FinalAmount)
-            throw new InvalidOperationException("Confirmed payment allocations must cover the exact final invoice amount.");
+        var roundedPayableAmount = Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
+        if (_paymentAllocations.Count == 0 || _paymentAllocations.Sum(x => x.AllocatedAmount) != roundedPayableAmount)
+            throw new InvalidOperationException("Confirmed payment allocations must cover the exact rounded final invoice amount.");
         if (string.IsNullOrWhiteSpace(invoiceNumber) || invoiceNumber.Length > 40)
             throw new ArgumentException("Invoice number is required and cannot exceed 40 characters.", nameof(invoiceNumber));
         if (sequenceYear < 2000 || sequenceNumber <= 0)
@@ -144,6 +146,7 @@ public sealed class SalesInvoice : AggregateRoot
         EnsureUtc(completedAtUtc, nameof(completedAtUtc));
         if (completedAtUtc < CreatedAtUtc) throw new ArgumentException("Completion cannot precede invoice creation.", nameof(completedAtUtc));
 
+        FinalAmount = roundedPayableAmount;
         InvoiceNumber = invoiceNumber.Trim();
         SequenceYear = sequenceYear;
         SequenceNumber = sequenceNumber;
