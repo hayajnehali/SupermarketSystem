@@ -63,6 +63,8 @@ public sealed class SalesInvoiceLine : EntityBase
             throw new ArgumentOutOfRangeException(nameof(unitPrice), "Amounts cannot be negative.");
         if (discountAmount > grossLineAmount)
             throw new ArgumentException("Discount cannot exceed gross line amount.", nameof(discountAmount));
+        if (quantity * unitPrice != grossLineAmount)
+            throw new ArgumentException("Gross line amount must equal quantity multiplied by the snapshotted unit price.", nameof(grossLineAmount));
         if (weightSource is not null and not 1 and not 2)
             throw new ArgumentOutOfRangeException(nameof(weightSource));
         if ((weightSource == 2) != (manualWeightEnteredByEmployeeId.HasValue))
