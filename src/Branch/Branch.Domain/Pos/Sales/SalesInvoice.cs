@@ -135,8 +135,9 @@ public sealed class SalesInvoice : AggregateRoot
             throw new InvalidOperationException("An allocation operation cannot be repeated within the invoice.");
         if (allocatedAmount > paymentTransaction.Amount)
             throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Allocation cannot exceed the payment transaction amount.");
-        if (_paymentAllocations.Sum(x => x.AllocatedAmount) + allocatedAmount > FinalAmount)
-            throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Total payment allocations cannot exceed the invoice amount.");
+        var roundedPayableAmount = Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
+        if (_paymentAllocations.Sum(x => x.AllocatedAmount) + allocatedAmount > roundedPayableAmount)
+            throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Total payment allocations cannot exceed the rounded invoice amount.");
 
         var allocation = SalePaymentAllocation.Create(
             paymentTransaction.Id, paymentTransaction.PaymentMethodId, allocatedAmount, allocatedAtUtc, operationId);
