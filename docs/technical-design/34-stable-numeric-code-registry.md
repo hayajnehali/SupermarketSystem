@@ -117,61 +117,64 @@ This section distinguishes a CHECK expression described in a design document fro
 
 ### 6.1 Named code CHECK constraints explicitly specified
 
-| Owning table.Column | Required named constraint | Required predicate | Source |
-|---|---|---|---|
-| `org.RegisteredDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32A |
-| `org.RegisteredDevices.Status` | `CK_RegisteredDevices_Status_Code` | `IN (1,2,3,4)` | TD-32A |
-| `org.BranchAccessSnapshotDevices.DeviceType` | `CK_BranchAccessSnapshotDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32D |
-| `org.BranchAccessSnapshotDevices.DeviceStatus` | `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` | `IN (1,2,3,4)` | TD-32D |
-| `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | `IN (1,2,3,4,5)` | TD-32C |
-| `procurement.SupplierPayments.PaymentStatus` | `CK_SupplierPayments_PaymentStatus_Code` | `IN (1,2,3,4,5)` | TD-32C |
-| `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | `IN (1,2,3,4,5,6,7)` | TD-32C; Central and Branch copies |
-| `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `IN (1,2,3,4)` | TD-32I |
-| `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
-| `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `IN (1,2)` | TD-32I |
-| `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
-| `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
-| `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `IN (1,2,3)` | TD-32I |
-| `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
-| `catalog.Products.ProductStatus` | `CK_Products_ProductStatus_Code` | `IN (1,2,3)` | TD-32B |
-| `catalog.ProductUnits.UnitKind` | `CK_ProductUnits_UnitKind_Code` | `IN (1,2,3,4,5)` | TD-32B |
-| `inventory.WarehouseLocations.LocationType` | `CK_WarehouseLocations_LocationType_Code` | `IN (1,2,3,4)` | TD-32E; TD-32L |
-| `inventory.InventoryBatches.BatchStatus` | `CK_InventoryBatches_BatchStatus_Code` | `IN (1,2,3,4,5)` | TD-32E; TD-32L |
-| `inventory.InventoryMovements.MovementType` | `CK_InventoryMovements_MovementType_Code` | `IN (1,2,3,4,5,6,7,8,9,10,11,12)` | TD-32E; TD-32L |
-| `inventory.StockReservations.ReservationStatus` | `CK_StockReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32E; TD-32L |
-| `inventory.StockReservations.ReleaseReason` | `CK_StockReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` | TD-32E; TD-32L |
-| `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32M |
-| `sales.CashierShifts.ShiftStatus` | `CK_CashierShifts_ShiftStatus_Code` | `IN (1,2,3)` | TD-32G |
-| `sales.CashDrawerTransactions.TransactionType` | `CK_CashDrawerTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
-| `sales.SuspendedSales.SuspendedStatus` | `CK_SuspendedSales_SuspendedStatus_Code` | `IN (1,2,3)` | TD-32G |
-| `sales.SalesInvoices.InvoiceStatus` | `CK_SalesInvoices_InvoiceStatus_Code` | `IN (1,2,3)` | TD-32G |
-| `sales.SalesReturns.ReturnStatus` | `CK_SalesReturns_ReturnStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
-| `payments.PaymentTransactions.TransactionStatus` | `CK_PaymentTransactions_TransactionStatus_Code` | `IN (1,2,3,4,5)` | TD-32H; Central and Branch |
-| Branch `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1)` | TD-32H |
-| Central `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1,2)` | TD-32H |
-| Branch `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H |
-| Central `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H |
+The names and predicates below are specified in the physical-design documents. They are not yet executable SQL constraints; the repository has not generated the corresponding migrations.
 
-Additional non-code constraints are specified for supplier-payment explanatory references, supplier-return reason details and JSON payload validity. They do not replace the code allowlists.
+| Owning database | Table.Column | Required named constraint | Required predicate | Source |
+|---|---|---|---|---|
+| Central | `org.RegisteredDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32A |
+| Central | `org.RegisteredDevices.Status` | `CK_RegisteredDevices_Status_Code` | `IN (1,2,3,4)` | TD-32A |
+| Branch | `org.BranchAccessSnapshotDevices.DeviceType` | `CK_BranchAccessSnapshotDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32D |
+| Branch | `org.BranchAccessSnapshotDevices.DeviceStatus` | `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` | `IN (1,2,3,4)` | TD-32D |
+| Central | `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | `IN (1,2,3,4,5)` | TD-32C |
+| Central | `procurement.SupplierPayments.PaymentStatus` | `CK_SupplierPayments_PaymentStatus_Code` | `IN (1,2,3,4,5)` | TD-32C |
+| Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | `IN (1,2,3,4,5,6,7)` | TD-17 / TD-32C |
+| Central | `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `IN (1,2,3,4)` | TD-32I |
+| Central | `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
+| Central | `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `IN (1,2)` | TD-32I |
+| Central | `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
+| Central | `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
+| Central | `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
+| Central | `catalog.Products.ProductStatus` | `CK_Products_ProductStatus_Code` | `IN (1,2,3)` | TD-32B |
+| Central | `catalog.ProductUnits.UnitKind` | `CK_ProductUnits_UnitKind_Code` | `IN (1,2,3,4,5)` | TD-32B |
+| Branch and Central projection | `inventory.WarehouseLocations.LocationType` | `CK_WarehouseLocations_LocationType_Code` | `IN (1,2,3,4)` | TD-32E / TD-32L |
+| Branch and Central projection | `inventory.InventoryBatches.BatchStatus` | `CK_InventoryBatches_BatchStatus_Code` | `IN (1,2,3,4,5)` | TD-32E / TD-32L |
+| Branch and Central projection | `inventory.InventoryMovements.MovementType` | `CK_InventoryMovements_MovementType_Code` | `IN (1,2,3,4,5,6,7,8,9,10,11,12)` | TD-32E / TD-32L |
+| Branch and Central projection | `inventory.StockReservations.ReservationStatus` | `CK_StockReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32E / TD-32L |
+| Branch and Central projection | `inventory.StockReservations.ReleaseReason` (nullable) | `CK_StockReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` | TD-32E / TD-32L |
+| Central | `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32M |
+| Branch and Central history copy | `sales.CashierShifts.ShiftStatus` | `CK_CashierShifts_ShiftStatus_Code` | `IN (1,2,3)` | TD-32G |
+| Branch and Central history copy | `sales.CashDrawerTransactions.TransactionType` | `CK_CashDrawerTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
+| Branch only | `sales.SuspendedSales.SuspendedStatus` | `CK_SuspendedSales_SuspendedStatus_Code` | `IN (1,2,3)` | TD-20; no Central copy |
+| Branch and Central history copy | `sales.SalesInvoices.InvoiceStatus` | `CK_SalesInvoices_InvoiceStatus_Code` | `IN (1,2,3)` | TD-32G |
+| Branch and Central history copy | `sales.SalesReturns.ReturnStatus` | `CK_SalesReturns_ReturnStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
+| Branch and Central online authority | `payments.PaymentTransactions.TransactionStatus` | `CK_PaymentTransactions_TransactionStatus_Code` | `IN (1,2,3,4,5)` | TD-32H |
+| Branch POS | `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1)` | TD-32H; Branch subset |
+| Central online | `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1,2)` | TD-32H; Central catalogue |
+| Branch POS | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H; Branch subset |
+| Central online | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H; Central catalogue |
+
+Additional named conditional/non-code constraints are specified for SupplierPaymentMethod.OtherApproved requiring an ExternalReference, SupplierReturnReason.Other requiring ReturnReasonDetails, and FreeDeliveryRules.ConditionPayload requiring JSON object syntax. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-The following specifications describe allowed values or CHECK predicates but do not consistently publish a named constraint for each code column. Assign deterministic names and exact predicates in the physical-DDL pass before migration generation:
+The following families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
-- TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, `org.CustomerSessions.RevocationReason`.
-- TD-32B / TD-32K: `ProductStatus` and `ProductUnitKind` now have named allowlists in 6.1. Shared `ValueType` fields and typed attribute snapshots still need their exact code allowlist/constraint mapping; typed-value group checks and cross-row definition/type matching remain separate validations.
-- TD-32C: `procurement.Suppliers.Status` and remaining procurement status/type fields in TD-17/TD-32C.
-- TD-32F: pricing/promotion status and quota status fields; `QuotaStatus IN (1,2,3,4,5)` is described but has no published stable constraint name.
-- TD-32G: the five existing Branch POS Domain enum fields now have named allowlists in 6.1. Nullable `WeightSource` uses `1=Scale, 2=Manual` and has a named CHECK requirement, but the exact stable constraint name is not published. Refund execution source codes also need exact mapping.
-- TD-32H: PaymentTransactionStatus and the ownership-specific SourceType/ConfirmationSource allowlists are named in 6.1. Payment-provider `Environment` (`1=Sandbox, 2=Production`) and remaining payment/refund lifecycle fields still need a complete named list.
-- TD-32E / TD-32L / TD-32M: the existing Branch inventory Domain enum allowlists and Central inventory projections/snapshot allowlist are named in 6.1. Remaining stocktake, variance, transfer, disposal and adjustment code fields still need per-column named-constraint reconciliation.
-- TD-32J: operations, maintenance, alerts and audit code fields require exact column-to-registry and named-CHECK reconciliation against TD-23.
+- TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, and `auth.CustomerSessions.RevocationReason`. RegisteredDevices type/status constraints are already named in TD-32A.
+- TD-32B / TD-32K: shared `ValueType` fields in product attribute definitions/values and attribute snapshots. Typed-value group checks are separate from the ValueType code allowlist and cross-row definition/type matching.
+- TD-32C / TD-17: `procurement.Suppliers.SupplierStatus` and the remaining purchase-request, purchase-order, receipt, invoice-match, discrepancy, return-status, event and settlement code fields. SupplierPayments and SupplierReturnLines constraints are already named.
+- TD-32F / TD-19: pricing-version status, promotion scope/status, combination mode, coupon status, promotion/coupon redemption source and redemption status, pricing operator/logical operator and quota status fields.
+- TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome, SalesReturnDispositionType, nullable WeightSource and `payments.RefundExecutions.SourceType`. The existing Branch POS Domain enum fields listed in Section 18 already have named design constraints.
+- TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
+- TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
+- TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
+- TD-32J / TD-23: expense, deposit, asset, maintenance, alert, audit, security and reporting code fields require exact table/column-to-registry mapping and named CHECK definitions.
 
-“Unnamed” means the reviewed specification does not provide the exact stable SQL constraint name; it does not assert that a future database lacks a constraint.
+“Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
 
 ### 6.3 Domain enum parity observed in the current repository
 
-The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5 and mapped to exact source files/physical columns in Section 18: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
+The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
 
 No Central Domain enum inventory currently covers the remaining Central-owned numeric families. Add enums only where a Central Domain use case owns and consumes that code, not mechanically for every projection or presentation code. This is a source review, not a reflection-based automated parity test; no automated test currently proves all registry entries against every Domain declaration.
 
