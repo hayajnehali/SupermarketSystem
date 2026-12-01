@@ -172,24 +172,24 @@ This is the current consolidated list of unresolved technical decisions after ap
 9. **Maintenance requests:** A request may be created for an unregistered device; device description and location are required.
 10. **Alerts and audit:** Immediate event alerts and scheduled threshold/periodic alerts are supported; retry/failure history is retained without changing the source event. Ordinary users cannot edit/delete audit records; Central controls protected archival.
 11. **Reporting:** Central relational read models are the initial reporting approach; no Data Warehouse is introduced in this scope.
+12. **Stocktake variance batch posting:** TD-32M defines exact batch/location allocations, explicit cost basis, atomic Branch posting and partial-approval remainder handling. No FIFO/FEFO assumption is introduced.
+13. **Partial transfer receipt lifecycle:** TD-32M defines one immutable receipt fact and one destination batch per accepted installment; original batch quantity remains immutable.
 
-Additional owner-approved technical decisions from TD-30/TD-31 and physical clarifications TD-32A–TD-32L are consolidated in §11.1. Those resolved contracts supersede the earlier open-question wording and must not be reopened.
+Additional owner-approved technical decisions from TD-30/TD-31 and physical clarifications TD-32A–TD-32M are consolidated in §11.1. Those resolved contracts supersede the earlier open-question wording and must not be reopened.
 
 ### 7.2 Remaining open technical and implementation gates
 
 1. **Offline employee credential verifier (High):** Complete the threat model, cryptographic construction, key custody/rotation, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
 2. **Customer token transport/lifetime (High):** Finalize access/refresh token transport, lifetimes and revocation behavior beyond the approved `auth.CustomerSessions` persistence/hash/rotation boundary.
 3. **Online-order refund handover evidence (High):** Customer verification is already defined as `ManualDocumentOrIdentityCheck`; no OTP or e-signature is introduced. Finalize receipt/evidence capture, handover audit fields and retention before implementing the affected fulfillment experience. Refund authority, durable command, same RefundId/OperationId and Branch cash execution are approved.
-4. **Supplier identifiers and payment reference (Medium):** Define the numeric `SupplierPaymentMethod` code list, exact SQL collation/comparison policy for `PaymentReference`, and whether `SupplierCode` is globally unique before DDL. Supplier invoice-number uniqueness per supplier is already specified in TD-32C.
+4. **Supplier payment references (Medium):** Define the numeric `SupplierPaymentMethod` code list and exact SQL collation/comparison policy for `PaymentReference` before DDL. `SupplierCode` global uniqueness is resolved by TD-32C: centrally assigned, globally unique and immutable.
 5. **Base quantity precision (Medium):** Finalize the non-monetary `BaseQuantity`/unit-conversion precision contract in TD-20. Do not reuse monetary rounding rules.
-6. **Stocktake variance batch posting (High):** Define how an approved product/unit/location-level variance is distributed across Branch inventory batches and valued when the stocktake scope covers multiple batches. TD-18 scope is not batch-specific; do not infer FIFO/FEFO or another allocation policy.
-7. **Retention/privacy (High):** Approve legally validated retention periods, archival schedule, redaction and access controls for personal, financial, audit, security and attachment data.
-8. **Provider adapter implementation (Medium):** Validate provider-specific signatures, callback payloads, API versions and timeout/reconciliation behavior against official provider contracts; account-scoped idempotency is already specified.
-9. **POS edge-case acceptance (Medium):** The atomic sale/Outbox boundary, invoice-gap behavior, per-quantity mixed inspection, disposition-to-inspection quantity linkage, one active shift per cashier per Branch, paid-cancellation compensation, retained reprint source and offline Central cancellation/exception recovery are specified in TD-31/TD-32G. Remaining gates are the physical restoration policy when an original return batch is depleted/transferred/closed and print-artifact retention/versioning details. Offline cancellation recovery is specified in TD-32G §7.1 (2026-11-29). Do not reopen the approved decisions.
-10. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
-11. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
-12. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G and all Branch projections against the Central physical mappings before freezing either schema package.
-13. **Partial transfer receipt batch lifecycle (High) — CLOSED by TD-32M (2026-11-29):** Each accepted installment has a Branch StockTransferReceiptLine, Central projection and destination batch. SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId is unique. OriginalQuantity is immutable and equals the installment quantity.
+6. **Retention/privacy (High):** Approve legally validated retention periods, archival schedule, redaction and access controls for personal, financial, audit, security and attachment data.
+7. **Provider adapter implementation (Medium):** Validate provider-specific signatures, callback payloads, API versions and timeout/reconciliation behavior against official provider contracts; account-scoped idempotency is already specified.
+8. **POS edge-case acceptance (Medium):** The atomic sale/Outbox boundary, invoice-gap behavior, per-quantity mixed inspection, disposition-to-inspection quantity linkage, one active shift per cashier per Branch, paid-cancellation compensation, retained reprint source and offline Central cancellation/exception recovery are specified in TD-31/TD-32G. Remaining gates are the physical restoration policy when an original return batch is depleted/transferred/closed and print-artifact retention/versioning details. Offline cancellation recovery is specified in TD-32G §7.1 (2026-11-29). Do not reopen the approved decisions.
+9. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
+10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
+11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G/M and all Branch projections against the Central physical mappings before freezing either schema package.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
@@ -200,16 +200,16 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 
 | Gate | State |
 |---|---|
-| Candidate table inventory and table count | 221 inventory entries: 215 fully specified domain tables + five synchronization tables + one PayrollTrackingRecords placeholder |
-| Central/Branch ownership map | Owner-approved logical baseline; physical projection ownership refined in TD-32A–TD-32L |
+| Candidate table inventory and table count | 226 inventory entries: 220 fully specified domain tables + five synchronization tables + one PayrollTrackingRecords placeholder |
+| Central/Branch ownership map | Owner-approved logical baseline; physical projection ownership refined in TD-32A–TD-32M |
 | Logical relationships/cardinalities | Owner-approved logical baseline; updated for physical additions and Central/Branch correlation boundaries |
 | Guid PK and local FK convention | Verified in design documents |
-| Module-level ERD baseline | Owner-approved logical baseline; reconcile five physical additions and TD-32L projections before schema freeze |
+| Module-level ERD baseline | Owner-approved logical baseline; reconcile TD-32A–TD-32M additions and Central/Branch projections before schema freeze |
 | Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; cross-reconcile later physical amendments |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
-| Approved business and technical decisions through TD-32L (2026-11-29) | Carried into this consolidated list |
+| Approved business and technical decisions through TD-32M (2026-11-29) | Carried into this consolidated list |
 | Remaining implementation-impacting decisions | Listed in §7.2; require staged review |
-| SQL physical schema, indexes and concurrency proof | Central draft TD-32A–TD-32L prepared; SQL Server integration proof not started |
+| SQL physical schema, indexes and concurrency proof | Central/Branch draft supplements TD-32A–TD-32M prepared; SQL Server integration proof not started |
 | EF Core entities/configurations | Not started |
 | SQL migrations and integration tests | Not started |
 
