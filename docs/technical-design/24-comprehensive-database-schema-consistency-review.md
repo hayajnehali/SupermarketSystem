@@ -12,9 +12,9 @@ The logical database design is now organized into a complete inventory, a relati
 
 | Review item | Result |
 |---|---|
-| TD-13 inventory rows | 221 unique table entries |
+| TD-13 inventory rows | 226 unique table entries |
 | Synchronization infrastructure tables | 5, specified physically in TD-12 |
-| Domain table candidates (including the PayrollTrackingRecords placeholder) | 216 |
+| Domain table candidates (including the PayrollTrackingRecords placeholder) | 221 |
 | Domain tables with detailed schema in TD-15–TD-23 | 205 |
 | Payroll tracking | 1 Central placeholder; intentionally not column-designed until the approved FIN-03 scope is mapped |
 | Relationship references in TD-14 | All referenced domain tables exist in TD-13 |
@@ -23,14 +23,14 @@ The logical database design is now organized into a complete inventory, a relati
 | Malformed Markdown table rows in reviewed schemas | None found in this review |
 | Cross-database SQL foreign keys | Prohibited; cross-site references are GUID correlations/contracts |
 
-**Conclusion:** The current TD-13 inventory contains 221 unique entries: 215 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The 205 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema.
+**Conclusion:** The current TD-13 inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The 205 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema.
 
 ## 2. Documents covered
 
 | Document | Purpose | Review result |
 |---|---|---|
 | TD-12 | Physical SQL Server schema for durable synchronization | Five infrastructure tables; Guid PK convention |
-| TD-13 | Complete candidate table inventory | 221 unique entries; includes the three TD-32M inventory tables already present in TD-13 and the newly added SalesInvoiceLineAttributeSnapshots row; no generic reporting-read-model pseudo-table |
+| TD-13 | Complete candidate table inventory | 226 unique entries; includes the five approved addendum tables, three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots; no generic reporting-read-model pseudo-table |
 | TD-14 | Logical relationships/cardinalities and local FK boundaries | All referenced domain tables resolve to TD-13 |
 | TD-15 | Organization, employee, identity integration and access snapshots | Detailed |
 | TD-16 | Product catalog | Detailed |
@@ -306,7 +306,7 @@ The owner-approved recommendations from the Central Database review are recorded
 ### 11.3 Physical-schema readiness gate
 
 - Central physical design is now drafted across TD-32A–TD-32M, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
-- Five physical tables were specified through the 2026-11-29 reconciliation: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. All five are present in the current TD-13 inventory. A fresh row-level recount before this PR finds 220 entries (214 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder). The earlier 217/222 counts in this paragraph were arithmetic/reporting errors and are superseded by the row-level recount.
+- The 2026-11-29 Central reconciliation added five physical tables: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The current TD-13 row-level inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. This includes the five approved TD-13 addendum tables, the three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots. The earlier 222-entry figure remains the historical 2026-11-29 checkpoint and is superseded for current readiness reporting by 226.
 - Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G/M and shared Branch projection mappings require cross-database validation against the Central definitions.
 - No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
 
@@ -320,6 +320,6 @@ A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-
 1. `sales.SalesInvoiceLineAttributeSnapshots` was fully specified in TD-20 §5.4 and included in the TD-32 Central/Branch projection register, but was absent from the TD-13 candidate inventory. It is now included as a Branch-authoritative immutable invoice-line child with a Central read-only projection.
 2. TD-14 did not explicitly list the relationships for invoice-line attribute snapshots, Central employee sessions, delivery-shift coordinators/assignments, fulfillment exception decision lines, refund lines and refund-method exception decisions. These relationships are now added in TD-14 §16, preserving the database ownership and correlation boundaries defined by the detailed module schemas.
 
-The current inventory count is 221 unique entries: 215 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. The previously reported 222-entry checkpoint figure is corrected above because it did not match a row-level count of the TD-13 inventory section.
+The current inventory count is 226 unique entries: 220 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. This count is a row-level count of all table entries in TD-13, including its reconciliation addenda. The earlier 222-entry count is retained as the historical 2026-11-29 checkpoint.
 
 This is a documentation reconciliation only. It does not close the remaining physical design gates, approve unresolved policies, or authorize EF Core DbContexts, DDL or migrations.
