@@ -69,7 +69,7 @@
 | ParentLocationId | uniqueidentifier | Yes | Self-FK for optional nested locations |
 | LocationCode | nvarchar(40) | No | Unique within Warehouse |
 | Name | nvarchar(120) | No | Location name |
-| LocationType | tinyint | No | SalesFloor / Backroom / Refrigerator / Other |
+| LocationType | tinyint | No | SalesFloor=1 / Backroom=2 / Refrigerator=3 / Other=4; CHECK LocationType IN (1,2,3,4) |
 | IsSellableLocation | bit | No | Whether eligible stock may be sold from this location |
 | IsActive | bit | No | Deactivation only |
 | RowVersion | rowversion | No | Concurrency token |
@@ -98,7 +98,7 @@
 | ExpiryDate | date | Yes | Required only if Product.RequiresExpiryTracking |
 | OriginalQuantity | decimal(18,3) | No | Accepted quantity initially posted |
 | UnitCost | decimal(18,3) | No | Immutable cost per inventory unit |
-| BatchStatus | tinyint | No | Active / Quarantined / Expired / Depleted / Closed |
+| BatchStatus | tinyint | No | Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5; CHECK BatchStatus IN (1,2,3,4,5) |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
@@ -142,7 +142,7 @@
 |---|---|---:|---|
 | InventoryMovementId | uniqueidentifier | No | PK; UUID v4 |
 | MovementNumber | nvarchar(50) | No | Unique Branch-readable reference if required |
-| MovementType | tinyint | No | Receipt / SaleIssue / SaleReturn / LocationTransfer / BranchTransferOut / BranchTransferIn / Quarantine / Disposal / StocktakeAdjustment / ManualAdjustment / Reversal / QuarantineRelease (12) |
+| MovementType | tinyint | No | Receipt=1 / SaleIssue=2 / SaleReturn=3 / LocationTransfer=4 / BranchTransferOut=5 / BranchTransferIn=6 / Quarantine=7 / Disposal=8 / StocktakeAdjustment=9 / ManualAdjustment=10 / Reversal=11 / QuarantineRelease=12; CHECK MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12) |
 | SourceTransactionType | nvarchar(80) | No | Stable source aggregate type |
 | SourceTransactionId | uniqueidentifier | No | Source transaction GUID |
 | OperationId | uniqueidentifier | No | Stable idempotent operation identity |
@@ -194,7 +194,7 @@
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
 | Quantity | decimal(18,3) | No | Positive reserved quantity |
-| ReservationStatus | tinyint | No | Pending / Accepted / Released / Consumed / Rejected / Expired |
+| ReservationStatus | tinyint | No | Pending=1 / Accepted=2 / Released=3 / Consumed=4 / Rejected=5 / Expired=6; CHECK ReservationStatus IN (1,2,3,4,5,6) |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | AcceptedAtUtc | datetime2(3) | Yes | UTC |
 | ReleasedAtUtc | datetime2(3) | Yes | UTC |
