@@ -71,20 +71,10 @@ These are recorded from existing sources, not newly assigned here.
 Unless an explicit assignment is recorded in Section 2, the following fields remain UNASSIGNED. The labels below are the symbolic values in the detailed schema contracts; no numbers are inferred.
 
 ### TD-17 — Procurement
-- TransportCostResponsibility: Supplier / Supermarket / AgreedPerCase.
-- CompensationMethod: Refund / Replacement / CreditNote / AgreedPerCase.
-- Supplier RequestStatus: Submitted / UnderReview / Approved / Rejected / ReturnedForCorrection.
-- Request Decision: Approve / Reject / ReturnForCorrection; LineDecision: Approve / Reject / Adjust.
-- PurchaseOrderStatus: Draft / Approved / PartiallyReceived / FullyReceived / Cancelled.
-- ReceiptStatus: Draft / Submitted / PartiallyApproved / Approved / Rejected.
-- Receipt Decision: Approve / Reject / ReturnForCorrection; DecisionType: ExceptionalReceipt / ExcessQuantity / ReceivingDifference.
-- InvoiceStatus: Registered / Matching / Discrepancy / Approved / Rejected.
-- MatchStatus: Matched / QuantityMismatch / PriceMismatch / OtherMismatch.
-- DiscrepancyType: Quantity / Price / MissingReceipt / Other; ResolutionStatus: Open / AcceptedByCentral / Rejected / Resolved.
-- SupplierPaymentMethod: explicit blocker; complete catalogue must be approved before DDL.
-- Supplier ReturnStatus: Requested / UnderReview / Approved / Rejected / Prepared / HandedOver / Settled / Closed.
-- ReturnReason: approved reason catalogue not enumerated; EventType: Prepared / HandedOver / SupplierResponse / Completed.
-- SettlementStatus: Pending / Confirmed / Failed.
+- Numeric proposals for the complete enumerated TD-17 families are recorded in Section 13; they remain NOT APPROVED.
+- SupplierStatus is already assigned as Pending=1, Approved=2, Suspended=3 (TD-32C / registry Section 2).
+- Supplier PaymentStatus is already assigned as Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5 (TD-32C).
+- SupplierPaymentMethod remains an explicit blocker until its complete approved catalogue is defined; ReturnReason also remains unassigned because its approved reason catalogue is not enumerated.
 
 ### TD-18 — Inventory
 - Stocktake, assignment, variance, session-event and acknowledgement code families have assignments in TD-32L (Section 2).
@@ -457,3 +447,46 @@ The mappings below are proposals for the symbolic TD-21 payment/refund code fami
 8. Do not merge PaymentRefundStatus with PaymentTransactionStatus, or reconciliation MatchStatus with ResolutionStatus; each has a separate owner and lifecycle.
 9. Before approval, verify each family against TD-21 table/column names, TD-32H physical provider-account ownership, existing Central/Branch Domain declarations, named SQL CHECK constraints and synchronized projections.
 10. All mappings in Section 12 remain NOT APPROVED. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this proposal.
+
+
+## 13. Numeric assignment proposal — TD-17 (NOT APPROVED)
+
+This section records proposals for TD-17 Procurement tinyint fields that have complete symbolic catalogues and no existing numeric assignment in the approved physical sources. These proposals do not authorize Domain enum changes, SQL DDL/CHECK constraints, persistence or migrations. Values are local to each owning code family; similar labels in separate request/decision workflows remain distinct.
+
+| TD-17 code family | Proposed mapping | Owning table / column |
+|---|---|---|
+| SupplierReturnTransportCostResponsibility | Supplier=1, Supermarket=2, AgreedPerCase=3 | procurement.SupplierReturnTerms.TransportCostResponsibility |
+| SupplierReturnCompensationMethod | Refund=1, Replacement=2, CreditNote=3, AgreedPerCase=4 | procurement.SupplierReturnTerms.CompensationMethod; procurement.SupplierReturnSettlements.CompensationMethod |
+| PurchaseRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5 | procurement.PurchaseRequests.RequestStatus |
+| PurchaseRequestDecision | Approve=1, Reject=2, ReturnForCorrection=3 | procurement.PurchaseRequestDecisions.Decision |
+| PurchaseRequestLineDecision | Approve=1, Reject=2, Adjust=3 | procurement.PurchaseRequestDecisionLines.LineDecision |
+| PurchaseOrderStatus | Draft=1, Approved=2, PartiallyReceived=3, FullyReceived=4, Cancelled=5 | procurement.PurchaseOrders.PurchaseOrderStatus |
+| PurchaseReceiptStatus | Draft=1, Submitted=2, PartiallyApproved=3, Approved=4, Rejected=5 | procurement.PurchaseReceipts.ReceiptStatus |
+| PurchaseReceiptDecision | Approve=1, Reject=2, ReturnForCorrection=3 | procurement.PurchaseReceiptDecisions.Decision |
+| PurchaseReceiptDecisionType | ExceptionalReceipt=1, ExcessQuantity=2, ReceivingDifference=3 | procurement.PurchaseReceiptDecisions.DecisionType |
+| PurchaseReceiptDecisionLine | Approve=1, Reject=2 | procurement.PurchaseReceiptDecisionLines.Decision |
+| SupplierInvoiceStatus | Registered=1, Matching=2, Discrepancy=3, Approved=4, Rejected=5 | procurement.SupplierInvoices.InvoiceStatus |
+| SupplierInvoiceMatchStatus | Matched=1, QuantityMismatch=2, PriceMismatch=3, OtherMismatch=4 | procurement.SupplierInvoiceMatchLines.MatchStatus |
+| SupplierInvoiceDiscrepancyType | Quantity=1, Price=2, MissingReceipt=3, Other=4 | procurement.SupplierInvoiceDiscrepancies.DiscrepancyType |
+| SupplierInvoiceDiscrepancyResolutionStatus | Open=1, AcceptedByCentral=2, Rejected=3, Resolved=4 | procurement.SupplierInvoiceDiscrepancies.ResolutionStatus |
+| SupplierReturnStatus | Requested=1, UnderReview=2, Approved=3, Rejected=4, Prepared=5, HandedOver=6, Settled=7, Closed=8 | procurement.SupplierReturns.ReturnStatus |
+| SupplierReturnEventType | Prepared=1, HandedOver=2, SupplierResponse=3, Completed=4 | procurement.SupplierReturnEvents.EventType |
+| SupplierReturnSettlementStatus | Pending=1, Confirmed=2, Failed=3 | procurement.SupplierReturnSettlements.SettlementStatus |
+
+### 13.1 Existing TD-17 / TD-32C assignments — not proposals
+
+- SupplierStatus: Pending=1, Approved=2, Suspended=3. Preserve the existing registry assignment.
+- Supplier PaymentStatus: Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5. TD-32C explicitly assigns these values and has CHECK PaymentStatus IN (1,2,3,4,5).
+- SupplierPaymentMethod is not assigned. TD-32C explicitly states that the approved SupplierPaymentMethod code list is not defined and must be resolved before DDL/migration.
+- SupplierReturnLines.ReturnReason is not assigned. TD-17 requires an approved reason code, but does not enumerate the complete reason catalogue.
+
+### 13.2 Scope and naming safeguards
+
+1. SupplierReturnCompensationMethod is one shared code family because TD-17 uses the same compensation choices in SupplierReturnTerms and SupplierReturnSettlements. Do not create divergent numeric meanings for those two columns.
+2. PurchaseRequestDecision and PurchaseRequestLineDecision are separate code families. The line-level Adjust option is not valid for the request-header decision.
+3. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are three distinct code families with different owning columns and meanings.
+4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
+5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
+6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is proposed for SupplierPaymentMethod or ReturnReason.
+7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 proposals. Exact DDL, named CHECK constraints, Central/Branch projections and Domain parity must be verified before approving or implementing these proposals.
+8. All mappings in the Section 13 main table remain NOT APPROVED until explicit owner approval. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this proposal.
