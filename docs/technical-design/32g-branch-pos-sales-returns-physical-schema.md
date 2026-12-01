@@ -234,4 +234,4 @@ The Branch-authoritative POS tables must enforce:
 - `sales.SalesInvoices.InvoiceStatus`: `CK_SalesInvoices_InvoiceStatus_Code`, predicate `InvoiceStatus IN (1,2,3)`.
 - `sales.SalesReturns.ReturnStatus`: `CK_SalesReturns_ReturnStatus_Code`, predicate `ReturnStatus IN (1,2,3,4,5,6)`.
 
-These constraints mirror the explicit numeric values in the corresponding Branch.Domain enums. The status CHECKs do not replace transition validation, immutable-history rules, filtered unique active-shift indexes or transaction boundaries.
+These constraints mirror the explicit numeric values in the corresponding Branch.Domain enums. Apply the same constraint names and predicates to the Central synchronized-history copies of these tables wherever TD-20/TD-32G defines such a copy; Central must not accept a code value the Branch source contract would reject. The status CHECKs do not replace transition validation, immutable-history rules, filtered unique active-shift indexes or transaction boundaries.
