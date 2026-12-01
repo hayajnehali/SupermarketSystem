@@ -69,7 +69,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 8. Refund amount cannot exceed original paid amount or the remaining refundable amount of each original tender. The refund control row and cash drawer posting are concurrency-controlled in one transaction.
 9. An exchange is a linked completed return plus a separate replacement sale; the two invoices/payment/stock effects are never merged.
 
-### 6.1 Owner-approved return document treatment (2026-12-01)
+### 6.1 Return document treatment (owner-approved 2026-12-01)
 
 - Use the existing Branch-authoritative `sales.SalesReturns` and `sales.SalesReturnLines` records as the return document and its lines.
 - Do not create a separate return invoice, do not create a new `SalesInvoices` row for a return, and do not allocate an invoice sequence number for it.
@@ -80,7 +80,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Sales reporting calculates net sales using completed invoices and their related returns. It must never update historical invoice totals to represent a return.
 - This decision resolves the return-document/invoice question only. It does not resolve the physical batch-restoration policy for a sellable return when its original batch is depleted, transferred or closed.
 
-### 6.1 Physical inspection and disposition mapping
+### 6.2 Physical inspection and disposition mapping
 
 The logical TD-20 inspection/disposition tables are refined as follows so the approved per-quantity inspection rule is enforceable:
 
