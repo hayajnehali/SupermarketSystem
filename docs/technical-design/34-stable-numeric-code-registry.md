@@ -154,6 +154,51 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H; Branch subset |
 | Central online | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H; Central catalogue |
 
+
+| Central and Branch projection | `pricing.PriceVersions.VersionStatus` | `CK_PriceVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionVersions.VersionStatus` | `CK_PromotionVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
+| Central and Branch projection | `pricing.Promotions.PromotionScope` | `CK_Promotions_PromotionScope_Code` | `IN (1,2)` | TD-32F |
+| Central and Branch projection | `pricing.Promotions.PromotionStatus` | `CK_Promotions_PromotionStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32F |
+| Central and Branch projection | `pricing.Promotions.CombinationMode` | `CK_Promotions_CombinationMode_Code` | `IN (1,2)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionConditions.LogicalOperator` | `CK_PromotionConditions_LogicalOperator_Code` | `IN (1,2)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionConditions.ConditionType` | `CK_PromotionConditions_ConditionType_Code` | `IN (1,2,3,4)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionConditions.Operator` | `CK_PromotionConditions_Operator_Code` | `IN (1,2,3,4,5,6,7)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionRewards.RewardType` | `CK_PromotionRewards_RewardType_Code` | `IN (1,2,3,4)` | TD-32F |
+| Central and Branch projection | `pricing.Coupons.CouponStatus` | `CK_Coupons_CouponStatus_Code` | `IN (1,2,3,4)` | TD-32F |
+| Branch and Central history copy | `pricing.PromotionRedemptions.TransactionType` | `CK_PromotionRedemptions_TransactionType_Code` | `IN (1,2)` | TD-32F |
+| Branch and Central history copy | `pricing.CouponRedemptions.TransactionType` | `CK_CouponRedemptions_TransactionType_Code` | `IN (1,2)` | TD-32F |
+| Branch and Central history copy | `pricing.CouponRedemptions.RedemptionStatus` | `CK_CouponRedemptions_RedemptionStatus_Code` | `IN (1,2,3)` | TD-32F |
+| Central and Branch projection | `pricing.PromotionUsageQuotas.QuotaStatus` | `CK_PromotionUsageQuotas_QuotaStatus_Code` | `IN (1,2,3,4,5)` | TD-32F |
+| Central and Branch projection | `pricing.CouponUsageQuotas.QuotaStatus` | `CK_CouponUsageQuotas_QuotaStatus_Code` | `IN (1,2,3,4,5)` | TD-32F |
+| Branch and Central copy | `operations.ExpenseRequests.RequestStatus` | `CK_ExpenseRequests_RequestStatus_Code` | `IN (1,2,3,4,5,6,7)` | TD-32J |
+| Branch and Central reference | `operations.ExpenseRequestDocuments.DocumentStage` | `CK_ExpenseRequestDocuments_DocumentStage_Code` | `IN (1,2,3,4,5)` | TD-32J |
+| Central | `operations.ExpenseApprovals.Decision` | `CK_ExpenseApprovals_Decision_Code` | `IN (1,2,3)` | TD-32J |
+| Branch and Central copy | `operations.ExpenseExecutions.ExecutionStatus` | `CK_ExpenseExecutions_ExecutionStatus_Code` | `IN (1,2,3)` | TD-32J |
+| Central | `operations.CashDeposits.DepositStatus` | `CK_CashDeposits_DepositStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32J |
+| Central and Branch asset projection | `maintenance.MaintainableAssets.AssetType` | `CK_MaintainableAssets_AssetType_Code` | `IN (1,2,3,4,5,6)` | TD-32J |
+| Central and Branch asset projection | `maintenance.MaintainableAssets.AssetStatus` | `CK_MaintainableAssets_AssetStatus_Code` | `IN (1,2,3)` | TD-32J |
+| Branch and Central workflow copy | `maintenance.MaintenanceRequests.Urgency` | `CK_MaintenanceRequests_Urgency_Code` | `IN (1,2,3,4)` | TD-32J |
+| Branch and Central workflow copy | `maintenance.MaintenanceRequests.RequestStatus` | `CK_MaintenanceRequests_RequestStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-32J |
+| Central | `maintenance.MaintenanceAssignments.AssignmentStatus` | `CK_MaintenanceAssignments_AssignmentStatus_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central | `maintenance.MaintenanceDocuments.DocumentType` | `CK_MaintenanceDocuments_DocumentType_Code` | `IN (1,2,3,4,5)` | TD-32J |
+| Central | `maintenance.MaintenanceRequestEvents.EventType` | `CK_MaintenanceRequestEvents_EventType_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-32J |
+| Central | `alerts.AlertDefinitions.Importance` | `CK_AlertDefinitions_Importance_Code` | `IN (1,2,3,4,5)` | TD-32J |
+| Central | `alerts.AlertEvents.ImportanceSnapshot` | `CK_AlertEvents_ImportanceSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32J |
+| Central | `alerts.AlertEvents.AlertStatus` | `CK_AlertEvents_AlertStatus_Code` | `IN (1,2,3,4,5)` | TD-32J |
+| Central | `alerts.AlertRecipients.RecipientStatus` | `CK_AlertRecipients_RecipientStatus_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central | `alerts.AlertDeliveries.Channel` | `CK_AlertDeliveries_Channel_Code` | `IN (1,2,3)` | TD-32J |
+| Central | `alerts.AlertDeliveries.DeliveryStatus` | `CK_AlertDeliveries_DeliveryStatus_Code` | `IN (1,2,3)` | TD-32J |
+| Central | `alerts.AlertActions.ActionType` | `CK_AlertActions_ActionType_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central and Branch local | `audit.AuditEntries.ActorType` | `CK_AuditEntries_ActorType_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central and Branch local | `audit.AuditEntries.Source` | `CK_AuditEntries_Source_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central and Branch local | `audit.AuditEntries.Outcome` | `CK_AuditEntries_Outcome_Code` | `IN (1,2,3)` | TD-32J |
+| Central and Branch-originated | `audit.SecurityEvents.EventType` | `CK_SecurityEvents_EventType_Code` | `IN (1,2,3,4,5,6)` | TD-32J |
+| Central and Branch-originated | `audit.SecurityEvents.Severity` | `CK_SecurityEvents_Severity_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central and Branch-originated | `audit.SecurityEvents.Source` | `CK_SecurityEvents_Source_Code` | `IN (1,2)` | TD-32J |
+| Central and Branch-originated | `audit.SecurityEvents.ReviewStatus` | `CK_SecurityEvents_ReviewStatus_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central | `audit.SecurityEventReviews.ReviewOutcome` | `CK_SecurityEventReviews_ReviewOutcome_Code` | `IN (1,2,3,4)` | TD-32J |
+| Central | `reporting.ReportRunRecords.RunStatus` | `CK_ReportRunRecords_RunStatus_Code` | `IN (1,2,3,4)` | TD-32J |
+
 Additional named conditional/non-code constraints are specified for SupplierPaymentMethod.OtherApproved requiring an ExternalReference, SupplierReturnReason.Other requiring ReturnReasonDetails, and FreeDeliveryRules.ConditionPayload requiring JSON object syntax. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
@@ -163,12 +208,12 @@ The following families still require a complete per-column named-CHECK inventory
 - TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, and `auth.CustomerSessions.RevocationReason`. RegisteredDevices type/status constraints are already named in TD-32A.
 - TD-32B / TD-32K: shared `ValueType` fields in product attribute definitions/values and attribute snapshots. Typed-value group checks are separate from the ValueType code allowlist and cross-row definition/type matching.
 - TD-32C / TD-17: `procurement.Suppliers.SupplierStatus` and the remaining purchase-request, purchase-order, receipt, invoice-match, discrepancy, return-status, event and settlement code fields. SupplierPayments and SupplierReturnLines constraints are already named.
-- TD-32F / TD-19: pricing-version status, promotion scope/status, combination mode, coupon status, promotion/coupon redemption source and redemption status, pricing operator/logical operator and quota status fields.
+- TD-32F / TD-19: pricing-version status, promotion scope/status, combination mode, coupon status, promotion/coupon redemption source and redemption status, condition/reward/operator types, logical operator and quota status now have named allowlists in Section 6.1.
 - TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome, SalesReturnDispositionType, nullable WeightSource and `payments.RefundExecutions.SourceType`. The existing Branch POS Domain enum fields listed in Section 18 already have named design constraints.
 - TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
 - TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
-- TD-32J / TD-23: expense, deposit, asset, maintenance, alert, audit, security and reporting code fields require exact table/column-to-registry mapping and named CHECK definitions.
+- TD-32J / TD-23: expense, deposit, asset, maintenance, alert, audit, security and reporting code fields now have exact physical-column mappings and named allowlists in Section 6.1. Payroll remains a tracking placeholder with no invented code catalogue.
 
 “Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
 
