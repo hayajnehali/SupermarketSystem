@@ -456,3 +456,29 @@ The owner approves the following complete catalogues based on the recommended cl
 6. Order notification types represent order lifecycle events only. Payment, refund, loyalty and dispute states remain separate state machines.
 7. Pickup non-collection decisions do not themselves mutate stock. ProductDisposition and the mandatory physical-inspection rule remain independent.
 8. These assignments close catalogue-definition gaps only. They do not authorize Domain/EF/DbContext, SQL DDL, migrations or Branch persistence before physical-schema parity and the existing Branch schema/reconciliation gates are satisfied.
+
+
+## 17. Physical parity mapping — closed catalogues from Section 16
+
+This section maps the nine Section 16 families to their authoritative physical fields and required named SQL CHECK constraints. The exact predicates are recorded in TD-32A, TD-32C, TD-32D and TD-32I; those documents are the implementation mapping supplements.
+
+| Code family | Physical owner / column | Named SQL CHECK | Domain representation status |
+|---|---|---|---|
+| RegisteredDeviceType | Central `org.RegisteredDevices.DeviceType`; Branch `org.BranchAccessSnapshotDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code`; `CK_BranchAccessSnapshotDevices_DeviceType_Code` | No Organization/Access Domain module currently exists; defer enum until that module is created. |
+| RegisteredDeviceStatus | Central `org.RegisteredDevices.Status`; Branch `org.BranchAccessSnapshotDevices.DeviceStatus` | `CK_RegisteredDevices_Status_Code`; `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` | No Organization/Access Domain module currently exists; defer enum until that module is created. |
+| SupplierPaymentMethod | Central `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code`; `CK_SupplierPayments_PaymentMethod_OtherRequiresReference` | No Procurement Domain module currently exists; defer enum until that module is created. |
+| SupplierReturnReason | Branch-authoritative and Central synchronized `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code`; `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` | No Procurement Domain module currently exists; defer enum until that module is created. |
+| DeliveryConditionType | Central `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code`; `CK_FreeDeliveryRules_ConditionPayload_IsJson` | No Online Commerce Domain module currently exists; defer enum until that module is created. |
+| FulfillmentExceptionDecision | Central `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | No Fulfillment Domain module currently exists; defer enum until that module is created. |
+| FulfillmentExceptionApprovedOutcome | Central `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | No Fulfillment Domain module currently exists; defer enum until that module is created. |
+| OrderNotificationType | Central `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | No Notification Domain module currently exists; defer enum until that module is created. |
+| ComplaintCategory | Central `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | No CRM Domain module currently exists; defer enum until that module is created. |
+| PickupNonCollectionDecision | Central `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | No Fulfillment Domain module currently exists; defer enum until that module is created. |
+
+### 17.1 Domain and projection safeguards
+
+1. The current repository contains Domain enums for existing Branch Inventory/POS and Central Product Catalog only; it does not yet contain Central Organization, Procurement, Online Commerce, CRM or Fulfillment Domain modules. Do not create detached enums in an unrelated namespace merely to make this table appear complete.
+2. When each owning Domain module is introduced, its enum names and numeric values must match this registry exactly. Unit tests must assert every declared value and reject undefined byte values at the boundary; persistence conversion must be explicit.
+3. Branch device snapshots preserve the Central device-type/status bytes exactly. Supplier return line copies preserve `ReturnReason` and `ReturnReasonDetails` exactly. Other Central-only code families have no Branch-owned state projection in this mapping.
+4. SQL CHECK constraints must be enabled and trusted (`is_disabled = 0`, `is_not_trusted = 0`). A successful EF model build or InMemory test is not evidence of SQL enforcement.
+5. This mapping closes only the Section 16 catalogue parity slice. It does not close the complete TD-34 registry, the full TD-32 package, or the Branch schema/migration gate.
