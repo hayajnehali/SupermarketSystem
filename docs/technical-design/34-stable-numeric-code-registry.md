@@ -71,7 +71,7 @@ These are recorded from existing sources, not newly assigned here.
 Numeric assignments for the complete TD-17 through TD-23 catalogues are owner-approved in Sections 8–15, subject to the ownership safeguards recorded there. The following items remain unassigned because the source does not publish a complete closed catalogue or because the owner boundary is unresolved:
 
 - **TD-17:** `SupplierPaymentMethod` and `SupplierReturnLines.ReturnReason`; their complete catalogues are not enumerated.
-- **TD-22:** `DeliveryConditionType`, `NotificationType`, `ComplaintCategory`, Fulfillment Decision / ApprovedOutcome, and retention Decision / ProductDisposition remain unassigned until their complete catalogues are published.
+- **TD-22:** `DeliveryConditionType`, `NotificationType`, `ComplaintCategory`, `FulfillmentExceptionDecisions.Decision`, `FulfillmentExceptionDecisionLines.ApprovedOutcome`, and `PickupNonCollectionDecisions.Decision` remain unassigned because TD-22 requires Central-approved outcome catalogues but does not enumerate their values.
 - **TD-15:** `DeviceType` remains unassigned; the source describes only “POS / approved operational device types” without a closed list.
 - **TD-21 Branch boundary:** Central `PaymentTransactionSourceType` and `PaymentConfirmationSource` have approved numeric catalogues in Section 12. The Branch Domain enums remain Branch-scoped subsets; do not silently widen or reuse them. Any synchronized projection must explicitly preserve the source contract and document the mapping.
 - **TD-22 `AttemptNumber` and TD-18 count/recount sequence fields** are counters/sequences, not enum catalogues.
@@ -207,7 +207,8 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | CancellationStage | BeforePreparation=1, AfterPreparationStarted=2 | Cancellation |
 | CancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | Cancellation |
 | CancellationDecision | Approve=1, Reject=2 | Cancellation |
-| ProductDisposition | AwaitBranchReturnInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApprovedDisposition=4 | Fulfillment returns |
+| OrderCancellationProductDisposition | AwaitBranchReturnInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApprovedDisposition=4 | online.OrderCancellationDecisionLines.ProductDisposition |
+| PickupNonCollectionProductDisposition | AwaitInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApproved=4 | fulfillment.PickupNonCollectionDecisions.ProductDisposition |
 | FulfillmentTaskType | Picking=1, Delivery=2, Pickup=3 | Fulfillment tasks |
 | FulfillmentTaskStatus | Assigned=1, InProgress=2, Blocked=3, Completed=4, Cancelled=5 | Fulfillment tasks |
 | FulfillmentExceptionType | Unavailable=1, Damaged=2, BarcodeMismatch=3, Other=4 | Fulfillment exceptions |
@@ -242,7 +243,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 
 1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are intentionally left without numeric assignments because their symbolic catalogues are not enumerated sufficiently to define a stable closed set.
 2. `OrderReservationStatus` is distinct from stock reservation status in TD-18. Do not share one enum merely because both use the word Reservation.
-3. `ProductDisposition` and `ReturnInspectionOutcome` are different concepts: one records the authorized destination/disposition, the other records the inspection finding.
+3. `OrderCancellationProductDisposition`, `PickupNonCollectionProductDisposition` and `ReturnInspectionOutcome` are three distinct code families. The first two have different source vocabularies and must not be merged; the third records an inspection finding rather than an authorized destination.
 4. `FulfillmentTaskStatus`, `FulfillmentAssignmentStatus` and `DeliveryAttemptStatus` are separate lifecycle contracts.
 5. `CustomerNotificationChannel` is separate from TD-23 AlertNotificationChannel. TD-22 currently specifies Website/Email, while TD-23 alert delivery specifies InApp/Email/MobilePush.
 6. `NotificationType` is not assigned by guessing from the phrase “order status event type”; TD-22 must first publish the complete event catalogue.
