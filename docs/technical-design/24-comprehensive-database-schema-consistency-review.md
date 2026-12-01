@@ -192,6 +192,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G/M and all Branch projections against the Central physical mappings before freezing either schema package.
 12. **Refund-method exception decision cardinality (Medium):** TD-21 defines a Central decision FK to the request but does not declare a unique constraint on RefundMethodExceptionRequestId. Confirm whether multiple decision rows are valid or whether one final decision per request must be enforced.
+13. **Stable tinyint code registry (High):** TD-26 requires stable numeric values and SQL CHECK constraints for small status/type codes. Many TD-15–TD-23 status/type/reason fields still list symbolic labels without numeric assignments. Produce one deduplicated registry, distinguish enums from counters/precision/snapshots, and align the approved values with Domain enums before schema freeze.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
@@ -211,6 +212,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
 | Approved business and technical decisions through TD-32M (2026-11-29) | Carried into this consolidated list |
 | Remaining implementation-impacting decisions | Listed in §7.2; require staged review |
+| Stable tinyint code registry | Partially aligned for implemented Branch enums; remaining module status/type/reason values and CHECK constraints require a complete deduplicated registry |
 | SQL physical schema, indexes and concurrency proof | Central/Branch draft supplements TD-32A–TD-32M prepared; SQL Server integration proof not started |
 | EF Core entities/configurations | Not started |
 | SQL migrations and integration tests | Not started |
@@ -323,7 +325,7 @@ A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-
 
 1. `sales.SalesInvoiceLineAttributeSnapshots` was fully specified in TD-20 §5.4 and included in the TD-32 Central/Branch projection register, but was absent from the TD-13 candidate inventory. It is now included as a Branch-authoritative immutable invoice-line child with a Central read-only projection.
 2. TD-14 did not explicitly list the relationships for invoice-line attribute snapshots, Central employee sessions, delivery-shift coordinators/assignments, fulfillment exception decision lines, refund lines and refund-method exception decisions. These relationships are now added in TD-14 §15.4, preserving the database ownership and correlation boundaries defined by the detailed module schemas.
-3. TD-18/TD-20/TD-21 listed several enum labels without numeric values or omitted a Domain enum value. The merged Domain enum values are now mirrored for inventory location/batch/movement/reservation, cashier shifts/drawer transactions, invoice/payment statuses, suspended sales and returns, with matching SQL CHECK constraints; no new status policy was introduced.
+3. TD-18/TD-20/TD-21 listed several enum labels without numeric values or omitted a Domain enum value. The already implemented Branch Domain enum values are now mirrored for inventory location/batch/movement/reservation, cashier shifts/drawer transactions, invoice/payment statuses, suspended sales and returns, with matching SQL CHECK constraints; no new status policy was introduced. This does not close the broader code-registry gate for the remaining modules.
 
 The current inventory count is 226 unique entries: 220 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. This count is a row-level count of all table entries in TD-13, including its reconciliation addenda. The earlier 222-entry count is retained as the historical 2026-11-29 checkpoint.
 
