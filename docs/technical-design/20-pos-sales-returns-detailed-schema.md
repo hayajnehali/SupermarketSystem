@@ -1,7 +1,7 @@
 # TD-20 — Detailed Logical Schema: POS, Sales, Invoices, Returns and Exchanges
 
-**Version:** 0.2  
-**Status:** Approved by owner (2026-11-28)  
+**Version:** 0.3  
+**Status:** Approved by owner (2026-11-28; return-document treatment approved 2026-12-01)  
 **Date:** 2026-11-07  
 **Scope:** Cashier shifts and drawers, suspended carts, POS invoices and snapshots, invoice numbering/printing, cancellation approvals, returns/inspection/disposition and exchanges.  
 **Depends on:** Approved BRS Units 06–07, POS-01–POS-20, PMT-01–PMT-16, RET-02–RET-07, P11–P20, GAP-01–GAP-08, TD-03, TD-04, TD-13 and TD-14.
@@ -407,6 +407,16 @@ This table preserves only product attributes that have an actual value at the in
 | OriginalDiscountSnapshot | decimal(18,3) | No | Original applied discount |
 | EligibleRefundAmount | decimal(18,3) | No | Amount attributable to returned portion |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Owner-approved return-document decision (2026-12-01)**
+
+- A POS return is recorded through the existing `sales.SalesReturns` header and `sales.SalesReturnLines`; it is not issued as a new sales invoice or a separate return invoice.
+- The original completed `SalesInvoices` and `SalesInvoiceLines` remain unchanged and immutable. A return references the original invoice and original invoice line; it does not rewrite sold quantities, prices, discounts, totals, payment allocations or the original invoice number.
+- `ReturnReference` identifies the return record. Creating a return does not allocate or consume an `InvoiceSequences` number.
+- The return record is the operational/financial record of the returned items. Refund execution remains a separate Payments & Refunds operation linked to the return and original successful tenders, subject to the approved cash-refund and Central-approval rules. A recorded return does not by itself mean that cash has already been paid.
+- Keep three concepts distinct: the returned/eligible return value, the amount actually refunded (which may be partial or pending), and the inventory value/quantity restored after inspection and disposition. They must not be treated as interchangeable.
+- Sales reporting derives net sales from completed sales and their associated return records; it must not achieve the return by editing the original invoice. Refund cash-drawer entries are reported separately as cash movements.
+- This decision does not create a new table: it confirms the use of the already-defined `SalesReturns` and `SalesReturnLines` records.
 
 ### 7.2 `sales.SalesReturnBatchAllocations` — Branch authoritative; Central synchronized history
 
