@@ -295,7 +295,6 @@ The owner-approved recommendations from the Central Database review are recorded
 3. Receipt/evidence capture, handover audit fields and retention for online-order cash handover; the approved verification method is ManualDocumentOrIdentityCheck, with no OTP/e-signature.
 4. SupplierPaymentMethod numeric code list and PaymentReference SQL collation/comparison policy before DDL. SupplierCode global uniqueness is resolved by TD-32C: centrally assigned, globally unique and immutable.
 5. Non-monetary BaseQuantity/unit-conversion precision contract in TD-20; monetary rounding rules must not be reused.
-6. Stocktake variance batch posting — CLOSED by owner-approved TD-32M (2026-11-29): every variance decision carries explicit batch/location allocations and a defined cost treatment; FIFO/FEFO is not inferred as the allocation policy. Partial approvals retain an unresolved remainder, and new adjustment batches require an explicit approved cost basis.
 6. Legally validated retention periods, archival schedule and privacy/redaction controls for personal, financial, audit, security and attachment data.
 7. Provider-specific adapter contracts and official-provider signature/event/API compatibility tests.
 8. POS residual implementation details: physical restoration of accepted returned goods when the original batch is depleted/transferred/closed, and print-artifact retention/versioning. Offline Central cancellation/exception recovery is closed by TD-32G §7.1 (2026-11-29). Per-quantity mixed inspection and disposition linkage are physically mapped in TD-32G; the atomic sale/Outbox boundary, invoice gaps, shift uniqueness, paid-cancellation compensation and reprint source are already specified.
@@ -304,9 +303,11 @@ The owner-approved recommendations from the Central Database review are recorded
 11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
 12. RefundMethodExceptionDecision cardinality: TD-21 defines a Central decision FK to the request but no unique constraint on RefundMethodExceptionRequestId. Confirm whether the model permits multiple decision rows or requires exactly one final decision before freezing the relationship/index.
 
+**Closed by approved TD-32M (2026-11-29):** Stocktake variance posting is allocated explicitly to batch/location targets with an approved cost basis; FIFO/FEFO is not inferred. Partial approvals retain an unresolved remainder, and new adjustment batches require an explicit approved cost basis.
+
 ### 11.3 Physical-schema readiness gate
 
-- Central physical design is now drafted across TD-32A–TD-32M, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
+- The physical schema package is documented across TD-32A–TD-32M, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
 - The 2026-11-29 Central reconciliation added five physical tables: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The current TD-13 row-level inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. This includes the five approved TD-13 addendum tables, the three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots. The earlier 222-entry figure remains the historical 2026-11-29 checkpoint and is superseded for current readiness reporting by 226.
 - Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G/M and shared Branch projection mappings require cross-database validation against the Central definitions.
 - No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
