@@ -69,7 +69,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 |---|---|---:|---|
 | CashDrawerTransactionId | uniqueidentifier | No | PK; UUID v4 |
 | CashierShiftId | uniqueidentifier | No | FK → CashierShifts |
-| TransactionType | tinyint | No | CashSale / CashRefund / CashIn / CashOut / ApprovedAdjustment |
+| TransactionType | tinyint | No | OpeningFloat=1 / CashSale=2 / CashRefund=3 / CashIn=4 / CashOut=5 / ApprovedAdjustment=6; CHECK TransactionType IN (1,2,3,4,5,6) |
 | Amount | decimal(18,3) | No | Positive amount; direction determined by type |
 | SourceTransactionType | nvarchar(80) | Yes | Invoice / Refund / Other |
 | SourceTransactionId | uniqueidentifier | Yes | Source GUID |
@@ -169,7 +169,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID snapshot/reference |
 | POSDeviceId | uniqueidentifier | No | Device GUID |
 | CustomerId | uniqueidentifier | Yes | Customer GUID if customer identified |
-| InvoiceStatus | tinyint | No | Draft / Completed / Cancelled |
+| InvoiceStatus | tinyint | No | Draft=1 / Completed=2 / Cancelled=3; CHECK InvoiceStatus IN (1,2,3) |
 | CurrencyCode | char(3) | No | JOD for current project |
 | SubtotalAmount | decimal(18,3) | No | Pre-discount subtotal |
 | DiscountAmount | decimal(18,3) | No | Total applied discounts |
