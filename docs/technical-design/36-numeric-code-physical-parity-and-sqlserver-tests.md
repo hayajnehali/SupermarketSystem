@@ -48,7 +48,7 @@ For every expected constraint, query `sys.check_constraints` joined to `sys.obje
 
 - PaymentMethod values 1–4 persist with ExternalReference null or populated.
 - PaymentMethod=5 persists only with a non-empty, non-whitespace ExternalReference.
-- PaymentMethod=5 with NULL, empty or whitespace-only ExternalReference is rejected by `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`.
+- PaymentMethod=5 with NULL, empty or whitespace-only ExternalReference (including ordinary spaces, tab, line-feed, carriage-return and non-breaking-space) is rejected by `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`; the Application Layer also rejects other Unicode whitespace.
 - PaymentStatus accepts exactly 1–5 and rejects all other byte values.
 
 ### 3.3 Supplier return reason special rule
