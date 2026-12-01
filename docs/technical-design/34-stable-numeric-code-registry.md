@@ -128,6 +128,26 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | `IN (1,2,3,4,5)` | TD-32C |
 | Central | `procurement.SupplierPayments.PaymentStatus` | `CK_SupplierPayments_PaymentStatus_Code` | `IN (1,2,3,4,5)` | TD-32C |
 | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | `IN (1,2,3,4,5,6,7)` | TD-17 / TD-32C |
+
+| Central | `procurement.Suppliers.SupplierStatus` | `CK_Suppliers_SupplierStatus_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `IS NULL OR IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | `CK_SupplierReturnTerms_CompensationMethod_Code` | `IS NULL OR IN (1,2,3,4)` | TD-17 / TD-32C |
+| Branch and Central copy | `procurement.PurchaseRequests.RequestStatus` | `CK_PurchaseRequests_RequestStatus_Code` | `IN (1,2,3,4,5)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseRequestDecisions.Decision` | `CK_PurchaseRequestDecisions_Decision_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseRequestDecisionLines.LineDecision` | `CK_PurchaseRequestDecisionLines_LineDecision_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseOrders.PurchaseOrderStatus` | `CK_PurchaseOrders_PurchaseOrderStatus_Code` | `IN (1,2,3,4,5)` | TD-17 / TD-32C |
+| Branch and Central copy | `procurement.PurchaseReceipts.ReceiptStatus` | `CK_PurchaseReceipts_ReceiptStatus_Code` | `IN (1,2,3,4,5)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseReceiptDecisions.Decision` | `CK_PurchaseReceiptDecisions_Decision_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseReceiptDecisions.DecisionType` | `CK_PurchaseReceiptDecisions_DecisionType_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
+| Central | `procurement.PurchaseReceiptDecisionLines.Decision` | `CK_PurchaseReceiptDecisionLines_Decision_Code` | `IN (1,2)` | TD-17 / TD-32C |
+| Branch and Central copy | `procurement.SupplierInvoices.InvoiceStatus` | `CK_SupplierInvoices_InvoiceStatus_Code` | `IN (1,2,3,4,5)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierInvoiceMatchLines.MatchStatus` | `CK_SupplierInvoiceMatchLines_MatchStatus_Code` | `IN (1,2,3,4)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierInvoiceDiscrepancies.DiscrepancyType` | `CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code` | `IN (1,2,3,4)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierInvoiceDiscrepancies.ResolutionStatus` | `CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code` | `IN (1,2,3,4)` | TD-17 / TD-32C |
+| Branch and Central copy | `procurement.SupplierReturns.ReturnStatus` | `CK_SupplierReturns_ReturnStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-17 / TD-32C |
+| Branch and Central history copy | `procurement.SupplierReturnEvents.EventType` | `CK_SupplierReturnEvents_EventType_Code` | `IN (1,2,3,4)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierReturnSettlements.CompensationMethod` | `CK_SupplierReturnSettlements_CompensationMethod_Code` | `IN (1,2,3,4)` | TD-17 / TD-32C |
+| Central | `procurement.SupplierReturnSettlements.SettlementStatus` | `CK_SupplierReturnSettlements_SettlementStatus_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
 | Central | `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `IN (1,2,3,4)` | TD-32I |
 | Central | `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
 | Central | `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `IN (1,2)` | TD-32I |
@@ -217,7 +237,7 @@ TD-32F/TD-19 and TD-32J/TD-23 code allowlists are now fully enumerated in Sectio
 
 - TD-32A: the Identity code fields (`Users.AccountType`, `LoginAttempts.Result`, `CustomerSessions.RevocationReason`) and RegisteredDevices type/status fields now have named allowlists in Section 6.1. Cross-row profile/session ownership remains an Application Layer rule.
 - TD-32B / TD-32K: the shared `ValueType` fields in product attribute definitions/values and invoice attribute snapshots now have named allowlists in Section 6.1. Typed-value group checks and cross-row definition/type matching remain separate validations.
-- TD-32C / TD-17: `procurement.Suppliers.SupplierStatus` and the remaining purchase-request, purchase-order, receipt, invoice-match, discrepancy, return-status, event and settlement code fields. SupplierPayments and SupplierReturnLines constraints are already named.
+- TD-32C / TD-17: Supplier, purchase-request/order, receipt, invoice-match, discrepancy, payment, return and settlement code fields now have named allowlists in Section 6.1 and TD-32C Section 14.
 - TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome and SalesReturnDispositionType still need exact named constraints. WeightSource and `payments.RefundExecutions.SourceType` are now named in Section 6.1; the existing Branch POS Domain enum fields listed in Section 18 are already covered.
 - TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
 - TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
