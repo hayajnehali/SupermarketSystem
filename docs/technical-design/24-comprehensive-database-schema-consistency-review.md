@@ -174,6 +174,7 @@ This is the current consolidated list of unresolved technical decisions after ap
 11. **Reporting:** Central relational read models are the initial reporting approach; no Data Warehouse is introduced in this scope.
 12. **Stocktake variance batch posting:** TD-32M defines exact batch/location allocations, explicit cost basis, atomic Branch posting and partial-approval remainder handling. No FIFO/FEFO assumption is introduced.
 13. **Partial transfer receipt lifecycle:** TD-32M defines one immutable receipt fact and one destination batch per accepted installment; original batch quantity remains immutable.
+14. **POS status codes:** The merged `SuspendedSaleStatus` and `SalesReturnStatus` domain enums use stable byte values; TD-20 now records Suspended=1/Resumed=2/Cancelled=3 and Requested=1/PendingInspection=2/Inspected=3/DispositionPending=4/Completed=5/Rejected=6 with matching SQL CHECK constraints.
 
 Additional owner-approved technical decisions from TD-30/TD-31 and physical clarifications TD-32A–TD-32M are consolidated in §11.1. Those resolved contracts supersede the earlier open-question wording and must not be reopened.
 
@@ -317,10 +318,11 @@ This update supersedes the earlier statement that no Central physical design exi
 
 ## 12. Current inventory and relationship-map reconciliation — 2026-12-01
 
-A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-32 identified two documentation gaps, now recorded for correction:
+A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-32 identified three documentation gaps, now corrected in this reconciliation:
 
 1. `sales.SalesInvoiceLineAttributeSnapshots` was fully specified in TD-20 §5.4 and included in the TD-32 Central/Branch projection register, but was absent from the TD-13 candidate inventory. It is now included as a Branch-authoritative immutable invoice-line child with a Central read-only projection.
-2. TD-14 did not explicitly list the relationships for invoice-line attribute snapshots, Central employee sessions, delivery-shift coordinators/assignments, fulfillment exception decision lines, refund lines and refund-method exception decisions. These relationships are now added in TD-14 §16, preserving the database ownership and correlation boundaries defined by the detailed module schemas.
+2. TD-14 did not explicitly list the relationships for invoice-line attribute snapshots, Central employee sessions, delivery-shift coordinators/assignments, fulfillment exception decision lines, refund lines and refund-method exception decisions. These relationships are now added in TD-14 §15.4, preserving the database ownership and correlation boundaries defined by the detailed module schemas.
+3. TD-20 listed POS suspended-sale and return status names without their numeric values, while the merged Domain enums already fixed those values. TD-20 now records the exact enum values and matching SQL CHECK constraints; no new status policy was introduced.
 
 The current inventory count is 226 unique entries: 220 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. This count is a row-level count of all table entries in TD-13, including its reconciliation addenda. The earlier 222-entry count is retained as the historical 2026-11-29 checkpoint.
 
