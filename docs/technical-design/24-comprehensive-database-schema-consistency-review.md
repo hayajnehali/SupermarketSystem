@@ -330,3 +330,47 @@ A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-
 The current inventory count is 226 unique entries: 220 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. This count is a row-level count of all table entries in TD-13, including its reconciliation addenda. The earlier 222-entry count is retained as the historical 2026-11-29 checkpoint.
 
 This is a documentation reconciliation only. It does not close the remaining physical design gates, approve unresolved policies, or authorize EF Core DbContexts, DDL or migrations.
+
+
+## 13. Owner-approved technical gate decisions — 2026-12-01
+
+The owner approved the consolidated technical recommendations as binding design direction. This section supersedes conflicting open-choice wording in §§7.2 and 11.2. Approval of a direction does not falsely mark its required security review, legal validation, code catalogue, implementation evidence or physical-schema reconciliation as complete.
+
+### 13.1 Decisions approved for physical and application design
+
+1. **Offline employee authentication:** Use a Branch-local offline verifier specifically designed for offline authentication. Never copy Central ASP.NET Identity password hashes, SecurityStamp values or reusable Central tokens into Branch. Cryptographic construction, key custody/rotation, revocation, compromise response and threat-model evidence remain mandatory security deliverables before enabling Offline login.
+2. **Customer browser authentication:** Use Secure, HttpOnly and appropriately SameSite cookies for browser token transport, with CSRF protection. Refresh tokens must rotate, be stored only as hashes server-side, and support reuse detection/revocation. Exact Access/Refresh lifetimes and full revocation semantics remain a security specification gate; do not hard-code invented durations in this schema decision.
+3. **Online cash-refund handover:** Retain the approved ManualDocumentOrIdentityCheck verification method; no OTP or e-signature is introduced. Record the verification method/result, handover actor, Branch, timestamp, related RefundId/OperationId and evidence reference/audit outcome. Minimize evidence collection and restrict access. Retention duration remains governed by the legally validated retention schedule.
+4. **Supplier payment references:** PaymentReference uses exact, case-sensitive binary comparison through column-level Latin1_General_100_BIN2; preserve the accepted original value and reject invalid whitespace explicitly rather than silently normalizing it. The Supplier Payment PaymentMethod remains a stable tinyint code; its complete numeric catalogue and matching CHECK constraint must be published before DDL. See TD-17.
+5. **Conversion precision:** decimal(18,6) is the canonical precision for every unit-conversion factor and immutable conversion snapshot across Central and Branch. Quantity remains decimal(18,3). The provisional decimal(18,9) values in TD-32L/TD-32M are superseded and aligned. Use the approved three-decimal quantity normalization and midpoint-away-from-zero rule; do not reuse monetary precision/rounding rules.
+6. **Retention/privacy:** No retention duration is invented by this approval. Establish a data-classification retention matrix for personal, financial, audit, security, provider-event and attachment/evidence data; validate statutory periods in Jordan, access/redaction controls, archival, legal holds and deletion authorization before production rollout.
+7. **Provider adapters:** Implement a separate adapter contract per provider, based on that provider's official API/webhook/signature specifications. Require compatibility tests for signatures, event schemas/versioning, retries, duplicate/out-of-order delivery, timeout ambiguity and settlement/reconciliation. Provider-account-scoped idempotency remains mandatory.
+8. **POS return batch restoration:** Never reopen or add stock to a depleted, transferred or closed original batch. For an inspected sellable return, create a new Branch batch with a new Guid, accepted destination, immutable quantity and actual historical cost snapshot, preserving original invoice-line and all contributing batch-issue provenance through the return allocations and movement references. Quarantined/damaged/expired quantities remain unavailable. Batch creation, return disposition and inventory movement/balance update are one Branch transaction. TD-32G is updated accordingly.
+9. **Invoice print artifacts:** Reprint from the retained immutable invoice/document version; never create a new invoice, sequence, payment or stock movement. Retain a versioned rendered artifact in managed object storage with a SHA-256 content hash and metadata linking InvoiceId, document version, locale/template version, print record and creation time. Retention duration follows the approved retention matrix; no fixed duration is invented.
+10. **Reporting acceptance:** Each report requires an explicit formula, source lineage, filters, inclusion/exclusion rules, currency/quantity rounding examples, synchronization freshness semantics and reconciliation acceptance tests before implementation. Profit uses actual historical batch-cost lineage.
+11. **SQL Server 2025 proof:** Require real SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency, restart/replay and durable recovery. EF Core InMemory is not a substitute.
+12. **Branch/Central physical completion:** Complete the Branch physical package and reconcile every Central/Branch projection, ownership, source identity, status, precision, FK and synchronization boundary before final physical sign-off. No DbContext, EF configurations, DDL or migrations before both physical packages are explicitly approved.
+13. **Refund exception decision cardinality:** Exactly one final Central decision per RefundMethodExceptionRequest. Enforce UNIQUE on RefundMethodExceptionDecisions.RefundMethodExceptionRequestId. A reconsideration after rejection is a new request; preserve prior request/decision history. TD-21 is updated.
+14. **Store policy approver:** online.StorePolicies.ApprovedByUserId is a local Central FK to auth.Users.UserId with restrictive delete behavior. Application validation requires an active Employee account and the policy-approval permission. TD-22 is updated.
+15. **Stable numeric code registry:** All tinyint status/type/reason fields use stable, explicitly assigned numeric values, one deduplicated registry, and named SQL CHECK constraints, aligned with Domain enums. Existing assigned/implemented values are immutable; no numeric values are inferred or reassigned during reconciliation. Supplier payment method and other not-yet-assigned catalogues remain implementation gates until enumerated and reviewed.
+
+### 13.2 Gate status after approval
+
+**Design directions resolved and reflected in source documents:** conversion precision alignment; return-batch restoration; refund decision cardinality; StorePolicies actor FK; supplier PaymentReference comparison; offline/customer authentication design direction; refund evidence capture fields/direction; print-artifact versioning direction; provider-adapter contract/testing direction; reporting acceptance requirements; SQL Server test requirements; Branch/Central reconciliation requirement; stable code-registry policy.
+
+**Still open as evidence or deliverable gates (not owner-choice questions):**
+
+- Offline employee verifier cryptographic construction, key custody/rotation, revocation and threat-model review.
+- Customer token lifetimes, revocation/reuse-detection tests and security review.
+- Legally validated retention matrix, privacy/redaction and archival controls.
+- Final numeric catalogue for Supplier PaymentMethod and all remaining unassigned tinyint fields, including Domain enum parity and SQL CHECK inventory.
+- Provider-by-provider official contract compatibility tests and settlement ingestion details.
+- Report-by-report formulas, examples and reconciliation acceptance evidence.
+- SQL Server 2025 integration/concurrency/recovery test execution.
+- Final Branch physical package and full Central/Branch projection reconciliation and owner sign-off.
+
+The return-batch restoration decision is closed; the related SQL concurrency/lineage tests remain part of the SQL Server proof gate. Print artifact retention duration is not separately chosen; it follows the retention matrix.
+
+### 13.3 Implementation boundary
+
+These approvals authorize documentation and physical-design reconciliation only. They do not authorize EF Core entities/configurations, BranchDbContext, CentralDbContext, DDL or migrations. The previously approved rule remains: complete and explicitly approve every Branch physical schema group and the final Central/Branch reconciliation first. All new Classes, when implementation is later authorized, must include Arabic XML documentation.
