@@ -136,8 +136,11 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 - TD-32I: Central online commerce, customer, loyalty, complaints and fulfillment physical mapping aligned to TD-22; defines restricted Branch assigned-order projection and execution boundary.
 - TD-32J: Operations, expenses, maintenance, alerts, audit, reporting and Branch execution physical mapping aligned to TD-23; payroll remains a tracking placeholder.
 - TD-32L: Central stocktake governance, transfer authority, replenishment/expiry policies and versioned read-only projections of Branch inventory state; movement/disposal facts remain append-only.
+- TD-32M: Branch inventory reconciliation, variance allocation, partial transfer receipt and Central inventory snapshot closure.
 
 These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. They must be reconciled back into TD-13/TD-14 and module specifications before migrations.
+
+**Numeric-code design closure (2026-12-02):** TD-34 Sections 2–16 now provide the complete reviewed stable numeric catalogues, and TD-34 Section 6 maps every reviewed persisted numeric code column in TD-32A–TD-32M to a named CHECK and exact allowlist predicate. This is a design contract only; it is not executable DDL or proof of deployed constraints. The 15 existing Domain enum declarations are recorded and match TD-34 in Section 18. Actual SQL/EF parity and SQL Server 2025 integration evidence remain open.
 
 ## 6. EF Core implementation boundary
 
@@ -152,7 +155,7 @@ These supplements refine or supersede earlier logical wording where explicitly s
 
 1. Finalize Central detailed physical definitions in this order: Identity/Organization; Product Catalog; Suppliers/Procurement/Receiving/Invoices; Supplier Payments; Pricing/Promotions; Online Orders/Payments; Customers/Loyalty; approvals/operations/maintenance/alerts/audit/reporting; Central synchronization.
 2. Finalize Branch detailed physical definitions: Access/Offline; projections; Inventory/Batches/Reservations; POS/Sales/Returns; Shifts/Cash Drawer; Receiving/Fulfillment; Branch synchronization.
-3. Reconcile every FK, cross-database correlation GUID, index, status code, snapshot, audit and transaction boundary against TD-14, TD-24, TD-26 and TD-31.
+3. Reconcile every FK, cross-database correlation GUID, index, numeric code/CHECK, snapshot, audit and transaction boundary against TD-13, TD-14, TD-24, TD-26, TD-31 and TD-34.
 4. Approve the completed Central and Branch schema packages.
 5. Add entities, configurations and the two DbContexts; create the initial migrations and validate them against SQL Server 2025.
 6. Implement the first vertical slice only after schema migration succeeds.
@@ -164,7 +167,8 @@ These supplements refine or supersede earlier logical wording where explicitly s
 - Supplier payment header/allocation structure and immutable PurchaseOrderRevisions are physically specified in TD-32C; integration tests must validate same-supplier allocation and outstanding-payable concurrency.
 - Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
 - SQL Server integration/build validation is still required in an environment with the .NET 10 SDK and SQL Server 2025.
-- TD-32L stocktake, transfer, projection idempotency and policy indexes require SQL Server integration tests before migrations are accepted. TD-32M's three inventory tables are already represented in TD-13; TD-20's invoice-line attribute snapshot is added in the current 226-entry TD-13 inventory/TD-24 reconciliation.
+- TD-32L/TD-32M stocktake, transfer, variance allocation, projection idempotency, named numeric CHECKs and policy indexes require SQL Server integration tests before migrations are accepted. TD-32M's three inventory tables are already represented in TD-13; TD-20's invoice-line attribute snapshot is added in the current 226-entry TD-13 inventory/TD-24 reconciliation.
+- Numeric code catalogue and named-CHECK design mapping are closed in TD-34/TD-32A–TD-32M. Remaining work is final physical package reconciliation/owner approval, followed by actual EF/SQL implementation and SQL Server 2025 proof; do not treat this documentation closure as implementation authorization.
 
 ## 9. Approval record
 

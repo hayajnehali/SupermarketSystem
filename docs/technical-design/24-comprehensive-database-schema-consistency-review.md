@@ -325,7 +325,7 @@ A fresh comparison of the current TD-13 table rows against TD-15–TD-23 and TD-
 
 1. `sales.SalesInvoiceLineAttributeSnapshots` was fully specified in TD-20 §5.4 and included in the TD-32 Central/Branch projection register, but was absent from the TD-13 candidate inventory. It is now included as a Branch-authoritative immutable invoice-line child with a Central read-only projection.
 2. TD-14 did not explicitly list the relationships for invoice-line attribute snapshots, Central employee sessions, delivery-shift coordinators/assignments, fulfillment exception decision lines, refund lines and refund-method exception decisions. These relationships are now added in TD-14 §15.4, preserving the database ownership and correlation boundaries defined by the detailed module schemas.
-3. TD-18/TD-20/TD-21 listed several enum labels without numeric values or omitted a Domain enum value. The already implemented Branch Domain enum values are now mirrored for inventory location/batch/movement/reservation, cashier shifts/drawer transactions, invoice/payment statuses, suspended sales and returns, with matching SQL CHECK constraints; no new status policy was introduced. This does not close the broader code-registry gate for the remaining modules.
+3. TD-18/TD-20/TD-21 listed several enum labels without numeric values or omitted a Domain enum value. The already implemented Branch Domain enum values are now mirrored for inventory location/batch/movement/reservation, cashier shifts/drawer transactions, invoice/payment statuses, suspended sales and returns, with matching SQL CHECK constraints; no new status policy was introduced. This was the status at the 2026-12-01 checkpoint. The numeric code registry and physical named-CHECK design mapping are now closed by TD-34 Sections 6, 17–19 and the TD-32A–TD-32M supplements; executable SQL/EF/test parity remains a separate gate.
 
 The current inventory count is 226 unique entries: 220 fully specified domain tables, five TD-12 synchronization tables and one payroll-tracking placeholder. This count is a row-level count of all table entries in TD-13, including its reconciliation addenda. The earlier 222-entry count is retained as the historical 2026-11-29 checkpoint.
 
@@ -341,7 +341,7 @@ The owner approved the consolidated technical recommendations as binding design 
 1. **Offline employee authentication:** Use a Branch-local offline verifier specifically designed for offline authentication. Never copy Central ASP.NET Identity password hashes, SecurityStamp values or reusable Central tokens into Branch. Cryptographic construction, key custody/rotation, revocation, compromise response and threat-model evidence remain mandatory security deliverables before enabling Offline login.
 2. **Customer browser authentication:** Use Secure, HttpOnly and appropriately SameSite cookies for browser token transport, with CSRF protection. Refresh tokens must rotate, be stored only as hashes server-side, and support reuse detection/revocation. Exact Access/Refresh lifetimes and full revocation semantics remain a security specification gate; do not hard-code invented durations in this schema decision.
 3. **Online cash-refund handover:** Retain the approved ManualDocumentOrIdentityCheck verification method; no OTP or e-signature is introduced. Record the verification method/result, handover actor, Branch, timestamp, related RefundId/OperationId and evidence reference/audit outcome. Minimize evidence collection and restrict access. Retention duration remains governed by the legally validated retention schedule.
-4. **Supplier payment references:** PaymentReference uses exact, case-sensitive binary comparison through column-level Latin1_General_100_BIN2; preserve the accepted original value and reject invalid whitespace explicitly rather than silently normalizing it. The Supplier Payment PaymentMethod remains a stable tinyint code; its complete numeric catalogue and matching CHECK constraint must be published before DDL. See TD-17.
+4. **Supplier payment references:** PaymentReference uses exact, case-sensitive binary comparison through column-level Latin1_General_100_BIN2; preserve the accepted original value and reject invalid whitespace explicitly rather than silently normalizing it. The Supplier Payment PaymentMethod is the stable tinyint catalogue published in TD-17/TD-34 Section 16 and its named CHECK is specified in TD-32C Section 14. Actual DDL deployment and SQL Server verification remain implementation gates.
 5. **Conversion precision:** decimal(18,6) is the canonical precision for every unit-conversion factor and immutable conversion snapshot across Central and Branch. Quantity remains decimal(18,3). The provisional decimal(18,9) values in TD-32L/TD-32M are superseded and aligned. Use the approved three-decimal quantity normalization and midpoint-away-from-zero rule; do not reuse monetary precision/rounding rules.
 6. **Retention/privacy:** No retention duration is invented by this approval. Establish a data-classification retention matrix for personal, financial, audit, security, provider-event and attachment/evidence data; validate statutory periods in Jordan, access/redaction controls, archival, legal holds and deletion authorization before production rollout.
 7. **Provider adapters:** Implement a separate adapter contract per provider, based on that provider's official API/webhook/signature specifications. Require compatibility tests for signatures, event schemas/versioning, retries, duplicate/out-of-order delivery, timeout ambiguity and settlement/reconciliation. Provider-account-scoped idempotency remains mandatory.
@@ -352,7 +352,7 @@ The owner approved the consolidated technical recommendations as binding design 
 12. **Branch/Central physical completion:** Complete the Branch physical package and reconcile every Central/Branch projection, ownership, source identity, status, precision, FK and synchronization boundary before final physical sign-off. No DbContext, EF configurations, DDL or migrations before both physical packages are explicitly approved.
 13. **Refund exception decision cardinality:** Exactly one final Central decision per RefundMethodExceptionRequest. Enforce UNIQUE on RefundMethodExceptionDecisions.RefundMethodExceptionRequestId. A reconsideration after rejection is a new request; preserve prior request/decision history. TD-21 is updated.
 14. **Store policy approver:** online.StorePolicies.ApprovedByUserId is a local Central FK to auth.Users.UserId with restrictive delete behavior. Application validation requires an active Employee account and the policy-approval permission. TD-22 is updated.
-15. **Stable numeric code registry:** All tinyint status/type/reason fields use stable, explicitly assigned numeric values, one deduplicated registry, and named SQL CHECK constraints, aligned with Domain enums. Existing assigned/implemented values are immutable; no numeric values are inferred or reassigned during reconciliation. Supplier payment method and other not-yet-assigned catalogues remain implementation gates until enumerated and reviewed.
+15. **Stable numeric code registry:** All reviewed tinyint status/type/reason fields across TD-15–TD-23 now have stable, explicitly assigned numeric values in the deduplicated TD-34 registry and named SQL CHECK design contracts in TD-32A–TD-32M. Existing assigned/implemented values are immutable; no numeric values are inferred or reassigned. The 15 existing Domain enum declarations were checked against TD-34 and match; new enums remain deferred until their owning Domain modules exist. This closes catalogue and design mapping, not executable DDL, EF mapping or SQL Server test evidence.
 
 ### 13.2 Gate status after approval
 
@@ -363,7 +363,7 @@ The owner approved the consolidated technical recommendations as binding design 
 - Offline employee verifier cryptographic construction, key custody/rotation, revocation and threat-model review.
 - Customer token lifetimes, revocation/reuse-detection tests and security review.
 - Legally validated retention matrix, privacy/redaction and archival controls.
-- Final numeric catalogue for Supplier PaymentMethod and all remaining unassigned tinyint fields, including Domain enum parity and SQL CHECK inventory.
+- Automated reflection-based registry-to-Domain parity tests, actual EF/SQL CHECK implementation, Branch SQL Server integration-test coverage and SQL Server 2025 execution evidence.
 - Provider-by-provider official contract compatibility tests and settlement ingestion details.
 - Report-by-report formulas, examples and reconciliation acceptance evidence.
 - SQL Server 2025 integration/concurrency/recovery test execution.
@@ -374,3 +374,25 @@ The return-batch restoration decision is closed; the related SQL concurrency/lin
 ### 13.3 Implementation boundary
 
 These approvals authorize documentation and physical-design reconciliation only. They do not authorize EF Core entities/configurations, BranchDbContext, CentralDbContext, DDL or migrations. The previously approved rule remains: complete and explicitly approve every Branch physical schema group and the final Central/Branch reconciliation first. All new Classes, when implementation is later authorized, must include Arabic XML documentation.
+
+
+## 14. Numeric code catalogue and physical CHECK mapping closure — 2026-12-02
+
+The owner-approved numeric catalogue work and the physical-schema named-CHECK design mapping are complete for the reviewed TD-15 through TD-23 code families:
+
+1. TD-34 Sections 2–16 provide the stable numeric registry, including the formerly incomplete TD-15, TD-17 and TD-22 catalogues.
+2. TD-34 Section 6 maps the reviewed persisted code columns to their owning database, exact schema/table/column, required named CHECK and exact allowed-value predicate.
+3. TD-32A through TD-32M carry the corresponding physical design contracts. Central/Branch projections preserve their source code family and meaning; the intentionally narrower Branch payment subsets remain explicit.
+4. TD-34 Section 18 records the 15 existing Domain enum declarations checked against the registry. Their numeric members match; the two Branch payment enums remain intentionally narrower than the Central payment catalogues.
+5. This closure is documentation/design evidence only. It does not assert that a SQL constraint exists in a deployed database or that EF configurations/migrations have been implemented.
+
+### 14.1 Remaining gates
+
+- Complete the final Central and Branch physical-schema package reconciliation against TD-13, TD-14, TD-24, TD-26 and TD-31, including every table, FK, unique/filtered index, rowversion, precision, source identity and projection boundary.
+- Obtain explicit owner approval for every physical schema group and the final Central/Branch reconciliation. The 17-group work plan remains a design/approval process; this update does not approve any outstanding group.
+- Only after physical approval, implement EF mappings and the two isolated DbContexts, then generate migrations.
+- Add automated registry-to-Domain reflection tests and registry-to-SQL metadata tests.
+- Add Branch SQL Server integration coverage and execute all named CHECK positive/negative tests on SQL Server 2025, together with concurrency, replay and projection-idempotency tests.
+- Complete the outstanding security, retention, provider-compatibility and reporting evidence gates listed in Section 13.2.
+
+The implementation prohibition in Section 13.3 remains unchanged: no BranchDbContext, CentralDbContext, EF configurations, DDL or migrations before all physical schema groups and the final Central/Branch reconciliation are explicitly approved.
