@@ -109,3 +109,49 @@ Before DbContext/migrations:
 ## 9. Approved audit actor column name
 
 The generic audit actor column is `ActorId uniqueidentifier NULL` in both Central and Branch AuditEntries. This replaces any reference to `ActorUserId` in audit indexing or mapping. ActorType identifies the namespace; do not add a universal FK to auth.Users because Service/System actors are valid. The actor/time index is (ActorId, OccurredAtUtc).
+
+
+## 10. Numeric code CHECK constraints
+
+The following named CHECK constraints are required for the TD-23 code columns. For Branch-originated facts with Central synchronized copies, the same constraint name and predicate are applied independently in both databases. These are design contracts; no executable DDL or migrations are created by this supplement.
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Branch and Central copy | `operations.ExpenseRequests.RequestStatus` | ExpenseRequestStatus | `CK_ExpenseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5,6,7)` |
+| Branch and Central reference | `operations.ExpenseRequestDocuments.DocumentStage` | ExpenseDocumentStage | `CK_ExpenseRequestDocuments_DocumentStage_Code` | `DocumentStage IN (1,2,3,4,5)` |
+| Central | `operations.ExpenseApprovals.Decision` | ExpenseDecision | `CK_ExpenseApprovals_Decision_Code` | `Decision IN (1,2,3)` |
+| Branch and Central copy | `operations.ExpenseExecutions.ExecutionStatus` | ExpenseExecutionStatus | `CK_ExpenseExecutions_ExecutionStatus_Code` | `ExecutionStatus IN (1,2,3)` |
+| Central | `operations.CashDeposits.DepositStatus` | DepositStatus | `CK_CashDeposits_DepositStatus_Code` | `DepositStatus IN (1,2,3,4,5,6)` |
+| Central and Branch asset projection | `maintenance.MaintainableAssets.AssetType` | AssetType | `CK_MaintainableAssets_AssetType_Code` | `AssetType IN (1,2,3,4,5,6)` |
+| Central and Branch asset projection | `maintenance.MaintainableAssets.AssetStatus` | AssetStatus | `CK_MaintainableAssets_AssetStatus_Code` | `AssetStatus IN (1,2,3)` |
+| Branch and Central workflow copy | `maintenance.MaintenanceRequests.Urgency` | MaintenanceUrgency | `CK_MaintenanceRequests_Urgency_Code` | `Urgency IN (1,2,3,4)` |
+| Branch and Central workflow copy | `maintenance.MaintenanceRequests.RequestStatus` | MaintenanceRequestStatus | `CK_MaintenanceRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5,6,7,8)` |
+| Central | `maintenance.MaintenanceAssignments.AssignmentStatus` | MaintenanceAssignmentStatus | `CK_MaintenanceAssignments_AssignmentStatus_Code` | `AssignmentStatus IN (1,2,3,4)` |
+| Central | `maintenance.MaintenanceDocuments.DocumentType` | MaintenanceDocumentType | `CK_MaintenanceDocuments_DocumentType_Code` | `DocumentType IN (1,2,3,4,5)` |
+| Central | `maintenance.MaintenanceRequestEvents.EventType` | MaintenanceEventType | `CK_MaintenanceRequestEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6,7,8)` |
+| Central | `alerts.AlertDefinitions.Importance` | AlertImportance | `CK_AlertDefinitions_Importance_Code` | `Importance IN (1,2,3,4,5)` |
+| Central | `alerts.AlertEvents.ImportanceSnapshot` | AlertImportance | `CK_AlertEvents_ImportanceSnapshot_Code` | `ImportanceSnapshot IN (1,2,3,4,5)` |
+| Central | `alerts.AlertEvents.AlertStatus` | AlertStatus | `CK_AlertEvents_AlertStatus_Code` | `AlertStatus IN (1,2,3,4,5)` |
+| Central | `alerts.AlertRecipients.RecipientStatus` | AlertRecipientStatus | `CK_AlertRecipients_RecipientStatus_Code` | `RecipientStatus IN (1,2,3,4)` |
+| Central | `alerts.AlertDeliveries.Channel` | AlertNotificationChannel | `CK_AlertDeliveries_Channel_Code` | `Channel IN (1,2,3)` |
+| Central | `alerts.AlertDeliveries.DeliveryStatus` | AlertDeliveryStatus | `CK_AlertDeliveries_DeliveryStatus_Code` | `DeliveryStatus IN (1,2,3)` |
+| Central | `alerts.AlertActions.ActionType` | AlertActionType | `CK_AlertActions_ActionType_Code` | `ActionType IN (1,2,3,4)` |
+| Central and Branch local | `audit.AuditEntries.ActorType` | AuditActorType | `CK_AuditEntries_ActorType_Code` | `ActorType IN (1,2,3,4)` |
+| Central and Branch local | `audit.AuditEntries.Source` | AuditSource | `CK_AuditEntries_Source_Code` | `Source IN (1,2,3,4)` |
+| Central and Branch local | `audit.AuditEntries.Outcome` | AuditOutcome | `CK_AuditEntries_Outcome_Code` | `Outcome IN (1,2,3)` |
+| Central and Branch-originated | `audit.SecurityEvents.EventType` | SecurityEventType | `CK_SecurityEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6)` |
+| Central and Branch-originated | `audit.SecurityEvents.Severity` | SecuritySeverity | `CK_SecurityEvents_Severity_Code` | `Severity IN (1,2,3,4)` |
+| Central and Branch-originated | `audit.SecurityEvents.Source` | SecuritySource | `CK_SecurityEvents_Source_Code` | `Source IN (1,2)` |
+| Central and Branch-originated | `audit.SecurityEvents.ReviewStatus` | SecurityReviewStatus | `CK_SecurityEvents_ReviewStatus_Code` | `ReviewStatus IN (1,2,3,4)` |
+| Central | `audit.SecurityEventReviews.ReviewOutcome` | SecurityReviewOutcome | `CK_SecurityEventReviews_ReviewOutcome_Code` | `ReviewOutcome IN (1,2,3,4)` |
+| Central | `reporting.ReportRunRecords.RunStatus` | ReportRunStatus | `CK_ReportRunRecords_RunStatus_Code` | `RunStatus IN (1,2,3,4)` |
+
+### 10.1 Semantic safeguards
+
+1. TD-23 `AssetType` is a general maintainable-asset catalogue. It is not the TD-15 `RegisteredDeviceType`; Refrigerator is valid here but intentionally excluded from the registered access-device catalogue.
+2. `AlertImportance` is shared by AlertDefinitions.Importance and AlertEvents.ImportanceSnapshot. It is not interchangeable with TD-23 `SecuritySeverity`, despite overlapping labels.
+3. `AlertNotificationChannel` (InApp/Email/MobilePush) is distinct from TD-22 customer-notification channels (Website/Email).
+4. `AuditSource` (Central/Branch/API/Worker) and `SecuritySource` (Central/Branch) are separate code families with different allowlists. Do not share an enum or constraint.
+5. AuditEntries are stored locally in both databases; apply the same code contracts to each local copy. SecurityEvents may originate in Branch and synchronize to Central; preserve the source values exactly.
+6. PayrollTrackingRecords has no status/code catalogue in this release. Do not invent payroll codes or a payroll workflow.
+7. CHECK allowlists do not replace Application workflow transition rules, authorization, actor validation or append-only history requirements.

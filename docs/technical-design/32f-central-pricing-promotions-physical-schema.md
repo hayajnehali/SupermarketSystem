@@ -174,3 +174,35 @@ For CouponUsageQuotas, quantity columns are omitted; coupon quotas count redempt
 - CHECK ValidToUtc > ValidFromUtc and QuotaStatus IN (1,2,3,4,5).
 - Quota issuance/update uses rowversion plus an atomic conditional update so aggregate allocations cannot exceed configured global/customer caps. Unique scope indexes prevent duplicate quota rows for the same scope and validity start regardless of status; overlapping validity periods are rejected transactionally. A revoked/exhausted historical quota remains retained and a new quota uses a new ValidFromUtc.
 - Branch projection uses the same quota GUID, Central source version and payload hash, with no cross-database FK. Branch consumption is committed atomically with the redemption record.
+
+
+## 12. Numeric code CHECK constraints
+
+The following named CHECK constraints are required for all persisted code columns in the Central pricing/promotion schema and the corresponding approved Branch read-only projections. Names are identical in each independent database; predicates are applied to the local table copy. These are design contracts, not executable DDL.
+
+| Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| `pricing.PriceVersions.VersionStatus` | PricingVersionStatus | `CK_PriceVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
+| `pricing.PromotionVersions.VersionStatus` | PricingVersionStatus | `CK_PromotionVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
+| `pricing.Promotions.PromotionScope` | PromotionScope | `CK_Promotions_PromotionScope_Code` | `PromotionScope IN (1,2)` |
+| `pricing.Promotions.PromotionStatus` | PromotionStatus | `CK_Promotions_PromotionStatus_Code` | `PromotionStatus IN (1,2,3,4,5,6)` |
+| `pricing.Promotions.CombinationMode` | CombinationMode | `CK_Promotions_CombinationMode_Code` | `CombinationMode IN (1,2)` |
+| `pricing.PromotionConditions.LogicalOperator` | LogicalOperator | `CK_PromotionConditions_LogicalOperator_Code` | `LogicalOperator IN (1,2)` |
+| `pricing.PromotionConditions.ConditionType` | ConditionType | `CK_PromotionConditions_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
+| `pricing.PromotionConditions.Operator` | Operator | `CK_PromotionConditions_Operator_Code` | `Operator IN (1,2,3,4,5,6,7)` |
+| `pricing.PromotionRewards.RewardType` | RewardType | `CK_PromotionRewards_RewardType_Code` | `RewardType IN (1,2,3,4)` |
+| `pricing.Coupons.CouponStatus` | CouponStatus | `CK_Coupons_CouponStatus_Code` | `CouponStatus IN (1,2,3,4)` |
+| `pricing.PromotionRedemptions.TransactionType` | PromotionRedemptionTransactionType | `CK_PromotionRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
+| `pricing.CouponRedemptions.TransactionType` | CouponRedemptionTransactionType | `CK_CouponRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
+| `pricing.CouponRedemptions.RedemptionStatus` | RedemptionStatus | `CK_CouponRedemptions_RedemptionStatus_Code` | `RedemptionStatus IN (1,2,3)` |
+| `pricing.PromotionUsageQuotas.QuotaStatus` | QuotaStatus | `CK_PromotionUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
+| `pricing.CouponUsageQuotas.QuotaStatus` | QuotaStatus | `CK_CouponUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
+
+**Enforcement notes**
+
+1. Apply each allowlist to the Central authority and every persisted Branch projection/event copy of the same table. The local database owns its constraint; no cross-database FK is introduced.
+2. `PricingVersionStatus` is one shared lifecycle catalogue for PriceVersions and PromotionVersions, but each table receives its own named CHECK.
+3. Promotion and coupon redemption transaction types remain separate code families even though their current numeric members match.
+4. `Operator` permits the seven registry members at the row level. The narrower valid operator set for each ConditionType remains an additional Application/Domain validation; do not encode that cross-field rule as a misleading global allowlist.
+5. `ConditionType` and `RewardType` are the closed TD-32F catalogues recorded in TD-34 Section 11.1. Unknown values must be rejected at persistence boundaries.
+6. `QuotaStatus` has the same symbolic set for promotion and coupon quota rows, but each owning table has its own named constraint.
