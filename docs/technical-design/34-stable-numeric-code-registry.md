@@ -155,6 +155,51 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
 | Central | `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `IN (1,2,3)` | TD-32I |
 | Central | `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
+
+| Central | `crm.Customers.CustomerStatus` | `CK_Customers_CustomerStatus_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
+| Central | `crm.CustomerPhoneVerifications.VerificationStatus` | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
+| Central | `online.Carts.CartStatus` | `CK_Carts_CartStatus_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central and Branch order projection | `online.Orders.SourceType` | `CK_Orders_SourceType_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central and Branch order projection | `online.Orders.FulfillmentType` | `CK_Orders_FulfillmentType_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central and Branch order projection | `online.Orders.OrderStatus` | `CK_Orders_OrderStatus_Code` | `IN (1,2,3,4,5,6,7,8,9,10)` | TD-22 / TD-32I |
+| Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | `CK_OrderStatusHistory_PreviousStatus_Code` | `IS NULL OR IN (1,2,3,4,5,6,7,8,9,10)` | TD-22 / TD-32I |
+| Central | `online.OrderStatusHistory.NewStatus` | `CK_OrderStatusHistory_NewStatus_Code` | `IN (1,2,3,4,5,6,7,8,9,10)` | TD-22 / TD-32I |
+| Central | `online.OrderReservations.ReservationStatus` | `CK_OrderReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Central | `online.OrderReservations.ReleaseReason` (nullable) | `CK_OrderReservations_ReleaseReason_Code` | `IS NULL OR IN (1,2,3,4)` | TD-22 / TD-32I |
+| Central | `online.OrderCancellationRequests.CancellationStage` | `CK_OrderCancellationRequests_CancellationStage_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central | `online.OrderCancellationRequests.RequestStatus` | `CK_OrderCancellationRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central | `online.OrderCancellationDecisions.Decision` | `CK_OrderCancellationDecisions_Decision_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central | `online.OrderCancellationDecisionLines.ProductDisposition` | `CK_OrderCancellationDecisionLines_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
+| Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskType` | `CK_FulfillmentTasks_TaskType_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskStatus` | `CK_FulfillmentTasks_TaskStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionType` | `CK_FulfillmentExceptions_ExceptionType_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
+| Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionStatus` | `CK_FulfillmentExceptions_ExceptionStatus_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central | `online.OrderNotifications.Channel` | `CK_OrderNotifications_Channel_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central | `online.OrderNotifications.NotificationStatus` | `CK_OrderNotifications_NotificationStatus_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central | `online.NotificationDeliveryAttempts.DeliveryStatus` | `CK_NotificationDeliveryAttempts_DeliveryStatus_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central and restricted Branch projection | `crm.LoyaltyAccounts.AccountStatus` | `CK_LoyaltyAccounts_AccountStatus_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central and Branch durable event | `crm.LoyaltyPointTransactions.TransactionType` | `CK_LoyaltyPointTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Central and Branch durable event | `crm.LoyaltyPointTransactions.SourceType` | `CK_LoyaltyPointTransactions_SourceType_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Central | `crm.LoyaltyPointLots.LotStatus` | `CK_LoyaltyPointLots_LotStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Central | `crm.LoyaltyPointLotAllocations.AllocationType` | `CK_LoyaltyPointLotAllocations_AllocationType_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central | `crm.CustomerComplaints.ComplaintStatus` | `CK_CustomerComplaints_ComplaintStatus_Code` | `IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Central | `crm.ComplaintActions.ActionType` | `CK_ComplaintActions_ActionType_Code` | `IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Central | `crm.ComplaintActions.PreviousStatus` (nullable) | `CK_ComplaintActions_PreviousStatus_Code` | `IS NULL OR IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Central | `crm.ComplaintActions.NewStatus` (nullable) | `CK_ComplaintActions_NewStatus_Code` | `IS NULL OR IN (1,2,3,4,5,6)` | TD-22 / TD-32I |
+| Branch | `fulfillment.PickingSessions.SessionStatus` | `CK_PickingSessions_SessionStatus_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
+| Branch | `fulfillment.PickingLines.LineStatus` | `CK_PickingLines_LineStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Branch | `fulfillment.PickingLineScans.ScanResult` | `CK_PickingLineScans_ScanResult_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central and Branch assignment projection | `fulfillment.DeliveryAssignments.AssignmentStatus` | `CK_DeliveryAssignments_AssignmentStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Branch and Central synchronized copy | `fulfillment.DeliveryAttempts.AttemptStatus` | `CK_DeliveryAttempts_AttemptStatus_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Branch and Central synchronized copy | `fulfillment.PickupHandovers.VerificationMethod` | `CK_PickupHandovers_VerificationMethod_Code` | `IN (1)` | TD-22 / TD-32I |
+| Branch and Central synchronized copy | `fulfillment.PickupHandovers.HandoverStatus` | `CK_PickupHandovers_HandoverStatus_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Branch | `fulfillment.FailedDeliveryReturns.ReturnStatus` | `CK_FailedDeliveryReturns_ReturnStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Branch | `fulfillment.DeliveryReturnInspections.InspectionOutcome` | `CK_DeliveryReturnInspections_InspectionOutcome_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
+| Central | `fulfillment.DeliveryDisputes.DisputeStatus` | `CK_DeliveryDisputes_DisputeStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
+| Central | `fulfillment.DeliveryDisputeDecisions.Decision` | `CK_DeliveryDisputeDecisions_Decision_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | `CK_PickupNonCollectionCases_CaseStatus_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
 | Central | `catalog.Products.ProductStatus` | `CK_Products_ProductStatus_Code` | `IN (1,2,3)` | TD-32B |
 | Central | `catalog.ProductUnits.UnitKind` | `CK_ProductUnits_UnitKind_Code` | `IN (1,2,3,4,5)` | TD-32B |
 | Branch and Central projection | `inventory.WarehouseLocations.LocationType` | `CK_WarehouseLocations_LocationType_Code` | `IN (1,2,3,4)` | TD-32E / TD-32L |
@@ -256,9 +301,9 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
+TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, TD-32I/TD-22 online commerce and fulfillment, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
-- TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
+- TD-32I / TD-22: customer, order, reservation, cancellation, fulfillment task/exception/picking/delivery, notification, loyalty, complaint, return, dispute and retention code fields now have named allowlists in Section 6.1 and TD-32I Section 15.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
 
 “Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
@@ -373,7 +418,7 @@ The owner approves the numeric mappings below for complete TD-22 catalogues. The
 | ComplaintCategory | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 | CRM complaints |
 | ComplaintStatus | New=1, Assigned=2, InProgress=3, WaitingCustomer=4, Resolved=5, Closed=6 | CRM complaints |
 | ComplaintActionType | Note=1, StatusChanged=2, Contacted=3, Resolved=4, Reopened=5, Closed=6 | CRM complaints |
-| CustomerSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | Customer sessions |
+| PickingSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | fulfillment.PickingSessions.SessionStatus |
 | FulfillmentLineStatus | Pending=1, Matched=2, Mismatch=3, Unavailable=4, Completed=5 | Fulfillment lines |
 | BarcodeScanResult | Match=1, Mismatch=2, UnknownBarcode=3 | Fulfillment scanning |
 | FulfillmentAssignmentStatus | Assigned=1, Accepted=2, InProgress=3, Completed=4, Cancelled=5 | Fulfillment assignments |
