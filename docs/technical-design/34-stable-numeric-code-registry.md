@@ -118,7 +118,6 @@ This section distinguishes a CHECK expression described in a design document fro
 ### 6.1 Named code CHECK constraints explicitly specified
 
 The names and predicates below are specified in the physical-design documents. They are not yet executable SQL constraints; the repository has not generated the corresponding migrations.
-
 | Owning database | Table.Column | Required named constraint | Required predicate | Source |
 |---|---|---|---|---|
 | Central | `org.RegisteredDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32A |
@@ -128,7 +127,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | `IN (1,2,3,4,5)` | TD-32C |
 | Central | `procurement.SupplierPayments.PaymentStatus` | `CK_SupplierPayments_PaymentStatus_Code` | `IN (1,2,3,4,5)` | TD-32C |
 | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | `IN (1,2,3,4,5,6,7)` | TD-17 / TD-32C |
-
 | Central | `procurement.Suppliers.SupplierStatus` | `CK_Suppliers_SupplierStatus_Code` | `IN (1,2,3)` | TD-17 / TD-32C |
 | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `IS NULL OR IN (1,2,3)` | TD-17 / TD-32C |
 | Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | `CK_SupplierReturnTerms_CompensationMethod_Code` | `IS NULL OR IN (1,2,3,4)` | TD-17 / TD-32C |
@@ -173,7 +171,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Central online | `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1,2)` | TD-32H; Central catalogue |
 | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H; Branch subset |
 | Central online | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H; Central catalogue |
-
 | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
 | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `IN (1,2,3,4)` | TD-20 / TD-32G |
 | Branch | `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `IN (1,2)` | TD-20 / TD-32G |
@@ -196,8 +193,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `payments.PaymentReconciliations.ReconciliationStatus` | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-21 / TD-32H |
 | Central | `payments.PaymentReconciliationLines.MatchStatus` | `CK_PaymentReconciliationLines_MatchStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
 | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
-
-
 | Central and Branch projection | `pricing.PriceVersions.VersionStatus` | `CK_PriceVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
 | Central and Branch projection | `pricing.PromotionVersions.VersionStatus` | `CK_PromotionVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
 | Central and Branch projection | `pricing.Promotions.PromotionScope` | `CK_Promotions_PromotionScope_Code` | `IN (1,2)` | TD-32F |
@@ -241,8 +236,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Central and Branch-originated | `audit.SecurityEvents.ReviewStatus` | `CK_SecurityEvents_ReviewStatus_Code` | `IN (1,2,3,4)` | TD-32J |
 | Central | `audit.SecurityEventReviews.ReviewOutcome` | `CK_SecurityEventReviews_ReviewOutcome_Code` | `IN (1,2,3,4)` | TD-32J |
 | Central | `reporting.ReportRunRecords.RunStatus` | `CK_ReportRunRecords_RunStatus_Code` | `IN (1,2,3,4)` | TD-32J |
-
-
 | Central | `auth.Users.AccountType` | `CK_Users_AccountType_Code` | `IN (1,2)` | TD-32A |
 | Central | `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `IN (1,2,3)` | TD-32A |
 | Central | `auth.CustomerSessions.RevocationReason` (nullable) | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` | TD-32A |
@@ -251,7 +244,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch and Central invoice-history copy | `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `IN (1,2,3,4)` | TD-32G / TD-32K |
 | Branch | `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | TD-32G |
 | Branch | `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `IN (1,2)` | TD-32G |
-
 | Central | `crm.Customers.CustomerStatus` | `CK_Customers_CustomerStatus_Code` | `IN (1,2,3,4)` | TD-32I |
 | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
 | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `IN (1,2,3,4)` | TD-32I |
@@ -297,7 +289,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `IN (1,2)` | TD-32I |
 | Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | `CK_PickupNonCollectionCases_CaseStatus_Code` | `IN (1,2,3,4)` | TD-32I |
 
-Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
+Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, FreeDeliveryRules.ConditionPayload JSON object validity, `CK_SalesInvoiceLines_ManualWeightActor_Consistency`, and `CK_DeliveryAttempts_AttemptNumber_One` (AttemptNumber=1). They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
