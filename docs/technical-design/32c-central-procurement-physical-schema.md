@@ -86,7 +86,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 
 CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central under the explicitly configured business-reference collation; do not normalize or rewrite the stored display value.
 
-`PaymentMethod` remains a tinyint referencing the approved SupplierPaymentMethod code list. That code list is not defined in the current approved TD-17 contract; its numeric values must be resolved before DDL/migration and must not be guessed.
+`PaymentMethod` is a tinyint referencing the owner-approved `SupplierPaymentMethod` catalogue in TD-34: Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. The physical implementation must add a named CHECK constraint allowing exactly (1,2,3,4,5); `OtherApproved` requires an explanatory external reference or payment note. This catalogue approval does not authorize migrations before the remaining physical-schema reconciliation gate.
 
 ### 6.2 `procurement.SupplierPaymentAllocations` — Central
 
