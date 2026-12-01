@@ -194,3 +194,71 @@ The following named SQL Server CHECK constraints are required on the Central tab
 Additional payload validation: `CK_FreeDeliveryRules_ConditionPayload_IsJson` enforces `ISJSON(ConditionPayload, OBJECT) = 1` (SQL Server 2022+ syntax; target SQL Server 2025). The Application Layer must validate the versioned payload shape against `ConditionType`; SQL JSON validity alone does not establish semantic validity. No dynamic SQL, executable expression or arbitrary predicate is permitted.
 
 `ComplaintCategory=7` is allowed because `CustomerComplaints.Description` is already required and carries the explanation. Notification types remain order-lifecycle events only. Fulfillment header decisions and line outcomes remain separate; pickup decisions do not mutate inventory. These constraints do not replace workflow transition validation or transaction/concurrency tests.
+
+
+## 15. Remaining TD-22 numeric code CHECK constraints
+
+The following named CHECK constraints complete the TD-22 code allowlists. Each table copy enforces the same code family locally; Central authority and Branch execution/projection boundaries remain unchanged. Existing Section 14 catalogues (DeliveryConditionType, FulfillmentExceptionDecision/ApprovedOutcome, OrderNotificationType, ComplaintCategory, PickupNonCollectionDecision and ProductDisposition) retain their named constraints already recorded in TD-34.
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Central | `crm.Customers.CustomerStatus` | CustomerStatus | `CK_Customers_CustomerStatus_Code` | `CustomerStatus IN (1,2,3,4)` |
+| Central | `crm.CustomerPhoneVerifications.VerificationStatus` | CustomerVerificationStatus | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `VerificationStatus IN (1,2,3,4,5)` |
+| Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | CustomerMergeResolutionStatus | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
+| Central | `online.Carts.CartStatus` | CartStatus | `CK_Carts_CartStatus_Code` | `CartStatus IN (1,2,3)` |
+| Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2)` |
+| Central and Branch order projection | `online.Orders.FulfillmentType` | FulfillmentType | `CK_Orders_FulfillmentType_Code` | `FulfillmentType IN (1,2)` |
+| Central and Branch order projection | `online.Orders.OrderStatus` | OrderStatus | `CK_Orders_OrderStatus_Code` | `OrderStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+| Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | OrderStatus | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+| Central | `online.OrderStatusHistory.NewStatus` | OrderStatus | `CK_OrderStatusHistory_NewStatus_Code` | `NewStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+| Central | `online.OrderReservations.ReservationStatus` | OrderReservationStatus | `CK_OrderReservations_ReservationStatus_Code` | `ReservationStatus IN (1,2,3,4,5,6)` |
+| Central | `online.OrderReservations.ReleaseReason` (nullable) | ReservationReleaseReason | `CK_OrderReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` |
+| Central | `online.OrderCancellationRequests.CancellationStage` | CancellationStage | `CK_OrderCancellationRequests_CancellationStage_Code` | `CancellationStage IN (1,2)` |
+| Central | `online.OrderCancellationRequests.RequestStatus` | CancellationRequestStatus | `CK_OrderCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+| Central | `online.OrderCancellationDecisions.Decision` | CancellationDecision | `CK_OrderCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Central | `online.OrderCancellationDecisionLines.ProductDisposition` | OrderCancellationProductDisposition | `CK_OrderCancellationDecisionLines_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
+| Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskType` | FulfillmentTaskType | `CK_FulfillmentTasks_TaskType_Code` | `TaskType IN (1,2,3)` |
+| Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskStatus` | FulfillmentTaskStatus | `CK_FulfillmentTasks_TaskStatus_Code` | `TaskStatus IN (1,2,3,4,5)` |
+| Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionType` | FulfillmentExceptionType | `CK_FulfillmentExceptions_ExceptionType_Code` | `ExceptionType IN (1,2,3,4)` |
+| Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionStatus` | FulfillmentExceptionStatus | `CK_FulfillmentExceptions_ExceptionStatus_Code` | `ExceptionStatus IN (1,2,3)` |
+| Central | `online.OrderNotifications.Channel` | CustomerNotificationChannel | `CK_OrderNotifications_Channel_Code` | `Channel IN (1,2)` |
+| Central | `online.OrderNotifications.NotificationStatus` | CustomerNotificationStatus | `CK_OrderNotifications_NotificationStatus_Code` | `NotificationStatus IN (1,2,3)` |
+| Central | `online.NotificationDeliveryAttempts.DeliveryStatus` | CustomerNotificationDeliveryStatus | `CK_NotificationDeliveryAttempts_DeliveryStatus_Code` | `DeliveryStatus IN (1,2)` |
+| Central and restricted Branch projection | `crm.LoyaltyAccounts.AccountStatus` | LoyaltyAccountStatus | `CK_LoyaltyAccounts_AccountStatus_Code` | `AccountStatus IN (1,2)` |
+| Central and Branch durable event | `crm.LoyaltyPointTransactions.TransactionType` | LoyaltyTransactionType | `CK_LoyaltyPointTransactions_TransactionType_Code` | `TransactionType IN (1,2,3,4,5,6)` |
+| Central and Branch durable event | `crm.LoyaltyPointTransactions.SourceType` | LoyaltySourceType | `CK_LoyaltyPointTransactions_SourceType_Code` | `SourceType IN (1,2,3,4,5)` |
+| Central | `crm.LoyaltyPointLots.LotStatus` | LoyaltyLotStatus | `CK_LoyaltyPointLots_LotStatus_Code` | `LotStatus IN (1,2,3,4,5)` |
+| Central | `crm.LoyaltyPointLotAllocations.AllocationType` | LoyaltyAllocationType | `CK_LoyaltyPointLotAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
+| Central | `crm.CustomerComplaints.ComplaintStatus` | ComplaintStatus | `CK_CustomerComplaints_ComplaintStatus_Code` | `ComplaintStatus IN (1,2,3,4,5,6)` |
+| Central | `crm.ComplaintActions.ActionType` | ComplaintActionType | `CK_ComplaintActions_ActionType_Code` | `ActionType IN (1,2,3,4,5,6)` |
+| Central | `crm.ComplaintActions.PreviousStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6)` |
+| Central | `crm.ComplaintActions.NewStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_NewStatus_Code` | `NewStatus IS NULL OR NewStatus IN (1,2,3,4,5,6)` |
+| Branch | `fulfillment.PickingSessions.SessionStatus` | PickingSessionStatus | `CK_PickingSessions_SessionStatus_Code` | `SessionStatus IN (1,2,3,4)` |
+| Branch | `fulfillment.PickingLines.LineStatus` | FulfillmentLineStatus | `CK_PickingLines_LineStatus_Code` | `LineStatus IN (1,2,3,4,5)` |
+| Branch | `fulfillment.PickingLineScans.ScanResult` | BarcodeScanResult | `CK_PickingLineScans_ScanResult_Code` | `ScanResult IN (1,2,3)` |
+| Central and Branch assignment projection | `fulfillment.DeliveryAssignments.AssignmentStatus` | FulfillmentAssignmentStatus | `CK_DeliveryAssignments_AssignmentStatus_Code` | `AssignmentStatus IN (1,2,3,4,5)` |
+| Branch and Central synchronized copy | `fulfillment.DeliveryAttempts.AttemptStatus` | DeliveryAttemptStatus | `CK_DeliveryAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2)` |
+| Branch and Central synchronized copy | `fulfillment.PickupHandovers.VerificationMethod` | VerificationMethod | `CK_PickupHandovers_VerificationMethod_Code` | `VerificationMethod IN (1)` |
+| Branch and Central synchronized copy | `fulfillment.PickupHandovers.HandoverStatus` | HandoverStatus | `CK_PickupHandovers_HandoverStatus_Code` | `HandoverStatus IN (1,2)` |
+| Branch | `fulfillment.FailedDeliveryReturns.ReturnStatus` | CustomerReturnStatus | `CK_FailedDeliveryReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5)` |
+| Branch | `fulfillment.DeliveryReturnInspections.InspectionOutcome` | ReturnInspectionOutcome | `CK_DeliveryReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
+| Central | `fulfillment.DeliveryDisputes.DisputeStatus` | DisputeStatus | `CK_DeliveryDisputes_DisputeStatus_Code` | `DisputeStatus IN (1,2,3,4,5)` |
+| Central | `fulfillment.DeliveryDisputeDecisions.Decision` | DisputeDecision | `CK_DeliveryDisputeDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | RetentionDurationUnit | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `RetentionDurationUnit IN (1,2)` |
+| Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | RetentionCaseStatus | `CK_PickupNonCollectionCases_CaseStatus_Code` | `CaseStatus IN (1,2,3,4)` |
+
+### 15.1 Additional non-code sequence constraint
+
+`fulfillment.DeliveryAttempts.AttemptNumber` is a sequence/count field, not an enum. The single-attempt business rule requires the named constraint `CK_DeliveryAttempts_AttemptNumber_OnlyOne` with predicate `AttemptNumber = 1`. Technical retries reuse the same OperationId and never create a second attempt row.
+
+### 15.2 Semantic safeguards
+
+1. OrderStatusHistory PreviousStatus/NewStatus reuse the OrderStatus code family; PreviousStatus is NULL only for the initial history row.
+2. OrderReservationStatus is distinct from stock reservation status in TD-18.
+3. CustomerNotificationChannel/Status/DeliveryStatus are three separate code families; CustomerNotificationChannel is Website/Email only and is not TD-23 AlertNotificationChannel.
+4. FulfillmentTaskStatus, FulfillmentAssignmentStatus, PickingSessionStatus, FulfillmentLineStatus and DeliveryAttemptStatus are separate lifecycles.
+5. Loyalty transaction type/source, lot status and allocation type are separate families. A return/reversal is not represented by mutating the original ledger row.
+6. ComplaintStatus and DisputeStatus are separate workflows. ComplaintActions status snapshots reuse ComplaintStatus, not a separate status catalogue.
+7. OrderCancellationProductDisposition, PickupNonCollectionProductDisposition and ReturnInspectionOutcome remain separate code families.
+8. CustomerReturnStatus maps to FailedDeliveryReturns.ReturnStatus in this schema; it does not describe a supplier return or POS SalesReturn.
+9. These allowlists do not replace state-transition, authorization, stock-inspection, refund or Central-command validation.
