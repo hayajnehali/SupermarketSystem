@@ -252,6 +252,51 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch | `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | TD-32G |
 | Branch | `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `IN (1,2)` | TD-32G |
 
+| Central | `crm.Customers.CustomerStatus` | `CK_Customers_CustomerStatus_Code` | `IN (1,2,3,4)` | TD-32I |
+| Central | `crm.CustomerPhoneVerifications.VerificationStatus` | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `IN (1,2,3,4)` | TD-32I |
+| Central | `online.Carts.CartStatus` | `CK_Carts_CartStatus_Code` | `IN (1,2,3)` | TD-32I |
+| Central; Branch assigned-order projection | `online.Orders.SourceType` | `CK_Orders_SourceType_Code` | `IN (1,2)` | TD-32I |
+| Central; Branch assigned-order projection | `online.Orders.FulfillmentType` | `CK_Orders_FulfillmentType_Code` | `IN (1,2)` | TD-32I |
+| Central; Branch assigned-order projection | `online.Orders.OrderStatus` | `CK_Orders_OrderStatus_Code` | `IN (1,2,3,4,5,6,7,8,9,10)` | TD-32I |
+| Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` | TD-32I |
+| Central | `online.OrderStatusHistory.NewStatus` | `CK_OrderStatusHistory_NewStatus_Code` | `NewStatus IN (1,2,3,4,5,6,7,8,9,10)` | TD-32I |
+| Central | `online.OrderReservations.ReservationStatus` | `CK_OrderReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32I |
+| Central | `online.OrderReservations.ReleaseReason` (nullable) | `CK_OrderReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` | TD-32I |
+| Central | `online.OrderCancellationRequests.CancellationStage` | `CK_OrderCancellationRequests_CancellationStage_Code` | `IN (1,2)` | TD-32I |
+| Central | `online.OrderCancellationRequests.RequestStatus` | `CK_OrderCancellationRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `online.OrderCancellationDecisions.Decision` | `CK_OrderCancellationDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
+| Central | `online.OrderCancellationDecisionLines.ProductDisposition` | `CK_OrderCancellationDecisionLines_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
+| Central; Branch assigned-task projection | `fulfillment.FulfillmentTasks.TaskType` | `CK_FulfillmentTasks_TaskType_Code` | `IN (1,2,3)` | TD-32I |
+| Central; Branch assigned-task projection | `fulfillment.FulfillmentTasks.TaskStatus` | `CK_FulfillmentTasks_TaskStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Branch origin; Central review copy | `fulfillment.FulfillmentExceptions.ExceptionType` | `CK_FulfillmentExceptions_ExceptionType_Code` | `IN (1,2,3,4)` | TD-32I |
+| Branch origin; Central review copy | `fulfillment.FulfillmentExceptions.ExceptionStatus` | `CK_FulfillmentExceptions_ExceptionStatus_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `online.OrderNotifications.Channel` | `CK_OrderNotifications_Channel_Code` | `IN (1,2)` | TD-32I |
+| Central | `online.OrderNotifications.NotificationStatus` | `CK_OrderNotifications_NotificationStatus_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `online.NotificationDeliveryAttempts.DeliveryStatus` | `CK_NotificationDeliveryAttempts_DeliveryStatus_Code` | `IN (1,2)` | TD-32I |
+| Central; restricted Branch projection | `crm.LoyaltyAccounts.AccountStatus` | `CK_LoyaltyAccounts_AccountStatus_Code` | `IN (1,2)` | TD-32I |
+| Central; Branch durable offline-POS event | `crm.LoyaltyPointTransactions.TransactionType` | `CK_LoyaltyPointTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32I |
+| Central; Branch durable offline-POS event | `crm.LoyaltyPointTransactions.SourceType` | `CK_LoyaltyPointTransactions_SourceType_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Central | `crm.LoyaltyPointLots.LotStatus` | `CK_LoyaltyPointLots_LotStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Central | `crm.LoyaltyPointLotAllocations.AllocationType` | `CK_LoyaltyPointLotAllocations_AllocationType_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `crm.CustomerComplaints.ComplaintStatus` | `CK_CustomerComplaints_ComplaintStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32I |
+| Central | `crm.ComplaintActions.ActionType` | `CK_ComplaintActions_ActionType_Code` | `IN (1,2,3,4,5,6)` | TD-32I |
+| Central | `crm.ComplaintActions.PreviousStatus` (nullable) | `CK_ComplaintActions_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6)` | TD-32I |
+| Central | `crm.ComplaintActions.NewStatus` (nullable) | `CK_ComplaintActions_NewStatus_Code` | `NewStatus IS NULL OR NewStatus IN (1,2,3,4,5,6)` | TD-32I |
+| Branch | `fulfillment.PickingSessions.SessionStatus` | `CK_PickingSessions_SessionStatus_Code` | `IN (1,2,3,4)` | TD-32I |
+| Branch | `fulfillment.PickingLines.LineStatus` | `CK_PickingLines_LineStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Branch | `fulfillment.PickingLineScans.ScanResult` | `CK_PickingLineScans_ScanResult_Code` | `IN (1,2,3)` | TD-32I |
+| Central; Branch assigned-task projection | `fulfillment.DeliveryAssignments.AssignmentStatus` | `CK_DeliveryAssignments_AssignmentStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Branch execution; Central synchronized history | `fulfillment.DeliveryAttempts.AttemptStatus` | `CK_DeliveryAttempts_AttemptStatus_Code` | `IN (1,2)` | TD-32I |
+| Branch execution; Central synchronized history | `fulfillment.PickupHandovers.VerificationMethod` | `CK_PickupHandovers_VerificationMethod_Code` | `IN (1)` | TD-32I |
+| Branch execution; Central synchronized history | `fulfillment.PickupHandovers.HandoverStatus` | `CK_PickupHandovers_HandoverStatus_Code` | `IN (1,2)` | TD-32I |
+| Branch | `fulfillment.FailedDeliveryReturns.ReturnStatus` | `CK_FailedDeliveryReturns_ReturnStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Branch | `fulfillment.DeliveryReturnInspections.InspectionOutcome` | `CK_DeliveryReturnInspections_InspectionOutcome_Code` | `IN (1,2,3)` | TD-32I |
+| Central | `fulfillment.DeliveryDisputes.DisputeStatus` | `CK_DeliveryDisputes_DisputeStatus_Code` | `IN (1,2,3,4,5)` | TD-32I |
+| Central | `fulfillment.DeliveryDisputeDecisions.Decision` | `CK_DeliveryDisputeDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
+| Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `IN (1,2)` | TD-32I |
+| Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | `CK_PickupNonCollectionCases_CaseStatus_Code` | `IN (1,2,3,4)` | TD-32I |
+
 Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
