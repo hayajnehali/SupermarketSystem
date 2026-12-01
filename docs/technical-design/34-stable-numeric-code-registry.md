@@ -292,3 +292,65 @@ This section proposes numeric identities for the existing symbolic TD-23 values 
 4. ExpenseDecision and MaintenanceRequestStatus are distinct from similarly named decision/status fields in other bounded contexts.
 5. These are numeric proposals only. Before approval, verify exact table/column names, existing Domain enum declarations, physical SQL CHECK names and projection ownership against TD-23/TD-32J. Do not copy these numbers into implementation before approval.
 6. No code family above has been represented as approved by this proposal. The existing TD-23 schema remains the source for the symbolic values.
+
+
+## 9. Numeric assignment proposal — TD-22 (NOT APPROVED)
+
+The following values are proposals only for the symbolic TD-22 catalogues. They do not alter the approved contract and must not be consumed by Domain, SQL DDL, CHECK constraints or migrations until explicitly approved. Values are local to each owning code family; repeated numbers across families are intentional.
+
+| TD-22 code family | Proposed mapping | Owning area |
+|---|---|---|
+| CustomerStatus | PendingVerification=1, Active=2, Suspended=3, Merged=4 | Customer |
+| CustomerVerificationStatus | Pending=1, Verified=2, Expired=3, Failed=4, Locked=5 | Customer verification |
+| CustomerMergeResolutionStatus | Proposed=1, Approved=2, Rejected=3, Completed=4 | Customer merge |
+| CartStatus | Active=1, ConvertedToOrder=2, Abandoned=3 | Cart |
+| OrderSourceType | OnlineStore=1, BranchCreatedPaidPickup=2 | Orders |
+| FulfillmentType | Delivery=1, BranchPickup=2 | Fulfillment |
+| OrderStatus | PendingPayment=1, Confirmed=2, Preparing=3, Ready=4, OutForDelivery=5, Delivered=6, PickupCompleted=7, Cancelled=8, Disputed=9, Closed=10 | Orders |
+| OrderReservationStatus | Pending=1, Accepted=2, PaymentConfirmed=3, Released=4, Expired=5, Rejected=6 | Reservations |
+| ReservationReleaseReason | PaymentExpired=1, Cancelled=2, FulfillmentConsumed=3, CentralDecision=4 | Reservations |
+| DeliveryConditionType | Central-approved catalogue required; no numeric values proposed | Delivery pricing |
+| CancellationStage | BeforePreparation=1, AfterPreparationStarted=2 | Cancellation |
+| CancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | Cancellation |
+| CancellationDecision | Approve=1, Reject=2 | Cancellation |
+| ProductDisposition | AwaitBranchReturnInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApprovedDisposition=4 | Fulfillment returns |
+| FulfillmentTaskType | Picking=1, Delivery=2, Pickup=3 | Fulfillment tasks |
+| FulfillmentTaskStatus | Assigned=1, InProgress=2, Blocked=3, Completed=4, Cancelled=5 | Fulfillment tasks |
+| FulfillmentExceptionType | Unavailable=1, Damaged=2, BarcodeMismatch=3, Other=4 | Fulfillment exceptions |
+| FulfillmentExceptionStatus | Submitted=1, UnderCentralReview=2, Resolved=3 | Fulfillment exceptions |
+| NotificationType | Order-status event catalogue; symbolic members must be enumerated in TD-22 before numeric assignment | Customer notifications |
+| CustomerNotificationChannel | Website=1, Email=2 | Customer notifications |
+| CustomerNotificationStatus | Pending=1, Sent=2, Failed=3 | Customer notifications |
+| CustomerNotificationDeliveryStatus | Sent=1, Failed=2 | Customer notification delivery |
+| LoyaltyAccountStatus | Active=1, Suspended=2 | Loyalty |
+| LoyaltyTransactionType | Earn=1, Redeem=2, Expire=3, EarnReversal=4, RedeemReversal=5, Adjustment=6 | Loyalty |
+| LoyaltySourceType | POSInvoice=1, OnlineOrder=2, SalesReturn=3, Expiry=4, CentralAdjustment=5 | Loyalty |
+| LoyaltyLotStatus | Active=1, PartiallyConsumed=2, Exhausted=3, Expired=4, Reversed=5 | Loyalty |
+| LoyaltyAllocationType | Redeem=1, Restore=2, Reverse=3 | Loyalty |
+| ComplaintCategory | Stable category catalogue not enumerated; no numeric values proposed | CRM complaints |
+| ComplaintStatus | New=1, Assigned=2, InProgress=3, WaitingCustomer=4, Resolved=5, Closed=6 | CRM complaints |
+| ComplaintActionType | Note=1, StatusChanged=2, Contacted=3, Resolved=4, Reopened=5, Closed=6 | CRM complaints |
+| CustomerSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | Customer sessions |
+| FulfillmentLineStatus | Pending=1, Matched=2, Mismatch=3, Unavailable=4, Completed=5 | Fulfillment lines |
+| BarcodeScanResult | Match=1, Mismatch=2, UnknownBarcode=3 | Fulfillment scanning |
+| FulfillmentAssignmentStatus | Assigned=1, Accepted=2, InProgress=3, Completed=4, Cancelled=5 | Fulfillment assignments |
+| DeliveryAttemptStatus | Delivered=1, Failed=2 | Delivery attempts |
+| VerificationMethod | ManualDocumentOrIdentityCheck=1 | Refund handover |
+| HandoverStatus | Completed=1, Rejected=2 | Refund handover |
+| CustomerReturnStatus | Expected=1, Received=2, InspectionPending=3, Inspected=4, Closed=5 | Online returns |
+| ReturnInspectionOutcome | Sellable=1, QuarantineOrReview=2, DamagedOrExpired=3 | Online returns |
+| DisputeStatus | Submitted=1, UnderReview=2, Accepted=3, Rejected=4, Closed=5 | Disputes |
+| DisputeDecision | Accept=1, Reject=2 | Disputes |
+| RetentionDurationUnit | Hours=1, Days=2 | Retention |
+| RetentionCaseStatus | Waiting=1, AwaitingCentralDecision=2, Decided=3, Closed=4 | Retention |
+
+### TD-22 proposal constraints and unresolved catalogues
+
+1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are intentionally left without numeric assignments because their symbolic catalogues are not enumerated sufficiently to define a stable closed set.
+2. `OrderReservationStatus` is distinct from stock reservation status in TD-18. Do not share one enum merely because both use the word Reservation.
+3. `ProductDisposition` and `ReturnInspectionOutcome` are different concepts: one records the authorized destination/disposition, the other records the inspection finding.
+4. `FulfillmentTaskStatus`, `FulfillmentAssignmentStatus` and `DeliveryAttemptStatus` are separate lifecycle contracts.
+5. `CustomerNotificationChannel` is separate from TD-23 AlertNotificationChannel. TD-22 currently specifies Website/Email, while TD-23 alert delivery specifies InApp/Email/MobilePush.
+6. `NotificationType` is not assigned by guessing from the phrase “order status event type”; TD-22 must first publish the complete event catalogue.
+7. `AttemptNumber` remains a count/sequence field, not an enum.
+8. Before approval, verify every proposal against exact TD-22 table/column names, TD-32I physical ownership, existing Domain declarations, and SQL CHECK constraints. No code implementation is authorized by this proposal.
