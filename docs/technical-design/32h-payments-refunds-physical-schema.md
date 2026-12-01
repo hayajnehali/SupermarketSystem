@@ -149,3 +149,27 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - Central online-payment storage enforces the Central catalogues: `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1,2)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1,2)`. Central values are POSInvoice=1 / OnlineOrder=2 and CashierRecorded=1 / CentralProviderVerified=2.
 
 The same constraint names may be used in the independent Central and Branch databases, but their predicates intentionally differ for the two ownership-specific fields. Never widen the Branch enums to represent Central-only values. Projection/mapping code must preserve the source contract and reject unsupported cross-boundary values rather than casting them into a narrower enum.
+
+
+## 13. Remaining TD-21 payment and refund code constraints
+
+The following named SQL Server CHECK constraints are required. Central owns provider configuration, provider events, online payment attempts, online refunds and reconciliation. Branch owns POS payment transactions and POS refund execution; PaymentMethods and POS-originated refund/request history may also have read-only Central projections as stated.
+
+| Table.Column | Named CHECK constraint | Exact predicate | Authority / projection |
+|---|---|---|---|
+| `payments.PaymentProviders.ProviderStatus` | `CK_PaymentProviders_ProviderStatus_Code` | `ProviderStatus IN (1,2,3)` | Central |
+| `payments.PaymentMethods.MethodType` | `CK_PaymentMethods_MethodType_Code` | `MethodType IN (1,2)` | Central; Branch approved projection |
+| `payments.PaymentMethods.IntegrationMode` | `CK_PaymentMethods_IntegrationMode_Code` | `IntegrationMode IN (1,2)` | Central; Branch approved projection |
+| `payments.PaymentProviderAccounts.Environment` | `CK_PaymentProviderAccounts_Environment_Code` | `Environment IN (1,2)` | Central |
+| `payments.PaymentProviderConfigurations.Environment` | `CK_PaymentProviderConfigurations_Environment_Code` | `Environment IN (1,2)` | Central; composite FK must also match the account Environment |
+| `payments.PaymentAttempts.AttemptStatus` | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` | Central online attempts |
+| `payments.PaymentProviderEvents.ProcessingStatus` | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` | Central |
+| `payments.Refunds.SourceType` | `CK_Refunds_SourceType_Code` | `SourceType IN (1,2,3)` | Central and Branch according to channel authority |
+| `payments.Refunds.RefundStatus` | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` | Central and Branch according to channel authority |
+| `payments.RefundMethodExceptionRequests.RequestStatus` | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` | Branch request origin; Central review copy |
+| `payments.RefundMethodExceptionDecisions.Decision` | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` | Central |
+| `payments.PaymentReconciliations.ReconciliationStatus` | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `ReconciliationStatus IN (1,2,3,4,5,6)` | Central |
+| `payments.PaymentReconciliationLines.MatchStatus` | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` | Central |
+| `payments.PaymentReconciliationLines.ResolutionStatus` | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` | Central |
+
+These are distinct code families even where values or labels overlap. Do not implement `RefundAttempts.AttemptStatus`: RefundAttempts remains outside the approved customer cash-refund workflow. PaymentProviderConfigurations.Environment must match its owning PaymentProviderAccounts.Environment through the existing composite FK; the CHECK only validates that the value belongs to the environment catalogue.
