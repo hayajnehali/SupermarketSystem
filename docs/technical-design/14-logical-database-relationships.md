@@ -424,7 +424,7 @@ TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0
 StocktakeScopeLines have 1:N immutable StocktakeScopeLineBatchSnapshots. StocktakeVarianceDecisions have 1:N StocktakeVarianceDecisionAllocations; each allocation maps to one adjustment movement line, and an allocation that creates a new adjustment batch also maps to that new batch. Inventory quantity relationships use the Product inventory base unit. See TD-32M for the authoritative FK and transaction contract.
 
 
-## 16. Additional relationship reconciliation — POS invoice snapshots and fulfillment coordination
+### 15.4 Additional relationship reconciliation — POS invoice snapshots and fulfillment coordination
 
 The following relationships are explicit in TD-15, TD-20 and TD-22 and are included here to keep the relationship catalogue complete. They are local SQL foreign keys only where both records share the same database.
 
@@ -441,5 +441,5 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | `online.OrderLines` | `fulfillment.FulfillmentExceptionDecisionLines` | 1:N logical | Central order-line reference as defined by TD-22; each decision line identifies the affected line and quantity. |
 | `sales.SalesInvoiceLines` | `sales.SalesInvoiceLineAttributeSnapshots` | 1:N | Branch-local FK; each immutable snapshot belongs to one invoice line. Central synchronized copies use a local FK to the projected invoice line, never to mutable catalogue definitions. |
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority and database as the Refund aggregate; SourceLineId is a polymorphic source GUID, not a universal FK. |
-| `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:0..N logical | Central decision records reference the Central request copy; the request's RefundId remains a cross-boundary correlation where the source refund is Branch-owned. |
+| `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:N as currently permitted by the declared FK | Central decision records reference the Central request copy. TD-21 does not currently declare a unique constraint on RefundMethodExceptionRequestId; whether multiple decision rows are valid or one final decision must be enforced remains an explicit schema clarification. |
 
