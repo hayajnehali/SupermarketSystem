@@ -297,13 +297,12 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch | `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | TD-32G |
 | Branch | `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `IN (1,2)` | TD-32G |
 
-Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
+Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, `CK_DeliveryAttempts_AttemptNumber_OnlyOne`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
 TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, TD-32I/TD-22 online commerce and fulfillment, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
-- TD-32I / TD-22: customer, order, reservation, cancellation, fulfillment task/exception/picking/delivery, notification, loyalty, complaint, return, dispute and retention code fields now have named allowlists in Section 6.1 and TD-32I Section 15.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
 
 “Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
