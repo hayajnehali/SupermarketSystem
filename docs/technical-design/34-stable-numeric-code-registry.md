@@ -133,6 +133,24 @@ This section distinguishes a CHECK expression described in a design document fro
 | `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
 | `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `IN (1,2,3)` | TD-32I |
 | `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
+| `catalog.Products.ProductStatus` | `CK_Products_ProductStatus_Code` | `IN (1,2,3)` | TD-32B |
+| `catalog.ProductUnits.UnitKind` | `CK_ProductUnits_UnitKind_Code` | `IN (1,2,3,4,5)` | TD-32B |
+| `inventory.WarehouseLocations.LocationType` | `CK_WarehouseLocations_LocationType_Code` | `IN (1,2,3,4)` | TD-32E; TD-32L |
+| `inventory.InventoryBatches.BatchStatus` | `CK_InventoryBatches_BatchStatus_Code` | `IN (1,2,3,4,5)` | TD-32E; TD-32L |
+| `inventory.InventoryMovements.MovementType` | `CK_InventoryMovements_MovementType_Code` | `IN (1,2,3,4,5,6,7,8,9,10,11,12)` | TD-32E; TD-32L |
+| `inventory.StockReservations.ReservationStatus` | `CK_StockReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32E; TD-32L |
+| `inventory.StockReservations.ReleaseReason` | `CK_StockReservations_ReleaseReason_Code` | `IS NULL OR IN (1,2,3,4)` | TD-32E; TD-32L |
+| `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32M |
+| `sales.CashierShifts.ShiftStatus` | `CK_CashierShifts_ShiftStatus_Code` | `IN (1,2,3)` | TD-32G |
+| `sales.CashDrawerTransactions.TransactionType` | `CK_CashDrawerTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
+| `sales.SuspendedSales.SuspendedStatus` | `CK_SuspendedSales_SuspendedStatus_Code` | `IN (1,2,3)` | TD-32G |
+| `sales.SalesInvoices.InvoiceStatus` | `CK_SalesInvoices_InvoiceStatus_Code` | `IN (1,2,3)` | TD-32G |
+| `sales.SalesReturns.ReturnStatus` | `CK_SalesReturns_ReturnStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
+| `payments.PaymentTransactions.TransactionStatus` | `CK_PaymentTransactions_TransactionStatus_Code` | `IN (1,2,3,4,5)` | TD-32H; Central and Branch |
+| Branch `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1)` | TD-32H |
+| Central `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1,2)` | TD-32H |
+| Branch `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H |
+| Central `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H |
 
 Additional non-code constraints are specified for supplier-payment explanatory references, supplier-return reason details and JSON payload validity. They do not replace the code allowlists.
 
@@ -141,19 +159,19 @@ Additional non-code constraints are specified for supplier-payment explanatory r
 The following specifications describe allowed values or CHECK predicates but do not consistently publish a named constraint for each code column. Assign deterministic names and exact predicates in the physical-DDL pass before migration generation:
 
 - TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, `org.CustomerSessions.RevocationReason`.
-- TD-32B / TD-32K: `catalog.Products.Status`, `catalog.ProductUnits.UnitKind`, shared `ValueType` fields and typed attribute snapshots. Typed-value group checks are specified, but code allowlists and cross-row definition/type matching are separate validations.
+- TD-32B / TD-32K: `ProductStatus` and `ProductUnitKind` now have named allowlists in 6.1. Shared `ValueType` fields and typed attribute snapshots still need their exact code allowlist/constraint mapping; typed-value group checks and cross-row definition/type matching remain separate validations.
 - TD-32C: `procurement.Suppliers.Status` and remaining procurement status/type fields in TD-17/TD-32C.
 - TD-32F: pricing/promotion status and quota status fields; `QuotaStatus IN (1,2,3,4,5)` is described but has no published stable constraint name.
-- TD-32G: POS invoice/return/suspended-sale/shift/cash-drawer and refund execution source codes; nullable `WeightSource` uses `1=Scale, 2=Manual`, but a complete named-constraint inventory is not published.
-- TD-32H: payment-provider `Environment` (`1=Sandbox, 2=Production`) and payment/refund lifecycle fields; a complete named list is not published.
-- TD-32L / TD-32M: inventory location, batch, movement, reservation, stocktake, variance, transfer, disposal and adjustment code fields. Numerous predicates are described, including `MovementType` through `QuarantineRelease=12`, but the full named-constraint inventory is not enumerated.
+- TD-32G: the five existing Branch POS Domain enum fields now have named allowlists in 6.1. Nullable `WeightSource` uses `1=Scale, 2=Manual` and has a named CHECK requirement, but the exact stable constraint name is not published. Refund execution source codes also need exact mapping.
+- TD-32H: PaymentTransactionStatus and the ownership-specific SourceType/ConfirmationSource allowlists are named in 6.1. Payment-provider `Environment` (`1=Sandbox, 2=Production`) and remaining payment/refund lifecycle fields still need a complete named list.
+- TD-32E / TD-32L / TD-32M: the existing Branch inventory Domain enum allowlists and Central inventory projections/snapshot allowlist are named in 6.1. Remaining stocktake, variance, transfer, disposal and adjustment code fields still need per-column named-constraint reconciliation.
 - TD-32J: operations, maintenance, alerts and audit code fields require exact column-to-registry and named-CHECK reconciliation against TD-23.
 
 “Unnamed” means the reviewed specification does not provide the exact stable SQL constraint name; it does not assert that a future database lacks a constraint.
 
 ### 6.3 Domain enum parity observed in the current repository
 
-The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
+The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5 and mapped to exact source files/physical columns in Section 18: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
 
 No Central Domain enum inventory currently covers the remaining Central-owned numeric families. Add enums only where a Central Domain use case owns and consumes that code, not mechanically for every projection or presentation code. This is a source review, not a reflection-based automated parity test; no automated test currently proves all registry entries against every Domain declaration.
 
@@ -224,7 +242,7 @@ The owner approves the following numeric identities for the complete symbolic TD
 6. The existing TD-23 schema remains the source for symbolic values; this registry records their approved numeric identities.
 
 
-## 9. TD-22 numeric assignments — PARTIALLY OWNER APPROVED (2026-12-01)
+## 9. TD-22 numeric assignments — OWNER APPROVED (2026-12-01)
 
 The owner approves the numeric mappings below for complete TD-22 catalogues. The previously incomplete catalogues are closed by the owner-approved addendum in Section 16. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
 
@@ -419,8 +437,8 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 
 - SupplierStatus: Pending=1, Approved=2, Suspended=3. Preserve the existing registry assignment.
 - Supplier PaymentStatus: Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5. TD-32C explicitly assigns these values and has CHECK PaymentStatus IN (1,2,3,4,5).
-- SupplierPaymentMethod is not assigned. TD-32C explicitly states that the approved SupplierPaymentMethod code list is not defined and must be resolved before DDL/migration.
-- SupplierReturnLines.ReturnReason is not assigned. TD-17 requires an approved reason code, but does not enumerate the complete reason catalogue.
+- `SupplierPaymentMethod` is owner-approved in Section 16: Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5.
+- `SupplierReturnLines.ReturnReason` is owner-approved in Section 16: Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7. `ReturnReasonDetails` is required for Other under TD-17/TD-32C.
 
 ### 13.2 Scope and naming safeguards
 
@@ -429,7 +447,7 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 3. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are three distinct code families with different owning columns and meanings.
 4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
 5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
-6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is assigned to SupplierPaymentMethod or ReturnReason until their complete catalogues are defined.
+6. SupplierPaymentMethod and SupplierReturnLines.ReturnReason are assigned in Section 16. Keep SupplierPaymentMethod distinct from SupplierReturnCompensationMethod and customer PaymentMethodType. Supplier PaymentStatus remains unchanged.
 7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
 8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
 
@@ -462,7 +480,7 @@ TD-15 defines the complete `org.RegisteredDevices.Status` catalogue as Pending /
 ### 15.1 Scope and safeguards
 
 1. The source catalogue is complete and explicitly enumerated in TD-15; this approval assigns stable numeric identities in the same order.
-2. `DeviceType` remains UNASSIGNED because TD-15 only says “POS / approved operational device types” and does not enumerate the complete catalogue.
+2. `DeviceType` is owner-approved in Section 16 as POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5. It remains distinct from TD-23 `AssetType`; do not add Refrigerator to RegisteredDeviceType.
 3. This is a registry-level approval only. It does not add Domain enums, SQL CHECK constraints, DbContext, persistence or migrations.
 4. Before implementation, verify the exact Branch physical column, named SQL CHECK constraint, Central-to-Branch device projection and Domain parity.
 5. Existing numeric assignments are immutable; these values must not be renumbered or reused.
@@ -575,3 +593,54 @@ This audit is the hand-off from numeric catalogue approval to physical implement
 ### 17.2 Current implementation boundary
 
 The repository currently contains domain model and specification work, but no complete EF persistence/DbContext/migration implementation. This audit authorizes documentation and reconciliation only. It does not authorize creating BranchDbContext, CentralDbContext, EF configurations, migrations or partial database schemas. Existing final physical-schema approval gates remain in force.
+
+
+## 17.3 Physical mapping for the nine Section 16 code families
+
+| Code family | Owning physical field | Required named code CHECK | Domain representation |
+|---|---|---|---|
+| RegisteredDeviceType | Central `org.RegisteredDevices.DeviceType`; Branch `org.BranchAccessSnapshotDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code`; `CK_BranchAccessSnapshotDevices_DeviceType_Code` | Defer until Organization/Access Domain module exists |
+| SupplierPaymentMethod | Central `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | Defer until Procurement Domain module exists |
+| SupplierReturnReason | Branch-authoritative and Central synchronized `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | Defer until Procurement Domain module exists |
+| DeliveryConditionType | Central `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | Defer until Online Commerce Domain module exists |
+| FulfillmentExceptionDecision | Central `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | Defer until Fulfillment Domain module exists |
+| FulfillmentExceptionApprovedOutcome | Central `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | Defer until Fulfillment Domain module exists |
+| OrderNotificationType | Central `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | Defer until Notification Domain module exists |
+| ComplaintCategory | Central `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | Defer until CRM Domain module exists |
+| PickupNonCollectionDecision | Central `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | Defer until Fulfillment Domain module exists |
+
+These nine mappings close only the catalogue-to-physical-column slice for Section 16. Additional non-code constraints (such as Other-reason details and JSON payload validity) remain separately specified in their owning TD-32 documents.
+
+## 18. Existing Domain enum and physical-column parity audit (2026-12-02)
+
+The following existing Domain enums were fetched from the current repository and compared member-by-member with TD-34. Every listed enum uses explicit `: byte` storage and explicit numeric assignments; the audited values match the registry. This verifies source declarations only, not executable SQL enforcement.
+
+| Domain enum | Exact source file | Physical field | Expected values | Audit |
+|---|---|---|---|---|
+| ProductStatus | `src/Central/Central.Domain/ProductCatalog/ProductStatus.cs` | `catalog.Products.ProductStatus` | Draft=1, Active=2, Inactive=3 | Match |
+| ProductUnitKind | `src/Central/Central.Domain/ProductCatalog/ProductUnitKind.cs` | `catalog.ProductUnits.UnitKind` | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Match |
+| WarehouseLocationType | `src/Branch/Branch.Domain/Inventory/Warehouses/WarehouseLocationType.cs` | Branch and Central projection `inventory.WarehouseLocations.LocationType` | SalesFloor=1, Backroom=2, Refrigerator=3, Other=4 | Match |
+| InventoryBatchStatus | `src/Branch/Branch.Domain/Inventory/Stock/InventoryBatchStatus.cs` | Branch and Central projection `inventory.InventoryBatches.BatchStatus`; Central snapshot `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | Active=1, Quarantined=2, Expired=3, Depleted=4, Closed=5 | Match |
+| InventoryMovementType | `src/Branch/Branch.Domain/Inventory/Stock/InventoryMovementType.cs` | Branch and Central projection `inventory.InventoryMovements.MovementType` | Receipt=1, SaleIssue=2, SaleReturn=3, LocationTransfer=4, BranchTransferOut=5, BranchTransferIn=6, Quarantine=7, Disposal=8, StocktakeAdjustment=9, ManualAdjustment=10, Reversal=11, QuarantineRelease=12 | Match |
+| StockReservationStatus | `src/Branch/Branch.Domain/Inventory/Reservations/StockReservationStatus.cs` | Branch and Central projection `inventory.StockReservations.ReservationStatus` | Pending=1, Accepted=2, Released=3, Consumed=4, Rejected=5, Expired=6 | Match |
+| StockReservationReleaseReason | `src/Branch/Branch.Domain/Inventory/Reservations/StockReservationReleaseReason.cs` | Branch and Central projection `inventory.StockReservations.ReleaseReason` (nullable) | OrderCancelled=1, PaymentExpired=2, FulfillmentComplete=3, CentralCommand=4 | Match |
+| CashierShiftStatus | `src/Branch/Branch.Domain/Pos/Shifts/CashierShiftStatus.cs` | `sales.CashierShifts.ShiftStatus` | Open=1, Closing=2, Closed=3 | Match |
+| CashDrawerTransactionType | `src/Branch/Branch.Domain/Pos/Shifts/CashDrawerTransactionType.cs` | `sales.CashDrawerTransactions.TransactionType` | OpeningFloat=1, CashSale=2, CashRefund=3, CashIn=4, CashOut=5, ApprovedAdjustment=6 | Match |
+| SuspendedSaleStatus | `src/Branch/Branch.Domain/Pos/Sales/SuspendedSaleStatus.cs` | `sales.SuspendedSales.SuspendedStatus` | Suspended=1, Resumed=2, Cancelled=3 | Match |
+| SalesInvoiceStatus | `src/Branch/Branch.Domain/Pos/Sales/SalesInvoiceStatus.cs` | `sales.SalesInvoices.InvoiceStatus` | Draft=1, Completed=2, Cancelled=3 | Match |
+| SalesReturnStatus | `src/Branch/Branch.Domain/Pos/Sales/SalesReturnStatus.cs` | `sales.SalesReturns.ReturnStatus` | Requested=1, PendingInspection=2, Inspected=3, DispositionPending=4, Completed=5, Rejected=6 | Match |
+| PaymentTransactionStatus | `src/Branch/Branch.Domain/Pos/Payments/PaymentTransactionStatus.cs` | `payments.PaymentTransactions.TransactionStatus` | Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5 | Match |
+| PaymentSourceType | `src/Branch/Branch.Domain/Pos/Payments/PaymentSourceType.cs` | Branch `payments.PaymentTransactions.SourceType` | PosInvoice=1 | Match — Branch subset only |
+| PaymentConfirmationSource | `src/Branch/Branch.Domain/Pos/Payments/PaymentConfirmationSource.cs` | Branch `payments.PaymentTransactions.ConfirmationSource` | CashierRecorded=1 | Match — Branch subset only |
+
+### 18.1 Existing Domain enum SQL CHECK mapping
+
+The corresponding named SQL CHECKs and exact predicates are specified in TD-32B, TD-32E, TD-32G, TD-32H, TD-32L and TD-32M and are enumerated in Section 6.1. Central and Branch payment SourceType/ConfirmationSource constraints intentionally use different allowlists because their owning contracts differ. Nullable ReleaseReason permits NULL and restricts non-NULL values to its four approved members.
+
+### 18.2 Audit limitations and next gate
+
+1. All 15 existing Domain enum declarations listed above match TD-34; this is not proof that every numeric field in the repository has been inventoried.
+2. No numeric-value mismatch was found in these existing Domain enum declarations; no source enum changes are required.
+3. The repository still has no Central Domain modules for Organization/Access, Procurement, Online Commerce, CRM or Fulfillment. Their enum work remains deferred until the owning modules are introduced.
+4. The next verification is to implement and test these named SQL CHECK constraints against SQL Server 2025, then continue the remaining TD-34 families not covered by Sections 17 and 18.
+5. No DbContext, EF persistence, DDL or migration is authorized by this audit. Full Branch schema approval and final Central/Branch reconciliation gates remain unchanged.
