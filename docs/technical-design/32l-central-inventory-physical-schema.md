@@ -393,3 +393,44 @@ Central read-only projections must enforce the same numeric allowlists as their 
 - Nullable Central `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
 
 Projection ingestion must reject unknown source codes before advancing the source version. A valid source version is applied atomically with all required children; invalid code data must not partially advance a projection.
+
+
+## 18. Central stocktake, transfer, quarantine and replenishment code constraints
+
+The following named CHECK constraints complete the numeric code allowlists for the Central inventory governance tables and their Branch-originated projections. Apply each constraint in every database that persists the specified copy.
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Central | `inventory.Stocktakes.StocktakeType` | StocktakeType | `CK_Stocktakes_StocktakeType_Code` | `StocktakeType IN (1,2,3)` |
+| Central | `inventory.Stocktakes.StocktakeStatus` | StocktakeStatus | `CK_Stocktakes_StocktakeStatus_Code` | `StocktakeStatus IN (1,2,3,4,5,6,7,8)` |
+| Central | `inventory.StocktakeFreezeAcknowledgements.AcknowledgementStatus` | StocktakeFreezeAcknowledgementStatus | `CK_StocktakeFreezeAcknowledgements_AcknowledgementStatus_Code` | `AcknowledgementStatus IN (1,2,3,4)` |
+| Central | `inventory.StocktakeAssignments.AssignmentStatus` | StocktakeAssignmentStatus | `CK_StocktakeAssignments_AssignmentStatus_Code` | `AssignmentStatus IN (1,2,3)` |
+| Central | `inventory.StocktakeVarianceCases.VarianceReasonCode` (nullable) | VarianceReasonCode | `CK_StocktakeVarianceCases_VarianceReasonCode_Code` | `VarianceReasonCode IS NULL OR VarianceReasonCode IN (1,2,3,4,5,6,7)` |
+| Central | `inventory.StocktakeVarianceCases.CaseStatus` | VarianceCaseStatus | `CK_StocktakeVarianceCases_CaseStatus_Code` | `CaseStatus IN (1,2,3,4)` |
+| Central | `inventory.StocktakeVarianceDecisions.Decision` | VarianceDecision | `CK_StocktakeVarianceDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Central | `inventory.StocktakeSessionEvents.EventType` | StocktakeSessionEventType | `CK_StocktakeSessionEvents_EventType_Code` | `EventType IN (1,2,3,4,5)` |
+| Central | `inventory.StockTransfers.TransferStatus` | TransferStatus | `CK_StockTransfers_TransferStatus_Code` | `TransferStatus IN (1,2,3,4,5,6,7,8)` |
+| Central | `inventory.StockTransferEvents.EventType` | StockTransferEventType | `CK_StockTransferEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6,7,8,9)` |
+| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | StockTransferBranchRole | `CK_StockTransferBranchEvents_BranchRole_Code` | `BranchRole IN (1,2)` |
+| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_EventType_Code` | `EventType IN (1,2,3)` |
+| Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | QuarantineReason | `CK_InventoryQuarantines_QuarantineReason_Code` | `QuarantineReason IN (1,2,3,4)` |
+| Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | QuarantineStatus | `CK_InventoryQuarantines_QuarantineStatus_Code` | `QuarantineStatus IN (1,2,3,4)` |
+| Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | InventoryDisposalRequestStatus | `CK_InventoryDisposalRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4)` |
+| Central | `inventory.InventoryDisposalDecisions.Decision` | InventoryDisposalDecision | `CK_InventoryDisposalDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Central and Branch policy projection | `inventory.ExpiryAlertPolicies.AlertImportance` | AlertImportance | `CK_ExpiryAlertPolicies_AlertImportance_Code` | `AlertImportance IN (1,2,3,4,5)` |
+| Branch origin and Central copy | `inventory.StockIncreaseRequests.RequestStatus` | StockIncreaseRequestStatus | `CK_StockIncreaseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5,6)` |
+| Central | `inventory.StockIncreaseRequestDecisions.Decision` | StockIncreaseRequestDecision | `CK_StockIncreaseRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+
+### 18.1 Sequence fields are not enum catalogues
+
+`StocktakeLines.CountSequence` is fixed to 1 and `StocktakeRecounts.RecountSequence` starts at 2; they are sequence/count fields, not enum code families. Keep their numeric sequence checks separate from the code allowlists above.
+
+### 18.2 Semantic safeguards
+
+1. StocktakeStatus and StocktakeFreezeAcknowledgementStatus are separate lifecycles. A freeze acknowledgement is not the stocktake session status.
+2. VarianceReasonCode, VarianceCaseStatus and VarianceDecision are separate code families.
+3. StockTransferStatus, StockTransferEventType, StockTransferBranchRole and StockTransferBranchEventType are separate code families. BranchRole describes which endpoint emitted the Branch fact; it is not a transfer status.
+4. QuarantineReason and QuarantineStatus are separate. Quarantine does not mean physical disposal or stock-ledger removal.
+5. InventoryDisposalRequestStatus and InventoryDisposalDecision are separate; a Central decision does not mean Branch physical disposal has been executed.
+6. AlertImportance reuses the approved shared TD-18/TD-23 family and must not be mapped to SecuritySeverity.
+7. StockIncreaseRequestStatus and StockIncreaseRequestDecision are separate. A decision does not itself create stock, a purchase order or a receipt.
