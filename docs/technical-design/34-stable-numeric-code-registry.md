@@ -58,7 +58,7 @@ These are recorded from existing sources, not newly assigned here.
 | StockIncreaseRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, Cancelled=5, Closed=6 | TD-32L |
 | StockIncreaseRequestDecision | Approve=1, Reject=2, Adjust=3 | TD-32L |
 | AllocationType | DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3 | TD-32M |
-| CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |\n| Branch RegisteredDeviceStatus | Pending=1, Active=2, Suspended=3, Revoked=4 | TD-15; Section 15 |
+| CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |\n| RegisteredDeviceStatus | Pending=1, Active=2, Suspended=3, Revoked=4 | TD-15; Section 15 |
 
 **Scoping cautions**
 - Branch PaymentSourceType currently contains PosInvoice=1 only. TD-21 separately names POSInvoice/OnlineOrder for payment transactions. Do not assume these are the same enum owner or a complete catalogue.
@@ -149,7 +149,7 @@ This registry records owner-approved numeric values but does not authorize migra
 
 The owner approves the following numeric identities for the complete symbolic TD-23 catalogues. Values are local to each code family and intentionally start at 1. The order follows the symbolic order in TD-23, not alphabetical sorting. This is a registry approval only; implementation remains subject to physical-column, SQL CHECK and Domain/projection parity.
 
-| TD-23 code family | Proposed mapping | Owning schema area |
+| TD-23 code family | Approved mapping | Owning schema area |
 |---|---|---|
 | ExpenseRequestStatus | Submitted=1, UnderReview=2, ReturnedForCorrection=3, Approved=4, Rejected=5, Executed=6, Reviewed=7 | Expenses |
 | ExpenseDocumentStage | Quotation=1, ProForma=2, FinalInvoice=3, PaymentProof=4, OtherApproved=5 | Expenses |
@@ -178,21 +178,21 @@ The owner approves the following numeric identities for the complete symbolic TD
 | SecurityReviewOutcome | Benign=1, ConfirmedSuspicious=2, Escalated=3, Other=4 | Security |
 | ReportRunStatus | Queued=1, Running=2, Completed=3, Failed=4 | Reporting |
 
-### TD-23 proposal constraints and review notes
+### TD-23 approval constraints and review notes
 
 1. AlertImportance and SecuritySeverity are separate code families even though their labels overlap; their meanings and owners differ.
 2. AlertNotificationChannel is separate from any customer-notification channel in TD-22. The TD-23 values include MobilePush; TD-22 customer order notifications are Website/Email only.
 3. AuditSource and SecuritySource are separate families. Their current symbolic sets differ (Audit includes API/Worker; Security only Central/Branch).
 4. ExpenseDecision and MaintenanceRequestStatus are distinct from similarly named decision/status fields in other bounded contexts.
-5. These are numeric proposals only. Before approval, verify exact table/column names, existing Domain enum declarations, physical SQL CHECK names and projection ownership against TD-23/TD-32J. Do not copy these numbers into implementation before approval.
-6. No code family above has been represented as approved by this proposal. The existing TD-23 schema remains the source for the symbolic values.
+5. These numeric assignments are owner-approved at registry level. Before implementation, verify exact table/column names, existing Domain enum declarations, physical SQL CHECK names and projection ownership against TD-23/TD-32J.
+6. The existing TD-23 schema remains the source for symbolic values; this registry records their approved numeric identities.
 
 
 ## 9. TD-22 numeric assignments — PARTIALLY OWNER APPROVED (2026-12-01)
 
 The owner approves the numeric mappings below for complete, explicitly enumerated TD-22 catalogues. The incomplete catalogues listed in this section remain unassigned. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
 
-| TD-22 code family | Proposed mapping | Owning area |
+| TD-22 code family | Approved mapping | Owning area |
 |---|---|---|
 | CustomerStatus | PendingVerification=1, Active=2, Suspended=3, Merged=4 | Customer |
 | CustomerVerificationStatus | Pending=1, Verified=2, Expired=3, Failed=4, Locked=5 | Customer verification |
@@ -254,7 +254,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 
 The owner approves the numeric identities below for complete TD-20 symbolic code families that do not already have approved assignments in Sections 2–3. Values are local to each code family; repeated numbers across families are intentional. This is a registry approval only; implementation remains gated by exact physical-column reconciliation, SQL CHECKs and Domain/projection parity.
 
-| TD-20 code family | Proposed mapping | Owning table / column |
+| TD-20 code family | Approved mapping | Owning table / column |
 |---|---|---|
 | DiscountSourceType | ProductPromotion=1, BasketPromotion=2, Coupon=3 | sales.SalesInvoiceDiscounts.DiscountSourceType |
 | SalePaymentAllocationStatus | Pending=1, Confirmed=2, Failed=3, Reversed=4 | sales.SalePaymentAllocations.AllocationStatus |
@@ -264,23 +264,23 @@ The owner approves the numeric identities below for complete TD-20 symbolic code
 | SalesReturnInspectionOutcome | Sellable=1, QuarantineOrReview=2, DamagedOrExpired=3 | sales.SalesReturnInspections.InspectionOutcome |
 | SalesReturnDispositionType | ReturnToSellableStock=1, Quarantine=2, AwaitCentralDisposalApproval=3 | sales.SalesReturnDispositions.DispositionType |
 
-### TD-20 proposal constraints and review notes
+### TD-20 approval constraints and review notes
 
 1. WeightSource is already approved by TD-20/TD-32G: Scale=1, Manual=2; NULL means not applicable and is not a code. Existing approved assignments remain unchanged: ShiftStatus (Open=1, Closing=2, Closed=3), CashDrawer TransactionType (OpeningFloat=1 through ApprovedAdjustment=6), SuspendedStatus (Suspended=1, Resumed=2, Cancelled=3), InvoiceStatus (Draft=1, Completed=2, Cancelled=3), SalesReturnStatus (Requested=1 through Rejected=6), and shared ValueType (Text=1, Number=2, Boolean=3, Date=4).
-2. WeightSource is nullable. NULL means the invoice line is not a weighed/manual-weight entry; the proposed values apply only when a weight source is recorded. The existing actor rule remains: Manual requires ManualWeightEnteredByEmployeeId; NULL/Scale requires it to be NULL.
+2. WeightSource is nullable. NULL means the invoice line is not a weighed/manual-weight entry; the approved values apply only when a weight source is recorded. The existing actor rule remains: Manual requires ManualWeightEnteredByEmployeeId; NULL/Scale requires it to be NULL.
 3. SalePaymentAllocationStatus is a distinct lifecycle from PaymentTransactionStatus in TD-21. Do not reuse the payment transaction enum: allocation confirmation/reversal and provider transaction lifecycle have different owners and meanings.
 4. InvoiceCancellationRequestStatus and InvoiceCancellationDecision are separate request and decision contracts. A decision does not itself mean the Branch has applied the cancellation or its compensating effects.
 5. SalesReturnInspectionOutcome records the inspection finding; SalesReturnDispositionType records the authorized operational destination. They must remain separate code families.
 6. InspectionOutcome and DispositionType are applied per inspected quantity portion under the TD-20/TD-32G refinement; a line may have multiple inspection outcomes and dispositions.
-7. Before approval, verify each table/column against TD-20 and TD-32G, existing Branch Domain declarations, SQL CHECK names and any Central synchronized projection. No Domain enum or SQL CHECK is added by this proposal.
-8. This proposal does not resolve monetary rounding, SQL concurrency, or Branch persistence gates. It does not authorize BranchDbContext, persistence or migrations.
+7. Before implementation, verify each table/column against TD-20 and TD-32G, existing Branch Domain declarations, SQL CHECK names and any Central synchronized projection. No Domain enum or SQL CHECK is added by this registry approval.
+8. This registry approval does not resolve monetary rounding, SQL concurrency, or Branch persistence gates. It does not authorize BranchDbContext, persistence or migrations.
 
 
 ## 11. TD-19 numeric assignments — OWNER APPROVED (2026-12-01)
 
 The owner approves the numeric identities below for TD-19 code families not already explicitly assigned in approved physical sources. Values are local to each code family. This is a registry approval only; implementation remains gated by exact physical-column reconciliation, SQL CHECKs and Domain/projection parity.
 
-| TD-19 code family | Proposed mapping | Scope / notes |
+| TD-19 code family | Approved mapping | Scope / notes |
 |---|---|---|
 | PricingVersionStatus | Draft=1, Approved=2, Published=3, Superseded=4 | Shared by PriceVersions.VersionStatus and PromotionVersions.VersionStatus because both use the same publication lifecycle |
 | PromotionScope | ProductLevel=1, BasketLevel=2 | Promotion scope |
@@ -302,28 +302,28 @@ Existing TD-32F assignments also remain unchanged: LogicalOperator AND=1 / OR=2;
 
 ### 11.2 TD-20 overlap reconciliation
 
-TD-20 proposal families already recorded in Section 10 remain the single consolidated proposal entries; they are not duplicated here under alternate names. The following additional family from the PR change is retained separately:
+TD-20 approved families already recorded in Section 10 remain the single consolidated entries; they are not duplicated here under alternate names. The following additional family is retained separately:
 
-| TD-20 code family | Proposed mapping | Owning field |
+| TD-20 code family | Approved mapping | Owning field |
 |---|---|---|
 | SalesReturnExceptionDecision | Approve=1, Reject=2 | sales.SalesReturnExceptionDecisions.Decision |
 
 TD-20 WeightSource is not a proposal: TD-20 and TD-32G explicitly assign Scale=1 and Manual=2, with NULL representing not applicable. The Section 10 proposal entry has therefore been removed and the approved mapping is reflected in Sections 2 and 3.
 
-### 11.3 Proposal constraints and required validation
+### 11.3 Approval constraints and required validation
 
 1. All mappings in the Section 11 main table and SalesReturnExceptionDecision are OWNER APPROVED as registry-level assignments; implementation remains gated by physical-schema and parity verification.
-2. Keep promotion redemption and coupon redemption transaction types as separate proposed families until shared ownership and projection semantics are confirmed.
+2. Keep promotion redemption and coupon redemption transaction types as separate code families; do not combine them unless shared ownership and projection semantics are explicitly approved.
 3. Do not merge similarly named fields across TD-19, TD-20, TD-21, TD-22 or TD-23 solely because labels overlap.
-4. Before approval, verify exact TD-19/TD-20 table and column names, TD-32F/TD-32G physical ownership, existing Domain declarations and named SQL CHECK constraints.
-5. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by these proposals.
+4. Before implementation, verify exact TD-19/TD-20 table and column names, TD-32F/TD-32G physical ownership, existing Domain declarations and named SQL CHECK constraints.
+5. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this registry approval.
 
 
 ## 12. TD-21 numeric assignments — OWNER APPROVED (2026-12-01)
 
 The owner approves the numeric mappings below for the complete Central-owned TD-21 payment/refund code families. Values are local to each code family; repeated numbers across families are intentional. This approval does not widen Branch-scoped Domain enums or authorize Domain, SQL DDL, CHECK constraints or migrations before exact physical-column and projection reconciliation.
 
-| TD-21 code family | Proposed mapping | Owning table / column |
+| TD-21 code family | Approved mapping | Owning table / column |
 |---|---|---|
 | PaymentProviderStatus | Pending=1, Active=2, Suspended=3 | payments.PaymentProviders.ProviderStatus |
 | PaymentMethodType | Cash=1, Electronic=2 | payments.PaymentMethods.MethodType |
@@ -342,15 +342,15 @@ The owner approves the numeric mappings below for the complete Central-owned TD-
 
 ### TD-21 existing assignments and ownership cautions
 
-1. Payment TransactionStatus is already assigned and implemented as Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5; this proposal does not change it.
-2. Provider Environment is already assigned by TD-32H as Sandbox=1 and Production=2; no new values are proposed.
+1. Payment TransactionStatus is already assigned and implemented as Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5; this approval does not change it.
+2. Provider Environment is already assigned by TD-32H as Sandbox=1 and Production=2; no new values are introduced.
 3. The Branch Domain PaymentSourceType remains Branch-scoped with PosInvoice=1. The Central PaymentTransactionSourceType catalogue is POSInvoice=1 / OnlineOrder=2. Do not widen or reuse the Branch enum; any projection must explicitly preserve the Central source code contract.
 4. The Branch Domain PaymentConfirmationSource remains Branch-scoped with CashierRecorded=1. The Central PaymentConfirmationSource catalogue is CashierRecorded=1 / CentralProviderVerified=2. Do not widen the Branch enum; Central provider verification remains a Central-owned fact.
 5. PaymentRefundSourceType is deliberately separate from the TD-32G Refund SourceType catalogue (POSRefund=1, OnlineOrderRefund=2). The fields represent different source concepts and must not share an enum solely because both are named SourceType.
 6. PaymentAttemptStatus applies to online provider payment attempts. The reserved RefundAttempts table is not part of the approved customer cash-refund workflow; do not implement its AttemptStatus unless a separate provider-initiated reversal use case is approved.
 7. EventType in PaymentProviderEvents is nvarchar and is not a tinyint catalogue.
 8. Do not merge PaymentRefundStatus with PaymentTransactionStatus, or reconciliation MatchStatus with ResolutionStatus; each has a separate owner and lifecycle.
-9. Before approval, verify each family against TD-21 table/column names, TD-32H physical provider-account ownership, existing Central/Branch Domain declarations, named SQL CHECK constraints and synchronized projections.
+9. Before implementation, verify each family against TD-21 table/column names, TD-32H physical provider-account ownership, existing Central/Branch Domain declarations, named SQL CHECK constraints and synchronized projections.
 10. All mappings in Section 12 are OWNER APPROVED as Central registry-level assignments. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this registry approval.
 
 
@@ -358,7 +358,7 @@ The owner approves the numeric mappings below for the complete Central-owned TD-
 
 This section records the owner-approved numeric assignments for TD-17 Procurement tinyint fields with complete symbolic catalogues and no prior numeric assignment. Approval establishes stable registry-level numeric contracts for these code families. It does not by itself authorize Domain enum changes, SQL DDL/CHECK constraints, persistence or migrations; implementation must first reconcile exact physical columns, named CHECK constraints, projections and Domain parity. Values are local to each owning code family; similar labels in separate request/decision workflows remain distinct.
 
-| TD-17 code family | Proposed mapping | Owning table / column |
+| TD-17 code family | Approved mapping | Owning table / column |
 |---|---|---|
 | SupplierReturnTransportCostResponsibility | Supplier=1, Supermarket=2, AgreedPerCase=3 | procurement.SupplierReturnTerms.TransportCostResponsibility |
 | SupplierReturnCompensationMethod | Refund=1, Replacement=2, CreditNote=3, AgreedPerCase=4 | procurement.SupplierReturnTerms.CompensationMethod; procurement.SupplierReturnSettlements.CompensationMethod |
@@ -392,7 +392,7 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 3. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are three distinct code families with different owning columns and meanings.
 4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
 5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
-6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is proposed for SupplierPaymentMethod or ReturnReason.
+6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is assigned to SupplierPaymentMethod or ReturnReason until their complete catalogues are defined.
 7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
 8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
 
