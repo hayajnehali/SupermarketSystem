@@ -138,3 +138,14 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - CHECK Environment IN (1,2) on PaymentProviderAccounts; CHECK EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc on PaymentProviderConfigurations.
 - Provider-account configuration effective periods are checked for overlap inside a Central transaction using a serializable/range-locking strategy on the account's configuration rows. The unique (PaymentProviderAccountId, EffectiveFromUtc) index is the final duplicate-start guard, not a substitute for overlap validation.
 - PaymentProviderAccounts are deactivated rather than deleted after any configuration, payment, event, attempt or reconciliation record references them.
+
+
+## 12. Payment transaction code constraints and ownership-specific allowlists
+
+`payments.PaymentTransactions` is used by both Branch POS and Central online-payment flows, but the persisted source/confirmation contracts are intentionally different by database authority:
+
+- Both databases enforce `CK_PaymentTransactions_TransactionStatus_Code` with `TransactionStatus IN (1,2,3,4,5)`.
+- Branch POS enforces `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1)`. These are the exact Branch.Domain subsets `PosInvoice=1` and `CashierRecorded=1`.
+- Central online-payment storage enforces the Central catalogues: `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1,2)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1,2)`. Central values are POSInvoice=1 / OnlineOrder=2 and CashierRecorded=1 / CentralProviderVerified=2.
+
+The same constraint names may be used in the independent Central and Branch databases, but their predicates intentionally differ for the two ownership-specific fields. Never widen the Branch enums to represent Central-only values. Projection/mapping code must preserve the source contract and reject unsupported cross-boundary values rather than casting them into a narrower enum.
