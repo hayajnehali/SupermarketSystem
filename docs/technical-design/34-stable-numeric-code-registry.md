@@ -99,14 +99,13 @@ Unless an explicit assignment is recorded in Section 2, the following fields rem
 - PromotionScope: ProductLevel / BasketLevel; PromotionStatus: Draft / Approved / Scheduled / Active / Expired / Deactivated.
 - CombinationMode: ExclusiveBest / ExplicitStack.
 - LogicalOperator and Operator are assigned in TD-32F (Section 2).
-- ConditionType: stable condition catalogue not enumerated.
-- RewardType: stable reward catalogue not enumerated.
+- ConditionType: ProductMatch=1, CategoryMatch=2, MinimumQuantity=3, MinimumBasketAmount=4 (TD-32F approved physical catalogue).
+- RewardType: PercentageDiscount=1, FixedMonetaryDiscount=2, FixedUnitPrice=3, FreeBonusQuantity=4 (TD-32F approved physical catalogue).
 - CouponStatus: Draft / Active / Suspended / Expired.
 - TransactionType: POSInvoice / OnlineOrder.
 - RedemptionStatus: Applied / Reversed / Rejected.
 
 ### TD-20 — POS, sales and returns
-- WeightSource: Scale / Manual.
 - ValueType is assigned in TD-32B (Section 2); use the shared catalogue.
 - DiscountSourceType: ProductPromotion / BasketPromotion / Coupon.
 - Payment allocation status: Pending / Confirmed / Failed / Reversed.
@@ -362,7 +361,6 @@ This section proposes numeric identities only for TD-20 symbolic code families t
 
 | TD-20 code family | Proposed mapping | Owning table / column |
 |---|---|---|
-| WeightSource | Scale=1, Manual=2 | sales.SalesInvoiceLines.WeightSource |
 | DiscountSourceType | ProductPromotion=1, BasketPromotion=2, Coupon=3 | sales.SalesInvoiceDiscounts.DiscountSourceType |
 | SalePaymentAllocationStatus | Pending=1, Confirmed=2, Failed=3, Reversed=4 | sales.SalePaymentAllocations.AllocationStatus |
 | InvoicePrintType | Original=1, Reprint=2 | sales.InvoicePrintRecords.PrintType |
@@ -373,7 +371,7 @@ This section proposes numeric identities only for TD-20 symbolic code families t
 
 ### TD-20 proposal constraints and review notes
 
-1. Existing approved assignments remain unchanged: ShiftStatus (Open=1, Closing=2, Closed=3), CashDrawer TransactionType (OpeningFloat=1 through ApprovedAdjustment=6), SuspendedStatus (Suspended=1, Resumed=2, Cancelled=3), InvoiceStatus (Draft=1, Completed=2, Cancelled=3), SalesReturnStatus (Requested=1 through Rejected=6), and shared ValueType (Text=1, Number=2, Boolean=3, Date=4).
+1. WeightSource is already approved by TD-20/TD-32G: Scale=1, Manual=2; NULL means not applicable and is not a code. Existing approved assignments remain unchanged: ShiftStatus (Open=1, Closing=2, Closed=3), CashDrawer TransactionType (OpeningFloat=1 through ApprovedAdjustment=6), SuspendedStatus (Suspended=1, Resumed=2, Cancelled=3), InvoiceStatus (Draft=1, Completed=2, Cancelled=3), SalesReturnStatus (Requested=1 through Rejected=6), and shared ValueType (Text=1, Number=2, Boolean=3, Date=4).
 2. WeightSource is nullable. NULL means the invoice line is not a weighed/manual-weight entry; the proposed values apply only when a weight source is recorded. The existing actor rule remains: Manual requires ManualWeightEnteredByEmployeeId; NULL/Scale requires it to be NULL.
 3. SalePaymentAllocationStatus is a distinct lifecycle from PaymentTransactionStatus in TD-21. Do not reuse the payment transaction enum: allocation confirmation/reversal and provider transaction lifecycle have different owners and meanings.
 4. InvoiceCancellationRequestStatus and InvoiceCancellationDecision are separate request and decision contracts. A decision does not itself mean the Branch has applied the cancellation or its compensating effects.
@@ -381,3 +379,46 @@ This section proposes numeric identities only for TD-20 symbolic code families t
 6. InspectionOutcome and DispositionType are applied per inspected quantity portion under the TD-20/TD-32G refinement; a line may have multiple inspection outcomes and dispositions.
 7. Before approval, verify each table/column against TD-20 and TD-32G, existing Branch Domain declarations, SQL CHECK names and any Central synchronized projection. No Domain enum or SQL CHECK is added by this proposal.
 8. This proposal does not resolve monetary rounding, SQL concurrency, or Branch persistence gates. It does not authorize BranchDbContext, persistence or migrations.
+
+
+## 11. Numeric assignment proposal — TD-19 (NOT APPROVED)
+
+This section records proposed numeric identities for TD-19 code families not already explicitly assigned in approved physical sources. These proposals are not persisted contracts and must not be consumed by Domain enums, SQL DDL, CHECK constraints or migrations until explicit owner approval. Values are local to each code family.
+
+| TD-19 code family | Proposed mapping | Scope / notes |
+|---|---|---|
+| PricingVersionStatus | Draft=1, Approved=2, Published=3, Superseded=4 | Shared by PriceVersions.VersionStatus and PromotionVersions.VersionStatus because both use the same publication lifecycle |
+| PromotionScope | ProductLevel=1, BasketLevel=2 | Promotion scope |
+| PromotionStatus | Draft=1, Approved=2, Scheduled=3, Active=4, Expired=5, Deactivated=6 | Promotion lifecycle |
+| CombinationMode | ExclusiveBest=1, ExplicitStack=2 | Promotion combination policy |
+| CouponStatus | Draft=1, Active=2, Suspended=3, Expired=4 | Coupon lifecycle |
+| PromotionRedemptionTransactionType | POSInvoice=1, OnlineOrder=2 | Promotion usage source |
+| CouponRedemptionTransactionType | POSInvoice=1, OnlineOrder=2 | Coupon usage source; keep separate pending confirmation of shared persisted ownership |
+| RedemptionStatus | Applied=1, Reversed=2, Rejected=3 | Coupon redemption lifecycle |
+
+### 11.1 Approved TD-32F catalogues — not proposals
+
+TD-32F already enumerates and approves the initial allowlisted catalogues, so these are recorded as approved assignments rather than left unassigned:
+
+- ConditionType: ProductMatch=1, CategoryMatch=2, MinimumQuantity=3, MinimumBasketAmount=4.
+- RewardType: PercentageDiscount=1, FixedMonetaryDiscount=2, FixedUnitPrice=3, FreeBonusQuantity=4.
+
+Existing TD-32F assignments also remain unchanged: LogicalOperator AND=1 / OR=2; Operator Equals=1, In=2, GreaterThan=3, GreaterOrEqual=4, LessThan=5, LessOrEqual=6, Between=7; QuotaStatus Pending=1, Active=2, Exhausted=3, Revoked=4, Expired=5.
+
+### 11.2 TD-20 overlap reconciliation
+
+TD-20 proposal families already recorded in Section 10 remain the single consolidated proposal entries; they are not duplicated here under alternate names. The following additional family from the PR change is retained separately:
+
+| TD-20 code family | Proposed mapping | Owning field |
+|---|---|---|
+| SalesReturnExceptionDecision | Approve=1, Reject=2 | sales.SalesReturnExceptionDecisions.Decision |
+
+TD-20 WeightSource is not a proposal: TD-20 and TD-32G explicitly assign Scale=1 and Manual=2, with NULL representing not applicable. The Section 10 proposal entry has therefore been removed and the approved mapping is reflected in Sections 2 and 3.
+
+### 11.3 Proposal constraints and required validation
+
+1. All mappings in the Section 11 main table and SalesReturnExceptionDecision above remain NOT APPROVED; do not implement them before explicit owner approval.
+2. Keep promotion redemption and coupon redemption transaction types as separate proposed families until shared ownership and projection semantics are confirmed.
+3. Do not merge similarly named fields across TD-19, TD-20, TD-21, TD-22 or TD-23 solely because labels overlap.
+4. Before approval, verify exact TD-19/TD-20 table and column names, TD-32F/TD-32G physical ownership, existing Domain declarations and named SQL CHECK constraints.
+5. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by these proposals.
