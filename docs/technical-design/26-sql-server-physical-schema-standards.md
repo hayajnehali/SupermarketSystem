@@ -66,6 +66,8 @@ Use stable names; do not let EF Core generate opaque convention names for produc
 | JOD monetary amount/unit price/cost | `decimal(18,3)` | Internal currency precision; final invoice amount rounded to two decimals under approved rule |
 | Quantity/weight | `decimal(18,3)` | Maximum three decimal places as approved |
 | Unit conversion factor | `decimal(18,6)` | Positive conversion multiplier |
+
+**Owner-approved precision rule (2026-12-01):** `decimal(18,6)` is the canonical precision for every persisted unit-conversion factor and immutable conversion-factor snapshot across Central and Branch, including reservations, stocktake counts and inventory projections. Quantity remains `decimal(18,3)`. Do not introduce a higher-precision snapshot exception; calculate normalized base quantity using the approved three-decimal quantity rule and `AwayFromZero` midpoint behavior. All TD-32 conversion snapshot declarations must match this standard.
 | Discount percentage | `decimal(9,4)` | Percentage; application validates range |
 | Counter/version/sequence | `bigint` or `int` | Not a PK |
 | Small status/type code | `tinyint` | Stable code plus SQL CHECK constraint |
