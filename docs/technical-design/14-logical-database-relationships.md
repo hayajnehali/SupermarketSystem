@@ -417,13 +417,6 @@ The following are Central-local relationships to the read-only Branch reference 
 | inventory.Warehouses (Central projection) | inventory.ReorderPolicies | 0..N | Optional warehouse-specific policy; company defaults and Branch-wide policies may have NULL warehouse. |
 
 
-## 12. TD-32M inventory relationship reconciliation — 2026-11-29
-
-TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
-
-StocktakeScopeLines have 1:N immutable StocktakeScopeLineBatchSnapshots. StocktakeVarianceDecisions have 1:N StocktakeVarianceDecisionAllocations; each allocation maps to one adjustment movement line, and an allocation that creates a new adjustment batch also maps to that new batch. Inventory quantity relationships use the Product inventory base unit. See TD-32M for the authoritative FK and transaction contract.
-
-
 ### 15.4 Additional relationship reconciliation — POS invoice snapshots and fulfillment coordination
 
 The following relationships are explicit in TD-15, TD-20 and TD-22 and are included here to keep the relationship catalogue complete. They are local SQL foreign keys only where both records share the same database.
@@ -443,3 +436,8 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority and database as the Refund aggregate; SourceLineId is a polymorphic source GUID, not a universal FK. |
 | `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:N as currently permitted by the declared FK | Central decision records reference the Central request copy. TD-21 does not currently declare a unique constraint on RefundMethodExceptionRequestId; whether multiple decision rows are valid or one final decision must be enforced remains an explicit schema clarification. |
 
+## 12. TD-32M inventory relationship reconciliation — 2026-11-29
+
+TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
+
+StocktakeScopeLines have 1:N immutable StocktakeScopeLineBatchSnapshots. StocktakeVarianceDecisions have 1:N StocktakeVarianceDecisionAllocations; each allocation maps to one adjustment movement line, and an allocation that creates a new adjustment batch also maps to that new batch. Inventory quantity relationships use the Product inventory base unit. See TD-32M for the authoritative FK and transaction contract.
