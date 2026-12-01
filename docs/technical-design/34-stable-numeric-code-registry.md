@@ -258,7 +258,7 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
-- TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
+- TD-32I / TD-22: all active customer, order, reservation, fulfillment task/assignment/line, notification, loyalty, complaint action/status, return, dispute and retention code columns now have named allowlists in Section 6.1. The Section 16 catalogues are included in that matrix.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
 
 “Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
@@ -373,7 +373,7 @@ The owner approves the numeric mappings below for complete TD-22 catalogues. The
 | ComplaintCategory | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 | CRM complaints |
 | ComplaintStatus | New=1, Assigned=2, InProgress=3, WaitingCustomer=4, Resolved=5, Closed=6 | CRM complaints |
 | ComplaintActionType | Note=1, StatusChanged=2, Contacted=3, Resolved=4, Reopened=5, Closed=6 | CRM complaints |
-| CustomerSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | Customer sessions |
+| PickingSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | fulfillment.PickingSessions.SessionStatus |
 | FulfillmentLineStatus | Pending=1, Matched=2, Mismatch=3, Unavailable=4, Completed=5 | Fulfillment lines |
 | BarcodeScanResult | Match=1, Mismatch=2, UnknownBarcode=3 | Fulfillment scanning |
 | FulfillmentAssignmentStatus | Assigned=1, Accepted=2, InProgress=3, Completed=4, Cancelled=5 | Fulfillment assignments |
