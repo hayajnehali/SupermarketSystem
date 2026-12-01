@@ -177,3 +177,14 @@ SupplierInvoices must expose alternate key (SupplierInvoiceId, SupplierId) in Ce
 
 
 The SupplierInvoices alternate key (SupplierInvoiceId, SupplierId) is enforced in Central and is also present on the synchronized Central approval copy. SupplierPaymentAllocations has composite FKs (SupplierPaymentId, SupplierId) → SupplierPayments and (SupplierInvoiceId, SupplierId) → SupplierInvoices. This is a database-enforced same-supplier rule, not only an Application validation.
+
+
+## 12. Numeric code physical parity — Procurement
+
+The Central `procurement.SupplierPayments` table must enforce:
+
+- `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
+- `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`: `(PaymentMethod = 5 AND NULLIF(LTRIM(RTRIM(ExternalReference)), N'') IS NOT NULL) OR (PaymentMethod <> 5)`.
+- `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
+
+`procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires non-empty `ReturnReasonDetails`; all other reasons require it to be NULL). The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 8.4 for the added nullable line detail field and exact expression.
