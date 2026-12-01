@@ -114,7 +114,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | CashierShiftId | uniqueidentifier | No | FK → CashierShifts |
 | CashierEmployeeId | uniqueidentifier | No | Employee GUID |
 | POSDeviceId | uniqueidentifier | No | Device GUID |
-| SuspendedStatus | tinyint | No | Suspended / Resumed / Cancelled |
+| SuspendedStatus | tinyint | No | Suspended=1 / Resumed=2 / Cancelled=3; CHECK SuspendedStatus IN (1,2,3) |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | SuspendedAtUtc | datetime2(3) | No | UTC |
 | ResumedAtUtc | datetime2(3) | Yes | UTC |
@@ -387,7 +387,7 @@ This table preserves only product attributes that have an actual value at the in
 | ReturnReference | nvarchar(50) | No | Unique Branch return reference |
 | OriginalSalesInvoiceId | uniqueidentifier | Yes | Original invoice GUID; null only for Central-approved exception |
 | CustomerId | uniqueidentifier | Yes | Customer GUID where identified |
-| ReturnStatus | tinyint | No | Requested / PendingInspection / Inspected / DispositionPending / Completed / Rejected |
+| ReturnStatus | tinyint | No | Requested=1 / PendingInspection=2 / Inspected=3 / DispositionPending=4 / Completed=5 / Rejected=6; CHECK ReturnStatus IN (1,2,3,4,5,6) |
 | RecordedByEmployeeId | uniqueidentifier | No | Authorized Branch employee |
 | RecordedAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | No | Return reason |
