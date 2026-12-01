@@ -91,6 +91,8 @@ A tinyint column is not automatically an enum. Constraints such as =1 or >=2 on 
 
 ## 5. Domain enum inventory found
 
+The original source-search inventory is expanded and verified against exact source paths in Section 18. All 15 existing Domain enum declarations audited there match TD-34 member-by-member; no numeric source-code changes were required.
+
 | Domain enum | Current values | Audit result |
 |---|---|---|
 | Central ProductStatus | Draft=1, Active=2, Inactive=3 | Matches product status contract |
@@ -113,15 +115,9 @@ Code search found these explicit enum declarations. This is not proof that all p
 
 ## 6. SQL CHECK and automated parity status
 
-This draft does not claim every numeric code above already has a named SQL CHECK constraint in every owning database.
+This registry does not claim that the documented named SQL CHECK constraints have already been created in executable DDL. Documentation-level names and exact predicates are now specified for the newly closed catalogues and the existing Domain enum fields in TD-32A, TD-32B, TD-32C, TD-32D, TD-32E, TD-32G, TD-32H, TD-32I, TD-32L and TD-32M. TD-18 and TD-20 contain the original inline allowlist predicates; the TD-32 supplements now provide stable constraint names for their Domain-backed columns. TD-32F, TD-32J and other remaining code families still require a complete per-column physical/constraint audit.
 
-Explicit CHECK coverage visible in inspected sources:
-- TD-18: LocationType, BatchStatus, MovementType and ReservationStatus.
-- TD-20: ShiftStatus, CashDrawer TransactionType, SuspendedStatus, InvoiceStatus and SalesReturnStatus.
-- TD-32L: extensive checks for inventory projections and stock workflows, including stocktake, variance, transfer, quarantine, disposal, reservation and movement.
-- TD-32B: typed ProductAttribute value-group checks; ValueType is mapped numerically but is not itself the row-local typed-value CHECK.
-- TD-32F: operator/logical-operator mappings; full per-column SQL CHECK inventory still needs verification.
-- TD-32A, TD-32C, TD-32D, TD-32G, TD-32H, TD-32I, TD-32J, TD-32K and TD-32M: complete mapping/constraint parity still needs verification against physical DDL mappings.
+The documented CHECK definitions are design contracts only. They must be implemented in the eventual SQL schema, then verified enabled and trusted against SQL Server 2025. No executable DDL or migrations were created by these documentation changes.
 
 Required tests before closing the registry:
 1. Reflection-based test compares persisted Domain enum numeric values to the registry.
@@ -186,7 +182,7 @@ The owner approves the following numeric identities for the complete symbolic TD
 6. The existing TD-23 schema remains the source for symbolic values; this registry records their approved numeric identities.
 
 
-## 9. TD-22 numeric assignments — PARTIALLY OWNER APPROVED (2026-12-01)
+## 9. TD-22 numeric assignments — OWNER APPROVED (2026-12-01)
 
 The owner approves the numeric mappings below for complete TD-22 catalogues. The previously incomplete catalogues are closed by the owner-approved addendum in Section 16. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
 
@@ -381,8 +377,8 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 
 - SupplierStatus: Pending=1, Approved=2, Suspended=3. Preserve the existing registry assignment.
 - Supplier PaymentStatus: Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5. TD-32C explicitly assigns these values and has CHECK PaymentStatus IN (1,2,3,4,5).
-- SupplierPaymentMethod is not assigned. TD-32C explicitly states that the approved SupplierPaymentMethod code list is not defined and must be resolved before DDL/migration.
-- SupplierReturnLines.ReturnReason is not assigned. TD-17 requires an approved reason code, but does not enumerate the complete reason catalogue.
+- `SupplierPaymentMethod` is owner-approved in Section 16: Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5.
+- `SupplierReturnLines.ReturnReason` is owner-approved in Section 16: Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7. `ReturnReasonDetails` is required for Other under the TD-17/TD-32C physical mapping.
 
 ### 13.2 Scope and naming safeguards
 
@@ -391,7 +387,7 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 3. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are three distinct code families with different owning columns and meanings.
 4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
 5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
-6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is assigned to SupplierPaymentMethod or ReturnReason until their complete catalogues are defined.
+6. SupplierPaymentMethod and SupplierReturnLines.ReturnReason are assigned in Section 16. Keep SupplierPaymentMethod distinct from SupplierReturnCompensationMethod and customer PaymentMethodType. Supplier PaymentStatus remains unchanged.
 7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
 8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
 
@@ -424,7 +420,7 @@ TD-15 defines the complete `org.RegisteredDevices.Status` catalogue as Pending /
 ### 15.1 Scope and safeguards
 
 1. The source catalogue is complete and explicitly enumerated in TD-15; this approval assigns stable numeric identities in the same order.
-2. `DeviceType` remains UNASSIGNED because TD-15 only says “POS / approved operational device types” and does not enumerate the complete catalogue.
+2. `DeviceType` is owner-approved in Section 16 as POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5. It remains distinct from TD-23 `AssetType`; do not add Refrigerator to RegisteredDeviceType.
 3. This is a registry-level approval only. It does not add Domain enums, SQL CHECK constraints, DbContext, persistence or migrations.
 4. Before implementation, verify the exact Branch physical column, named SQL CHECK constraint, Central-to-Branch device projection and Domain parity.
 5. Existing numeric assignments are immutable; these values must not be renumbered or reused.
