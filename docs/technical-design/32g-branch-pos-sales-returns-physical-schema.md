@@ -78,7 +78,9 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Refund execution remains separate from return registration and is linked to the return. The refund may be pending or partial; its cash payout and cash-drawer transaction follow the approved TD-20/TD-32H rules.
 - Keep returned/eligible value, actual refunded amount and stock-restoration quantity/value as separate measures. A return record alone does not prove a refund was paid or stock was restored.
 - Sales reporting calculates net sales using completed invoices and their related returns. It must never update historical invoice totals to represent a return.
-- This decision resolves the return-document/invoice question only. It does not resolve the physical batch-restoration policy for a sellable return when its original batch is depleted, transferred or closed.
+- **Owner-approved batch restoration policy (2026-12-01):** Never reopen or increase a depleted, transferred or closed original batch. For an inspected quantity approved as sellable, create a new Branch inventory batch at the accepted destination location, with its own Guid and immutable original quantity/cost snapshot. Preserve provenance to the original sale and every contributing original batch issue through `SalesReturnBatchAllocations` and the return/movement source references. The new batch uses the actual historical batch cost allocated to the returned quantity; do not infer FIFO/FEFO or substitute current product cost. Quarantined/damaged/expired quantities do not enter sellable stock. Creation of the new batch, return disposition and corresponding inventory movement/balance update are one Branch transaction. This closes the physical batch-restoration policy gate; SQL Server concurrency/lineage tests remain required.
+
+This decision resolves the return-document/invoice question only. It does not authorize DDL or migrations; print-artifact retention/versioning remains subject to the approved retention policy.
 
 ### 6.2 Physical inspection and disposition mapping
 
