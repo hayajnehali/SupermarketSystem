@@ -129,7 +129,7 @@ For nullable `StockReservationReleaseReason`, assert NULL is accepted while each
 
 ## 9. TD-22 SQL Server 2025 code parity tests
 
-For every TD-22 column with a named CHECK in TD-32I Sections 7 and 8:
+For every TD-22 column with a named CHECK in TD-32I Sections 7 and 15:
 
 1. Insert every allowed numeric value and verify persistence; attempt 0, the first value above the maximum and 255 and verify the named CHECK rejects them.
 2. Verify nullable OrderStatusHistory.PreviousStatus, OrderReservations.ReleaseReason, ComplaintActions.PreviousStatus and ComplaintActions.NewStatus accept NULL but reject every undefined non-null byte.
@@ -140,6 +140,6 @@ For every TD-22 column with a named CHECK in TD-32I Sections 7 and 8:
 7. Verify Central complaint status/action history, delivery disputes/decisions and pickup-retention cases accept only their own allowlists.
 8. Verify OrderCancellationDecisionLines.ProductDisposition and PickupNonCollectionDecisions.ProductDisposition use separate named constraints and their separate code vocabularies.
 9. Verify DeliveryReturnInspections.InspectionOutcome is not cast to SalesReturnInspections.InspectionOutcome or a ProductDisposition.
-10. Verify `CK_DeliveryAttempts_AttemptNumber_One` rejects AttemptNumber values other than 1.
+10. Verify `CK_DeliveryAttempts_AttemptNumber_OnlyOne` rejects AttemptNumber values other than 1.
 
 The tests must execute against SQL Server 2025. Check constraints must be enabled and trusted. Enum reflection, Application validation and EF Core InMemory tests are not substitutes for SQL enforcement.
