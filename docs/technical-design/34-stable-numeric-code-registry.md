@@ -207,7 +207,8 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | CancellationStage | BeforePreparation=1, AfterPreparationStarted=2 | Cancellation |
 | CancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | Cancellation |
 | CancellationDecision | Approve=1, Reject=2 | Cancellation |
-| OrderCancellationProductDisposition | AwaitBranchReturnInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApprovedDisposition=4 | online.OrderCancellationDecisionLines.ProductDisposition |\n| PickupNonCollectionProductDisposition | AwaitInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApproved=4 | fulfillment.PickupNonCollectionDecisions.ProductDisposition |
+| OrderCancellationProductDisposition | AwaitBranchReturnInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApprovedDisposition=4 | online.OrderCancellationDecisionLines.ProductDisposition |
+| PickupNonCollectionProductDisposition | AwaitInspection=1, ReturnToSellableAfterInspection=2, Quarantine=3, OtherApproved=4 | fulfillment.PickupNonCollectionDecisions.ProductDisposition |
 | FulfillmentTaskType | Picking=1, Delivery=2, Pickup=3 | Fulfillment tasks |
 | FulfillmentTaskStatus | Assigned=1, InProgress=2, Blocked=3, Completed=4, Cancelled=5 | Fulfillment tasks |
 | FulfillmentExceptionType | Unavailable=1, Damaged=2, BarcodeMismatch=3, Other=4 | Fulfillment exceptions |
