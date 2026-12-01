@@ -139,7 +139,7 @@ This section distinguishes a CHECK expression described in a design document fro
 | `inventory.InventoryBatches.BatchStatus` | `CK_InventoryBatches_BatchStatus_Code` | `IN (1,2,3,4,5)` | TD-32E; TD-32L |
 | `inventory.InventoryMovements.MovementType` | `CK_InventoryMovements_MovementType_Code` | `IN (1,2,3,4,5,6,7,8,9,10,11,12)` | TD-32E; TD-32L |
 | `inventory.StockReservations.ReservationStatus` | `CK_StockReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32E; TD-32L |
-| `inventory.StockReservations.ReleaseReason` | `CK_StockReservations_ReleaseReason_Code` | `IS NULL OR IN (1,2,3,4)` | TD-32E; TD-32L |
+| `inventory.StockReservations.ReleaseReason` | `CK_StockReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` | TD-32E; TD-32L |
 | `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32M |
 | `sales.CashierShifts.ShiftStatus` | `CK_CashierShifts_ShiftStatus_Code` | `IN (1,2,3)` | TD-32G |
 | `sales.CashDrawerTransactions.TransactionType` | `CK_CashDrawerTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
