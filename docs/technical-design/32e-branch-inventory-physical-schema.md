@@ -110,3 +110,16 @@ TD-32M is an owner-approved supplement to this Branch physical schema. Incorpora
 - Persist and enforce stocktake locks against ProductId + location scope in the same SQL transaction as every stock mutation.
 
 TD-32M supersedes any conflicting provisional single-receipt-per-transfer-line, whole-batch-quarantine or incomplete movement-location rules. SQL Server 2025 integration tests listed in TD-32M are mandatory before production use. This approval remains a design approval, not migration authorization.
+
+
+## 12. Branch inventory Domain-code constraints
+
+The Branch-authoritative inventory tables must enforce the same code contracts as their Branch Domain enums:
+
+- `inventory.WarehouseLocations.LocationType`: `CK_WarehouseLocations_LocationType_Code`, predicate `LocationType IN (1,2,3,4)`.
+- `inventory.InventoryBatches.BatchStatus`: `CK_InventoryBatches_BatchStatus_Code`, predicate `BatchStatus IN (1,2,3,4,5)`.
+- `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, predicate `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
+- `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, predicate `ReservationStatus IN (1,2,3,4,5,6)`.
+- Nullable `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, predicate `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
+
+The nullable ReleaseReason is a code only when a reservation has been released; it is not a required status value. MovementType=12 remains QuarantineRelease and must not be omitted from the CHECK allowlist.

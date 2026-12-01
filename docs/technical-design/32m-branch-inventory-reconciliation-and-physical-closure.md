@@ -254,3 +254,7 @@ The Branch/Central schema package is not yet authorized for migrations merely by
 ## 11. Owner-approved conversion precision alignment — 2026-12-01
 
 All Branch `BaseUnitConversionFactorSnapshot` fields use `decimal(18,6)`, aligned with the canonical TD-26 standard and Central projections. Quantity remains `decimal(18,3)`. This supersedes the provisional `decimal(18,9)` snapshot precision; no higher-precision exception is permitted.
+
+## 9. Stocktake batch-status snapshot code constraint
+
+Central `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` preserves the source Branch `InventoryBatchStatus` at the stocktake freeze boundary. Enforce named CHECK `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` with `BatchStatusSnapshot IN (1,2,3,4,5)`. The snapshot must preserve the original code and must not recompute status from current batch state. This constraint is separate from the current-state `CK_InventoryBatches_BatchStatus_Code` allowlist.

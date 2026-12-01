@@ -114,3 +114,8 @@ The owner delegated detailed design decisions on 2026-11-28. The decisions in th
 - Define the stored ProductCategories.CategoryCode column itself with an explicit case-insensitive/accent-sensitive column collation (for example, `Latin1_General_100_CI_AS`), then create a unique index on that column. This is a comparison collation only; SQL Server preserves the original stored character casing. Verify the selected collation on the target SQL Server 2025 instance.
 - Application duplicate pre-checks must execute with the same explicit SQL collation (for example, a query using EF.Functions.Collate); do not assume .NET OrdinalIgnoreCase is identical to SQL collation behavior. A pre-check is for usability only; the unique index remains the final concurrency-safe guarantee.
 - Do not create an uppercase normalized code column unless a later approved requirement needs one; preserving user-entered casing is the display/storage rule.
+
+
+## 4. Product catalogue code constraints
+
+Central `catalog.Products.ProductStatus` must have named CHECK `CK_Products_ProductStatus_Code` with `ProductStatus IN (1,2,3)`. Central `catalog.ProductUnits.UnitKind` must have named CHECK `CK_ProductUnits_UnitKind_Code` with `UnitKind IN (1,2,3,4,5)`. The ProductStatus and ProductUnitKind values are explicitly declared in `Central.Domain.ProductCatalog` and must remain numerically aligned with TD-34. The existing `IsWeightBased`/UnitKind semantic rule remains an additional validation; it does not replace the allowlist CHECK.

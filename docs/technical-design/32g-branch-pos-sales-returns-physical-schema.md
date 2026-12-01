@@ -222,3 +222,16 @@ This table records the actual cash handover. It is not a provider refund attempt
 
 
 Additional RefundExecutions constraints: unique CashDrawerTransactionId ensures one cash drawer event cannot pay two refunds. CHECK RefundAmount > 0. CHECK requires CentralCommandId IS NOT NULL for SourceType=OnlineOrderRefund. For SourceType=POSRefund, CentralCommandId may be NULL only when all original successful tenders were cash; if any was electronic, the Application Layer requires a valid Central approval command before payout. The referenced CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
+
+
+## 13. Branch POS Domain-code constraints
+
+The Branch-authoritative POS tables must enforce:
+
+- `sales.CashierShifts.ShiftStatus`: `CK_CashierShifts_ShiftStatus_Code`, predicate `ShiftStatus IN (1,2,3)`.
+- `sales.CashDrawerTransactions.TransactionType`: `CK_CashDrawerTransactions_TransactionType_Code`, predicate `TransactionType IN (1,2,3,4,5,6)`.
+- `sales.SuspendedSales.SuspendedStatus`: `CK_SuspendedSales_SuspendedStatus_Code`, predicate `SuspendedStatus IN (1,2,3)`.
+- `sales.SalesInvoices.InvoiceStatus`: `CK_SalesInvoices_InvoiceStatus_Code`, predicate `InvoiceStatus IN (1,2,3)`.
+- `sales.SalesReturns.ReturnStatus`: `CK_SalesReturns_ReturnStatus_Code`, predicate `ReturnStatus IN (1,2,3,4,5,6)`.
+
+These constraints mirror the explicit numeric values in the corresponding Branch.Domain enums. Apply the same constraint names and predicates to the Central synchronized-history copies of these tables wherever TD-20/TD-32G defines such a copy; Central must not accept a code value the Branch source contract would reject. The status CHECKs do not replace transition validation, immutable-history rules, filtered unique active-shift indexes or transaction boundaries.

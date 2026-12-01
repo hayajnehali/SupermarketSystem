@@ -116,3 +116,12 @@ A code family is marked physically complete only when all applicable items are e
 This document does not close the entire TD-34 registry. It covers only the Section 16 catalogues and the related RegisteredDeviceStatus projection. Other code families still require the same table/column/constraint/Domain/test audit.
 
 It does not approve or start BranchDbContext, Branch EF persistence, SQL migrations or deployment. Those remain blocked until every Branch physical schema group and the final Central/Branch reconciliation are approved. Offline credential-verifier security design remains a separate gate.
+
+
+## 7. Existing Domain enum parity tests
+
+The existing Branch Domain and Central Product Catalog enums audited in TD-34 Section 18 must be covered by explicit value tests. Assert the exact name-to-byte mapping for ProductStatus, ProductUnitKind, WarehouseLocationType, InventoryBatchStatus, InventoryMovementType, StockReservationStatus, StockReservationReleaseReason, CashierShiftStatus, CashDrawerTransactionType, SuspendedSaleStatus, SalesInvoiceStatus, SalesReturnStatus, PaymentTransactionStatus, PaymentSourceType and PaymentConfirmationSource.
+
+The Branch `PaymentSourceType` and `PaymentConfirmationSource` tests must assert only their Branch subsets (PosInvoice=1 and CashierRecorded=1). They must not be expanded to Central-only values. Central payment integration tests separately assert SourceType POSInvoice=1 / OnlineOrder=2 and ConfirmationSource CashierRecorded=1 / CentralProviderVerified=2. The two database schemas must reject unsupported values according to their own authority.
+
+For nullable `StockReservationReleaseReason`, assert NULL is accepted while each defined member is accepted and undefined non-null bytes are rejected. For every non-nullable enum-backed physical field, assert all approved values persist and undefined values violate the corresponding named SQL CHECK. These tests run against SQL Server 2025 after the constraints are implemented; unit tests of enum declarations do not replace database tests.

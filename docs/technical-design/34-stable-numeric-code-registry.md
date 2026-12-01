@@ -482,3 +482,38 @@ This section maps the nine Section 16 families to their authoritative physical f
 3. Branch device snapshots preserve the Central device-type/status bytes exactly. Supplier return line copies preserve `ReturnReason` and `ReturnReasonDetails` exactly. Other Central-only code families have no Branch-owned state projection in this mapping.
 4. SQL CHECK constraints must be enabled and trusted (`is_disabled = 0`, `is_not_trusted = 0`). A successful EF model build or InMemory test is not evidence of SQL enforcement.
 5. This mapping closes only the Section 16 catalogue parity slice. It does not close the complete TD-34 registry, the full TD-32 package, or the Branch schema/migration gate.
+
+
+## 18. Existing Domain enum and physical-column parity audit (2026-12-02)
+
+The following existing Domain enums were fetched from the current repository and compared member-by-member with TD-34. Every listed enum has explicit `: byte` storage and explicit numeric assignments; the audited values match the registry. This verifies source declarations only. The named physical CHECK constraints are specified in TD-32B, TD-32E, TD-32G, TD-32H and TD-32L and must still be implemented and verified against SQL Server 2025 before this parity slice is physically complete.
+
+| Domain enum | Exact source file | Physical column | Expected values | Audit |
+|---|---|---|---|---|
+| ProductStatus | `src/Central/Central.Domain/ProductCatalog/ProductStatus.cs` | `catalog.Products.ProductStatus` | Draft=1, Active=2, Inactive=3 | Match |
+| ProductUnitKind | `src/Central/Central.Domain/ProductCatalog/ProductUnitKind.cs` | `catalog.ProductUnits.UnitKind` | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Match |
+| WarehouseLocationType | `src/Branch/Branch.Domain/Inventory/Warehouses/WarehouseLocationType.cs` | Branch and Central projection `inventory.WarehouseLocations.LocationType` | SalesFloor=1, Backroom=2, Refrigerator=3, Other=4 | Match |
+| InventoryBatchStatus | `src/Branch/Branch.Domain/Inventory/Stock/InventoryBatchStatus.cs` | Branch and Central projection `inventory.InventoryBatches.BatchStatus`; Central immutable snapshot `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | Active=1, Quarantined=2, Expired=3, Depleted=4, Closed=5 | Match |
+| InventoryMovementType | `src/Branch/Branch.Domain/Inventory/Stock/InventoryMovementType.cs` | Branch and Central projection `inventory.InventoryMovements.MovementType` | Receipt=1, SaleIssue=2, SaleReturn=3, LocationTransfer=4, BranchTransferOut=5, BranchTransferIn=6, Quarantine=7, Disposal=8, StocktakeAdjustment=9, ManualAdjustment=10, Reversal=11, QuarantineRelease=12 | Match |
+| StockReservationStatus | `src/Branch/Branch.Domain/Inventory/Reservations/StockReservationStatus.cs` | Branch and Central projection `inventory.StockReservations.ReservationStatus` | Pending=1, Accepted=2, Released=3, Consumed=4, Rejected=5, Expired=6 | Match |
+| StockReservationReleaseReason | `src/Branch/Branch.Domain/Inventory/Reservations/StockReservationReleaseReason.cs` | Branch and Central projection `inventory.StockReservations.ReleaseReason` (nullable) | OrderCancelled=1, PaymentExpired=2, FulfillmentComplete=3, CentralCommand=4 | Match |
+| CashierShiftStatus | `src/Branch/Branch.Domain/Pos/Shifts/CashierShiftStatus.cs` | `sales.CashierShifts.ShiftStatus` | Open=1, Closing=2, Closed=3 | Match |
+| CashDrawerTransactionType | `src/Branch/Branch.Domain/Pos/Shifts/CashDrawerTransactionType.cs` | `sales.CashDrawerTransactions.TransactionType` | OpeningFloat=1, CashSale=2, CashRefund=3, CashIn=4, CashOut=5, ApprovedAdjustment=6 | Match |
+| SuspendedSaleStatus | `src/Branch/Branch.Domain/Pos/Sales/SuspendedSaleStatus.cs` | `sales.SuspendedSales.SuspendedStatus` | Suspended=1, Resumed=2, Cancelled=3 | Match |
+| SalesInvoiceStatus | `src/Branch/Branch.Domain/Pos/Sales/SalesInvoiceStatus.cs` | `sales.SalesInvoices.InvoiceStatus` | Draft=1, Completed=2, Cancelled=3 | Match |
+| SalesReturnStatus | `src/Branch/Branch.Domain/Pos/Sales/SalesReturnStatus.cs` | `sales.SalesReturns.ReturnStatus` | Requested=1, PendingInspection=2, Inspected=3, DispositionPending=4, Completed=5, Rejected=6 | Match |
+| PaymentTransactionStatus | `src/Branch/Branch.Domain/Pos/Payments/PaymentTransactionStatus.cs` | `payments.PaymentTransactions.TransactionStatus` | Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5 | Match |
+| PaymentSourceType | `src/Branch/Branch.Domain/Pos/Payments/PaymentSourceType.cs` | Branch `payments.PaymentTransactions.SourceType` | PosInvoice=1 | Match — Branch subset only |
+| PaymentConfirmationSource | `src/Branch/Branch.Domain/Pos/Payments/PaymentConfirmationSource.cs` | Branch `payments.PaymentTransactions.ConfirmationSource` | CashierRecorded=1 | Match — Branch subset only |
+
+### 18.1 Required named CHECK constraints
+
+The exact names and predicates for the existing Domain enum fields are specified in the relevant TD-32 physical supplements. Central and Branch payment SourceType/ConfirmationSource CHECK predicates intentionally differ because they have different owning code contracts. Nullable ReleaseReason permits NULL and restricts non-NULL values to its four approved members.
+
+### 18.2 Audit limitations and next gate
+
+1. All 15 existing Domain enum declarations listed above match TD-34; this is not proof that every numeric field in the repository has been inventoried.
+2. The current audit found no numeric-value mismatch in these existing Domain enum declarations. No source enum code changes are required in this PR.
+3. The repository still has no Central Domain modules for Organization/Access, Procurement, Online Commerce, CRM or Fulfillment. Their enum work remains deferred until the owning modules are introduced.
+4. The next verification is to implement and test these named SQL CHECK constraints against SQL Server 2025, then continue the remaining TD-34 registry families not covered by Sections 17 and 18.
+5. No DbContext, EF persistence, DDL or migration is authorized by this audit. The full Branch schema approval and final Central/Branch reconciliation gates remain unchanged.

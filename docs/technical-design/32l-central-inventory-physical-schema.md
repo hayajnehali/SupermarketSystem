@@ -381,3 +381,15 @@ Apply the exact Central and Branch table additions and supersessions defined in 
 ## 14. Owner-approved conversion precision alignment — 2026-12-01
 
 All `BaseUnitConversionFactorSnapshot` fields in this Central projection mapping use `decimal(18,6)`, aligned with TD-16, TD-20 and the canonical TD-26 conversion-factor standard. Quantity remains `decimal(18,3)`. This replaces the provisional `decimal(18,9)` snapshot precision; no higher-precision exception is permitted.
+
+## 17. Central inventory projection code constraints
+
+Central read-only projections must enforce the same numeric allowlists as their Branch source contracts. Use the following named constraints in the Central database (names are database-local and may match the Branch source constraints):
+
+- `inventory.WarehouseLocations.LocationType`: `CK_WarehouseLocations_LocationType_Code`, `LocationType IN (1,2,3,4)`.
+- `inventory.InventoryBatches.BatchStatus`: `CK_InventoryBatches_BatchStatus_Code`, `BatchStatus IN (1,2,3,4,5)`.
+- `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
+- Central `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, `ReservationStatus IN (1,2,3,4,5,6)`.
+- Nullable Central `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
+
+Projection ingestion must reject unknown source codes before advancing the source version. A valid source version is applied atomically with all required children; invalid code data must not partially advance a projection.
