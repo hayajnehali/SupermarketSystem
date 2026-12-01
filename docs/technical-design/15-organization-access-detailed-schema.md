@@ -201,7 +201,7 @@ A branch database does not contain the full Central employee directory. It conta
 | BranchId | uniqueidentifier | No | FK → `org.Branches.BranchId` |
 | DeviceCode | nvarchar(50) | No | Unique within branch |
 | DisplayName | nvarchar(120) | No | Device label |
-| DeviceType | tinyint | No | POS / approved operational device types |
+| DeviceType | tinyint | No | POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5; registered operational-device catalogue, distinct from AssetType |
 | CredentialReference | nvarchar(200) | No | Reference to protected credential/certificate storage; never store plaintext device secret |
 | CredentialThumbprint | nvarchar(128) | Yes | Unique certificate/public-key fingerprint when that mechanism is selected |
 | Status | tinyint | No | Pending / Active / Suspended / Revoked |
@@ -395,3 +395,8 @@ No Identity entities, DDL or migrations are created by this document.
 TD-15 specifies the first table group only. It does not create database tables or authorize migrations. After owner review, the next detailed group is Product Catalog, followed by Procurement, Inventory, Pricing, POS/Returns, Payments, Online/CRM/Fulfillment, Operations and Reporting.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+### 3.7.1 Registered device type catalogue (owner-approved 2026-12-01)
+
+`org.RegisteredDevices.DeviceType` and its Branch access-snapshot projection use this closed catalogue: POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5. Refrigerator is intentionally excluded: it is an asset category, not a device identity used for branch access/operation registration. These values are local to `RegisteredDeviceType`; they do not reuse the TD-23 `AssetType` numeric contract. The Branch snapshot preserves the exact Central code and meaning.
