@@ -313,6 +313,8 @@ No reusable customer address table is created. The customer selects city/area an
 
 Minimum order value is uniform across cities/areas. Confirmation is blocked below the effective centrally approved amount.
 
+**Physical actor relationship (owner-approved 2026-12-01):** `ApprovedByUserId` is a local Central-database FK to `auth.Users.UserId` with restrictive delete behavior. The approving account must be an active Employee account with the required policy-approval permission; enforce the account/profile/permission condition in the Application Layer. Do not create a cross-database actor reference.
+
 ## 5. Order cancellation and fulfillment exceptions
 
 ### 5.1 `online.OrderCancellationRequests`, `OrderCancellationDecisions` and `OrderCancellationDecisionLines`
