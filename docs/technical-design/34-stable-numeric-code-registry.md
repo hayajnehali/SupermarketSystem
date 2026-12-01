@@ -118,6 +118,7 @@ This section distinguishes a CHECK expression described in a design document fro
 ### 6.1 Named code CHECK constraints explicitly specified
 
 The names and predicates below are specified in the physical-design documents. They are not yet executable SQL constraints; the repository has not generated the corresponding migrations.
+
 | Owning database | Table.Column | Required named constraint | Required predicate | Source |
 |---|---|---|---|---|
 | Central | `org.RegisteredDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32A |
@@ -225,7 +226,8 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `payments.PaymentReconciliations.ReconciliationStatus` | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32H |
 | Central | `payments.PaymentReconciliationLines.MatchStatus` | `CK_PaymentReconciliationLines_MatchStatus_Code` | `IN (1,2,3,4,5)` | TD-32H |
 | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `IN (1,2,3)` | TD-32H |
-Additional named conditional/non-code constraints are specified for SupplierPaymentMethod.OtherApproved requiring an ExternalReference, SupplierReturnReason.Other requiring ReturnReasonDetails, and FreeDeliveryRules.ConditionPayload requiring JSON object syntax. They supplement, rather than replace, the code allowlists above.
+
+Additional named conditional/non-code constraints are specified for SupplierPaymentMethod.OtherApproved requiring an ExternalReference, SupplierReturnReason.Other requiring ReturnReasonDetails, FreeDeliveryRules.ConditionPayload requiring JSON object syntax, and the SalesInvoiceLines ManualWeightActor_Consistency rule. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
