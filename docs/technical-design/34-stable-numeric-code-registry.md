@@ -229,15 +229,14 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch | `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | TD-32G |
 | Branch | `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `IN (1,2)` | TD-32G |
 
-Additional named conditional/non-code constraints are specified for SupplierPaymentMethod.OtherApproved requiring an ExternalReference, SupplierReturnReason.Other requiring ReturnReasonDetails, and FreeDeliveryRules.ConditionPayload requiring JSON object syntax. They supplement, rather than replace, the code allowlists above.
+Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-TD-32F/TD-19 and TD-32J/TD-23 code allowlists are now fully enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
+TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, and TD-32J/TD-23 operations code allowlists are now fully enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
 - TD-32A: the Identity code fields (`Users.AccountType`, `LoginAttempts.Result`, `CustomerSessions.RevocationReason`) and RegisteredDevices type/status fields now have named allowlists in Section 6.1. Cross-row profile/session ownership remains an Application Layer rule.
 - TD-32B / TD-32K: the shared `ValueType` fields in product attribute definitions/values and invoice attribute snapshots now have named allowlists in Section 6.1. Typed-value group checks and cross-row definition/type matching remain separate validations.
-- TD-32C / TD-17: Supplier, purchase-request/order, receipt, invoice-match, discrepancy, payment, return and settlement code fields now have named allowlists in Section 6.1 and TD-32C Section 14.
 - TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome and SalesReturnDispositionType still need exact named constraints. WeightSource and `payments.RefundExecutions.SourceType` are now named in Section 6.1; the existing Branch POS Domain enum fields listed in Section 18 are already covered.
 - TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
 - TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
@@ -524,7 +523,7 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
 5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
 6. SupplierPaymentMethod and SupplierReturnLines.ReturnReason are assigned in Section 16. Keep SupplierPaymentMethod distinct from SupplierReturnCompensationMethod and customer PaymentMethodType. Supplier PaymentStatus remains unchanged.
-7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
+7. TD-32C Section 14 now enumerates the named physical code CHECKs for all approved TD-17 procurement families, including the two nullable SupplierReturnTerms fields and the SupplierPaymentMethod explanatory-reference rule. This closes the specification-level procurement code mapping, not executable DDL.
 8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
 
 
