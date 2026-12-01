@@ -236,16 +236,15 @@ The Branch-authoritative POS tables must enforce:
 
 These constraints mirror the explicit numeric values in the corresponding Branch.Domain enums. Apply the same constraint names and predicates to the Central synchronized-history copies of these tables wherever TD-20/TD-32G defines such a copy; Central must not accept a code value the Branch source contract would reject. The status CHECKs do not replace transition validation, immutable-history rules, filtered unique active-shift indexes or transaction boundaries.
 
-## 14. POS snapshot and refund-source code CHECK constraints
+## 14. TD-20 POS sales, cancellation and return code CHECK constraints
 
-Apply the following named code allowlists to the Branch-authoritative POS tables and, for immutable POS history, the corresponding Central synchronized copies where the table is projected.
+Apply the following named code allowlists to Branch-authoritative POS tables and to Central synchronized-history/review copies wherever the TD-20 placement matrix specifies a copy. Constraint names are database-local; matching copies use identical names and predicates.
 
-| Physical field | Required named CHECK | Exact predicate |
-|---|---|---|
-| Branch and Central `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `ValueType IN (1,2,3,4)` |
-| Branch `sales.SalesInvoiceLines.WeightSource` | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` |
-| Branch `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` |
-
+| Table.Column | Named CHECK constraint | Exact predicate | Authority / projection |
+|---|---|---|---|
+| `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `ValueType IN (1,2,3,4)` | Branch and Central invoice-history copy |
+| `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | Branch authority; Central immutable history |
+| `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` | Branch only |
 | `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` | Branch authority; Central immutable history |
 | `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` | Branch authority; Central financial history |
 | `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` | Branch only |
@@ -257,4 +256,4 @@ Apply the following named code allowlists to the Branch-authoritative POS tables
 
 Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: Manual (WeightSource=2) requires `ManualWeightEnteredByEmployeeId IS NOT NULL`; NULL or Scale (WeightSource IS NULL OR WeightSource=1) requires `ManualWeightEnteredByEmployeeId IS NULL`. This is not part of the WeightSource allowlist itself.
 
-The ValueType allowlist is the same shared Text=1, Number=2, Boolean=3, Date=4 contract used by catalogue attributes. The snapshot typed-value CHECK additionally enforces exactly one matching logical value group. Refund SourceType remains Branch-owned and does not reuse PaymentTransactions.SourceType or Central payment transaction source codes.
+The ValueType allowlist is the same shared Text=1, Number=2, Boolean=3, Date=4 contract used by catalogue attributes. The snapshot typed-value CHECK additionally enforces exactly one matching logical value group. Inspection outcome remains separate from disposition type. Refund execution SourceType remains separate from TD-21 `payments.Refunds.SourceType`; the two code families must not share an enum or constraint.
