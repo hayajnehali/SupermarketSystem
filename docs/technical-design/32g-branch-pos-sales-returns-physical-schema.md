@@ -235,3 +235,24 @@ The Branch-authoritative POS tables must enforce:
 - `sales.SalesReturns.ReturnStatus`: `CK_SalesReturns_ReturnStatus_Code`, predicate `ReturnStatus IN (1,2,3,4,5,6)`.
 
 These constraints mirror the explicit numeric values in the corresponding Branch.Domain enums. Apply the same constraint names and predicates to the Central synchronized-history copies of these tables wherever TD-20/TD-32G defines such a copy; Central must not accept a code value the Branch source contract would reject. The status CHECKs do not replace transition validation, immutable-history rules, filtered unique active-shift indexes or transaction boundaries.
+
+
+## 14. Remaining TD-20 code constraints — POS discounts, cancellation, returns and refund execution
+
+The following named SQL Server CHECK constraints are required on Branch-authoritative tables and on Central synchronized-history copies wherever the TD-20 placement matrix specifies a copy. Names are database-local; matching copies use identical names and predicates.
+
+| Table.Column | Named CHECK constraint | Exact predicate | Authority / projection |
+|---|---|---|---|
+| `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` | Branch authority; Central immutable history |
+| `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` | Branch authority; Central financial history |
+| `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` | Branch only |
+| `sales.InvoiceCancellationRequests.RequestStatus` | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` | Branch request origin; Central review copy |
+| `sales.InvoiceCancellationDecisions.Decision` | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` | Central only |
+| `sales.SalesReturnInspections.InspectionOutcome` | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` | Branch execution; Central synchronized history |
+| `sales.SalesReturnDispositions.DispositionType` | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` | Branch execution; Central synchronized history |
+| `sales.SalesReturnExceptionDecisions.Decision` | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` | Central only |
+| `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | Branch authority; Central immutable history |
+| `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` | Branch only |
+
+These allowlists do not replace the actor/weight relationship rule: Manual=2 requires ManualWeightEnteredByEmployeeId; NULL/Scale requires it to be NULL. Inspection outcome remains separate from disposition type. Refund execution SourceType remains separate from TD-21 `payments.Refunds.SourceType`; the two code families must not share an enum or constraint.
+
