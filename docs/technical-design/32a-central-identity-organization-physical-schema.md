@@ -175,3 +175,14 @@ The Central Identity physical inventory is `auth.Users`, `auth.UserRoles`, `auth
 ## 10. Registered device code physical parity
 
 For Central `org.RegisteredDevices`, enforce `DeviceType` with named constraint `CK_RegisteredDevices_DeviceType_Code`: `DeviceType IN (1,2,3,4,5)`. Enforce `Status` with `CK_RegisteredDevices_Status_Code`: `Status IN (1,2,3,4)` (TD-34 Section 15). `DeviceType` is the TD-34 `RegisteredDeviceType` family and must not be mapped to TD-23 `AssetType`. These are row-local allowlists; device credential validation and activation/revocation workflow remain Application responsibilities.
+
+## 11. Identity code CHECK constraints
+
+Central Identity code columns must have separate named allowlist constraints. The account/profile compatibility rule remains an Application Layer invariant; these CHECKs only validate the persisted code value.
+
+| Physical field | Required named CHECK | Exact predicate |
+|---|---|---|
+| `auth.Users.AccountType` | `CK_Users_AccountType_Code` | `AccountType IN (1,2)` |
+| `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `Result IN (1,2,3)` |
+| `auth.CustomerSessions.RevocationReason` | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` |
+
