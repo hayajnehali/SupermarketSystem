@@ -1,7 +1,7 @@
 # TD-32G — Branch POS, Sales, Invoices, Returns and Shifts Physical Schema Decisions
 
-**Version:** 0.2  
-**Status:** Delegated design approval — approved for physical mapping.  
+**Version:** 0.3  
+**Status:** Approved for physical mapping; owner-approved return-document treatment recorded 2026-12-01.  
 **Date:** 2026-11-28  
 **Depends on:** TD-20, TD-21, TD-26, TD-30, TD-31 and TD-32.
 
@@ -69,7 +69,18 @@ A sale is completed only after confirmed tender allocations cover the final paya
 8. Refund amount cannot exceed original paid amount or the remaining refundable amount of each original tender. The refund control row and cash drawer posting are concurrency-controlled in one transaction.
 9. An exchange is a linked completed return plus a separate replacement sale; the two invoices/payment/stock effects are never merged.
 
-### 6.1 Physical inspection and disposition mapping
+### 6.1 Return document treatment (owner-approved 2026-12-01)
+
+- Use the existing Branch-authoritative `sales.SalesReturns` and `sales.SalesReturnLines` records as the return document and its lines.
+- Do not create a separate return invoice, do not create a new `SalesInvoices` row for a return, and do not allocate an invoice sequence number for it.
+- The original completed sales invoice and its lines remain immutable. The return references the original invoice and original invoice line; no original invoice amount, quantity, discount, payment allocation, number or snapshot is rewritten.
+- `ReturnReference` is the return's own identifier and is not an invoice number.
+- Refund execution remains separate from return registration and is linked to the return. The refund may be pending or partial; its cash payout and cash-drawer transaction follow the approved TD-20/TD-32H rules.
+- Keep returned/eligible value, actual refunded amount and stock-restoration quantity/value as separate measures. A return record alone does not prove a refund was paid or stock was restored.
+- Sales reporting calculates net sales using completed invoices and their related returns. It must never update historical invoice totals to represent a return.
+- This decision resolves the return-document/invoice question only. It does not resolve the physical batch-restoration policy for a sellable return when its original batch is depleted, transferred or closed.
+
+### 6.2 Physical inspection and disposition mapping
 
 The logical TD-20 inspection/disposition tables are refined as follows so the approved per-quantity inspection rule is enforceable:
 
@@ -91,7 +102,7 @@ The logical TD-20 inspection/disposition tables are refined as follows so the ap
 - Application validation permits `ReturnToSellableStock` only for `Sellable` inspection; `Quarantine` only for `QuarantineOrReview` or `DamagedOrExpired`; and `AwaitCentralDisposalApproval` only for `DamagedOrExpired`.
 - The stock/quarantine/disposal effect and its disposition record commit atomically. An inspection alone never changes available stock.
 
-The above mapping makes the approved mixed-outcome behavior measurable and auditable. It does not decide how a returned item is physically reintroduced when its original batch has been depleted, transferred or closed; that batch-restoration policy remains an explicit design gate and must not be inferred from the historical batch-cost reference.
+The above mapping makes the approved mixed-outcome behavior measurable and auditable. The owner-approved return-document treatment is recorded in §6.1. The physical batch-restoration policy remains an explicit design gate: this document does not decide how a sellable returned item is physically reintroduced when its original batch has been depleted, transferred or closed; that policy must not be inferred from the historical batch-cost reference.
 
 ## 7. Paid invoice cancellation
 
@@ -160,6 +171,8 @@ This workflow applies only to cancellation cases whose approved policy requires 
 - Concurrent invoice number allocation around year boundary and Branch time zone changes.
 - Failed terminal attempt, retry and duplicate cashier confirmation.
 - Atomic rollback across invoice, batch issue, payment allocation, drawer and Outbox.
+- Return registration creates no new SalesInvoice and does not consume an invoice sequence; the original invoice and lines remain unchanged.
+- Return record, partial/pending refund, refund cash-drawer posting and stock-restoration quantities/values remain independently reconcilable.
 - Return line split across original batch issues where one batch is depleted.
 - Mixed sellable/quarantine/damaged inspection quantities.
 - Concurrent refunds against the same invoice and original tender cap.
