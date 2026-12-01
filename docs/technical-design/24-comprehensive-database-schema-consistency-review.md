@@ -303,6 +303,7 @@ The owner-approved recommendations from the Central Database review are recorded
 10. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
 12. RefundMethodExceptionDecision cardinality: TD-21 defines a Central decision FK to the request but no unique constraint on RefundMethodExceptionRequestId. Confirm whether the model permits multiple decision rows or requires exactly one final decision before freezing the relationship/index.
+13. `online.StorePolicies.ApprovedByUserId` actor reference: TD-22 identifies a Central actor but does not specify whether this is a local FK to `auth.Users` or a non-FK actor correlation. Confirm the intended constraint before freezing the policy schema.
 
 **Closed by approved TD-32M (2026-11-29):** Stocktake variance posting is allocated explicitly to batch/location targets with an approved cost basis; FIFO/FEFO is not inferred. Partial approvals retain an unresolved remainder, and new adjustment batches require an explicit approved cost basis.
 
