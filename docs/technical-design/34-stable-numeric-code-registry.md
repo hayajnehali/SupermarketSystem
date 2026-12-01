@@ -71,7 +71,7 @@ These are recorded from existing sources, not newly assigned here.
 Unless an explicit assignment is recorded in Section 2, the following fields remain UNASSIGNED. The labels below are the symbolic values in the detailed schema contracts; no numbers are inferred.
 
 ### TD-17 — Procurement
-- Numeric proposals for the complete enumerated TD-17 families are recorded in Section 13; they remain NOT APPROVED.
+- The complete enumerated TD-17 numeric assignments are owner-approved in Section 13 (2026-12-01); implementation remains subject to physical-schema and Domain/SQL parity gates.
 - SupplierStatus is already assigned as Pending=1, Approved=2, Suspended=3 (TD-32C / registry Section 2).
 - Supplier PaymentStatus is already assigned as Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5 (TD-32C).
 - SupplierPaymentMethod remains an explicit blocker until its complete approved catalogue is defined; ReturnReason also remains unassigned because its approved reason catalogue is not enumerated.
@@ -229,7 +229,7 @@ Required tests before closing the registry:
 1. Approve the complete SupplierPaymentMethod catalogue before DDL.
 2. Define approved DeviceType and DeviceStatus catalogues for Branch device projections.
 3. Resolve PaymentSourceType and PaymentConfirmationSource ownership/parity between Branch and Central.
-4. Approve the remaining symbolic catalogues in Section 3 as one consolidated batch. No new numbers are assigned by this draft.
+4. Approve the remaining unassigned symbolic catalogues in Section 3 as one consolidated batch; the completed TD-17 numeric families in Section 13 are already owner-approved. No values are inferred for incomplete catalogues.
 5. Complete authoritative table/column mapping and named SQL CHECK inventory for every code field.
 6. Add or map Domain enums for code fields consumed by Domain logic; do not create meaningless enums for presentation-only or integration-owned codes without a domain owner.
 7. Execute SQL Server 2025 parity tests before declaring this registry closed.
@@ -449,9 +449,9 @@ The mappings below are proposals for the symbolic TD-21 payment/refund code fami
 10. All mappings in Section 12 remain NOT APPROVED. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this proposal.
 
 
-## 13. Numeric assignment proposal — TD-17 (NOT APPROVED)
+## 13. TD-17 numeric assignments — OWNER APPROVED (2026-12-01)
 
-This section records proposals for TD-17 Procurement tinyint fields that have complete symbolic catalogues and no existing numeric assignment in the approved physical sources. These proposals do not authorize Domain enum changes, SQL DDL/CHECK constraints, persistence or migrations. Values are local to each owning code family; similar labels in separate request/decision workflows remain distinct.
+This section records the owner-approved numeric assignments for TD-17 Procurement tinyint fields with complete symbolic catalogues and no prior numeric assignment. Approval establishes stable registry-level numeric contracts for these code families. It does not by itself authorize Domain enum changes, SQL DDL/CHECK constraints, persistence or migrations; implementation must first reconcile exact physical columns, named CHECK constraints, projections and Domain parity. Values are local to each owning code family; similar labels in separate request/decision workflows remain distinct.
 
 | TD-17 code family | Proposed mapping | Owning table / column |
 |---|---|---|
@@ -488,5 +488,5 @@ This section records proposals for TD-17 Procurement tinyint fields that have co
 4. SupplierInvoiceMatchStatus describes three-way match results; SupplierInvoiceDiscrepancyType classifies the discrepancy; SupplierInvoiceDiscrepancyResolutionStatus records the Central resolution lifecycle. Do not combine them.
 5. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
 6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is proposed for SupplierPaymentMethod or ReturnReason.
-7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 proposals. Exact DDL, named CHECK constraints, Central/Branch projections and Domain parity must be verified before approving or implementing these proposals.
-8. All mappings in the Section 13 main table remain NOT APPROVED until explicit owner approval. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this proposal.
+7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
+8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
