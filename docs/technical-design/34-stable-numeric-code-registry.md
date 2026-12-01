@@ -257,7 +257,6 @@ This section proposes numeric identities for the existing symbolic TD-23 values 
 | MaintenanceAssignmentStatus | Assigned=1, Reassigned=2, Completed=3, Cancelled=4 | Maintenance |
 | MaintenanceDocumentType | FaultPhoto=1, FaultVideo=2, TechnicianReport=3, Invoice=4, Other=5 | Maintenance |
 | MaintenanceEventType | Submitted=1, Reviewed=2, Assigned=3, Reassigned=4, WorkReported=5, BranchConfirmed=6, CentralClosed=7, Rejected=8 | Maintenance |
-| AlertImportance | Info=1, Low=2, Medium=3, High=4, Critical=5 | Alerts |
 | AlertStatus | New=1, Assigned=2, Acknowledged=3, Resolved=4, Closed=5 | Alerts |
 | AlertRecipientStatus | Pending=1, Delivered=2, Acknowledged=3, Resolved=4 | Alerts |
 | AlertNotificationChannel | InApp=1, Email=2, MobilePush=3 | Alerts |
@@ -490,3 +489,20 @@ This section records the owner-approved numeric assignments for TD-17 Procuremen
 6. The numeric assignments in TD-32C for Supplier PaymentStatus remain unchanged. No numeric value is proposed for SupplierPaymentMethod or ReturnReason.
 7. TD-32C currently supplies a physical payment status CHECK but does not enumerate physical CHECK mappings for the other TD-17 code families. Before implementation, verify exact DDL, named CHECK constraints, Central/Branch projections and Domain parity for every approved assignment.
 8. The mappings in the Section 13 main table are OWNER-APPROVED registry assignments as of 2026-12-01. This approval does not add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations; those remain gated by the physical-schema and parity work above.
+
+
+## 14. Alert importance numeric assignment — OWNER APPROVED (2026-12-01)
+
+The owner approves one shared, stable `AlertImportance` code family for the identical importance semantics used by Central alert definitions, immutable alert-event snapshots and inventory expiry-alert policies.
+
+| Code family | Approved mapping | Owning table / column |
+|---|---|---|
+| AlertImportance | Info=1, Low=2, Medium=3, High=4, Critical=5 | alerts.AlertDefinitions.Importance; alerts.AlertEvents.ImportanceSnapshot; inventory.ExpiryAlertPolicies.AlertImportance |
+
+### 14.1 Scope and implementation safeguards
+
+1. The same numeric meanings apply to all three listed columns because each represents the same Central-defined alert importance scale; event and policy records preserve that scale rather than defining independent catalogues.
+2. This assignment is owner-approved as a stable registry-level contract. It does not by itself add Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations.
+3. Before implementation, verify exact physical column names, Central-to-Branch projection behavior, any existing Domain representations and named SQL CHECK constraints. The same five-value set must be enforced consistently wherever the code is persisted.
+4. Do not confuse `AlertImportance` with `SecuritySeverity`; they remain separate code families despite overlapping descriptive labels.
+5. The TD-17 approved mappings in Section 13 and this AlertImportance mapping are the only new owner-approved assignments in this update. Other numeric mappings elsewhere in this registry remain proposals unless explicitly marked approved.
