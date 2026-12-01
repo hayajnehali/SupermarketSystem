@@ -249,3 +249,28 @@ Apply the following named code allowlists to the Branch-authoritative POS tables
 Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: Manual (WeightSource=2) requires `ManualWeightEnteredByEmployeeId IS NOT NULL`; NULL or Scale (WeightSource IS NULL OR WeightSource=1) requires `ManualWeightEnteredByEmployeeId IS NULL`. This is not part of the WeightSource allowlist itself.
 
 The ValueType allowlist is the same shared Text=1, Number=2, Boolean=3, Date=4 contract used by catalogue attributes. The snapshot typed-value CHECK additionally enforces exactly one matching logical value group. Refund SourceType remains Branch-owned and does not reuse PaymentTransactions.SourceType or Central payment transaction source codes.
+
+
+## 15. Remaining POS and returns numeric code CHECK constraints
+
+The following TD-20 code families must have separate named allowlists. Branch is the source authority for POS/return execution records; immutable synchronized Central copies enforce the same predicate where present.
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | DiscountSourceType | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` |
+| Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | SalePaymentAllocationStatus | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` |
+| Branch | `sales.InvoicePrintRecords.PrintType` | InvoicePrintType | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` |
+| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+| Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancellationDecision | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
+| Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |
+| Central | `sales.SalesReturnExceptionDecisions.Decision` | SalesReturnExceptionDecision | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+
+### 15.1 Semantic safeguards
+
+1. DiscountSourceType identifies the origin of an applied invoice discount; it is not a promotion-definition scope or promotion reward type.
+2. SalePaymentAllocationStatus is a Branch tender-allocation lifecycle, distinct from TD-21 PaymentTransactionStatus and PaymentAttemptStatus.
+3. InvoicePrintType records Original versus Reprint. Reprinting never creates a new invoice, sequence, payment or inventory movement.
+4. InvoiceCancellationRequestStatus is separate from InvoiceCancellationDecision; the decision does not mean Branch compensation has already been applied.
+5. SalesReturnInspectionOutcome records the inspection finding; SalesReturnDispositionType records the approved operational destination. Both are separate from SalesReturnStatus.
+6. SalesReturnExceptionDecision is Central-owned and does not authorize a substitute return or bypass the approved return inspection/disposition workflow.

@@ -149,3 +149,40 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - Central online-payment storage enforces the Central catalogues: `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1,2)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1,2)`. Central values are POSInvoice=1 / OnlineOrder=2 and CashierRecorded=1 / CentralProviderVerified=2.
 
 The same constraint names may be used in the independent Central and Branch databases, but their predicates intentionally differ for the two ownership-specific fields. Never widen the Branch enums to represent Central-only values. Projection/mapping code must preserve the source contract and reject unsupported cross-boundary values rather than casting them into a narrower enum.
+
+
+## 13. TD-21 payment and refund numeric code CHECK constraints
+
+The following named CHECKs enforce Central-owned payment/refund code families and their Branch projection contracts. Branch POS source/confirmation values intentionally remain a strict subset of the Central online contract. All constraints are local to their own database; no cross-database FK is introduced.
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Central | `payments.PaymentProviders.ProviderStatus` | PaymentProviderStatus | `CK_PaymentProviders_ProviderStatus_Code` | `ProviderStatus IN (1,2,3)` |
+| Central and Branch projection | `payments.PaymentMethods.MethodType` | PaymentMethodType | `CK_PaymentMethods_MethodType_Code` | `MethodType IN (1,2)` |
+| Central and Branch projection | `payments.PaymentMethods.IntegrationMode` | PaymentIntegrationMode | `CK_PaymentMethods_IntegrationMode_Code` | `IntegrationMode IN (1,2)` |
+| Central | `payments.PaymentProviderConfigurations.Environment` | ProviderEnvironment | `CK_PaymentProviderConfigurations_Environment_Code` | `Environment IN (1,2)` |
+| Central | `payments.PaymentProviderAccounts.Environment` | ProviderEnvironment | `CK_PaymentProviderAccounts_Environment_Code` | `Environment IN (1,2)` |
+| Central online | `payments.PaymentTransactions.SourceType` | PaymentTransactionSourceType | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1,2)` |
+| Branch POS | `payments.PaymentTransactions.SourceType` | Branch PaymentSourceType subset | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1)` |
+| Central online | `payments.PaymentTransactions.ConfirmationSource` | PaymentConfirmationSource | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1,2)` |
+| Branch POS | `payments.PaymentTransactions.ConfirmationSource` | Branch PaymentConfirmationSource subset | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1)` |
+| Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
+| Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
+| Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
+| Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,2,3)` |
+| Central | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
+| Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | RefundMethodExceptionRequestStatus | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+| Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMethodExceptionDecision | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+| Central | `payments.PaymentReconciliations.ReconciliationStatus` | PaymentReconciliationStatus | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `ReconciliationStatus IN (1,2,3,4,5,6)` |
+| Central | `payments.PaymentReconciliationLines.MatchStatus` | PaymentReconciliationMatchStatus | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` |
+| Central | `payments.PaymentReconciliationLines.ResolutionStatus` | PaymentReconciliationResolutionStatus | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` |
+
+### 13.1 Payment code ownership safeguards
+
+1. `PaymentProviderConfigurations.Environment` must equal its referenced `PaymentProviderAccounts.Environment`; the allowlist is a row-local CHECK, while equality is enforced by the composite FK/application contract.
+2. Central `PaymentTransactions.SourceType` supports POSInvoice=1 and OnlineOrder=2. Branch Domain `PaymentSourceType` remains POS-only with PosInvoice=1. Do not widen or reuse the Branch enum.
+3. Central `PaymentTransactions.ConfirmationSource` supports CashierRecorded=1 and CentralProviderVerified=2. Branch Domain `PaymentConfirmationSource` remains CashierRecorded=1 only.
+4. PaymentRefundSourceType (POSReturn/OnlineOrderReturn/PaidInvoiceCancellation) is distinct from TD-32G RefundExecutions.SourceType (POSRefund/OnlineOrderRefund).
+5. RefundStatus is distinct from PaymentTransactionStatus. Reconciliation MatchStatus is distinct from ResolutionStatus.
+6. `PaymentProviderEvents.EventType` is nvarchar, not a tinyint code. `RefundAttempts.AttemptStatus` remains out of scope because RefundAttempts is explicitly unused for customer cash refunds.
+7. A valid code CHECK does not authorize a provider event, confirm a payment or execute a refund; signature verification, state transitions and ownership rules remain separate.
