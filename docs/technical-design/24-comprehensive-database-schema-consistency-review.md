@@ -190,6 +190,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 9. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
 10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G/M and all Branch projections against the Central physical mappings before freezing either schema package.
+12. **Refund-method exception decision cardinality (Medium):** TD-21 defines a Central decision FK to the request but does not declare a unique constraint on RefundMethodExceptionRequestId. Confirm whether multiple decision rows are valid or whether one final decision per request must be enforced.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
