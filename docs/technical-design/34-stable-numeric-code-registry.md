@@ -208,6 +208,28 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch and Central projection | `inventory.StockReservations.ReservationStatus` | `CK_StockReservations_ReservationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-32E / TD-32L |
 | Branch and Central projection | `inventory.StockReservations.ReleaseReason` (nullable) | `CK_StockReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` | TD-32E / TD-32L |
 | Central | `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` | `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` | `IN (1,2,3,4,5)` | TD-32M |
+
+| Central | `inventory.Stocktakes.StocktakeType` | `CK_Stocktakes_StocktakeType_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Central | `inventory.Stocktakes.StocktakeStatus` | `CK_Stocktakes_StocktakeStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeFreezeAcknowledgements.AcknowledgementStatus` | `CK_StocktakeFreezeAcknowledgements_AcknowledgementStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeAssignments.AssignmentStatus` | `CK_StocktakeAssignments_AssignmentStatus_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeVarianceCases.VarianceReasonCode` (nullable) | `CK_StocktakeVarianceCases_VarianceReasonCode_Code` | `IS NULL OR IN (1,2,3,4,5,6,7)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeVarianceCases.CaseStatus` | `CK_StocktakeVarianceCases_CaseStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeVarianceDecisions.Decision` | `CK_StocktakeVarianceDecisions_Decision_Code` | `IN (1,2)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeSessionEvents.EventType` | `CK_StocktakeSessionEvents_EventType_Code` | `IN (1,2,3,4,5)` | TD-18 / TD-32L |
+| Central | `inventory.StockTransfers.TransferStatus` | `CK_StockTransfers_TransferStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-18 / TD-32L |
+| Central | `inventory.StockTransferEvents.EventType` | `CK_StockTransferEvents_EventType_Code` | `IN (1,2,3,4,5,6,7,8,9)` | TD-18 / TD-32L |
+| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | `CK_StockTransferBranchEvents_BranchRole_Code` | `IN (1,2)` | TD-18 / TD-32L |
+| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | `CK_StockTransferBranchEvents_EventType_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | `CK_InventoryQuarantines_QuarantineReason_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
+| Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | `CK_InventoryQuarantines_QuarantineStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
+| Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | `CK_InventoryDisposalRequests_RequestStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
+| Central | `inventory.InventoryDisposalDecisions.Decision` | `CK_InventoryDisposalDecisions_Decision_Code` | `IN (1,2)` | TD-18 / TD-32L |
+| Central and Branch policy projection | `inventory.ExpiryAlertPolicies.AlertImportance` | `CK_ExpiryAlertPolicies_AlertImportance_Code` | `IN (1,2,3,4,5)` | TD-18 / TD-32L |
+| Branch origin and Central copy | `inventory.StockIncreaseRequests.RequestStatus` | `CK_StockIncreaseRequests_RequestStatus_Code` | `IN (1,2,3,4,5,6)` | TD-18 / TD-32L |
+| Central | `inventory.StockIncreaseRequestDecisions.Decision` | `CK_StockIncreaseRequestDecisions_Decision_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Central | `inventory.StocktakeVarianceDecisionAllocations.AllocationType` | `CK_StocktakeVarianceDecisionAllocations_AllocationType_Code` | `IN (1,2,3)` | TD-32M |
+| Central | `inventory.StocktakeVarianceDecisionAllocations.CostBasisCode` (nullable) | `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code` | `IS NULL OR IN (1,2,3)` | TD-32M |
 | Branch and Central history copy | `sales.CashierShifts.ShiftStatus` | `CK_CashierShifts_ShiftStatus_Code` | `IN (1,2,3)` | TD-32G |
 | Branch and Central history copy | `sales.CashDrawerTransactions.TransactionType` | `CK_CashDrawerTransactions_TransactionType_Code` | `IN (1,2,3,4,5,6)` | TD-32G |
 | Branch only | `sales.SuspendedSales.SuspendedStatus` | `CK_SuspendedSales_SuspendedStatus_Code` | `IN (1,2,3)` | TD-20; no Central copy |
@@ -297,15 +319,15 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch | `sales.SalesInvoiceLines.WeightSource` (nullable) | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` | TD-32G |
 | Branch | `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `IN (1,2)` | TD-32G |
 
-Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, `CK_DeliveryAttempts_AttemptNumber_OnlyOne`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
+Additional named conditional/non-code constraints are specified for `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther`, `CK_DeliveryAttempts_AttemptNumber_OnlyOne`, `CK_SalesInvoiceLines_ManualWeightActor_Consistency`, `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_RequiredForNewAdjustmentBatch`, and FreeDeliveryRules.ConditionPayload JSON object validity. They supplement, rather than replace, the code allowlists above.
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, TD-32I/TD-22 online commerce and fulfillment, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
+The reviewed TD-32A through TD-32M physical specifications now enumerate named allowlist constraints for every approved persisted numeric code column, including Central/Branch copies and intentionally narrower Branch subsets. No unmapped numeric code family remains in the reviewed physical supplements. The next gate is to verify that actual SQL DDL/migrations and SQL Server 2025 tests implement these exact design contracts; this statement does not claim those constraints are already deployed.
 
-- TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
 
-“Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
+
+No SQL implementation parity is claimed by this documentation audit. All remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
 
 ### 6.3 Domain enum parity observed in the current repository
 

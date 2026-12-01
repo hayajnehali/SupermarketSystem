@@ -255,6 +255,20 @@ The Branch/Central schema package is not yet authorized for migrations merely by
 
 All Branch `BaseUnitConversionFactorSnapshot` fields use `decimal(18,6)`, aligned with the canonical TD-26 standard and Central projections. Quantity remains `decimal(18,3)`. This supersedes the provisional `decimal(18,9)` snapshot precision; no higher-precision exception is permitted.
 
-## 9. Stocktake batch-status snapshot code constraint
+## 12. Stocktake batch-status snapshot code constraint
 
 Central `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` preserves the source Branch `InventoryBatchStatus` at the stocktake freeze boundary. Enforce named CHECK `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` with `BatchStatusSnapshot IN (1,2,3,4,5)`. The snapshot must preserve the original code and must not recompute status from current batch state. This constraint is separate from the current-state `CK_InventoryBatches_BatchStatus_Code` allowlist.
+
+
+## 13. Variance batch-allocation numeric code constraints
+
+Central `inventory.StocktakeVarianceDecisionAllocations` must enforce the two TD-32M code columns with separate named allowlists:
+
+| Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| `inventory.StocktakeVarianceDecisionAllocations.AllocationType` | AllocationType | `CK_StocktakeVarianceDecisionAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
+| `inventory.StocktakeVarianceDecisionAllocations.CostBasisCode` (nullable) | CostBasisCode | `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code` | `CostBasisCode IS NULL OR CostBasisCode IN (1,2,3)` |
+
+Add the separate conditional constraint `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_RequiredForNewAdjustmentBatch` with predicate `AllocationType <> 3 OR CostBasisCode IS NOT NULL`. The code allowlist and the AllocationType-dependent requirement are separate invariants.
+
+`AllocationType` means DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3. `CostBasisCode` means SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3. These codes do not determine a stock movement by themselves; the approved Central decision and Branch execution rules remain mandatory.
