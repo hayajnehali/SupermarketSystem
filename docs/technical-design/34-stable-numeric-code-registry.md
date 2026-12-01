@@ -153,7 +153,6 @@ The names and predicates below are specified in the physical-design documents. T
 | Central online | `payments.PaymentTransactions.SourceType` | `CK_PaymentTransactions_SourceType_Code` | `IN (1,2)` | TD-32H; Central catalogue |
 | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H; Branch subset |
 | Central online | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H; Central catalogue |
-
 | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `IN (1,2,3)` | TD-32G |
 | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `IN (1,2,3,4)` | TD-32G |
 | Branch only | `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `IN (1,2)` | TD-32G |
