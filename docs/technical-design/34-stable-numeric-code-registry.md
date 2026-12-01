@@ -203,17 +203,15 @@ Additional named conditional/non-code constraints are specified for SupplierPaym
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-The following families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
+TD-32F/TD-19 and TD-32J/TD-23 code allowlists are now fully enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
 - TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, and `auth.CustomerSessions.RevocationReason`. RegisteredDevices type/status constraints are already named in TD-32A.
 - TD-32B / TD-32K: shared `ValueType` fields in product attribute definitions/values and attribute snapshots. Typed-value group checks are separate from the ValueType code allowlist and cross-row definition/type matching.
 - TD-32C / TD-17: `procurement.Suppliers.SupplierStatus` and the remaining purchase-request, purchase-order, receipt, invoice-match, discrepancy, return-status, event and settlement code fields. SupplierPayments and SupplierReturnLines constraints are already named.
-- TD-32F / TD-19: pricing-version status, promotion scope/status, combination mode, coupon status, promotion/coupon redemption source and redemption status, condition/reward/operator types, logical operator and quota status now have named allowlists in Section 6.1.
 - TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome, SalesReturnDispositionType, nullable WeightSource and `payments.RefundExecutions.SourceType`. The existing Branch POS Domain enum fields listed in Section 18 already have named design constraints.
 - TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
 - TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
-- TD-32J / TD-23: expense, deposit, asset, maintenance, alert, audit, security and reporting code fields now have exact physical-column mappings and named allowlists in Section 6.1. Payroll remains a tracking placeholder with no invented code catalogue.
 
 “Unnamed” means the reviewed physical specification does not yet provide an exact stable SQL constraint name and predicate for every listed column. It does not assert that a future database lacks a constraint.
 
