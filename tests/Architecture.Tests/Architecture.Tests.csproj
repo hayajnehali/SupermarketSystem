@@ -12,4 +12,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Branch/Branch.Domain/Branch.Domain.csproj" />
+    <ProjectReference Include="../../src/Central/Central.Domain/Central.Domain.csproj" />
+  </ItemGroup>
 </Project>
