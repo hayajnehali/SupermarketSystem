@@ -185,6 +185,7 @@ Branch pricing data is an approved versioned snapshot. Expired promotions stop a
 | `sales.CashDrawerTransactions` | B authoritative; C synchronized history | Opening float, cash in/out and recorded drawer movements. |
 | `sales.SalesInvoices` | B authoritative; C immutable synchronized history | Completed/cancelled invoice header and historical totals; includes `SequenceYear` and branch/year invoice number. |
 | `sales.SalesInvoiceLines` | B authoritative; C immutable synchronized history | Product/unit/quantity/price/discount snapshots. |
+| `sales.SalesInvoiceLineAttributeSnapshots` | B authoritative; C immutable synchronized history | Actual bilingual typed product-attribute values captured at invoice completion; immutable and independent of later catalogue-definition changes. |
 | `sales.SalesInvoiceDiscounts` | B authoritative; C immutable synchronized history | Detailed product, basket, promotion and coupon discount components applied to an invoice. |
 | `sales.InvoiceCancellationRequests` | B request origin; C approval authority for paid invoice cancellation | Auditable cancellation request and reason. |
 | `sales.InvoiceCancellationDecisions` | C | Central approve/reject decision for paid invoice cancellation. |

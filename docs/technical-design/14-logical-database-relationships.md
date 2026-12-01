@@ -417,8 +417,53 @@ The following are Central-local relationships to the read-only Branch reference 
 | inventory.Warehouses (Central projection) | inventory.ReorderPolicies | 0..N | Optional warehouse-specific policy; company defaults and Branch-wide policies may have NULL warehouse. |
 
 
+### 15.4 Additional relationship reconciliation — POS invoice snapshots and fulfillment coordination
+
+The following relationships are explicit in TD-15, TD-20 and TD-22 and are included here to keep the relationship catalogue complete. They are local SQL foreign keys only where both records share the same database.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| `org.Employees` | `org.EmployeeSessions` | 1:N | Central FK through EmployeeId. |
+| `auth.Users` | `org.EmployeeSessions` | 1:N | Central FK through IdentityUserId; the referenced user must be the Identity account linked to the same Employee profile. |
+| `org.RegisteredDevices` | `org.EmployeeSessions` | 1:0..N | Central optional FK through DeviceId; device-bound sessions reference the registered device. |
+| `org.Branches` | `org.EmployeeSessions` | 1:N | Central FK through ActiveBranchId; each session has one active branch context. |
+| `org.Branches` | `fulfillment.DeliveryShiftCoordinators` | 1:N | Central FK; coordinator appointments are scoped to a Branch and local shift date/code. |
+| `org.Employees` | `fulfillment.DeliveryShiftCoordinators` | 1:N | Central FK through CoordinatorEmployeeId; Central-appointed employee. |
+| `fulfillment.DeliveryShiftCoordinators` | `fulfillment.DeliveryAssignments` | 1:N | Central FK; each assignment references the appointed coordinator for its delivery shift. |
+| `fulfillment.FulfillmentExceptionDecisions` | `fulfillment.FulfillmentExceptionDecisionLines` | 1:N | Central FK; each line records the outcome for one affected order line. |
+| `online.OrderLines` | `fulfillment.FulfillmentExceptionDecisionLines` | 1:N | Central FK through OrderLineId; each decision line identifies the affected order line and quantity. |
+| `sales.SalesInvoiceLines` | `sales.SalesInvoiceLineAttributeSnapshots` | 1:N | Branch-local FK; each immutable snapshot belongs to one invoice line. Central synchronized copies use a local FK to the projected invoice line, never to mutable catalogue definitions. |
+| `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority and database as the Refund aggregate; SourceLineId is a polymorphic source GUID, not a universal FK. |
+| `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:N as currently permitted by the declared FK | Central decision records reference the Central request copy. TD-21 does not currently declare a unique constraint on RefundMethodExceptionRequestId; whether multiple decision rows are valid or one final decision must be enforced remains an explicit schema clarification. |
+
 ## 12. TD-32M inventory relationship reconciliation — 2026-11-29
 
 TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
 
 StocktakeScopeLines have 1:N immutable StocktakeScopeLineBatchSnapshots. StocktakeVarianceDecisions have 1:N StocktakeVarianceDecisionAllocations; each allocation maps to one adjustment movement line, and an allocation that creates a new adjustment batch also maps to that new batch. Inventory quantity relationships use the Product inventory base unit. See TD-32M for the authoritative FK and transaction contract.
+
+## 17. Explicit TD-32M inventory and reserved payment relationships
+
+The following rows make the TD-32M parent/child constraints explicit. Central projection rows remain local to Central; Branch execution facts remain local to the Branch database. Cross-database references are GUID correlations only.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| `inventory.Stocktakes` | `inventory.StocktakeScopeLineBatchSnapshots` | 1:N | Central FK; immutable batch/location evidence captured for the stocktake freeze. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeScopeLineBatchSnapshots` | 1:N | Central FK; every snapshot row belongs to one scope line. |
+| `org.Branches` | `inventory.StocktakeScopeLineBatchSnapshots` | 1:N | Central FK; snapshot records identify the stocktake Branch. |
+| `inventory.InventoryBatches` (Central projection) | `inventory.StocktakeScopeLineBatchSnapshots` | 1:N | Central FK to the projected Branch batch; composite constraints prove same Branch/Product/base unit. |
+| `inventory.WarehouseLocations` (Central projection) | `inventory.StocktakeScopeLineBatchSnapshots` | 1:N | Central FK to the projected Branch location; composite constraints prove same Branch/Warehouse. |
+| `inventory.StocktakeVarianceDecisions` | `inventory.StocktakeVarianceDecisionAllocations` | 1:N | Central FK; allocation rows are immutable targets of one decision. |
+| `inventory.StocktakeVarianceCases` | `inventory.StocktakeVarianceDecisionAllocations` | 1:N | Central composite FK; the allocation must belong to the same case and scope line as its decision. |
+| `inventory.StocktakeScopeLines` | `inventory.StocktakeVarianceDecisionAllocations` | 1:N | Central FK; all allocations use the scope line's Product inventory base unit. |
+| `inventory.StocktakeScopeLineBatchSnapshots` | `inventory.StocktakeVarianceDecisionAllocations` | 1:0..N | Optional Central composite FK; required for allocations to an existing batch and NULL for a new adjustment batch. |
+| `inventory.InventoryBatches` (Central projection) | `inventory.StocktakeVarianceDecisionAllocations` | 1:0..N | Optional Central FK for decrease/increase of an existing batch; NULL for a new adjustment batch. |
+| `inventory.WarehouseLocations` (Central projection) | `inventory.StocktakeVarianceDecisionAllocations` | 1:N | Central FK; every allocation targets a location in the stocktake Branch. |
+| `inventory.StockTransferLines` | `inventory.StockTransferReceiptLines` | 1:N | Branch-local FK; each accepted installment is a distinct receipt-line fact. |
+| `inventory.StockTransferReceiptLines` | `inventory.InventoryBatches` | 1:1 | Branch-local FK; each accepted receipt installment creates exactly one destination batch. |
+| `inventory.StockTransferReceiptLines` | `inventory.InventoryMovementLines` | 1:1 | Branch-local FK; the accepted installment and its stock movement commit atomically. Central copies are synchronized projections, not cross-database FKs. |
+| `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryMovementLines` | 1:1 logical | Central decision allocation maps to one Branch adjustment movement line by stable source-allocation GUID; no cross-database FK. |
+| `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryBatches` | 1:0..1 logical | A new adjustment batch records unique SourceStocktakeVarianceDecisionAllocationId; existing-batch allocations do not create a new batch. |
+| `payments.Refunds` | `payments.RefundAttempts` | 1:0..N | Central FK only for the reserved provider-initiated reversal proposal; this table is excluded from the approved customer cash-refund workflow. |
+
+**Unresolved actor reference:** `online.StorePolicies` is a standalone versioned Central policy root. TD-22 defines `ApprovedByUserId` as a Central actor but does not explicitly specify whether it is an FK to `auth.Users` or an actor correlation. Do not add a SQL FK until that contract is confirmed.

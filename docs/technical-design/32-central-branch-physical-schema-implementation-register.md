@@ -159,12 +159,12 @@ These supplements refine or supersede earlier logical wording where explicitly s
 
 ## 8. Known completion gates
 
-- TD-22 (`22-online-crm-fulfillment-detailed-schema.md`) and TD-23 (`23-operations-maintenance-alerts-audit-reporting-schema.md`) both exist and are detailed; TD-24 confirms 205 domain tables have detailed specifications. They must be reconciled against later decisions, not copied mechanically.
+- TD-22 (`22-online-crm-fulfillment-detailed-schema.md`) and TD-23 (`23-operations-maintenance-alerts-audit-reporting-schema.md`) both exist and are detailed; TD-24's current inventory reconciliation records 220 fully specified domain tables, five synchronization tables and one payroll placeholder. TD-22/TD-23 and later TD-32 physical supplements must still be reconciled against later decisions, not copied mechanically.
 - TD-32A now defines `auth.LoginAttempts` and `auth.CustomerSessions`; custom Identity EF Core mappings still require integration validation before Identity migration.
 - Supplier payment header/allocation structure and immutable PurchaseOrderRevisions are physically specified in TD-32C; integration tests must validate same-supplier allocation and outstanding-payable concurrency.
 - Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
 - SQL Server integration/build validation is still required in an environment with the .NET 10 SDK and SQL Server 2025.
-- TD-32L stocktake, transfer, projection idempotency and policy indexes require SQL Server integration tests before migrations are accepted.
+- TD-32L stocktake, transfer, projection idempotency and policy indexes require SQL Server integration tests before migrations are accepted. TD-32M's three inventory tables are already represented in TD-13; TD-20's invoice-line attribute snapshot is added in the current 226-entry TD-13 inventory/TD-24 reconciliation.
 
 ## 9. Approval record
 

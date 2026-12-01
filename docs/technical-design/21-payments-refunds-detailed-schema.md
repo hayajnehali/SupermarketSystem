@@ -119,7 +119,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | BranchId | uniqueidentifier | Yes | Branch origin for POS; central reference for online fulfillment branch |
 | Amount | decimal(18,3) | No | Positive requested amount |
 | CurrencyCode | char(3) | No | JOD or configured currency |
-| TransactionStatus | tinyint | No | Initiated / Pending / Confirmed / Failed / Cancelled |
+| TransactionStatus | tinyint | No | Initiated=1 / Pending=2 / Confirmed=3 / Failed=4 / Cancelled=5; CHECK TransactionStatus IN (1,2,3,4,5) |
 | ExternalReference | nvarchar(150) | Yes | Online provider transaction reference or manually entered bank-terminal receipt/reference for POS card payment |
 | IdempotencyKey | uniqueidentifier | No | Stable operation identity |
 | InitiatedAtUtc | datetime2(3) | No | UTC |
