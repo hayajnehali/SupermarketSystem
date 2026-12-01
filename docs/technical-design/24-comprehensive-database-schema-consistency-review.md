@@ -301,12 +301,13 @@ The owner-approved recommendations from the Central Database review are recorded
 9. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
 10. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
+12. RefundMethodExceptionDecision cardinality: TD-21 defines a Central decision FK to the request but no unique constraint on RefundMethodExceptionRequestId. Confirm whether the model permits multiple decision rows or requires exactly one final decision before freezing the relationship/index.
 
 ### 11.3 Physical-schema readiness gate
 
 - Central physical design is now drafted across TD-32A–TD-32M, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
 - Five physical tables were added through the 2026-11-29 reconciliation: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The base TD-13 inventory at the start of this reconciliation contained 217 entries (211 detailed domain tables, five synchronization tables and one PayrollTrackingRecords placeholder); the reconciled inventory contains 222 entries (216 detailed domain tables, five synchronization tables and the same one placeholder).
-- Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G and Branch projections require cross-database validation against the Central definitions.
+- Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G/M and shared Branch projection mappings require cross-database validation against the Central definitions.
 - No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
 
 This update supersedes the earlier statement that no Central physical design exists yet. The current deliverable is a reviewed draft package, not migration authorization.
