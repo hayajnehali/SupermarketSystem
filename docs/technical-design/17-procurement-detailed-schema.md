@@ -455,6 +455,8 @@ Branch registers the invoice; Central owns the match review and approval.
 - Any mismatch blocks invoice approval until Central records a decision.
 - Due-date rows drive central reminders before due date, at due date and after overdue. The approved due schedule must be reconciled to the approved invoice total before finalizing the invoice.
 - SupplierPayments are created, approved and executed by Central only. No Branch payment authority.
+- PaymentReference is compared exactly using an explicit column-level Latin1_General_100_BIN2 collation; preserve the supplied reference without case folding, trimming or silent normalization. Validate prohibited/leading/trailing whitespace explicitly at the Application boundary and retain the original accepted value. The unique constraint uses this exact comparison policy.
+- PaymentMethod remains a stable tinyint code. Its complete named numeric code list must be published in the shared code registry and mirrored by a named SQL CHECK constraint before DDL; do not infer or assign numeric values from display labels during this reconciliation.
 - Cumulative successful supplier payments must not exceed the approved invoice amount; partial payments are supported and enforced transactionally.
 - These records track supplier obligations and settlement only; they do not create a general ledger or accounts-payable subledger.
 
