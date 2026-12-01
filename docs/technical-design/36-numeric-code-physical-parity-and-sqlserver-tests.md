@@ -57,7 +57,7 @@ Run the same cases against the Branch-authoritative table and the Central synchr
 
 - ReturnReason 1–6 requires ReturnReasonDetails to be NULL.
 - ReturnReason=7 requires non-empty ReturnReasonDetails.
-- ReturnReason=7 with NULL, empty or whitespace-only details is rejected.
+- ReturnReason=7 with NULL, empty or whitespace-only details (including ordinary spaces, tab, line-feed, carriage-return and non-breaking-space) is rejected; the Application Layer also rejects other Unicode whitespace.
 - ReturnReason 1–6 with a non-NULL details value is rejected.
 - Synchronization preserves ReturnReason and ReturnReasonDetails byte-for-byte/text-for-text; no Central reinterpretation is permitted.
 
