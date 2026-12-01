@@ -11,7 +11,7 @@
 5. Domain enums and SQL CHECK constraints must accept the same set and reject unknown values.
 6. A tinyint sequence/count/attempt field is not an enum.
 7. Cross-database projections preserve the source code meaning; they do not silently define another catalogue.
-8. SupplierPaymentMethod and Branch DeviceType remain explicit blockers. Branch DeviceStatus is owner-approved in Section 15.
+8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15.
 
 ## 2. Numeric assignments already explicit in approved sources
 
@@ -68,11 +68,11 @@ These are recorded from existing sources, not newly assigned here.
 
 ## 3. Remaining symbolic tinyint fields and catalogue blockers
 
-Numeric assignments for the complete TD-17 through TD-23 catalogues are owner-approved in Sections 8–15, subject to the ownership safeguards recorded there. The following items remain unassigned because the source does not publish a complete closed catalogue or because the owner boundary is unresolved:
+Numeric assignments for complete TD-17 through TD-23 catalogues are owner-approved in Sections 8–16, subject to the ownership safeguards recorded there. The TD-15, TD-17 and TD-22 catalogues previously listed as incomplete are now closed in Section 16. The remaining items in this section are ownership/projection cautions or non-enum counters:
 
-- **TD-17:** `SupplierPaymentMethod` and `SupplierReturnLines.ReturnReason`; their complete catalogues are not enumerated.
-- **TD-22:** `DeliveryConditionType`, `NotificationType`, `ComplaintCategory`, `FulfillmentExceptionDecisions.Decision`, `FulfillmentExceptionDecisionLines.ApprovedOutcome`, and `PickupNonCollectionDecisions.Decision` remain unassigned because TD-22 requires Central-approved outcome catalogues but does not enumerate their values.
-- **TD-15:** `DeviceType` remains unassigned; the source describes only “POS / approved operational device types” without a closed list.
+- **TD-17:** `SupplierPaymentMethod` and `SupplierReturnLines.ReturnReason` are assigned in Section 16.
+- **TD-22:** `DeliveryConditionType`, `NotificationType`, `ComplaintCategory`, `FulfillmentExceptionDecisions.Decision`, `FulfillmentExceptionDecisionLines.ApprovedOutcome`, and `PickupNonCollectionDecisions.Decision` are assigned in Section 16.
+- **TD-15:** `DeviceType` is assigned in Section 16; it remains distinct from the TD-23 `AssetType` family.
 - **TD-21 Branch boundary:** Central `PaymentTransactionSourceType` and `PaymentConfirmationSource` have approved numeric catalogues in Section 12. The Branch Domain enums remain Branch-scoped subsets; do not silently widen or reuse them. Any synchronized projection must explicitly preserve the source contract and document the mapping.
 - **TD-22 `AttemptNumber` and TD-18 count/recount sequence fields** are counters/sequences, not enum catalogues.
 
@@ -132,13 +132,11 @@ Required tests before closing the registry:
 
 ## 7. Open decisions and blockers
 
-1. Approve the complete SupplierPaymentMethod catalogue before DDL.
-2. Define the complete approved DeviceType catalogue for Branch device projections; DeviceStatus is approved in Section 15.
-3. Keep Central payment source/confirmation catalogues distinct from Branch-scoped Domain subsets; document any projection mapping explicitly before implementation.
-4. Publish complete catalogues for the remaining TD-22 fields listed in Section 3. No values are inferred for incomplete catalogues.
-5. Complete authoritative table/column mapping and named SQL CHECK inventory for every code field.
-6. Add or map Domain enums for code fields consumed by Domain logic; do not create meaningless enums for presentation-only or integration-owned codes without a domain owner.
-7. Execute SQL Server 2025 parity tests before declaring this registry closed.
+1. The formerly incomplete TD-15, TD-17 and TD-22 catalogues are owner-approved in Section 16.
+2. Keep Central payment source/confirmation catalogues distinct from Branch-scoped Domain subsets; document any projection mapping explicitly before implementation.
+3. Complete authoritative table/column mapping and named SQL CHECK inventory for every code field.
+4. Add or map Domain enums for code fields consumed by Domain logic; do not create meaningless enums for presentation-only or integration-owned codes without a domain owner.
+5. Execute SQL Server 2025 parity tests before declaring this registry closed.
 
 ## 8. Sequencing guard
 
@@ -190,7 +188,7 @@ The owner approves the following numeric identities for the complete symbolic TD
 
 ## 9. TD-22 numeric assignments — PARTIALLY OWNER APPROVED (2026-12-01)
 
-The owner approves the numeric mappings below for complete, explicitly enumerated TD-22 catalogues. The incomplete catalogues listed in this section remain unassigned. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
+The owner approves the numeric mappings below for complete TD-22 catalogues. The previously incomplete catalogues are closed by the owner-approved addendum in Section 16. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
 
 | TD-22 code family | Approved mapping | Owning area |
 |---|---|---|
@@ -203,7 +201,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | OrderStatus | PendingPayment=1, Confirmed=2, Preparing=3, Ready=4, OutForDelivery=5, Delivered=6, PickupCompleted=7, Cancelled=8, Disputed=9, Closed=10 | Orders |
 | OrderReservationStatus | Pending=1, Accepted=2, PaymentConfirmed=3, Released=4, Expired=5, Rejected=6 | Reservations |
 | ReservationReleaseReason | PaymentExpired=1, Cancelled=2, FulfillmentConsumed=3, CentralDecision=4 | Reservations |
-| DeliveryConditionType | Central-approved catalogue required; no numeric values proposed | Delivery pricing |
+| DeliveryConditionType | MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4 | Delivery pricing |
 | CancellationStage | BeforePreparation=1, AfterPreparationStarted=2 | Cancellation |
 | CancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | Cancellation |
 | CancellationDecision | Approve=1, Reject=2 | Cancellation |
@@ -213,7 +211,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | FulfillmentTaskStatus | Assigned=1, InProgress=2, Blocked=3, Completed=4, Cancelled=5 | Fulfillment tasks |
 | FulfillmentExceptionType | Unavailable=1, Damaged=2, BarcodeMismatch=3, Other=4 | Fulfillment exceptions |
 | FulfillmentExceptionStatus | Submitted=1, UnderCentralReview=2, Resolved=3 | Fulfillment exceptions |
-| NotificationType | Order-status event catalogue; symbolic members must be enumerated in TD-22 before numeric assignment | Customer notifications |
+| NotificationType | OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7 | Customer notifications |
 | CustomerNotificationChannel | Website=1, Email=2 | Customer notifications |
 | CustomerNotificationStatus | Pending=1, Sent=2, Failed=3 | Customer notifications |
 | CustomerNotificationDeliveryStatus | Sent=1, Failed=2 | Customer notification delivery |
@@ -222,7 +220,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | LoyaltySourceType | POSInvoice=1, OnlineOrder=2, SalesReturn=3, Expiry=4, CentralAdjustment=5 | Loyalty |
 | LoyaltyLotStatus | Active=1, PartiallyConsumed=2, Exhausted=3, Expired=4, Reversed=5 | Loyalty |
 | LoyaltyAllocationType | Redeem=1, Restore=2, Reverse=3 | Loyalty |
-| ComplaintCategory | Stable category catalogue not enumerated; no numeric values proposed | CRM complaints |
+| ComplaintCategory | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 | CRM complaints |
 | ComplaintStatus | New=1, Assigned=2, InProgress=3, WaitingCustomer=4, Resolved=5, Closed=6 | CRM complaints |
 | ComplaintActionType | Note=1, StatusChanged=2, Contacted=3, Resolved=4, Reopened=5, Closed=6 | CRM complaints |
 | CustomerSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | Customer sessions |
@@ -239,14 +237,14 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | RetentionDurationUnit | Hours=1, Days=2 | Retention |
 | RetentionCaseStatus | Waiting=1, AwaitingCentralDecision=2, Decided=3, Closed=4 | Retention |
 
-### TD-22 approval boundaries and unresolved catalogues
+### TD-22 approval boundaries and ownership safeguards
 
-1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are intentionally left without numeric assignments because their symbolic catalogues are not enumerated sufficiently to define a stable closed set.
+1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are now owner-approved in Section 16; do not reintroduce symbolic-only values or derive numeric values from UI ordering.
 2. `OrderReservationStatus` is distinct from stock reservation status in TD-18. Do not share one enum merely because both use the word Reservation.
 3. `OrderCancellationProductDisposition`, `PickupNonCollectionProductDisposition` and `ReturnInspectionOutcome` are three distinct code families. The first two have different source vocabularies and must not be merged; the third records an inspection finding rather than an authorized destination.
 4. `FulfillmentTaskStatus`, `FulfillmentAssignmentStatus` and `DeliveryAttemptStatus` are separate lifecycle contracts.
 5. `CustomerNotificationChannel` is separate from TD-23 AlertNotificationChannel. TD-22 currently specifies Website/Email, while TD-23 alert delivery specifies InApp/Email/MobilePush.
-6. `NotificationType` is not assigned by guessing from the phrase “order status event type”; TD-22 must first publish the complete event catalogue.
+6. `NotificationType` is restricted to the seven order lifecycle events enumerated in Section 16; payment, refund and dispute state changes remain separate.
 7. `AttemptNumber` remains a count/sequence field, not an enum.
 8. Before implementation, verify every approved mapping against exact TD-22 table/column names, TD-32I physical ownership, existing Domain declarations, and SQL CHECK constraints. No code implementation is authorized by this registry approval.
 
@@ -430,3 +428,31 @@ TD-15 defines the complete `org.RegisteredDevices.Status` catalogue as Pending /
 3. This is a registry-level approval only. It does not add Domain enums, SQL CHECK constraints, DbContext, persistence or migrations.
 4. Before implementation, verify the exact Branch physical column, named SQL CHECK constraint, Central-to-Branch device projection and Domain parity.
 5. Existing numeric assignments are immutable; these values must not be renumbered or reused.
+
+
+## 16. Remaining TD-15, TD-17 and TD-22 catalogues — OWNER APPROVED (2026-12-01)
+
+The owner approves the following complete catalogues based on the recommended closed sets. Values are stable and local to each code family. This closes the previously listed symbolic-catalogue gaps at the registry/specification level only; exact physical CHECK constraints, Domain representations and projection parity remain required before implementation.
+
+| Code family | Approved mapping | Owning field |
+|---|---|---|
+| RegisteredDeviceType | POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5 | org.RegisteredDevices.DeviceType; Branch access-device snapshot projection |
+| SupplierPaymentMethod | Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5 | procurement.SupplierPayments.PaymentMethod |
+| SupplierReturnReason | Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7 | procurement.SupplierReturnLines.ReturnReason |
+| DeliveryConditionType | MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4 | online.FreeDeliveryRules.ConditionType |
+| FulfillmentExceptionDecision | ApproveResolution=1, RejectResolution=2 | fulfillment.FulfillmentExceptionDecisions.Decision |
+| FulfillmentExceptionApprovedOutcome | RemoveAffectedQuantity=1, ContinueAvailableQuantity=2 | fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome |
+| OrderNotificationType | OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7 | online.OrderNotifications.NotificationType |
+| ComplaintCategory | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 | crm.CustomerComplaints.ComplaintCategory |
+| PickupNonCollectionDecision | ApproveRefund=1, NoRefund=2, ReturnForReview=3 | fulfillment.PickupNonCollectionDecisions.Decision |
+
+### 16.1 Semantic safeguards
+
+1. `RegisteredDeviceType` is not `AssetType`; Refrigerator is intentionally excluded because it is an asset, not an operational device identity. The Branch projection preserves the Central numeric code and meaning.
+2. Supplier payment methods describe the Central settlement instrument. They are distinct from supplier-return compensation methods (Refund/Replacement/CreditNote/AgreedPerCase) and from customer `PaymentMethodType` in TD-21.
+3. SupplierReturnReason.Other and ComplaintCategory.Other require explanatory text; they do not bypass approval or workflow validation.
+4. `DeliveryConditionType` selects a validated, versioned payload schema. It does not permit executable expressions, arbitrary SQL or user-defined code.
+5. Fulfillment exception header decisions and line outcomes are separate contracts. A line outcome cannot substitute a product. Refund execution remains a separate payment workflow.
+6. Order notification types represent order lifecycle events only. Payment, refund, loyalty and dispute states remain separate state machines.
+7. Pickup non-collection decisions do not themselves mutate stock. ProductDisposition and the mandatory physical-inspection rule remain independent.
+8. These assignments close catalogue-definition gaps only. They do not authorize Domain/EF/DbContext, SQL DDL, migrations or Branch persistence before physical-schema parity and the existing Branch schema/reconciliation gates are satisfied.

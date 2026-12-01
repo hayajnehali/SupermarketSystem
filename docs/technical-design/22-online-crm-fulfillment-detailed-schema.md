@@ -281,7 +281,7 @@ No reusable customer address table is created. The customer selects city/area an
 | FreeDeliveryRuleId | uniqueidentifier | No | PK; UUID v4 |
 | RuleCode | nvarchar(60) | No | Unique code |
 | DeliveryAreaId | uniqueidentifier | Yes | Null = all areas; otherwise FK → DeliveryAreas |
-| ConditionType | tinyint | No | Central-approved eligibility condition |
+| ConditionType | tinyint | No | MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4 |
 | ConditionPayload | nvarchar(max) | No | Structured condition such as campaign/order condition; schema-validated |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | No | UTC |
@@ -392,7 +392,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 |---|---|---:|---|
 | FulfillmentExceptionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentExceptionId | uniqueidentifier | No | Central exception GUID |
-| Decision | tinyint | No | Central-approved outcome code |
+| Decision | tinyint | No | ApproveResolution=1, RejectResolution=2 |
 | Reason | nvarchar(1000) | No | Required |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
@@ -404,7 +404,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | FulfillmentExceptionDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | FulfillmentExceptionDecisionId | uniqueidentifier | No | FK → FulfillmentExceptionDecisions |
 | OrderLineId | uniqueidentifier | No | FK → Central OrderLines |
-| ApprovedOutcome | tinyint | No | Central decision outcome; no substitute outcome is permitted |
+| ApprovedOutcome | tinyint | No | RemoveAffectedQuantity=1, ContinueAvailableQuantity=2; substitution is never permitted |
 | Quantity | decimal(18,3) | No | Affected quantity |
 | Reason | nvarchar(500) | Yes | Line-specific explanation |
 
@@ -425,7 +425,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | OrderNotificationId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | CustomerId | uniqueidentifier | No | FK → Customers |
-| NotificationType | tinyint | No | Order status event type |
+| NotificationType | tinyint | No | OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7 |
 | Channel | tinyint | No | Website / Email only |
 | Subject | nvarchar(200) | Yes | Email subject where applicable |
 | MessageReference | nvarchar(300) | No | Template/content reference |
@@ -555,7 +555,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | ComplaintNumber | nvarchar(50) | No | Unique reference number |
 | CustomerId | uniqueidentifier | No | FK → Customers |
 | RelatedOrderId | uniqueidentifier | Yes | Optional FK → online.Orders |
-| ComplaintCategory | tinyint | No | Stable category code |
+| ComplaintCategory | tinyint | No | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 |
 | Description | nvarchar(2000) | No | Complaint details |
 | ComplaintStatus | tinyint | No | New / Assigned / InProgress / WaitingCustomer / Resolved / Closed |
 | CreatedAtUtc | datetime2(3) | No | UTC |
@@ -836,7 +836,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 |---|---|---:|---|
 | PickupNonCollectionDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | PickupNonCollectionCaseId | uniqueidentifier | No | FK → PickupNonCollectionCases |
-| Decision | tinyint | No | Central-approved outcome code |
+| Decision | tinyint | No | ApproveRefund=1, NoRefund=2, ReturnForReview=3 |
 | ProductDisposition | tinyint | No | AwaitInspection / ReturnToSellableAfterInspection / Quarantine / OtherApproved |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
@@ -886,3 +886,17 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 TD-22 specifies Online Orders, Customer, Loyalty and Fulfillment only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Expenses, Payroll Tracking, Maintenance, Alerts, Audit and Reporting, followed by a full schema consistency review.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 14. Closed customer-commerce and fulfillment code catalogues (owner-approved 2026-12-01)
+
+The following catalogues are complete and stable. Numeric values are local to each family; identical numbers across families do not imply shared semantics.
+
+- `FreeDeliveryRules.ConditionType`: MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4. `ConditionPayload` must be versioned structured data validated against the selected condition type; it is never executable code or an arbitrary expression.
+- `FulfillmentExceptionDecisions.Decision`: ApproveResolution=1, RejectResolution=2. This is the Central header decision about the proposed resolution, not an order status or refund status.
+- `FulfillmentExceptionDecisionLines.ApprovedOutcome`: RemoveAffectedQuantity=1, ContinueAvailableQuantity=2. A line outcome applies only to the affected quantity; it cannot introduce a substitute. Any resulting monetary refund follows the separate payment/refund workflow.
+- `OrderNotifications.NotificationType`: OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7. Payment, refund and dispute state changes are not folded into this order-status notification catalogue.
+- `CustomerComplaints.ComplaintCategory`: ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7.
+- `PickupNonCollectionDecisions.Decision`: ApproveRefund=1, NoRefund=2, ReturnForReview=3. This decision does not itself change inventory; `ProductDisposition` remains a separate approved field and physical inspection remains mandatory before stock disposition.
+
+`Other` categories require explanatory text. These assignments do not authorize substitutions, automatic refunds, automatic stock restoration, or changes to the separate OrderStatus, PaymentStatus, RefundStatus or ProductDisposition state machines.

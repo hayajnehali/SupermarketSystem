@@ -438,7 +438,7 @@ Branch registers the invoice; Central owns the match review and approval.
 | PaymentReference | nvarchar(100) | No | Unique Central payment reference |
 | PaymentAmount | decimal(18,3) | No | Positive payment amount |
 | CurrencyCode | char(3) | No | Currency |
-| PaymentMethod | tinyint | No | Approved payment method |
+| PaymentMethod | tinyint | No | Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5 |
 | PaymentStatus | tinyint | No | Draft / Approved / Executed / Failed / Reversed |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver, required on approval |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
@@ -494,7 +494,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
 | ReturnQuantity | decimal(18,3) | No | Positive quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Original batch cost |
-| ReturnReason | tinyint | No | Approved reason code |
+| ReturnReason | tinyint | No | Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7 |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 8.2 `procurement.SupplierReturnEvents` — Branch facts; Central synchronized history
@@ -577,3 +577,8 @@ The physical contract in TD-32C supersedes the earlier single-invoice SupplierPa
 SupplierPayments includes CreatedByUserId (required Central actor) and a unique PaymentReference. SupplierInvoices includes SupplierInvoiceNumber (preserved exactly as submitted) and NormalizedSupplierInvoiceNumber (required duplicate key). The normalization and collation policy is specified in TD-32C: trim surrounding whitespace only; compare case-insensitively/accent-sensitively; preserve leading zeros, internal whitespace and punctuation. Unique (SupplierId, NormalizedSupplierInvoiceNumber) is enforced in Central across Branch-originated copies.
 
 PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after initial approval) and a composite FK (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber). PurchaseOrderRevisions stores only immutable approved revisions with a unique (PurchaseOrderId, RevisionNumber); the initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. An approved amendment inserts the next revision and updates the pointer under PurchaseOrders.RowVersion; it never overwrites a prior approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
+
+
+### 8.3 Closed code catalogues (owner-approved 2026-12-01)
+
+`SupplierPaymentMethod` is Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. `SupplierReturnLines.ReturnReason` is Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7. `OtherApproved` / `Other` requires a recorded explanatory reference or reason in the owning workflow; it is not permission to bypass approval. These values are stable, local to their respective code families and must be enforced in Central/Branch physical copies as applicable.
