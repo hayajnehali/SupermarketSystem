@@ -125,3 +125,32 @@ The existing Branch Domain and Central Product Catalog enums audited in TD-34 Se
 The Branch `PaymentSourceType` and `PaymentConfirmationSource` tests must assert only their Branch subsets (PosInvoice=1 and CashierRecorded=1). They must not be expanded to Central-only values. Central payment integration tests separately assert SourceType POSInvoice=1 / OnlineOrder=2 and ConfirmationSource CashierRecorded=1 / CentralProviderVerified=2. The two database schemas must reject unsupported values according to their own authority.
 
 For nullable `StockReservationReleaseReason`, assert NULL is accepted while each defined member is accepted and undefined non-null bytes are rejected. For every non-nullable enum-backed physical field, assert all approved values persist and undefined values violate the corresponding named SQL CHECK. These tests run against SQL Server 2025 after the constraints are implemented; unit tests of enum declarations do not replace database tests.
+
+
+## 8. TD-20 POS and TD-21 payment code tests
+
+### 8.1 POS sales, cancellation and returns
+
+For each TD-20 code column with a named CHECK in TD-32G:
+
+- Insert every approved SalesInvoiceLineAttributeSnapshots.ValueType (1–4), DiscountSourceType (1–3), SalePaymentAllocationStatus (1–4), InvoicePrintType (1–2), InvoiceCancellationRequestStatus (1–3), InvoiceCancellationDecision (1–2), SalesReturnInspectionOutcome (1–3), SalesReturnDispositionType (1–3), SalesReturnExceptionDecision (1–2) and RefundExecutions.SourceType (1–2); verify persistence. For ValueType, also prove the typed-value group CHECK accepts exactly one matching logical value group.
+- Attempt zero and every out-of-set byte value; verify the exact named CHECK rejects the write in each owning database copy.
+- For nullable SalesInvoiceLines.WeightSource, verify NULL, Scale=1 and Manual=2 are accepted; undefined bytes are rejected.
+- Verify `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: ManualWeightEnteredByEmployeeId is required exactly when WeightSource=Manual=2 and must be NULL for NULL/Scale. This is a separate actor/weight invariant from the code allowlist.
+- Verify Central synchronized history preserves Branch-owned DiscountSourceType, AllocationStatus, InspectionOutcome, DispositionType and WeightSource without remapping. InvoicePrintRecords remains Branch-only; cancellation decisions and return exception decisions remain Central-only.
+
+### 8.2 Provider, payment and reconciliation codes
+
+- Verify PaymentProviderStatus accepts 1–3; PaymentMethodType and PaymentIntegrationMode accept 1–2.
+- Verify PaymentProviderAccounts.Environment and PaymentProviderConfigurations.Environment accept only Sandbox=1 / Production=2, and the composite FK rejects a configuration whose Environment differs from its owning account.
+- Verify PaymentAttemptStatus and PaymentProviderEventProcessingStatus each accept 1–5.
+- Verify Refunds.SourceType accepts 1–3 and RefundStatus accepts 1–7 in each authority/copy that stores the record.
+- Verify RefundMethodExceptionRequests.RequestStatus accepts 1–3 in Branch origin and Central review copy; RefundMethodExceptionDecisions.Decision accepts 1–2 in Central.
+- Verify PaymentReconciliations.ReconciliationStatus accepts 1–6; PaymentReconciliationLines.MatchStatus accepts 1–5 and ResolutionStatus accepts 1–3.
+- Verify Branch PaymentMethods projections preserve MethodType and IntegrationMode values and do not receive provider secrets or provider-operation authority.
+- Keep PaymentTransactionStatus, Branch SourceType and Branch ConfirmationSource tests from Sections 3 and 7; Central source/confirmation allowlists remain wider only where the Central catalogue owns those values.
+- Do not add tests or implementation for RefundAttempts.AttemptStatus in the current customer cash-refund scope; RefundAttempts remains reserved.
+
+### 8.3 SQL enforcement status
+
+The above are acceptance criteria for future SQL Server 2025 integration tests. The named constraints are design-specified in TD-32G/TD-32H, not implemented migrations. A test passing against EF Core InMemory or enum reflection does not prove SQL enforcement.
