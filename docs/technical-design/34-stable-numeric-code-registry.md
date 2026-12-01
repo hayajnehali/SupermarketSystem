@@ -248,3 +248,47 @@ Required tests before closing the registry:
 ## 8. Sequencing guard
 
 This is an audit baseline only. It does not approve new numeric values, authorize migrations, or close final Central/Branch schema reconciliation. BranchDbContext, Branch persistence and migrations remain blocked until every Branch physical schema group and the final Central/Branch projection reconciliation are approved.
+
+
+## 8. Numeric assignment proposal — TD-23 (NOT APPROVED)
+
+This section proposes numeric identities for the existing symbolic TD-23 values only. It does not change the approved contract. Every mapping below is a proposal for owner review; no DDL, Domain enum or migration may consume it until explicit approval. Values are local to each code family and intentionally start at 1. The order follows the symbolic order in TD-23, not alphabetical sorting.
+
+| TD-23 code family | Proposed mapping | Owning schema area |
+|---|---|---|
+| ExpenseRequestStatus | Submitted=1, UnderReview=2, ReturnedForCorrection=3, Approved=4, Rejected=5, Executed=6, Reviewed=7 | Expenses |
+| ExpenseDocumentStage | Quotation=1, ProForma=2, FinalInvoice=3, PaymentProof=4, OtherApproved=5 | Expenses |
+| ExpenseDecision | Approve=1, Reject=2, ReturnForCorrection=3 | Expenses |
+| ExpenseExecutionStatus | SubmittedForReview=1, Reviewed=2, ReturnedForCorrection=3 | Expenses |
+| DepositStatus | Expected=1, Received=2, Difference=3, Banked=4, Reviewed=5, Closed=6 | Cash deposits |
+| AssetType | POSDevice=1, Printer=2, Scale=3, NetworkDevice=4, Refrigerator=5, Other=6 | Assets |
+| AssetStatus | Active=1, OutOfService=2, Retired=3 | Assets |
+| MaintenanceUrgency | Low=1, Normal=2, High=3, Critical=4 | Maintenance |
+| MaintenanceRequestStatus | Submitted=1, UnderReview=2, Assigned=3, InProgress=4, AwaitingBranchConfirmation=5, AwaitingCentralReview=6, Closed=7, Rejected=8 | Maintenance |
+| MaintenanceAssignmentStatus | Assigned=1, Reassigned=2, Completed=3, Cancelled=4 | Maintenance |
+| MaintenanceDocumentType | FaultPhoto=1, FaultVideo=2, TechnicianReport=3, Invoice=4, Other=5 | Maintenance |
+| MaintenanceEventType | Submitted=1, Reviewed=2, Assigned=3, Reassigned=4, WorkReported=5, BranchConfirmed=6, CentralClosed=7, Rejected=8 | Maintenance |
+| AlertImportance | Info=1, Low=2, Medium=3, High=4, Critical=5 | Alerts |
+| AlertStatus | New=1, Assigned=2, Acknowledged=3, Resolved=4, Closed=5 | Alerts |
+| AlertRecipientStatus | Pending=1, Delivered=2, Acknowledged=3, Resolved=4 | Alerts |
+| AlertNotificationChannel | InApp=1, Email=2, MobilePush=3 | Alerts |
+| AlertDeliveryStatus | Pending=1, Sent=2, Failed=3 | Alerts |
+| AlertActionType | Note=1, FollowUp=2, Escalated=3, Resolved=4 | Alerts |
+| AuditActorType | Employee=1, Customer=2, Service=3, System=4 | Audit |
+| AuditSource | Central=1, Branch=2, API=3, Worker=4 | Audit |
+| AuditOutcome | Success=1, Rejected=2, Failed=3 | Audit |
+| SecurityEventType | FailedLogin=1, UnusualDevice=2, UnusualLocation=3, SuspiciousActivity=4, DeviceRevoked=5, Other=6 | Security |
+| SecuritySeverity | Low=1, Medium=2, High=3, Critical=4 | Security |
+| SecuritySource | Central=1, Branch=2 | Security |
+| SecurityReviewStatus | New=1, UnderReview=2, Reviewed=3, Closed=4 | Security |
+| SecurityReviewOutcome | Benign=1, ConfirmedSuspicious=2, Escalated=3, Other=4 | Security |
+| ReportRunStatus | Queued=1, Running=2, Completed=3, Failed=4 | Reporting |
+
+### TD-23 proposal constraints and review notes
+
+1. AlertImportance and SecuritySeverity are separate code families even though their labels overlap; their meanings and owners differ.
+2. AlertNotificationChannel is separate from any customer-notification channel in TD-22. The TD-23 values include MobilePush; TD-22 customer order notifications are Website/Email only.
+3. AuditSource and SecuritySource are separate families. Their current symbolic sets differ (Audit includes API/Worker; Security only Central/Branch).
+4. ExpenseDecision and MaintenanceRequestStatus are distinct from similarly named decision/status fields in other bounded contexts.
+5. These are numeric proposals only. Before approval, verify exact table/column names, existing Domain enum declarations, physical SQL CHECK names and projection ownership against TD-23/TD-32J. Do not copy these numbers into implementation before approval.
+6. No code family above has been represented as approved by this proposal. The existing TD-23 schema remains the source for the symbolic values.
