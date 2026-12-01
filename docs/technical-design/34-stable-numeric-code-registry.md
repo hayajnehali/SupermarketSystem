@@ -422,3 +422,38 @@ TD-20 WeightSource is not a proposal: TD-20 and TD-32G explicitly assign Scale=1
 3. Do not merge similarly named fields across TD-19, TD-20, TD-21, TD-22 or TD-23 solely because labels overlap.
 4. Before approval, verify exact TD-19/TD-20 table and column names, TD-32F/TD-32G physical ownership, existing Domain declarations and named SQL CHECK constraints.
 5. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by these proposals.
+
+
+## 12. Numeric assignment proposal — TD-21 (NOT APPROVED)
+
+The mappings below are proposals for the symbolic TD-21 payment/refund code families. They are not approved persisted contracts and must not be consumed by Domain enums, SQL DDL, CHECK constraints or migrations until explicit owner approval and exact physical-column reconciliation. Values are local to each code family; repeated numbers across families are intentional.
+
+| TD-21 code family | Proposed mapping | Owning table / column |
+|---|---|---|
+| PaymentProviderStatus | Pending=1, Active=2, Suspended=3 | payments.PaymentProviders.ProviderStatus |
+| PaymentMethodType | Cash=1, Electronic=2 | payments.PaymentMethods.MethodType |
+| PaymentIntegrationMode | CashierRecorded=1, CentralProvider=2 | payments.PaymentMethods.IntegrationMode |
+| PaymentTransactionSourceType | POSInvoice=1, OnlineOrder=2 | payments.PaymentTransactions.SourceType |
+| PaymentConfirmationSource | CashierRecorded=1, CentralProviderVerified=2 | payments.PaymentTransactions.ConfirmationSource |
+| PaymentAttemptStatus | Created=1, Pending=2, Confirmed=3, Failed=4, TimedOut=5 | payments.PaymentAttempts.AttemptStatus |
+| PaymentProviderEventProcessingStatus | Received=1, Verified=2, Processed=3, Rejected=4, Failed=5 | payments.PaymentProviderEvents.ProcessingStatus |
+| PaymentRefundSourceType | POSReturn=1, OnlineOrderReturn=2, PaidInvoiceCancellation=3 | payments.Refunds.SourceType |
+| PaymentRefundStatus | Requested=1, PendingApproval=2, Processing=3, PartiallyRefunded=4, Completed=5, Failed=6, Cancelled=7 | payments.Refunds.RefundStatus |
+| RefundMethodExceptionRequestStatus | Submitted=1, Approved=2, Rejected=3 | payments.RefundMethodExceptionRequests.RequestStatus |
+| RefundMethodExceptionDecision | Approve=1, Reject=2 | payments.RefundMethodExceptionDecisions.Decision |
+| PaymentReconciliationStatus | Imported=1, Matching=2, Matched=3, Difference=4, Reviewed=5, Closed=6 | payments.PaymentReconciliations.ReconciliationStatus |
+| PaymentReconciliationMatchStatus | Matched=1, MissingInSystem=2, MissingInProvider=3, AmountMismatch=4, Duplicate=5 | payments.PaymentReconciliationLines.MatchStatus |
+| PaymentReconciliationResolutionStatus | Open=1, Resolved=2, AcceptedDifference=3 | payments.PaymentReconciliationLines.ResolutionStatus |
+
+### TD-21 existing assignments and ownership cautions
+
+1. Payment TransactionStatus is already assigned and implemented as Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5; this proposal does not change it.
+2. Provider Environment is already assigned by TD-32H as Sandbox=1 and Production=2; no new values are proposed.
+3. The Branch Domain PaymentSourceType currently has PosInvoice=1 only. PaymentTransactionSourceType above is a proposed complete table-level catalogue for the TD-21 SourceType field; confirm Central/Branch ownership and projection parity before extending or reusing any Domain enum.
+4. The Branch Domain PaymentConfirmationSource currently has CashierRecorded=1 only. CentralProviderVerified=2 is proposed for the TD-21 field; confirm the Central provider-verification owner and projection semantics before changing Domain.
+5. PaymentRefundSourceType is deliberately separate from the TD-32G Refund SourceType catalogue (POSRefund=1, OnlineOrderRefund=2). The fields represent different source concepts and must not share an enum solely because both are named SourceType.
+6. PaymentAttemptStatus applies to online provider payment attempts. The reserved RefundAttempts table is not part of the approved customer cash-refund workflow; do not implement its AttemptStatus unless a separate provider-initiated reversal use case is approved.
+7. EventType in PaymentProviderEvents is nvarchar and is not a tinyint catalogue.
+8. Do not merge PaymentRefundStatus with PaymentTransactionStatus, or reconciliation MatchStatus with ResolutionStatus; each has a separate owner and lifecycle.
+9. Before approval, verify each family against TD-21 table/column names, TD-32H physical provider-account ownership, existing Central/Branch Domain declarations, named SQL CHECK constraints and synchronized projections.
+10. All mappings in Section 12 remain NOT APPROVED. No Domain enums, SQL DDL/CHECK constraints, DbContext, persistence or migrations are changed by this proposal.
