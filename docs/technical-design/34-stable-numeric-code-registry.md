@@ -174,6 +174,29 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1)` | TD-32H; Branch subset |
 | Central online | `payments.PaymentTransactions.ConfirmationSource` | `CK_PaymentTransactions_ConfirmationSource_Code` | `IN (1,2)` | TD-32H; Central catalogue |
 
+| Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
+| Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `IN (1,2,3,4)` | TD-20 / TD-32G |
+| Branch | `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `IN (1,2)` | TD-20 / TD-32G |
+| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
+| Central | `sales.InvoiceCancellationDecisions.Decision` | `CK_InvoiceCancellationDecisions_Decision_Code` | `IN (1,2)` | TD-20 / TD-32G |
+| Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | `CK_SalesReturnInspections_InspectionOutcome_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
+| Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | `CK_SalesReturnDispositions_DispositionType_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
+| Central | `sales.SalesReturnExceptionDecisions.Decision` | `CK_SalesReturnExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-20 / TD-32G |
+| Central | `payments.PaymentProviders.ProviderStatus` | `CK_PaymentProviders_ProviderStatus_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
+| Central and Branch projection | `payments.PaymentMethods.MethodType` | `CK_PaymentMethods_MethodType_Code` | `IN (1,2)` | TD-21 / TD-32H |
+| Central and Branch projection | `payments.PaymentMethods.IntegrationMode` | `CK_PaymentMethods_IntegrationMode_Code` | `IN (1,2)` | TD-21 / TD-32H |
+| Central | `payments.PaymentProviderConfigurations.Environment` | `CK_PaymentProviderConfigurations_Environment_Code` | `IN (1,2)` | TD-21 / TD-32H |
+| Central | `payments.PaymentProviderAccounts.Environment` | `CK_PaymentProviderAccounts_Environment_Code` | `IN (1,2)` | TD-21 / TD-32H |
+| Central | `payments.PaymentAttempts.AttemptStatus` | `CK_PaymentAttempts_AttemptStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
+| Central | `payments.PaymentProviderEvents.ProcessingStatus` | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
+| Central | `payments.Refunds.SourceType` | `CK_Refunds_SourceType_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
+| Central | `payments.Refunds.RefundStatus` | `CK_Refunds_RefundStatus_Code` | `IN (1,2,3,4,5,6,7)` | TD-21 / TD-32H |
+| Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
+| Central | `payments.RefundMethodExceptionDecisions.Decision` | `CK_RefundMethodExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-21 / TD-32H |
+| Central | `payments.PaymentReconciliations.ReconciliationStatus` | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-21 / TD-32H |
+| Central | `payments.PaymentReconciliationLines.MatchStatus` | `CK_PaymentReconciliationLines_MatchStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
+| Central | `payments.PaymentReconciliationLines.ResolutionStatus` | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
+
 
 | Central and Branch projection | `pricing.PriceVersions.VersionStatus` | `CK_PriceVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
 | Central and Branch projection | `pricing.PromotionVersions.VersionStatus` | `CK_PromotionVersions_VersionStatus_Code` | `IN (1,2,3,4)` | TD-32F |
@@ -233,12 +256,8 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, and TD-32J/TD-23 operations code allowlists are now fully enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
+TD-32A/TD-15 Identity and device codes, TD-32B/TD-32K product and ValueType codes, TD-32C/TD-17 procurement, TD-32F/TD-19 pricing, TD-32G/TD-20 POS, TD-32H/TD-21 payments, and TD-32J/TD-23 operations code allowlists are now enumerated in Section 6.1 and their owning physical supplements. The following other families still require a complete per-column named-CHECK inventory. Names must follow the repository convention `CK_<Table>_<Column>_Code`, with separate names for any independent conditional rule:
 
-- TD-32A: the Identity code fields (`Users.AccountType`, `LoginAttempts.Result`, `CustomerSessions.RevocationReason`) and RegisteredDevices type/status fields now have named allowlists in Section 6.1. Cross-row profile/session ownership remains an Application Layer rule.
-- TD-32B / TD-32K: the shared `ValueType` fields in product attribute definitions/values and invoice attribute snapshots now have named allowlists in Section 6.1. Typed-value group checks and cross-row definition/type matching remain separate validations.
-- TD-32G / TD-20: DiscountSourceType, SalePaymentAllocationStatus, InvoicePrintType, invoice-cancellation request/decision, SalesReturnExceptionDecision, SalesReturnInspectionOutcome and SalesReturnDispositionType still need exact named constraints. WeightSource and `payments.RefundExecutions.SourceType` are now named in Section 6.1; the existing Branch POS Domain enum fields listed in Section 18 are already covered.
-- TD-32H / TD-21: PaymentProviderStatus, PaymentMethodType, PaymentIntegrationMode, PaymentProviderAccounts.Environment, PaymentAttemptStatus, provider-event processing status, refund source/status, refund-method-exception request/decision, and payment reconciliation status/match/resolution fields. PaymentTransactions status/source/confirmation checks are already named.
 - TD-32I / TD-22: remaining customer, order, reservation, fulfillment task/assignment/line, notification channel/status, loyalty, complaint action/status, return, dispute and retention code fields. The Section 16 catalogues already have named design constraints.
 - TD-32L / TD-32M: stocktake type/status/freeze acknowledgement/assignment, variance reason/status/decision, transfer status/event/branch role, stock-increase request status/decision, allocation type, cost basis, quarantine and disposal workflow code fields. Inventory location/batch/movement/reservation and stocktake batch-status snapshot checks are already named.
 
