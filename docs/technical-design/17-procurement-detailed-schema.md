@@ -456,7 +456,7 @@ Branch registers the invoice; Central owns the match review and approval.
 - Due-date rows drive central reminders before due date, at due date and after overdue. The approved due schedule must be reconciled to the approved invoice total before finalizing the invoice.
 - SupplierPayments are created, approved and executed by Central only. No Branch payment authority.
 - PaymentReference is compared exactly using an explicit column-level Latin1_General_100_BIN2 collation; preserve the supplied reference without case folding, trimming or silent normalization. Validate prohibited/leading/trailing whitespace explicitly at the Application boundary and retain the original accepted value. The unique constraint uses this exact comparison policy.
-- PaymentMethod remains a stable tinyint code. Its complete named numeric code list must be published in the shared code registry and mirrored by a named SQL CHECK constraint before DDL; do not infer or assign numeric values from display labels during this reconciliation.
+- `PaymentMethod` uses the owner-approved TD-34 values Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. A named CHECK constraint must enforce the exact set; `OtherApproved` requires a non-empty ExternalReference.
 - Cumulative successful supplier payments must not exceed the approved invoice amount; partial payments are supported and enforced transactionally.
 - These records track supplier obligations and settlement only; they do not create a general ledger or accounts-payable subledger.
 
@@ -495,6 +495,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 | ReturnQuantity | decimal(18,3) | No | Positive quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Original batch cost |
 | ReturnReason | tinyint | No | Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7 |
+| ReturnReasonDetails | nvarchar(500) | Yes | Required only when ReturnReason=7 (Other); explanatory context for the specific line |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 8.2 `procurement.SupplierReturnEvents` — Branch facts; Central synchronized history
@@ -582,3 +583,8 @@ PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after i
 ### 8.3 Closed code catalogues (owner-approved 2026-12-01)
 
 `SupplierPaymentMethod` is Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. `SupplierReturnLines.ReturnReason` is Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7. `OtherApproved` / `Other` requires a recorded explanatory reference or reason in the owning workflow; it is not permission to bypass approval. These values are stable, local to their respective code families and must be enforced in Central/Branch physical copies as applicable.
+
+
+### 8.4 Supplier return reason detail and code enforcement (physical parity addendum)
+
+`SupplierReturnLines.ReturnReason` uses the TD-34 values 1 through 7. Add `ReturnReasonDetails nvarchar(500) NULL` to the line in both Branch-authoritative and Central synchronized copies. The named constraints are `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (`(ReturnReason = 7 AND NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ReturnReasonDetails, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL) OR (ReturnReason <> 7 AND ReturnReasonDetails IS NULL)`). The Application Layer also rejects other Unicode whitespace-only values. The Central projection preserves the source value and details exactly. This does not change return approval, physical handover or stock-ledger authority.

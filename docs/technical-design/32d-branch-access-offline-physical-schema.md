@@ -133,3 +133,8 @@ Do not copy Identity PasswordHash, SecurityStamp, password reset tokens or centr
 ## 7. Approval record
 
 The owner delegated detailed design decisions on 2026-11-28. The Branch snapshot/session schema above is approved for physical mapping. Offline credential-verifier cryptography and key custody remain a mandatory security gate and are not approved for implementation by this document.
+
+
+## 8. Branch device snapshot code constraints
+
+On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.

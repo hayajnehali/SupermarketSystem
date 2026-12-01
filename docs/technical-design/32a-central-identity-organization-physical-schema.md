@@ -170,3 +170,8 @@ The approved customer session boundary is separate from employee sessions. Add t
 ## 9. Updated Identity table inventory
 
 The Central Identity physical inventory is `auth.Users`, `auth.UserRoles`, `auth.LoginAttempts` and `auth.CustomerSessions`, plus the existing `org.EmployeeSessions` for employees. The optional Identity claim/login/token tables remain excluded as specified in section 5.
+
+
+## 10. Registered device code physical parity
+
+For Central `org.RegisteredDevices`, enforce `DeviceType` with named constraint `CK_RegisteredDevices_DeviceType_Code`: `DeviceType IN (1,2,3,4,5)`. Enforce `Status` with `CK_RegisteredDevices_Status_Code`: `Status IN (1,2,3,4)` (TD-34 Section 15). `DeviceType` is the TD-34 `RegisteredDeviceType` family and must not be mapped to TD-23 `AssetType`. These are row-local allowlists; device credential validation and activation/revocation workflow remain Application responsibilities.

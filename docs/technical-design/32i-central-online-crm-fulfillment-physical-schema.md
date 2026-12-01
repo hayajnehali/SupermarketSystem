@@ -175,3 +175,22 @@ Before creating EF Core mappings/migrations:
 - Reconcile all relationships with TD-14 and remove cross-database FKs.
 - Add the table groups to the final Central/Branch DbContext inventory.
 - Add SQL Server integration tests for checkout idempotency, reservation expiry/release races, loyalty concurrent redemption, and out-of-order fulfillment events.
+
+
+## 7. Numeric code physical parity — Online, CRM and Fulfillment
+
+The following named SQL Server CHECK constraints are required on the Central tables. Each constraint enforces the complete TD-34 code family and rejects unknown values:
+
+| Table.Column | Named CHECK constraint | Exact predicate |
+|---|---|---|
+| `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
+| `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+| `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `ApprovedOutcome IN (1,2)` |
+| `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `NotificationType IN (1,2,3,4,5,6,7)` |
+| `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `ComplaintCategory IN (1,2,3,4,5,6,7)` |
+| `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+| `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
+
+Additional payload validation: `CK_FreeDeliveryRules_ConditionPayload_IsJson` enforces `ISJSON(ConditionPayload, OBJECT) = 1` (SQL Server 2022+ syntax; target SQL Server 2025). The Application Layer must validate the versioned payload shape against `ConditionType`; SQL JSON validity alone does not establish semantic validity. No dynamic SQL, executable expression or arbitrary predicate is permitted.
+
+`ComplaintCategory=7` is allowed because `CustomerComplaints.Description` is already required and carries the explanation. Notification types remain order-lifecycle events only. Fulfillment header decisions and line outcomes remain separate; pickup decisions do not mutate inventory. These constraints do not replace workflow transition validation or transaction/concurrency tests.
