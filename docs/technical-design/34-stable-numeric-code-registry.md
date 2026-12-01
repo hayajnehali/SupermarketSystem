@@ -1,0 +1,250 @@
+# TD-34 — Stable Numeric Code Registry (Audit Draft)
+
+**Status:** Draft audit baseline. This is not approval of new numeric assignments and does not authorize DDL or migrations.
+
+## 1. Rules
+
+1. Persisted numeric codes are stable contract values. Never renumber or reuse an assigned value.
+2. A symbolic label in a schema table is not a numeric assignment.
+3. Never infer values from alphabetical order, UI order, declaration order or an unrelated enum.
+4. Every persisted code field ultimately needs an owning table/column, catalogue, matching Domain representation where applicable, named SQL CHECK constraint and parity tests.
+5. Domain enums and SQL CHECK constraints must accept the same set and reject unknown values.
+6. A tinyint sequence/count/attempt field is not an enum.
+7. Cross-database projections preserve the source code meaning; they do not silently define another catalogue.
+8. SupplierPaymentMethod and Branch DeviceType/DeviceStatus remain explicit blockers. No values are proposed here.
+
+## 2. Numeric assignments already explicit in approved sources
+
+These are recorded from existing sources, not newly assigned here.
+
+| Code family / logical field | Existing values | Source |
+|---|---|---|
+| Identity AccountType | Employee=1, Customer=2 | TD-32A |
+| Identity Result | Success=1, Failure=2, LockedOut=3 | TD-32A |
+| Refresh-token RevocationReason | Logout=1, PasswordChanged=2, AccountDisabled=3, SecurityAction=4, Rotation=5 | TD-32A |
+| ProductStatus | Draft=1, Active=2, Inactive=3 | Domain; TD-32B |
+| ProductUnitKind | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Domain; TD-32B |
+| Product attribute ValueType | Text=1, Number=2, Boolean=3, Date=4 | TD-32B |
+| SupplierStatus | Pending=1, Approved=2, Suspended=3 | TD-32C |
+| Procurement PaymentStatus | Draft=1, Approved=2, Executed=3, Failed=4, Reversed=5 | TD-32C |
+| Pricing Operator | Equals=1, In=2, GreaterThan=3, GreaterOrEqual=4, LessThan=5, LessOrEqual=6, Between=7 | TD-32F |
+| Pricing LogicalOperator | AND=1, OR=2 | TD-32F |
+| Promotion QuotaStatus | Pending=1, Active=2, Exhausted=3, Revoked=4, Expired=5 | TD-32F |
+| POS ShiftStatus | Open=1, Closing=2, Closed=3 | TD-20; Domain |
+| CashDrawer TransactionType | OpeningFloat=1, CashSale=2, CashRefund=3, CashIn=4, CashOut=5, ApprovedAdjustment=6 | TD-20; Domain |
+| SuspendedStatus | Suspended=1, Resumed=2, Cancelled=3 | TD-20; Domain |
+| Sales InvoiceStatus | Draft=1, Completed=2, Cancelled=3 | TD-20; Domain |
+| SalesReturnStatus | Requested=1, PendingInspection=2, Inspected=3, DispositionPending=4, Completed=5, Rejected=6 | TD-20; Domain |
+| Refund SourceType | POSRefund=1, OnlineOrderRefund=2 | TD-32G |
+| Payment TransactionStatus | Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5 | TD-21; Domain |
+| Provider Environment | Sandbox=1, Production=2 | TD-32H |
+| Inventory LocationType | SalesFloor=1, Backroom=2, Refrigerator=3, Other=4 | TD-18; TD-32L; Domain |
+| Inventory BatchStatus | Active=1, Quarantined=2, Expired=3, Depleted=4, Closed=5 | TD-18; TD-32L; Domain |
+| Inventory MovementType | Receipt=1, SaleIssue=2, SaleReturn=3, LocationTransfer=4, BranchTransferOut=5, BranchTransferIn=6, Quarantine=7, Disposal=8, StocktakeAdjustment=9, ManualAdjustment=10, Reversal=11, QuarantineRelease=12 | TD-18; TD-32L/32M; Domain |
+| StockReservationStatus | Pending=1, Accepted=2, Released=3, Consumed=4, Rejected=5, Expired=6 | TD-18; TD-32L; Domain |
+| StockReservation ReleaseReason | OrderCancelled=1, PaymentExpired=2, FulfillmentComplete=3, CentralCommand=4 | Domain; TD-32L |
+| StocktakeType | Full=1, Partial=2, Surprise=3 | TD-32L |
+| StocktakeStatus | Draft=1, Freezing=2, Counting=3, Recount=4, Investigation=5, AwaitingClosure=6, Closed=7, Cancelled=8 | TD-32L |
+| StocktakeFreezeAcknowledgementStatus | Pending=1, Frozen=2, Failed=3, Released=4 | TD-32L |
+| StocktakeAssignmentStatus | Active=1, Completed=2, Revoked=3 | TD-32L |
+| VarianceReasonCode | Damage=1, Expiry=2, TheftOrLoss=3, ReceivingError=4, SaleError=5, TransferError=6, Other=7 | TD-32L |
+| VarianceCaseStatus | Open=1, UnderInvestigation=2, AwaitingDecision=3, Resolved=4 | TD-32L |
+| VarianceDecision | ApproveAdjustment=1, RejectAdjustment=2 | TD-32L |
+| StocktakeSessionEventType | Started=1, Cancelled=2, Closed=3, FreezeRequested=4, FreezeReleased=5 | TD-32L |
+| TransferStatus | Requested=1, Approved=2, Rejected=3, Dispatched=4, PartiallyReceived=5, Received=6, DifferenceReview=7, Closed=8 | TD-32L |
+| StockTransferEventType | Requested=1, Approved=2, Rejected=3, DispatchAuthorized=4, Dispatched=5, ReceiptAuthorized=6, Received=7, DifferenceRecorded=8, Closed=9 | TD-32L |
+| StockTransferBranchRole | Source=1, Destination=2 | TD-32L |
+| StockTransferBranchEventType | DispatchApplied=1, ReceiptApplied=2, DifferenceObserved=3 | TD-32L |
+| StockIncreaseRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, Cancelled=5, Closed=6 | TD-32L |
+| StockIncreaseRequestDecision | Approve=1, Reject=2, Adjust=3 | TD-32L |
+| AllocationType | DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3 | TD-32M |
+| CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |
+
+**Scoping cautions**
+- Branch PaymentSourceType currently contains PosInvoice=1 only. TD-21 separately names POSInvoice/OnlineOrder for payment transactions. Do not assume these are the same enum owner or a complete catalogue.
+- Branch PaymentConfirmationSource currently contains CashierRecorded=1 only. TD-21 also names CentralProviderVerified. Resolve bounded-context ownership before changing Domain.
+- TD-32L assigns numeric values to many inventory concepts that TD-18 leaves symbolic. Those mappings must be reflected consistently in Branch Domain and Central projections where the same contract is used.
+- TD-32L/32M preserve MovementType 1–11 and add QuarantineRelease=12.
+
+## 3. Symbolic tinyint fields still lacking a complete numeric catalogue
+
+Unless an explicit assignment is recorded in Section 2, the following fields remain UNASSIGNED. The labels below are the symbolic values in the detailed schema contracts; no numbers are inferred.
+
+### TD-17 — Procurement
+- TransportCostResponsibility: Supplier / Supermarket / AgreedPerCase.
+- CompensationMethod: Refund / Replacement / CreditNote / AgreedPerCase.
+- Supplier RequestStatus: Submitted / UnderReview / Approved / Rejected / ReturnedForCorrection.
+- Request Decision: Approve / Reject / ReturnForCorrection; LineDecision: Approve / Reject / Adjust.
+- PurchaseOrderStatus: Draft / Approved / PartiallyReceived / FullyReceived / Cancelled.
+- ReceiptStatus: Draft / Submitted / PartiallyApproved / Approved / Rejected.
+- Receipt Decision: Approve / Reject / ReturnForCorrection; DecisionType: ExceptionalReceipt / ExcessQuantity / ReceivingDifference.
+- InvoiceStatus: Registered / Matching / Discrepancy / Approved / Rejected.
+- MatchStatus: Matched / QuantityMismatch / PriceMismatch / OtherMismatch.
+- DiscrepancyType: Quantity / Price / MissingReceipt / Other; ResolutionStatus: Open / AcceptedByCentral / Rejected / Resolved.
+- SupplierPaymentMethod: explicit blocker; complete catalogue must be approved before DDL.
+- Supplier ReturnStatus: Requested / UnderReview / Approved / Rejected / Prepared / HandedOver / Settled / Closed.
+- ReturnReason: approved reason catalogue not enumerated; EventType: Prepared / HandedOver / SupplierResponse / Completed.
+- SettlementStatus: Pending / Confirmed / Failed.
+
+### TD-18 — Inventory
+- Stocktake, assignment, variance, session-event and acknowledgement code families have assignments in TD-32L (Section 2).
+- Transfer status/events, Branch role/events have assignments in TD-32L (Section 2).
+- QuarantineReason: Damaged=1 / Expired=2 / NearExpiryHold=3 / Other=4; QuarantineStatus: Active=1 / ReleasedToSellable=2 / DisposalRequested=3 / Disposed=4 (TD-32L).
+- Disposal RequestStatus: Submitted=1 / UnderReview=2 / Approved=3 / Rejected=4; Decision: Approve=1 / Reject=2 (TD-32L).
+- AlertImportance still needs an explicit mapping.
+- CountSequence and RecountSequence are sequence fields, not enum catalogues.
+
+### TD-19 — Pricing and promotions
+- VersionStatus: Draft / Approved / Published / Superseded.
+- PromotionScope: ProductLevel / BasketLevel; PromotionStatus: Draft / Approved / Scheduled / Active / Expired / Deactivated.
+- CombinationMode: ExclusiveBest / ExplicitStack.
+- LogicalOperator and Operator are assigned in TD-32F (Section 2).
+- ConditionType: stable condition catalogue not enumerated.
+- RewardType: stable reward catalogue not enumerated.
+- CouponStatus: Draft / Active / Suspended / Expired.
+- TransactionType: POSInvoice / OnlineOrder.
+- RedemptionStatus: Applied / Reversed / Rejected.
+
+### TD-20 — POS, sales and returns
+- WeightSource: Scale / Manual.
+- ValueType is assigned in TD-32B (Section 2); use the shared catalogue.
+- DiscountSourceType: ProductPromotion / BasketPromotion / Coupon.
+- Payment allocation status: Pending / Confirmed / Failed / Reversed.
+- PrintType: Original / Reprint.
+- POS RequestStatus: Submitted / Approved / Rejected; Decision: Approve / Reject.
+- InspectionOutcome: Sellable / QuarantineOrReview / DamagedOrExpired.
+- DispositionType: ReturnToSellableStock / Quarantine / AwaitCentralDisposalApproval.
+
+### TD-21 — Payments and refunds
+- ProviderStatus: Pending / Active / Suspended.
+- MethodType: Cash / Electronic; IntegrationMode: CashierRecorded / CentralProvider.
+- Payment SourceType: POSInvoice / OnlineOrder; ConfirmationSource: CashierRecorded / CentralProviderVerified.
+- Payment attempt AttemptStatus: Created / Pending / Confirmed / Failed / TimedOut.
+- Webhook ProcessingStatus: Received / Verified / Processed / Rejected / Failed.
+- Refund SourceType: POSReturn / OnlineOrderReturn / PaidInvoiceCancellation.
+- RefundStatus: Requested / PendingApproval / Processing / PartiallyRefunded / Completed / Failed / Cancelled.
+- Refund exception RequestStatus: Submitted / Approved / Rejected; Decision: Approve / Reject.
+- ReconciliationStatus: Imported / Matching / Matched / Difference / Reviewed / Closed.
+- Reconciliation MatchStatus: Matched / MissingInSystem / MissingInProvider / AmountMismatch / Duplicate.
+- Reconciliation ResolutionStatus: Open / Resolved / AcceptedDifference.
+
+### TD-22 — Online commerce, CRM and fulfillment
+- CustomerStatus: PendingVerification / Active / Suspended / Merged; VerificationStatus: Pending / Verified / Expired / Failed / Locked.
+- Customer merge ResolutionStatus: Proposed / Approved / Rejected / Completed.
+- CartStatus: Active / ConvertedToOrder / Abandoned.
+- Order SourceType: OnlineStore / BranchCreatedPaidPickup; FulfillmentType: Delivery / BranchPickup.
+- OrderStatus: PendingPayment / Confirmed / Preparing / Ready / OutForDelivery / Delivered / PickupCompleted / Cancelled / Disputed / Closed.
+- ReservationStatus: Pending / Accepted / PaymentConfirmed / Released / Expired / Rejected.
+- ReleaseReason: PaymentExpired / Cancelled / FulfillmentConsumed / CentralDecision.
+- Delivery/free-delivery ConditionType: Central-approved condition catalogue.
+- CancellationStage: BeforePreparation / AfterPreparationStarted.
+- Cancellation RequestStatus: Submitted / Approved / Rejected; Decision: Approve / Reject.
+- ProductDisposition: AwaitBranchReturnInspection / ReturnToSellableAfterInspection / Quarantine / OtherApprovedDisposition.
+- TaskType: Picking / Delivery / Pickup; TaskStatus: Assigned / InProgress / Blocked / Completed / Cancelled.
+- ExceptionType: Unavailable / Damaged / BarcodeMismatch / Other; ExceptionStatus: Submitted / UnderCentralReview / Resolved.
+- Fulfillment Decision and ApprovedOutcome: Central-approved outcome catalogues.
+- NotificationType: order status event type; Channel: Website / Email; NotificationStatus: Pending / Sent / Failed; DeliveryStatus: Sent / Failed.
+- Loyalty AccountStatus: Active / Suspended.
+- Loyalty TransactionType: Earn / Redeem / Expire / EarnReversal / RedeemReversal / Adjustment.
+- Loyalty SourceType: POSInvoice / OnlineOrder / SalesReturn / Expiry / CentralAdjustment.
+- Loyalty LotStatus: Active / PartiallyConsumed / Exhausted / Expired / Reversed.
+- Loyalty AllocationType: Redeem / Restore / Reverse.
+- ComplaintCategory: stable category catalogue; ComplaintStatus: New / Assigned / InProgress / WaitingCustomer / Resolved / Closed.
+- Complaint ActionType: Note / StatusChanged / Contacted / Resolved / Reopened / Closed.
+- SessionStatus: Started / InProgress / Blocked / Completed.
+- LineStatus: Pending / Matched / Mismatch / Unavailable / Completed; ScanResult: Match / Mismatch / UnknownBarcode.
+- AssignmentStatus: Assigned / Accepted / InProgress / Completed / Cancelled.
+- Delivery AttemptStatus: Delivered / Failed. AttemptNumber is a count constrained to 1, not an enum.
+- VerificationMethod: ManualDocumentOrIdentityCheck; HandoverStatus: Completed / Rejected.
+- ReturnStatus: Expected / Received / InspectionPending / Inspected / Closed.
+- InspectionOutcome: Sellable / QuarantineOrReview / DamagedOrExpired.
+- DisputeStatus: Submitted / UnderReview / Accepted / Rejected / Closed; Decision: Accept / Reject.
+- RetentionDurationUnit: Hours / Days.
+- Retention CaseStatus: Waiting / AwaitingCentralDecision / Decided / Closed; Decision and ProductDisposition use Central-approved catalogues.
+
+### TD-23 — Operations, maintenance, alerts, audit and reporting
+- Expense RequestStatus: Submitted / UnderReview / ReturnedForCorrection / Approved / Rejected / Executed / Reviewed.
+- DocumentStage: Quotation / ProForma / FinalInvoice / PaymentProof / OtherApproved.
+- Expense Decision: Approve / Reject / ReturnForCorrection; ExecutionStatus: SubmittedForReview / Reviewed / ReturnedForCorrection.
+- DepositStatus: Expected / Received / Difference / Banked / Reviewed / Closed.
+- AssetType: POSDevice / Printer / Scale / NetworkDevice / Refrigerator / Other; AssetStatus: Active / OutOfService / Retired.
+- Maintenance Urgency: Low / Normal / High / Critical.
+- Maintenance RequestStatus: Submitted / UnderReview / Assigned / InProgress / AwaitingBranchConfirmation / AwaitingCentralReview / Closed / Rejected.
+- AssignmentStatus: Assigned / Reassigned / Completed / Cancelled.
+- DocumentType: FaultPhoto / FaultVideo / TechnicianReport / Invoice / Other.
+- Maintenance EventType: Submitted / Reviewed / Assigned / Reassigned / WorkReported / BranchConfirmed / CentralClosed / Rejected.
+- Alert Importance: Info / Low / Medium / High / Critical; AlertStatus: New / Assigned / Acknowledged / Resolved / Closed.
+- RecipientStatus: Pending / Delivered / Acknowledged / Resolved.
+- Notification Channel: InApp / Email / MobilePush; DeliveryStatus: Pending / Sent / Failed.
+- Alert ActionType: Note / FollowUp / Escalated / Resolved.
+- Audit ActorType: Employee / Customer / Service / System; Source: Central / Branch / API / Worker; Outcome: Success / Rejected / Failed.
+- Security EventType: FailedLogin / UnusualDevice / UnusualLocation / SuspiciousActivity / DeviceRevoked / Other.
+- Security Severity: Low / Medium / High / Critical; Source: Central / Branch.
+- ReviewStatus: New / UnderReview / Reviewed / Closed; ReviewOutcome: Benign / ConfirmedSuspicious / Escalated / Other.
+- Report RunStatus: Queued / Running / Completed / Failed.
+
+## 4. Explicit tinyint fields that are not enums
+
+| Field | Treatment | Source |
+|---|---|---|
+| StocktakeLines.CountSequence | Sequence; first count must equal 1 | TD-18 / TD-32L |
+| StocktakeRecounts.RecountSequence | Sequence; starts at 2 | TD-18 / TD-32L |
+| Fulfillment AttemptNumber | Count; currently constrained to 1 | TD-22 |
+| Other tinyint fields described as sequence, ordinal, count or attempt | Classify individually before registry inclusion | TD-17..TD-23 |
+
+A tinyint column is not automatically an enum. Constraints such as =1 or >=2 on sequence fields are not catalogue CHECK constraints.
+
+## 5. Domain enum inventory found
+
+| Domain enum | Current values | Audit result |
+|---|---|---|
+| Central ProductStatus | Draft=1, Active=2, Inactive=3 | Matches product status contract |
+| Central ProductUnitKind | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Matches TD-32B |
+| Branch WarehouseLocationType | SalesFloor=1, Backroom=2, Refrigerator=3, Other=4 | Matches TD-18 / TD-32L |
+| Branch InventoryBatchStatus | Active=1, Quarantined=2, Expired=3, Depleted=4, Closed=5 | Matches TD-18 / TD-32L |
+| Branch InventoryMovementType | Receipt=1 through Reversal=11, QuarantineRelease=12 | Matches TD-18 / TD-32L/32M |
+| Branch StockReservationStatus | Pending=1, Accepted=2, Released=3, Consumed=4, Rejected=5, Expired=6 | Matches TD-18 / TD-32L |
+| Branch StockReservationReleaseReason | OrderCancelled=1, PaymentExpired=2, FulfillmentComplete=3, CentralCommand=4 | Matches TD-32L |
+| Branch CashierShiftStatus | Open=1, Closing=2, Closed=3 | Matches TD-20 |
+| Branch CashDrawerTransactionType | OpeningFloat=1 through ApprovedAdjustment=6 | Matches TD-20 |
+| Branch SalesInvoiceStatus | Draft=1, Completed=2, Cancelled=3 | Matches TD-20 |
+| Branch SuspendedSaleStatus | Suspended=1, Resumed=2, Cancelled=3 | Matches TD-20 |
+| Branch SalesReturnStatus | Requested=1 through Rejected=6 | Matches TD-20 |
+| Branch PaymentTransactionStatus | Initiated=1, Pending=2, Confirmed=3, Failed=4, Cancelled=5 | Matches TD-21 |
+| Branch PaymentSourceType | PosInvoice=1 | Partial/scope-specific; compare with TD-21 |
+| Branch PaymentConfirmationSource | CashierRecorded=1 | Partial/scope-specific; compare with TD-21 |
+
+Code search found these explicit enum declarations. This is not proof that all persisted code types have been searched or mapped; fields in Section 3 still require ownership and Domain mapping review.
+
+## 6. SQL CHECK and automated parity status
+
+This draft does not claim every numeric code above already has a named SQL CHECK constraint in every owning database.
+
+Explicit CHECK coverage visible in inspected sources:
+- TD-18: LocationType, BatchStatus, MovementType and ReservationStatus.
+- TD-20: ShiftStatus, CashDrawer TransactionType, SuspendedStatus, InvoiceStatus and SalesReturnStatus.
+- TD-32L: extensive checks for inventory projections and stock workflows, including stocktake, variance, transfer, quarantine, disposal, reservation and movement.
+- TD-32B: typed ProductAttribute value-group checks; ValueType is mapped numerically but is not itself the row-local typed-value CHECK.
+- TD-32F: operator/logical-operator mappings; full per-column SQL CHECK inventory still needs verification.
+- TD-32A, TD-32C, TD-32D, TD-32G, TD-32H, TD-32I, TD-32J, TD-32K and TD-32M: complete mapping/constraint parity still needs verification against physical DDL mappings.
+
+Required tests before closing the registry:
+1. Reflection-based test compares persisted Domain enum numeric values to the registry.
+2. Architecture test rejects duplicate values within a code family unless explicitly documented as aliases.
+3. SQL Server 2025 integration tests prove each named CHECK accepts assigned values and rejects unknown values.
+4. Cross-database projection tests prove the same code preserves its meaning and value.
+5. CI verifies registry-to-Domain and registry-to-SQL parity. EF Core InMemory is not a substitute for SQL CHECK behavior.
+
+## 7. Open decisions and blockers
+
+1. Approve the complete SupplierPaymentMethod catalogue before DDL.
+2. Define approved DeviceType and DeviceStatus catalogues for Branch device projections.
+3. Resolve PaymentSourceType and PaymentConfirmationSource ownership/parity between Branch and Central.
+4. Approve the remaining symbolic catalogues in Section 3 as one consolidated batch. No new numbers are assigned by this draft.
+5. Complete authoritative table/column mapping and named SQL CHECK inventory for every code field.
+6. Add or map Domain enums for code fields consumed by Domain logic; do not create meaningless enums for presentation-only or integration-owned codes without a domain owner.
+7. Execute SQL Server 2025 parity tests before declaring this registry closed.
+
+## 8. Sequencing guard
+
+This is an audit baseline only. It does not approve new numeric values, authorize migrations, or close final Central/Branch schema reconciliation. BranchDbContext, Branch persistence and migrations remain blocked until every Branch physical schema group and the final Central/Branch projection reconciliation are approved.
