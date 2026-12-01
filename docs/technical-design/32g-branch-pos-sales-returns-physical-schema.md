@@ -246,6 +246,15 @@ Apply the following named code allowlists to the Branch-authoritative POS tables
 | Branch `sales.SalesInvoiceLines.WeightSource` | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` |
 | Branch `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` |
 
+| `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` | Branch authority; Central immutable history |
+| `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` | Branch authority; Central financial history |
+| `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` | Branch only |
+| `sales.InvoiceCancellationRequests.RequestStatus` | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` | Branch request origin; Central review copy |
+| `sales.InvoiceCancellationDecisions.Decision` | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` | Central only |
+| `sales.SalesReturnInspections.InspectionOutcome` | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` | Branch execution; Central synchronized history |
+| `sales.SalesReturnDispositions.DispositionType` | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` | Branch execution; Central synchronized history |
+| `sales.SalesReturnExceptionDecisions.Decision` | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` | Central only |
+
 Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: Manual (WeightSource=2) requires `ManualWeightEnteredByEmployeeId IS NOT NULL`; NULL or Scale (WeightSource IS NULL OR WeightSource=1) requires `ManualWeightEnteredByEmployeeId IS NULL`. This is not part of the WeightSource allowlist itself.
 
 The ValueType allowlist is the same shared Text=1, Number=2, Boolean=3, Date=4 contract used by catalogue attributes. The snapshot typed-value CHECK additionally enforces exactly one matching logical value group. Refund SourceType remains Branch-owned and does not reuse PaymentTransactions.SourceType or Central payment transaction source codes.
