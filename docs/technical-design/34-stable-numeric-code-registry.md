@@ -68,7 +68,7 @@ These are recorded from existing sources, not newly assigned here.
 
 ## 3. Remaining symbolic tinyint fields and catalogue blockers
 
-Numeric assignments for the complete TD-17 through TD-23 catalogues are owner-approved in Sections 8–15, subject to the ownership safeguards recorded there. The following items remain unassigned because the source does not publish a complete closed catalogue or because the owner boundary is unresolved:
+Numeric assignments for complete TD-17 through TD-23 catalogues are owner-approved in Sections 8–16, subject to the ownership safeguards recorded there. The TD-15, TD-17 and TD-22 catalogues previously listed as incomplete are now closed in Section 16. The remaining items in this section are ownership/projection cautions or non-enum counters:
 
 - **TD-17:** `SupplierPaymentMethod` and `SupplierReturnLines.ReturnReason` are assigned in Section 16.
 - **TD-22:** `DeliveryConditionType`, `NotificationType`, `ComplaintCategory`, `FulfillmentExceptionDecisions.Decision`, `FulfillmentExceptionDecisionLines.ApprovedOutcome`, and `PickupNonCollectionDecisions.Decision` are assigned in Section 16.
@@ -188,7 +188,7 @@ The owner approves the following numeric identities for the complete symbolic TD
 
 ## 9. TD-22 numeric assignments — PARTIALLY OWNER APPROVED (2026-12-01)
 
-The owner approves the numeric mappings below for complete, explicitly enumerated TD-22 catalogues. The incomplete catalogues listed in this section remain unassigned. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
+The owner approves the numeric mappings below for complete TD-22 catalogues. The previously incomplete catalogues are closed by the owner-approved addendum in Section 16. Values are local to each owning code family; repeated numbers across families are intentional. This is a registry approval only and does not authorize Domain, SQL DDL, CHECK constraints or migrations.
 
 | TD-22 code family | Approved mapping | Owning area |
 |---|---|---|
@@ -201,7 +201,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | OrderStatus | PendingPayment=1, Confirmed=2, Preparing=3, Ready=4, OutForDelivery=5, Delivered=6, PickupCompleted=7, Cancelled=8, Disputed=9, Closed=10 | Orders |
 | OrderReservationStatus | Pending=1, Accepted=2, PaymentConfirmed=3, Released=4, Expired=5, Rejected=6 | Reservations |
 | ReservationReleaseReason | PaymentExpired=1, Cancelled=2, FulfillmentConsumed=3, CentralDecision=4 | Reservations |
-| DeliveryConditionType | Central-approved catalogue required; no numeric values proposed | Delivery pricing |
+| DeliveryConditionType | MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4 | Delivery pricing |
 | CancellationStage | BeforePreparation=1, AfterPreparationStarted=2 | Cancellation |
 | CancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | Cancellation |
 | CancellationDecision | Approve=1, Reject=2 | Cancellation |
@@ -211,7 +211,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | FulfillmentTaskStatus | Assigned=1, InProgress=2, Blocked=3, Completed=4, Cancelled=5 | Fulfillment tasks |
 | FulfillmentExceptionType | Unavailable=1, Damaged=2, BarcodeMismatch=3, Other=4 | Fulfillment exceptions |
 | FulfillmentExceptionStatus | Submitted=1, UnderCentralReview=2, Resolved=3 | Fulfillment exceptions |
-| NotificationType | Order-status event catalogue; symbolic members must be enumerated in TD-22 before numeric assignment | Customer notifications |
+| NotificationType | OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7 | Customer notifications |
 | CustomerNotificationChannel | Website=1, Email=2 | Customer notifications |
 | CustomerNotificationStatus | Pending=1, Sent=2, Failed=3 | Customer notifications |
 | CustomerNotificationDeliveryStatus | Sent=1, Failed=2 | Customer notification delivery |
@@ -220,7 +220,7 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | LoyaltySourceType | POSInvoice=1, OnlineOrder=2, SalesReturn=3, Expiry=4, CentralAdjustment=5 | Loyalty |
 | LoyaltyLotStatus | Active=1, PartiallyConsumed=2, Exhausted=3, Expired=4, Reversed=5 | Loyalty |
 | LoyaltyAllocationType | Redeem=1, Restore=2, Reverse=3 | Loyalty |
-| ComplaintCategory | Stable category catalogue not enumerated; no numeric values proposed | CRM complaints |
+| ComplaintCategory | ProductQuality=1, MissingOrIncorrectItems=2, DeliveryOrPickup=3, PaymentOrRefund=4, OrderCancellation=5, CustomerService=6, Other=7 | CRM complaints |
 | ComplaintStatus | New=1, Assigned=2, InProgress=3, WaitingCustomer=4, Resolved=5, Closed=6 | CRM complaints |
 | ComplaintActionType | Note=1, StatusChanged=2, Contacted=3, Resolved=4, Reopened=5, Closed=6 | CRM complaints |
 | CustomerSessionStatus | Started=1, InProgress=2, Blocked=3, Completed=4 | Customer sessions |
@@ -237,14 +237,14 @@ The owner approves the numeric mappings below for complete, explicitly enumerate
 | RetentionDurationUnit | Hours=1, Days=2 | Retention |
 | RetentionCaseStatus | Waiting=1, AwaitingCentralDecision=2, Decided=3, Closed=4 | Retention |
 
-### TD-22 approval boundaries and unresolved catalogues
+### TD-22 approval boundaries and ownership safeguards
 
-1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are intentionally left without numeric assignments because their symbolic catalogues are not enumerated sufficiently to define a stable closed set.
+1. `DeliveryConditionType`, `NotificationType` and `ComplaintCategory` are now owner-approved in Section 16; do not reintroduce symbolic-only values or derive numeric values from UI ordering.
 2. `OrderReservationStatus` is distinct from stock reservation status in TD-18. Do not share one enum merely because both use the word Reservation.
 3. `OrderCancellationProductDisposition`, `PickupNonCollectionProductDisposition` and `ReturnInspectionOutcome` are three distinct code families. The first two have different source vocabularies and must not be merged; the third records an inspection finding rather than an authorized destination.
 4. `FulfillmentTaskStatus`, `FulfillmentAssignmentStatus` and `DeliveryAttemptStatus` are separate lifecycle contracts.
 5. `CustomerNotificationChannel` is separate from TD-23 AlertNotificationChannel. TD-22 currently specifies Website/Email, while TD-23 alert delivery specifies InApp/Email/MobilePush.
-6. `NotificationType` is not assigned by guessing from the phrase “order status event type”; TD-22 must first publish the complete event catalogue.
+6. `NotificationType` is restricted to the seven order lifecycle events enumerated in Section 16; payment, refund and dispute state changes remain separate.
 7. `AttemptNumber` remains a count/sequence field, not an enum.
 8. Before implementation, verify every approved mapping against exact TD-22 table/column names, TD-32I physical ownership, existing Domain declarations, and SQL CHECK constraints. No code implementation is authorized by this registry approval.
 
