@@ -197,7 +197,7 @@ Required tests before closing the registry:
 4. Add or map Domain enums for code fields consumed by Domain logic; do not create meaningless enums for presentation-only or integration-owned codes without a domain owner.
 5. Execute SQL Server 2025 parity tests before declaring this registry closed.
 
-## 8. Sequencing guard
+### Sequencing guard
 
 This registry records owner-approved numeric values but does not authorize migrations or close final Central/Branch schema reconciliation. BranchDbContext, Branch persistence and migrations remain blocked until every Branch physical schema group and the final Central/Branch projection reconciliation are approved.
 
