@@ -290,6 +290,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 - The request is required when the original payment included an electronic tender; the requested payout method is Cash.
 - Central must approve or reject the cash payout before the Branch releases money from the drawer.
 - The approved decision is synchronized to the originating Branch and applied only through a valid authenticated command; no local self-approval.
+- Exactly one final Central decision is permitted per request. Enforce a UNIQUE constraint/index on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`; a new review after a rejection must be represented by a new request, preserving the original decision history.
 
 ## 6. Provider reconciliation
 
