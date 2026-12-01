@@ -113,23 +113,61 @@ Code search found these explicit enum declarations. This is not proof that all p
 
 ## 6. SQL CHECK and automated parity status
 
-This draft does not claim every numeric code above already has a named SQL CHECK constraint in every owning database.
+This section distinguishes a CHECK expression described in a design document from a named constraint implemented in a database. The repository currently contains physical-schema specifications, not generated SQL migrations or a deployed schema. Therefore, every constraint below is **specified in design**, not yet proven to exist in SQL Server.
 
-Explicit CHECK coverage visible in inspected sources:
-- TD-18: LocationType, BatchStatus, MovementType and ReservationStatus.
-- TD-20: ShiftStatus, CashDrawer TransactionType, SuspendedStatus, InvoiceStatus and SalesReturnStatus.
-- TD-32L: extensive checks for inventory projections and stock workflows, including stocktake, variance, transfer, quarantine, disposal, reservation and movement.
-- TD-32B: typed ProductAttribute value-group checks; ValueType is mapped numerically but is not itself the row-local typed-value CHECK.
-- TD-32F: operator/logical-operator mappings; full per-column SQL CHECK inventory still needs verification.
-- TD-32A, TD-32C, TD-32D, TD-32G, TD-32H, TD-32I, TD-32J, TD-32K and TD-32M: complete mapping/constraint parity still needs verification against physical DDL mappings.
+### 6.1 Named code CHECK constraints explicitly specified
+
+| Owning table.Column | Required named constraint | Required predicate | Source |
+|---|---|---|---|
+| `org.RegisteredDevices.DeviceType` | `CK_RegisteredDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32A |
+| `org.RegisteredDevices.Status` | `CK_RegisteredDevices_Status_Code` | `IN (1,2,3,4)` | TD-32A |
+| `org.BranchAccessSnapshotDevices.DeviceType` | `CK_BranchAccessSnapshotDevices_DeviceType_Code` | `IN (1,2,3,4,5)` | TD-32D |
+| `org.BranchAccessSnapshotDevices.DeviceStatus` | `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` | `IN (1,2,3,4)` | TD-32D |
+| `procurement.SupplierPayments.PaymentMethod` | `CK_SupplierPayments_PaymentMethod_Code` | `IN (1,2,3,4,5)` | TD-32C |
+| `procurement.SupplierPayments.PaymentStatus` | `CK_SupplierPayments_PaymentStatus_Code` | `IN (1,2,3,4,5)` | TD-32C |
+| `procurement.SupplierReturnLines.ReturnReason` | `CK_SupplierReturnLines_ReturnReason_Code` | `IN (1,2,3,4,5,6,7)` | TD-32C; Central and Branch copies |
+| `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `IN (1,2,3,4)` | TD-32I |
+| `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-32I |
+| `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `IN (1,2)` | TD-32I |
+| `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
+| `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `IN (1,2,3,4,5,6,7)` | TD-32I |
+| `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `IN (1,2,3)` | TD-32I |
+| `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `IN (1,2,3,4)` | TD-32I |
+
+Additional non-code constraints are specified for supplier-payment explanatory references, supplier-return reason details and JSON payload validity. They do not replace the code allowlists.
+
+### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
+
+The following specifications describe allowed values or CHECK predicates but do not consistently publish a named constraint for each code column. Assign deterministic names and exact predicates in the physical-DDL pass before migration generation:
+
+- TD-32A: `auth.Users.AccountType`, `auth.LoginAttempts.Result`, `org.CustomerSessions.RevocationReason`.
+- TD-32B / TD-32K: `catalog.Products.Status`, `catalog.ProductUnits.UnitKind`, shared `ValueType` fields and typed attribute snapshots. Typed-value group checks are specified, but code allowlists and cross-row definition/type matching are separate validations.
+- TD-32C: `procurement.Suppliers.Status` and remaining procurement status/type fields in TD-17/TD-32C.
+- TD-32F: pricing/promotion status and quota status fields; `QuotaStatus IN (1,2,3,4,5)` is described but has no published stable constraint name.
+- TD-32G: POS invoice/return/suspended-sale/shift/cash-drawer and refund execution source codes; nullable `WeightSource` uses `1=Scale, 2=Manual`, but a complete named-constraint inventory is not published.
+- TD-32H: payment-provider `Environment` (`1=Sandbox, 2=Production`) and payment/refund lifecycle fields; a complete named list is not published.
+- TD-32L / TD-32M: inventory location, batch, movement, reservation, stocktake, variance, transfer, disposal and adjustment code fields. Numerous predicates are described, including `MovementType` through `QuarantineRelease=12`, but the full named-constraint inventory is not enumerated.
+- TD-32J: operations, maintenance, alerts and audit code fields require exact column-to-registry and named-CHECK reconciliation against TD-23.
+
+“Unnamed” means the reviewed specification does not provide the exact stable SQL constraint name; it does not assert that a future database lacks a constraint.
+
+### 6.3 Domain enum parity observed in the current repository
+
+The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
+
+No Central Domain enum inventory currently covers the remaining Central-owned numeric families. Add enums only where a Central Domain use case owns and consumes that code, not mechanically for every projection or presentation code. This is a source review, not a reflection-based automated parity test; no automated test currently proves all registry entries against every Domain declaration.
+
+### 6.4 Automated parity and SQL integration test status
+
+The repository currently has `tests/Central.SqlServer.IntegrationTests`; the solution tree does not contain a corresponding `Branch.SqlServer.IntegrationTests` project. This is a coverage gap for Branch-owned CHECK constraints and Central/Branch projection parity.
 
 Required tests before closing the registry:
-1. Reflection-based test compares persisted Domain enum numeric values to the registry.
-2. Architecture test rejects duplicate values within a code family unless explicitly documented as aliases.
-3. SQL Server 2025 integration tests prove each named CHECK accepts assigned values and rejects unknown values.
-4. Cross-database projection tests prove the same code preserves its meaning and value.
-5. CI verifies registry-to-Domain and registry-to-SQL parity. EF Core InMemory is not a substitute for SQL CHECK behavior.
-
+1. Reflection-based tests compare every persisted Domain enum numeric value to its TD-34 catalogue; explicitly whitelist the two intentionally Branch-scoped payment subsets.
+2. Architecture tests reject duplicate values within a code family unless documented aliases are explicitly allowed.
+3. SQL Server 2025 integration tests insert every allowed code and assert that an unknown code is rejected by the exact named CHECK constraint.
+4. Test duplicated/projection codes in both Central and Branch databases, including equal numeric value and equal meaning; reject unknown source codes before projection application.
+5. Add Branch SQL Server integration coverage; EF Core InMemory is not a substitute for SQL CHECK behavior.
+6. CI verifies registry-to-Domain, registry-to-named-SQL-CHECK and projection parity against the same reviewed registry source.
 ## 7. Open decisions and blockers
 
 1. The formerly incomplete TD-15, TD-17 and TD-22 catalogues are owner-approved in Section 16.
@@ -517,3 +555,23 @@ The exact names and predicates for the existing Domain enum fields are specified
 3. The repository still has no Central Domain modules for Organization/Access, Procurement, Online Commerce, CRM or Fulfillment. Their enum work remains deferred until the owning modules are introduced.
 4. The next verification is to implement and test these named SQL CHECK constraints against SQL Server 2025, then continue the remaining TD-34 registry families not covered by Sections 17 and 18.
 5. No DbContext, EF persistence, DDL or migration is authorized by this audit. The full Branch schema approval and final Central/Branch reconciliation gates remain unchanged.
+
+
+## 17. Physical numeric-code parity audit — 2026-12-02
+
+This audit is the hand-off from numeric catalogue approval to physical implementation reconciliation. It does not claim SQL constraints or EF mappings have been implemented. Confirmed named constraints, unnamed CHECK gaps, the current Domain enum inventory and missing Branch SQL integration coverage are recorded in Section 6.
+
+### 17.1 Required closure sequence
+
+1. Build one machine-reviewable manifest from TD-34 containing every code family, symbolic member, numeric value, owning database, schema/table/column, and whether the field is a Domain-owned enum, integration projection or presentation/infrastructure code.
+2. Reconcile every manifest row against its authoritative TD-15 through TD-23 source and applicable TD-32 physical supplement. Do not infer ownership from matching labels or numeric values.
+3. Assign a deterministic `CK_<Table>_<Column>_Code` name and exact allowlist predicate for every persisted enum-like code column. Where a compound CHECK also encodes state-dependent nullability or actor/time requirements, keep the code allowlist separately named.
+4. Record each duplicated Central/Branch projection contract: source owner, destination field, exact code family, allowed values and unknown-code handling. Do not copy a Central-only code into a Branch enum unless Branch Domain owns that meaning.
+5. Add/update Domain enums only for codes consumed by that bounded context. Preserve existing values; never renumber. Every new enum must include Arabic XML summary/member documentation consistent with repository conventions.
+6. Add a Branch SQL Server integration-test project or explicitly approved shared SQL integration harness. Test actual SQL Server 2025 constraints, not EF Core InMemory.
+7. Add automated registry-to-Domain and registry-to-SQL parity checks to CI. Fail when a registry code is missing, extra, unexpectedly duplicated or numerically different.
+8. Only after manifest, named constraints, Domain/projection ownership and integration tests are reconciled may the physical schema package be submitted for final Central/Branch sign-off. This remains separate from permission to generate DbContexts and migrations.
+
+### 17.2 Current implementation boundary
+
+The repository currently contains domain model and specification work, but no complete EF persistence/DbContext/migration implementation. This audit authorizes documentation and reconciliation only. It does not authorize creating BranchDbContext, CentralDbContext, EF configurations, migrations or partial database schemas. Existing final physical-schema approval gates remain in force.
