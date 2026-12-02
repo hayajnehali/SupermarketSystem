@@ -197,3 +197,8 @@
 "TD-32M","270","Central","inventory.StocktakeVarianceDecisionAllocations.CostBasisCode","CostBasisCode","CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code","1;2;3","1;2;3","Match"
 "TD-32E","123","Branch","inventory.StockReservations.ReleaseReason","StockReservation ReleaseReason","CK_StockReservations_ReleaseReason_Code","1;2;3;4","1;2;3;4","Match"
 "TD-32D","146","Branch","org.BranchAccessSnapshotPermissions.Effect","BranchAccessSnapshotPermissionEffect","CK_BranchAccessSnapshotPermissions_Effect_Code","1;2","1;2","Match"
+"TD-32B §11","11","Central and Branch projection","catalog.ProductBranchAvailability.AvailabilityStatus","ProductBranchAvailabilityStatus","CK_ProductBranchAvailability_AvailabilityStatus_Code","1;2","1;2","Match"
+"TD-32B §11","11","Central and Branch projection","catalog.ProductBarcodes.BarcodeType","ProductBarcodeType","CK_ProductBarcodes_BarcodeType_Code","1;2;3;4;5;6;7;8;9","1;2;3;4;5;6;7;8;9","Match"
+"TD-32B §11","11","Central and Branch projection","catalog.ProductMedia.MediaType","ProductMediaType","CK_ProductMedia_MediaType_Code","1","1","Match"
+"TD-32B §11","11","Branch-origin and Central copy","catalog.ProductRequests.RequestStatus","ProductRequestStatus","CK_ProductRequests_RequestStatus_Code","1;2;3;4;5","1;2;3;4;5","Match"
+"TD-32B §11","11","Central","catalog.ProductRequestDecisions.Decision","ProductRequestDecision","CK_ProductRequestDecisions_Decision_Code","1;2;3","1;2;3","Match"
