@@ -50,13 +50,13 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | ProductCategoryId | uniqueidentifier | No | PK; UUID v4 |
 | ParentCategoryId | uniqueidentifier | Yes | Self-FK → ProductCategories |
-| CategoryCode | nvarchar(50) | No | Unique stable code; preserve entered casing and compare case-insensitively/accent-sensitively using the approved column collation in TD-32B §10. |
+| CategoryCode | nvarchar(50) | No | Non-empty valid code; preserve submitted text/casing exactly without trimming or normalization; compare case-insensitively and accent-sensitively using the approved column collation in TD-32B §10. |
 | NameAr | nvarchar(150) | No | Arabic category name |
 | NameEn | nvarchar(150) | No | English category name |
 | DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
 | DescriptionEn | nvarchar(500) | Yes | Optional English description; paired with DescriptionAr |
 | DisplayOrder | int | No | Default 0; non-negative |
-| IsActive | bit | No | Deactivation only |
+| IsActive | bit | No | Soft deactivation only; preserve historical references; inactive units cannot be selected for new sales |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor reference |
 | UpdatedAtUtc | datetime2(3) | Yes | UTC |
@@ -107,7 +107,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | ProductId | uniqueidentifier | No | PK; UUID v4 |
-| SKU | nvarchar(60) | No | Globally unique; preserve submitted text exactly and compare case-insensitively using the approved explicit SQL collation in TD-32B §2.1; distinct size/type is a distinct product/SKU |
+| SKU | nvarchar(60) | No | Globally unique; reject empty values and any whitespace; preserve submitted text exactly without trimming/normalization and compare case-insensitively using the approved explicit SQL collation in TD-32B §2.1; distinct size/type is a distinct product/SKU |
 | NameAr | nvarchar(200) | No | Arabic product name |
 | NameEn | nvarchar(200) | No | English product name |
 | DescriptionAr | nvarchar(2000) | Yes | Optional Arabic display description; paired with DescriptionEn |
@@ -175,7 +175,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Unique filtered index on ProductId where IsPrimary = 1 and IsActive = 1.
 - Optional composite FK (ProductId, ProductUnitId) to ensure the selected unit belongs to the same product; implement an alternate unique key on ProductUnits.
 - Barcode is optional at product level; products without barcodes remain searchable by SKU/name.
-- Normalize/validate barcode before uniqueness checks. Manual entry and scanned input use the same validation path.
+- Trim surrounding barcode whitespace only; never remove leading zeros. Apply symbology-specific validation and GTIN length/check-digit validation where applicable before uniqueness checks. Manual entry and scanned input use the same validation path.
 
 ### 3.6 `catalog.ProductUnits` — Central
 
@@ -186,11 +186,11 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | UnitCode | nvarchar(30) | No | Unique within Product |
 | UnitNameAr | nvarchar(80) | No | Arabic unit display name |
 | UnitNameEn | nvarchar(80) | No | English unit display name |
-| UnitKind | tinyint | No | Piece / Weight / Volume / Length / Package or approved stable kinds |
+| UnitKind | tinyint | No | Piece=1, Weight=2, Volume=3, Length=4, Package=5; stable codes |
 | IsInventoryBaseUnit | bit | No | Exactly one base unit per active product |
 | IsSellable | bit | No | Whether POS/site may sell in this unit |
 | IsOpenPackAllowed | bit | No | Approved open-pack capability for this unit |
-| IsWeightBased | bit | No | Supports fractional weight quantities |
+| IsWeightBased | bit | No | Supports fractional weight quantities; may be true only when UnitKind=Weight |
 | QuantityPrecision | tinyint | No | 0–3 decimal places; max 3 as approved |
 | IsActive | bit | No | Deactivation only |
 | CreatedAtUtc | datetime2(3) | No | UTC |
@@ -199,7 +199,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 **Constraints and indexes**
 - Unique ProductId + UnitCode.
 - Unique alternate key on (ProductId, ProductUnitId), retained alongside the ProductUnitId PK, so dependent composite FKs prove the unit belongs to the referenced product.
-- Unique filtered index on ProductId where IsInventoryBaseUnit = 1; domain validation ensures at least one base unit before product activation.
+- Unique filtered index on ProductId where IsInventoryBaseUnit = 1; domain validation ensures at least one base unit before product activation. The base unit of an active product cannot be deactivated; replace it only through a controlled unit/conversion change.
 - Check QuantityPrecision between 0 and 3.
 - Check open-pack/weight flags are compatible with the selected unit configuration; exact allowed combinations are validated in the domain model.
 - Product unit prices are not stored here; Pricing owns price history per ProductId + ProductUnitId.
