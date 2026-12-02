@@ -490,3 +490,15 @@ The Payments/Refunds review closes the following documentation inconsistencies w
 - Refund policy remains cash-only, with Central approval required for cash payout when original tender included electronic payment. Split-tender allocation, cumulative caps, durable command replay and compensation remain as already approved.
 
 Remaining gates are provider-specific adapter/settlement compatibility, ambiguous-timeout and replay tests, SQL Server concurrency/constraint evidence, and legally validated retention/privacy controls. This documentation closure does not authorize EF Core, DbContexts, DDL or migrations; final Central/Branch schema approval remains mandatory.
+
+## 14.6 Online Orders / Customer / Loyalty / Fulfillment reconciliation — 2026-12-03
+
+The owner-approved reconciliation closes the source-specific reservation, task cardinality, loyalty redemption and relationship inconsistencies across TD-22, TD-14 and TD-32I:
+
+- `OrderSourceType` includes `BranchCreatedUnpaidPickup=3`, initiated by an authenticated Branch employee. `OnlineStore` reservation remains 15 minutes; the Branch-created unpaid pickup reservation/payment window is five hours. Central expiry cancels the order and issues an idempotent Branch stock-release command. Late payment cannot reactivate the cancelled order or reservation.
+- Each paid order with accepted stock reservation receives exactly one `Picking` task and exactly one terminal task (`Delivery` or `Pickup`) matching its fulfillment type. Central enforces UNIQUE `(OrderId, TaskType)`; it does not enforce UNIQUE `OrderId` across all task types.
+- Loyalty earning is allowed for completed, paid POS and Online sales. Offline Branch earning events remain pending until Central validates/posts them. Redemption is Online Store only; Branch POS redemption is disabled.
+- TD-14 distinguishes Central-local FKs from cross-database GUID correlations for order cancellation lines, delivery dispute attempts and Branch execution task references; customer duplicate/canonical roles and one-to-one delivery details are explicit.
+- TD-32I specifies Branch-local uniqueness and supporting indexes for picking sessions/lines/scans, fulfillment exceptions, delivery attempts/returns/inspections and pickup handovers.
+
+The existing TD-22 and TD-32I table inventory is retained; no new database table is introduced. SQL Server implementation, outbox/inbox replay, reservation expiry/payment race, task cardinality and loyalty reconciliation tests remain evidence gates. This documentation closure does not authorize EF Core, DbContexts, DDL or migrations; final Central/Branch physical package reconciliation and explicit sign-off remain mandatory.
