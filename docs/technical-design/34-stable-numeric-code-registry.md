@@ -764,3 +764,8 @@ The current 15 persisted Domain enum declarations are mapped to their source fil
 ### 19.4 Physical CHECK source index
 
 [TD-36 — Physical CHECK Constraint Source Index](36-physical-check-constraint-source-index.md) consolidates the named CHECK references extracted from TD-32A through TD-32M, preserving source file and line number. It is a design-source index, not evidence of deployed SQL constraints. The next step is to normalize each entry by database/table/column and classify code allowlists separately from non-code invariants, then verify the actual constraints through SQL Server 2025 metadata and positive/negative integration tests.
+
+
+### 19.5 Structured physical CHECK source manifest
+
+[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 210 source references expanded to one row per named constraint occurrence (194 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
