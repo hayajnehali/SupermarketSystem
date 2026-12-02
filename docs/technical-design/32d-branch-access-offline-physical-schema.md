@@ -144,3 +144,36 @@ On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDev
 ## 9. Branch snapshot permission result code constraint
 
 For Branch `org.BranchAccessSnapshotPermissions`, enforce the final-result catalogue with named CHECK constraint `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)`, where `Granted=1` and `Denied=2`. A missing permission row in the active snapshot is denied by default. This result catalogue is independent of Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`); the latter records permission-change operations, not the final snapshot result. Snapshot application must reject unknown Effect values before activating the snapshot.
+
+
+## 10. Owner-approved snapshot activation and session continuity — 2026-12-02
+
+The owner approved the following atomic activation contract for the Branch access snapshot:
+
+### 10.1 Canonical payload and integrity
+
+- The sender constructs one versioned canonical payload and computes SHA-256 over the exact UTF-8 bytes that are transmitted. The receiver verifies the hash over those same received bytes before parsing/activation; it must not deserialize and reserialize the payload to calculate a replacement hash.
+- Canonicalization is versioned and deterministic: fixed property order; arrays sorted by their stable identity keys; GUIDs in lowercase hyphenated D format; UTC timestamps in one fixed ISO-8601 representation and precision; numeric values in invariant culture without locale separators or exponent notation; explicit, consistent null/omission rules; UTF-8 without BOM.
+- The payload carries its canonicalization/schema version. A future canonicalization change requires a new version and compatibility tests.
+- SHA-256 proves payload integrity only. It does not authenticate the sender. Snapshot delivery must independently use authenticated Central-to-Branch transport or an authenticated/signed envelope; an otherwise valid hash from an unauthenticated sender is not sufficient authorization.
+
+### 10.2 Validation, idempotency and atomic activation
+
+1. Verify sender authentication, payload hash, supported schema/canonicalization version, Branch identity, SourceVersion ordering and all numeric code catalogues before writing an active version.
+2. Reject malformed payloads, unknown codes, invalid employee/device/permission relationships, older versions, and the same SourceVersion paired with a different payload hash.
+3. Reapplying the same SourceVersion with the same hash is idempotent and produces no duplicate rows or repeated activation side effects.
+4. A complete newer snapshot may supersede skipped intermediate versions; it is not necessary to receive every intermediate version.
+5. Stage the header and all employee, permission and device rows; validate persisted counts/relationships; then switch the active snapshot in one Branch SQL transaction. Preserve prior snapshots as immutable history. The one-active-snapshot invariant is enforced by the approved filtered unique index.
+6. A missing permission row in the active snapshot means Denied. Explicit permission rows use Granted=1 and Denied=2; unknown values are rejected before activation.
+
+### 10.3 Session continuity when a snapshot is activated
+
+- Session validity is tied to the currently active snapshot. Therefore, simply activating a new snapshot without updating existing session references would unintentionally invalidate every session that references the previous snapshot.
+- During activation, lock the active snapshot/session set and evaluate each non-revoked, non-expired session against the incoming snapshot in the same transaction.
+- Rebind an otherwise valid session's BranchAccessSnapshotId to the new snapshot when its employee and device remain active, belong to the same Branch, and all session-level validity rules still hold. Preserve the original session identity, creation time, absolute offline deadline and idle deadline; rebinding must never renew or extend any of them.
+- Revoke a session in the same transaction when its employee or device is absent, inactive, mismatched to the Branch, or the session has expired/reached its idle limit or absolute Offline deadline. Record the revocation reason/time for audit.
+- Permission authorization remains request-level against the newly active snapshot. A removed or missing permission is denied immediately for the affected operation; it does not by itself require destroying an otherwise valid authenticated session. This prevents stale authorization while avoiding needless logout for unrelated permissions.
+- If the activation transaction fails, neither the active snapshot pointer nor any session binding/revocation change may partially commit.
+- On process restart or clock rollback, do not recalculate/extend the absolute Offline deadline. Use a trusted monotonic/UTC time strategy from the security design; the 24-hour ceiling and 30-minute idle timeout remain unchanged.
+
+These rules resolve the prior ambiguity between “sessions reference the active snapshot” and “only affected sessions are invalidated.” This section is a design contract only; it does not authorize implementation of the offline credential verifier or its cryptographic/key-custody design.
