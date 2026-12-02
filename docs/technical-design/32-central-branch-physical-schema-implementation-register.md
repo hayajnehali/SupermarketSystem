@@ -214,7 +214,7 @@ The owner-approved Branch snapshot permission result is closed in TD-34 §21 and
 
 A source-level review found 19 existing persisted Domain enum declarations, not 15. The four declarations omitted from the earlier inventory are `SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`. Their current source declarations and physical mappings are now included in TD-34 §18 and TD-35 §2. No enum source code or numeric assignment was changed.
 
-The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 207, TD-39 has 179 and TD-40 has 207. TD-34 §19.8 reports the 198/198 predicate comparison across 174 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
+The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 207, TD-39 has 179 and TD-40 has 207. TD-34 §19.8 reports the 207/207 predicate comparison across 179 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
 
 Implementation evidence remains separate: BranchDbContext, Branch EF configurations, migrations and Branch SQL Server integration coverage are not established by this documentation reconciliation. The existing CentralDbContext is a partial Product Catalog persistence boundary and must not be described as absent or as a complete Central schema implementation.
 
