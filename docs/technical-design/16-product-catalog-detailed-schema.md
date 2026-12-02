@@ -56,7 +56,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
 | DescriptionEn | nvarchar(500) | Yes | Optional English description; paired with DescriptionAr |
 | DisplayOrder | int | No | Default 0; non-negative |
-| IsActive | bit | No | Soft deactivation only; preserve historical references; inactive units cannot be selected for new sales |
+| IsActive | bit | No | Deactivation only |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor reference |
 | UpdatedAtUtc | datetime2(3) | Yes | UTC |
@@ -192,7 +192,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | IsOpenPackAllowed | bit | No | Approved open-pack capability for this unit |
 | IsWeightBased | bit | No | Supports fractional weight quantities; may be true only when UnitKind=Weight |
 | QuantityPrecision | tinyint | No | 0–3 decimal places; max 3 as approved |
-| IsActive | bit | No | Deactivation only |
+| IsActive | bit | No | Soft deactivation only; preserve historical references; inactive units cannot be selected for new sales |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
