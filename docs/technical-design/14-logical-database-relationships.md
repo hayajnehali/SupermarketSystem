@@ -53,7 +53,6 @@
 | `catalog.Countries` | `catalog.Products` | 1:N | Country of origin is an optional reference. |
 | `catalog.Products` | `catalog.ProductBarcodes` | 1:N | Barcode uniqueness enforced against active product assignments. |
 | `catalog.Products` | `catalog.ProductUnits` | 1:N | Product-specific approved selling/base units. |
-| `catalog.ProductUnits` | `catalog.ProductUnitConversions` | 1:N | Conversion rows connect a source unit and target unit belonging to the same product; enforce uniqueness and positive precision. |
 | `catalog.Products` | `catalog.CompositeProductComponents` | 1:N as composite parent | Component rows also reference a component Product; this is a product-to-product self relationship through the component table. |
 | `catalog.ProductCategories` | `catalog.ProductAttributeDefinitions` | 1:N optional scope | Attribute definitions may be global or applicable to a category. |
 | `catalog.ProductAttributeDefinitions` | `catalog.ProductAttributes` | 1:N | Typed attribute definition to product values. |
@@ -68,7 +67,7 @@
 | `catalog.Products` | `catalog.CompositeProductComponents` | 1:N as component product | Central FK through ComponentProductId; distinct from the composite-parent relationship above. |
 | `catalog.ProductUnits` | `catalog.CompositeProductComponents` | 1:N | Central composite FK through (ComponentProductId, ComponentProductUnitId); component unit must belong to ComponentProductId. |
 | `org.Branches` | `catalog.ProductRequests` | 1:N | Central FK through SourceBranchId on the received copy; Branch-origin copy has no cross-database FK. |
-| `org.Employees` | `catalog.ProductRequests` | 1:N | Central FK through RequestedByEmployeeId on the received copy; Branch-origin copy has no cross-database FK. |
+| `org.Employees` | `catalog.ProductRequests` | 1:N logical | Central received copy may enforce a local FK through RequestedByEmployeeId; Branch-origin copy retains the Employee GUID without a cross-database FK. |
 | `catalog.ProductCategories` | `catalog.ProductRequestLines` | 1:0..N | Optional Central FK through ProposedCategoryId on the received copy; Branch-origin proposals carry a GUID reference only. |
 
 ## 4. Suppliers and procurement
