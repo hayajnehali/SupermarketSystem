@@ -541,3 +541,8 @@ This audit is the current hand-off from numeric catalogue approval to physical i
 ### 17.2 Current implementation boundary
 
 The repository currently contains domain model and specification work, but no complete EF persistence/DbContext/migration implementation. This audit authorizes documentation and reconciliation only. It does not authorize creating BranchDbContext, CentralDbContext, EF configurations, migrations or partial database schemas. The existing final physical-schema approval gates remain in force.
+
+
+### 17.3 Domain-to-physical mapping companion
+
+The current 15 persisted Domain enum declarations are mapped to their exact logical physical columns, source files, required values, ownership boundaries and proposed deterministic CHECK names in [TD-35 — Domain-to-Physical Numeric Code Parity Matrix](35-domain-physical-code-parity-matrix.md). TD-35 is an audit baseline only: proposed constraint names are not implemented constraints, and SQL Server metadata/integration verification remains outstanding.
