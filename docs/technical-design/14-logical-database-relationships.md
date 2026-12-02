@@ -370,6 +370,7 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | payments.PaymentProviderAccounts | payments.PaymentProviderConfigurations | 1:N | Central FK; configuration versions and secret references are scoped to account/environment. |
 | payments.PaymentProviderAccounts | payments.PaymentProviderEvents | 1:N | Central FK; unique provider event ID per account. |
 | payments.PaymentProviderAccounts | payments.PaymentMethods | 1:0..N | Central FK for provider-integrated methods; Branch projections carry the account GUID only, without cross-database FK. |
+| payments.PaymentProviderAccounts | payments.PaymentReconciliations | 1:N | Central FK; each settlement reconciliation belongs to exactly one provider/merchant account; unique `(PaymentProviderAccountId, SettlementReference)`. |
 | procurement.PurchaseOrders | procurement.PurchaseOrderRevisions | 1:N | Central FK; immutable approved revision history. |
 | procurement.Suppliers | procurement.SupplierPayments | 1:N | Central FK; one payment header per supplier. |
 | procurement.SupplierPayments | procurement.SupplierPaymentAllocations | 1:N | Central FK; each allocation references one invoice of the same supplier; no invoice FK on payment header. |
