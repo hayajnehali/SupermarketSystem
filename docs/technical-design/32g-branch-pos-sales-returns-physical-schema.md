@@ -46,7 +46,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - A shift has one assigned POS device at opening; device/cashier/branch context is snapshotted on every drawer transaction.
 - Cash drawer transactions are append-only financial events. Opening float, cash sale, cash refund, cash-in/out and approved deposit/adjustment are separate typed events.
 - Sale/refund and corresponding drawer transaction are committed atomically.
-- Shift close stores expected cash, counted cash, difference and required reason for a discrepancy. Reconciliation does not rewrite prior drawer events.
+- Shift close stores expected cash, counted cash, difference and required `DifferenceReason` whenever the difference is non-zero. Reconciliation does not rewrite prior drawer events.
 - Do not allow editing/deleting a posted drawer transaction; use a compensating cash-in/out entry with actor, reason and audit.
 
 ## 5. Invoice snapshots and print/reprint
@@ -55,7 +55,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - `SalesInvoiceLineAttributeSnapshots` retains only product attributes with actual values at sale completion: AttributeCode, bilingual attribute names, ValueType and the matching typed value group (bilingual text pair or one language-neutral Number/Boolean/Date value). It has no FK to the current catalogue definition and is immutable with the completed invoice.
 - Batch issue records retain exact batch IDs and actual batch costs for COGS. Composite product sales retain each component issue and cost.
 - Reprint uses the retained invoice snapshot/document version. It never creates another invoice, sequence number, payment or stock movement.
-- `InvoicePrintRecords` is an operational audit record for print/reprint actor, device, time, document version and result; retention follows the approved retention schedule. No fixed retention duration is invented here.
+- `InvoicePrintRecords` is an operational audit record for print/reprint actor, device, time, document version and result. The rendered invoice artifact is retained as a versioned object in managed object storage with SHA-256 content hash and metadata linking InvoiceId, document version, locale/template version, print record and creation time. Retention follows the legally validated retention matrix; no fixed duration is invented here.
 
 ## 6. Returns, inspection and exchanges
 
@@ -123,10 +123,10 @@ This workflow applies only to cancellation cases whose approved policy requires 
 - The Branch creates a durable `InvoiceCancellationRequest` with a stable `CancellationRequestId`, `OperationId`, invoice reference, reason, requester and UTC creation time.
 - The request state is `PendingCentralAuthorization`; the paid invoice remains paid and unchanged while the request is pending.
 - Creating the request and its outbound message is one Branch database transaction. The Outbox message is retried until acknowledged; a local queue entry is not an approval.
-- The request state may progress to `Approved`, `Rejected`, `Expired` or `Applied`. The invoice lifecycle changes to Cancelled only after the Branch has successfully applied an approved decision and all required local compensations.
+- The persisted `RequestStatus` code mapping is `Submitted=1` (pending Central authorization), `Approved=2`, `Rejected=3`, `Expired=4` and `Applied=5`; enforce `CK_InvoiceCancellationRequests_RequestStatus_Code` with `RequestStatus IN (1,2,3,4,5)` on the Branch request and Central review copy. The request may progress through these states. `Applied=5` is recorded only after the Branch has successfully applied an approved decision and all required local compensations. The invoice lifecycle changes to Cancelled only after that local application.
 
 **Central decision**
-- Central receives the request idempotently, validates the invoice/request identity, the policy, the requester authority and the supplied reason, then durably records one decision for that request.
+- Central receives the request idempotently, validates the invoice/request identity, the policy, the requester authority and the supplied reason, then durably records exactly one final decision for that request. Enforce a UNIQUE constraint/index on `InvoiceCancellationDecisions.InvoiceCancellationRequestId`; reconsideration after rejection requires a new request, not a second decision row.
 - The decision message carries the original `CancellationRequestId` and `OperationId`, a unique `CentralCommandId`, decision, decision time and the required authorization/audit context.
 - Central sends the durable decision through its Outbox. Branch stores the received decision in its Inbox before attempting local application.
 - A Central approval authorizes Branch to attempt the operation; it does not itself cancel the invoice, refund cash or reverse stock.
@@ -274,3 +274,13 @@ The following TD-20 code families must have separate named allowlists. Branch is
 4. InvoiceCancellationRequestStatus is separate from InvoiceCancellationDecision; the decision does not mean Branch compensation has already been applied.
 5. SalesReturnInspectionOutcome records the inspection finding; SalesReturnDispositionType records the approved operational destination. Both are separate from SalesReturnStatus.
 6. SalesReturnExceptionDecision is Central-owned and does not authorize a substitute return or bypass the approved return inspection/disposition workflow.
+
+
+## 16. Invoice cancellation request physical constraints
+
+- `InvoiceCancellationRequests.RequestStatus` uses `Submitted=1` (pending Central authorization), `Approved=2`, `Rejected=3`, `Expired=4` and `Applied=5` on the Branch request and Central review copy.
+- Enforce `CK_InvoiceCancellationRequests_RequestStatus_Code` with the exact predicate `RequestStatus IN (1,2,3,4,5)` on both copies.
+- `InvoiceCancellationDecisions.InvoiceCancellationRequestId` has a UNIQUE constraint/index in Central, enforcing at most one final decision per request. A rejected request is not reconsidered by adding another decision; a new request preserves the prior audit history.
+- `Applied=5` is written only in the Branch transaction that commits invoice cancellation and every required compensating effect. A Central approval alone leaves the invoice unchanged.
+
+These constraints refine the approved TD-20 logical model. They do not authorize EF Core or DDL before final schema approval.
