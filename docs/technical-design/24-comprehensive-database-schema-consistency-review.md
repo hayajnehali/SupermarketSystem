@@ -448,4 +448,18 @@ The owner-approved Product Catalog numeric code assignments and ProductMedia met
 - ProductRequestDecision: Approve=1, Reject=2, ReturnForCorrection=3.
 - ProductMedia metadata: ContentType nvarchar(100) NOT NULL; SizeBytes bigint NOT NULL and >0; Sha256Hash binary(32) NOT NULL; OriginalFileName nvarchar(255) NULL. Image bytes remain in protected object storage.
 
-The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 now include these five non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog design gaps are closed for this review slice; the next detailed group is Suppliers and Procurement (TD-17 / TD-32C). The complete Central/Branch physical schema package still requires its final approval before persistence implementation.
+The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 now include these five non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog design gaps are closed for this review slice; Suppliers and Procurement (TD-17 / TD-32C) is the next review slice. The complete Central/Branch physical schema package still requires its final approval before persistence implementation.
+
+
+## 16. Procurement receiving lineage reconciliation — 2026-12-02
+
+The owner-approved receiving cardinality is reconciled across TD-17, TD-18, TD-32C, TD-32E and TD-14:
+
+1. One Branch PurchaseReceiptLine represents one physical supplier batch/lot and creates at most one Branch InventoryBatch. If the same PO line receives distinct supplier lots, each lot is recorded as a separate receipt line.
+2. The authoritative Branch relationship is a local FK from InventoryBatches.SourcePurchaseReceiptLineId to PurchaseReceiptLines.PurchaseReceiptLineId, with a filtered unique index for non-NULL source IDs. PurchaseReceiptLines does not store a reverse InventoryBatchId; there is no circular FK.
+3. Central's synchronized PurchaseReceiptLines projection preserves the stable GUID as correlation only. No cross-database FK to a Branch InventoryBatch is created.
+4. This cardinality does not alter the separate TD-32M stock-transfer rule: one StockTransferLine may have multiple StockTransferReceiptLines, and each accepted transfer receipt line creates exactly one destination batch.
+5. The PaymentReference collation is consistently Latin1_General_100_BIN2 across TD-17, TD-32C and this review. The canonical conditional payment constraint name is CK_SupplierPayments_OtherApproved_ExternalReference_Required, as registered in TD-34.
+6. Earlier Procurement risks in TD-17 §10 are reconciled; protected supplier invoice attachment references remain subject to the legally validated retention matrix.
+
+These are approved documentation/design contracts only. The local FK, filtered unique index, payment collation and conditional CHECK are not implemented or SQL Server-tested by this reconciliation. Procurement physical schema approval and final Central/Branch package approval remain separate gates; no DbContext, EF mapping, DDL or migration is authorized.
