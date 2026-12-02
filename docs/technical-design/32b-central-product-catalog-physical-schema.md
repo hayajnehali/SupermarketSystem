@@ -130,3 +130,51 @@ The shared persisted `ValueType` catalogue is Text=1, Number=2, Boolean=3, Date=
 | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_Code` | `ValueType IN (1,2,3,4)` |
 
 The second constraint applies to both Central catalogue authority and Branch read-only catalogue projection. These allowlists are independent of the typed-value-group CHECK: the latter enforces exactly one populated logical value group, while Application validation ensures that the populated group matches the referenced definition's ValueType.
+
+
+## 11. Owner-approved Product Catalog numeric code assignments — 2026-12-02
+
+The owner approves the following stable, bounded code families for the Product Catalog. Values are local to each family; repeated values across families are intentional.
+
+| Code family | Approved mapping | Physical owner |
+|---|---|---|
+| ProductBranchAvailabilityStatus | Permitted=1, NotPermitted=2 | Central and Branch projection `catalog.ProductBranchAvailability.AvailabilityStatus` |
+| ProductBarcodeType | EAN13=1, EAN8=2, UPCA=3, UPCE=4, ITF14=5, Code128=6, GS1_128=7, QRCode=8, GS1DataMatrix=9 | Central and Branch projection `catalog.ProductBarcodes.BarcodeType` |
+| ProductMediaType | Image=1 | Central and Branch projection `catalog.ProductMedia.MediaType` |
+| ProductRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5 | Branch-origin and Central-copy `catalog.ProductRequests.RequestStatus` |
+| ProductRequestDecision | Approve=1, Reject=2, ReturnForCorrection=3 | Central `catalog.ProductRequestDecisions.Decision` |
+
+### 11.1 Required named CHECK constraints
+
+| Physical field | Required named CHECK | Exact predicate |
+|---|---|---|
+| `catalog.ProductBranchAvailability.AvailabilityStatus` | `CK_ProductBranchAvailability_AvailabilityStatus_Code` | `AvailabilityStatus IN (1,2)` |
+| `catalog.ProductBarcodes.BarcodeType` | `CK_ProductBarcodes_BarcodeType_Code` | `BarcodeType IN (1,2,3,4,5,6,7,8,9)` |
+| `catalog.ProductMedia.MediaType` | `CK_ProductMedia_MediaType_Code` | `MediaType IN (1)` |
+| `catalog.ProductRequests.RequestStatus` | `CK_ProductRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+| `catalog.ProductRequestDecisions.Decision` | `CK_ProductRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+
+The ProductRequests CHECK is required in both the Branch-origin table and Central review copy. The other constraints apply to the owning Central table and every Branch projection copy that persists the same field.
+
+### 11.2 Barcode symbology validation contract
+
+- `EAN13`, `EAN8`, `UPCA`, `UPCE`, and `ITF14` identify retail/trade-item GTIN forms; validate the applicable length, permitted representation and GTIN check digit before activation.
+- `GS1_128` and `GS1DataMatrix` use GS1 Application Identifier parsing. Validate the applicable GTIN when AI (01) is present; preserve leading zeros and do not treat the full variable GS1 element string as a plain GTIN.
+- `Code128` and `QRCode` are general-purpose symbologies. Do not impose GTIN check-digit rules unless the decoded payload is explicitly parsed as a GTIN-bearing format.
+- Do not silently normalize away symbology-specific control data. The shared canonicalization rule remains trim surrounding whitespace only; preserve leading zeros.
+- This is a closed initial supported list. Adding a symbology requires a separately reviewed numeric-code extension, validator and projection compatibility update.
+
+## 12. Owner-approved ProductMedia metadata mapping — 2026-12-02
+
+The owner approves the following metadata columns on Central `catalog.ProductMedia` and the Branch read-only projection:
+
+| Column | SQL Server type | Null | Contract |
+|---|---|---:|---|
+| ContentType | nvarchar(100) | No | Verified canonical MIME media type |
+| SizeBytes | bigint | No | Actual object size in bytes; must be greater than zero |
+| Sha256Hash | binary(32) | No | SHA-256 digest of the exact stored object bytes |
+| OriginalFileName | nvarchar(255) | Yes | Original client filename for display/audit only; never a storage path |
+
+`MediaType=Image=1` is the media-category code; `ContentType` identifies the concrete image encoding. The upload pipeline must verify file content/signature against the approved image MIME allowlist rather than trusting the client header or extension. SQL stores metadata and protected object-storage keys, not the image bytes. Object integrity verification compares the digest against the exact stored bytes.
+
+These decisions close the Product Catalog numeric-code and ProductMedia metadata design gaps. They do not define a production upload-size/dimension limit or authorize EF Core mappings, DDL, migrations, DbContexts or deployment; those remain part of the complete physical-schema and implementation gates.

@@ -214,7 +214,7 @@ The owner-approved Branch snapshot permission result is closed in TD-34 §21 and
 
 A source-level review found 19 existing persisted Domain enum declarations, not 15. The four declarations omitted from the earlier inventory are `SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`. Their current source declarations and physical mappings are now included in TD-34 §18 and TD-35 §2. No enum source code or numeric assignment was changed.
 
-The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 198, TD-39 has 174 and TD-40 has 198. TD-34 §19.8 reports the 198/198 predicate comparison across 174 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
+The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 207, TD-39 has 179 and TD-40 has 207. TD-34 §19.8 reports the 207/207 predicate comparison across 179 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
 
 Implementation evidence remains separate: BranchDbContext, Branch EF configurations, migrations and Branch SQL Server integration coverage are not established by this documentation reconciliation. The existing CentralDbContext is a partial Product Catalog persistence boundary and must not be described as absent or as a complete Central schema implementation.
 
@@ -229,3 +229,15 @@ The owner approved the Snapshot design package and its lifecycle rules:
 - **Implementation boundary:** these approvals close the Domain/Application design direction only. They do not approve new physical columns or tables, and they do not authorize C# entities, EF mappings, BranchDbContext, DDL or migrations. Physical schema reconciliation and explicit approval remain mandatory first. Offline verifier cryptography/key custody remains a separate security gate.
 
 The detailed contracts and acceptance criteria are in docs/technical-design/41-snapshot-domain-and-activation-design.md.
+
+
+## 13. Product Catalog numeric and media contract closure — 2026-12-02
+
+The owner approved and this package reconciles the previously missing Product Catalog code and media contracts:
+
+- Stable numeric assignments and exact named CHECK predicates for ProductBranchAvailabilityStatus, ProductBarcodeType, ProductMediaType, ProductRequestStatus and ProductRequestDecision are recorded in TD-32B §11 and TD-34 §22.
+- The supported initial barcode symbology list is closed and format-specific validation is recorded in TD-32B §11.2. Barcode canonicalization remains trim-surrounding-whitespace only; leading zeros and symbology-specific data are preserved.
+- ProductMedia now has explicit `ContentType nvarchar(100) NOT NULL`, `SizeBytes bigint NOT NULL` with `SizeBytes > 0`, `Sha256Hash binary(32) NOT NULL`, and `OriginalFileName nvarchar(255) NULL`. MediaType Image=1 remains separate from the concrete MIME type.
+- TD-35 and TD-40 record the physical code/predicate parity mapping.
+
+This closes the Product Catalog documentation/design gaps for numeric codes and media metadata. It does not establish Domain enum implementations, EF mappings, SQL CHECK constraints, DbContexts, migrations, upload-service limits or SQL Server execution evidence. The next detailed design group is Suppliers and Procurement (TD-17 / TD-32C), while the complete Central and Branch physical-schema approval gate remains in force.

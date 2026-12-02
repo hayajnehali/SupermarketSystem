@@ -173,3 +173,8 @@
 "PickupNonCollectionDecision","16","668","PickupNonCollectionDecision","ExactNameMatch","1","fulfillment.PickupNonCollectionDecisions.Decision","Scope per row/source","CK_PickupNonCollectionDecisions_Decision_Code"
 "WeightSource","10","485","WeightSource","ExactNameMatch","1","sales.SalesInvoiceLines.WeightSource","Branch or synchronized history","CK_SalesInvoiceLines_WeightSource_Code"
 "BranchAccessSnapshotPermissionEffect","2","27","BranchAccessSnapshotPermissionEffect","ExactNameMatch","1","org.BranchAccessSnapshotPermissions.Effect","Branch","CK_BranchAccessSnapshotPermissions_Effect_Code"
+"ProductBranchAvailabilityStatus","22","852","ProductBranchAvailabilityStatus","ExactNameMatch","2","catalog.ProductBranchAvailability.AvailabilityStatus","Central; Branch","CK_ProductBranchAvailability_AvailabilityStatus_Code"
+"ProductBarcodeType","22","853","ProductBarcodeType","ExactNameMatch","2","catalog.ProductBarcodes.BarcodeType","Central; Branch","CK_ProductBarcodes_BarcodeType_Code"
+"ProductMediaType","22","854","ProductMediaType","ExactNameMatch","2","catalog.ProductMedia.MediaType","Central; Branch","CK_ProductMedia_MediaType_Code"
+"ProductRequestStatus","22","855","ProductRequestStatus","ExactNameMatch","2","catalog.ProductRequests.RequestStatus","Branch; Central","CK_ProductRequests_RequestStatus_Code"
+"ProductRequestDecision","22","856","ProductRequestDecision","ExactNameMatch","1","catalog.ProductRequestDecisions.Decision","Central","CK_ProductRequestDecisions_Decision_Code"

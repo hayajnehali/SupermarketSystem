@@ -792,12 +792,12 @@ The current 19 persisted Domain enum declarations are mapped to their source fil
 
 ### 19.6 Normalized code-family physical mapping
 
-[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 198 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
+[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 207 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
 
 
 ### 19.7 TD-34 registry-family coverage audit
 
-[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 174 registry family labels from Sections 2 and 8–16 plus the newly closed Section 20 inventory families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 173 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
+[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 179 registry family labels from Sections 2, 8–16 and 20–22, including the newly approved Product Catalog families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 178 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
 
 
 ## 20. Inventory quarantine and disposal code families — OWNER APPROVED (2026-12-02)
@@ -822,7 +822,7 @@ The owner approves recording the four complete code families already explicitly 
 
 ### 19.8 Registry-to-physical predicate value comparison
 
-[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 198 physical rows across 174 registry families: **198/198 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 207 physical rows across 179 registry families: **207/207 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
 
 ## 21. Branch access snapshot permission result catalogue — OWNER APPROVED (2026-12-02)
 
@@ -841,3 +841,34 @@ This approval closes the owner-choice gap for this catalogue only. It does not a
 ## 6.4 Audit reconciliation note — 2026-12-02
 
 The original 15-enum inventory in §5 and the initial 15-enum statement in §6.3 are historical baseline counts and are superseded by the 19-enum source audit in §18. The current complete enumerated source list and physical mappings are in TD-34 §18 and TD-35 §2. This reconciliation changes documentation only; it does not introduce Domain enums for Central modules that do not yet exist.
+
+
+## 22. Product Catalog code assignments — OWNER APPROVED (2026-12-02)
+
+The owner approves the following stable numeric assignments. Values are local to each code family and are never renumbered or reused.
+
+| Code family | Approved mapping | Physical owner / column |
+|---|---|---|
+| ProductBranchAvailabilityStatus | Permitted=1, NotPermitted=2 | Central and Branch projection `catalog.ProductBranchAvailability.AvailabilityStatus` |
+| ProductBarcodeType | EAN13=1, EAN8=2, UPCA=3, UPCE=4, ITF14=5, Code128=6, GS1_128=7, QRCode=8, GS1DataMatrix=9 | Central and Branch projection `catalog.ProductBarcodes.BarcodeType` |
+| ProductMediaType | Image=1 | Central and Branch projection `catalog.ProductMedia.MediaType` |
+| ProductRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5 | Branch-origin and Central-copy `catalog.ProductRequests.RequestStatus` |
+| ProductRequestDecision | Approve=1, Reject=2, ReturnForCorrection=3 | Central `catalog.ProductRequestDecisions.Decision` |
+
+### 22.1 Required physical CHECK mapping
+
+| Physical owner / column | Required named SQL CHECK | Exact predicate |
+|---|---|---|
+| `catalog.ProductBranchAvailability.AvailabilityStatus` | `CK_ProductBranchAvailability_AvailabilityStatus_Code` | `AvailabilityStatus IN (1,2)` |
+| `catalog.ProductBarcodes.BarcodeType` | `CK_ProductBarcodes_BarcodeType_Code` | `BarcodeType IN (1,2,3,4,5,6,7,8,9)` |
+| `catalog.ProductMedia.MediaType` | `CK_ProductMedia_MediaType_Code` | `MediaType IN (1)` |
+| `catalog.ProductRequests.RequestStatus` | `CK_ProductRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+| `catalog.ProductRequestDecisions.Decision` | `CK_ProductRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+
+The ProductRequests predicate applies independently to the Branch-origin table and Central review copy. These are registry/design approvals only; Domain enum creation is deferred until a Product Catalog Domain use case consumes each code family. SQL Server CHECK implementation and positive/negative tests remain separate.
+
+### 22.2 Scope safeguards
+
+Barcode types are a closed initial list. EAN-13, EAN-8, UPC-A, UPC-E and ITF-14 use their applicable GTIN validation. GS1-128 and GS1 DataMatrix require GS1 Application Identifier parsing and GTIN validation when AI (01) is present. Code 128 and QR Code are general-purpose formats and do not receive blanket GTIN validation. Preserve leading zeros and symbology-specific data; canonicalization trims surrounding whitespace only.
+
+ProductMedia metadata is specified in TD-32B §12 and TD-16 §3.10: ContentType nvarchar(100) NOT NULL, SizeBytes bigint NOT NULL and >0, Sha256Hash binary(32) NOT NULL, OriginalFileName nvarchar(255) NULL. MediaType Image=1 is distinct from concrete MIME ContentType.
