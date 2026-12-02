@@ -11,11 +11,11 @@
 5. Domain enums and SQL CHECK constraints must accept the same set and reject unknown values.
 6. A tinyint sequence/count/attempt field is not an enum.
 7. Cross-database projections preserve the source code meaning; they do not silently define another catalogue.
-8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15. TD-15 `org.BranchAccessSnapshotPermissions.Effect` remains unresolved because its exact meaning/catalogue is not enumerated.
+8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15. Branch `org.BranchAccessSnapshotPermissions.Effect` is a separate final-result catalogue approved in Section 21; it must not reuse Central `EmployeePermissionGrantEffect`.
 
 ## 2. Numeric assignments already explicit in approved sources
 
-These are recorded from existing sources, not newly assigned here. `org.BranchAccessSnapshotEmployees.EmploymentStatus` reuses EmployeeStatus. `org.BranchAccessSnapshotPermissions.Effect` remains unassigned; TD-15 describes only an “effective permission result” and does not publish a closed catalogue.
+These are recorded from existing sources, not newly assigned here. `org.BranchAccessSnapshotEmployees.EmploymentStatus` reuses EmployeeStatus. The Branch snapshot permission result is separately owner-approved in Section 21.
 
 | Code family / logical field | Existing values | Source |
 |---|---|---|
@@ -24,6 +24,7 @@ These are recorded from existing sources, not newly assigned here. `org.BranchAc
 | BranchStatus | Active=1, Suspended=2 | TD-15 / TD-32A |
 | EmployeeStatus | Active=1, Suspended=2, Ended=3 | TD-15 / TD-32A |
 | EmployeePermissionGrantEffect | Grant=1, Revoke=2 | TD-15 / TD-32A |
+| BranchAccessSnapshotPermissionEffect | Granted=1, Denied=2 | TD-15 / TD-32D; owner-approved Section 21 |
 | Refresh-token RevocationReason | Logout=1, PasswordChanged=2, AccountDisabled=3, SecurityAction=4, Rotation=5 | TD-32A |
 | ProductStatus | Draft=1, Active=2, Inactive=3 | Domain; TD-32B |
 | ProductUnitKind | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Domain; TD-32B |
@@ -326,6 +327,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `org.Employees.EmploymentStatus` | `CK_Employees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
 | Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
 | Central | `org.EmployeePermissionGrants.Effect` | `CK_EmployeePermissionGrants_Effect_Code` | `IN (1,2)` | TD-15 / TD-32A |
+| Branch | `org.BranchAccessSnapshotPermissions.Effect` | `CK_BranchAccessSnapshotPermissions_Effect_Code` | `IN (1,2)` | TD-15 / TD-32D |
 | Central and Branch catalogue projection | `catalog.ProductAttributeDefinitions.ValueType` | `CK_ProductAttributeDefinitions_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Central and Branch catalogue projection | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Branch and Central invoice-history copy | `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `IN (1,2,3,4)` | TD-32G / TD-32K |
@@ -336,11 +338,11 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-The reviewed TD-32A through TD-32M physical specifications now enumerate named allowlist constraints for all assigned persisted numeric code columns, including Central/Branch copies and intentionally narrower Branch subsets. One TD-15 field remains intentionally unassigned: `org.BranchAccessSnapshotPermissions.Effect`, whose symbolic meaning and closed values are not defined. The next gate is to resolve that single catalogue, then verify actual SQL DDL/migrations and SQL Server 2025 tests; this statement does not claim constraints are already deployed.
+The reviewed TD-32A through TD-32M physical specifications enumerate named allowlist constraints for assigned persisted numeric code columns, including the Branch snapshot permission result catalogue. The catalogue is design-approved only; actual SQL DDL/migrations and SQL Server 2025 tests remain separate gates, and this statement does not claim constraints are deployed.
 
 
 
-No SQL implementation parity is claimed by this documentation audit. The sole remaining code-catalogue decision is `org.BranchAccessSnapshotPermissions.Effect`; after owner resolution, remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
+No SQL implementation parity is claimed by this documentation audit. Branch `org.BranchAccessSnapshotPermissions.Effect` is now catalogue-approved; remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
 
 ### 6.3 Domain enum parity observed in the current repository
 
