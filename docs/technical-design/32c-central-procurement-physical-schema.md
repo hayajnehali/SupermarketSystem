@@ -84,7 +84,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
-CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central under the explicitly configured business-reference collation; do not normalize or rewrite the stored display value.
+CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central using column-level `Latin1_General_100_BIN2` exact binary comparison; do not normalize or rewrite the stored display value.
 
 `PaymentMethod` is a tinyint referencing the owner-approved `SupplierPaymentMethod` catalogue in TD-34: Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. The physical implementation must add a named CHECK constraint allowing exactly (1,2,3,4,5); `OtherApproved` requires an explanatory external reference or payment note. This catalogue approval does not authorize migrations before the remaining physical-schema reconciliation gate.
 
@@ -151,7 +151,7 @@ Add/confirm these header fields:
 - `PaymentReference nvarchar(100) NOT NULL`: human/business reference, unique within Central payment records.
 
 Constraints:
-- Unique PaymentReference using the explicitly selected SQL Server collation for the approved business-reference comparison policy; the exact collation remains a schema-signoff item if not already configured.
+- Unique PaymentReference using column-level `Latin1_General_100_BIN2` exact binary comparison, consistent with TD-17 §7.4 and TD-24 §13.1. Preserve the accepted original value; reject prohibited/leading/trailing whitespace at the Application boundary rather than silently normalizing it.
 - SupplierPayments has a composite alternate key `(SupplierPaymentId, SupplierId)`; SupplierPaymentAllocations carries SupplierId and references this key. Its invoice relationship uses `(SupplierInvoiceId, SupplierId)` to ensure same-supplier allocation.
 - Remove any single SupplierInvoiceId column/FK from SupplierPayments in the physical mapping. Invoice identity belongs only to SupplierPaymentAllocations.
 - Payment creation, approval, allocation validation and execution remain Central-only and transactionally enforce allocation totals and outstanding invoice caps.
@@ -184,7 +184,7 @@ The SupplierInvoices alternate key (SupplierInvoiceId, SupplierId) is enforced i
 The Central `procurement.SupplierPayments` table must enforce:
 
 - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
-- `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
+- `CK_SupplierPayments_OtherApproved_ExternalReference_Required`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
 - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
 
 `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 8.4 for the added nullable line detail field and exact expression.
@@ -237,6 +237,17 @@ CHECK (
 ```
 
 This is separate from the PaymentMethod allowlist. The Application Layer must also reject other Unicode whitespace-only values. Preserve the accepted ExternalReference exactly as entered; do not normalize or rewrite it.
+
+
+## 15. Purchase receipt line to inventory batch relationship — owner-approved (2026-12-02)
+
+1. One Branch-authoritative `procurement.PurchaseReceiptLine` represents one physical supplier batch/lot. It may create zero or one `inventory.InventoryBatch`; zero applies before accepted inventory posting or where no accepted quantity is posted.
+2. If the same PO line receives quantities from two distinct supplier batch/lot identities, create separate PurchaseReceiptLines, each retaining its own received quantity, cost and expiry data. Both receipt lines may reference the same PurchaseOrderLineId.
+3. The sole authoritative Branch FK is `inventory.InventoryBatches.SourcePurchaseReceiptLineId` → `procurement.PurchaseReceiptLines.PurchaseReceiptLineId`. Enforce a local FK and a filtered unique index on SourcePurchaseReceiptLineId where not NULL. This is a 1:0..1 relationship from receipt line to batch.
+4. Do not add `InventoryBatchId` to PurchaseReceiptLines and do not create a reverse FK. The single source FK avoids a circular relationship and preserves the source lineage on the batch.
+5. The Central synchronized PurchaseReceiptLines projection retains the same PurchaseReceiptLineId as a correlation identifier. It has no FK to a Branch-local InventoryBatch and no cross-database FK is permitted.
+6. This relationship is independent of transfer receipt cardinality: TD-32M's StockTransferLine → StockTransferReceiptLines 1:N and each accepted transfer receipt line → one batch remains unchanged.
+7. This is a design contract only. EF mapping, DDL, migrations, unique/FK deployment and SQL Server 2025 positive/negative tests remain blocked by the final Central/Branch physical-schema approval gate.
 
 ### 14.2 Semantic safeguards
 
