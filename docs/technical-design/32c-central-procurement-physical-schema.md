@@ -151,7 +151,7 @@ Add/confirm these header fields:
 - `PaymentReference nvarchar(100) NOT NULL`: human/business reference, unique within Central payment records.
 
 Constraints:
-- Unique PaymentReference using the explicitly selected SQL Server collation for the approved business-reference comparison policy; the exact collation remains a schema-signoff item if not already configured.
+- Unique PaymentReference using the explicit column collation `Latin1_General_100_BIN2`, matching TD-17 §7 and TD-34. Preserve the supplied reference without case folding, trimming or silent normalization.
 - SupplierPayments has a composite alternate key `(SupplierPaymentId, SupplierId)`; SupplierPaymentAllocations carries SupplierId and references this key. Its invoice relationship uses `(SupplierInvoiceId, SupplierId)` to ensure same-supplier allocation.
 - Remove any single SupplierInvoiceId column/FK from SupplierPayments in the physical mapping. Invoice identity belongs only to SupplierPaymentAllocations.
 - Payment creation, approval, allocation validation and execution remain Central-only and transactionally enforce allocation totals and outstanding invoice caps.
@@ -184,7 +184,7 @@ The SupplierInvoices alternate key (SupplierInvoiceId, SupplierId) is enforced i
 The Central `procurement.SupplierPayments` table must enforce:
 
 - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
-- `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
+- `CK_SupplierPayments_OtherApproved_ExternalReference_Required`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
 - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
 
 `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 8.4 for the added nullable line detail field and exact expression.
@@ -247,3 +247,18 @@ This is separate from the PaymentMethod allowlist. The Application Layer must al
 5. SupplierReturnCompensationMethod is shared only by SupplierReturnTerms.CompensationMethod and SupplierReturnSettlements.CompensationMethod. It is distinct from SupplierPaymentMethod and customer PaymentMethodType.
 6. SupplierPaymentMethod.OtherApproved requires an explanatory ExternalReference. SupplierReturnReason.Other requires ReturnReasonDetails under the existing TD-17 Section 8.4 constraint.
 7. PaymentStatus, ReturnReason and their already approved constraints retain their existing values and names. No status is renumbered.
+
+
+## 13. Branch receipt-line to inventory-batch provenance — 2026-12-02
+
+The Branch receipt/batch relationship is one-to-zero-or-one:
+
+- One Branch `PurchaseReceiptLine` represents one physical supplier batch and may produce at most one `inventory.InventoryBatches` row.
+- Distinct physical supplier batches received against the same PO line are represented by distinct receipt lines; each line preserves its own received/accepted quantity, unit cost and expiry date.
+- `inventory.InventoryBatches.SourcePurchaseReceiptLineId` is the authoritative Branch-local relationship. It references the alternate key `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` through the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`.
+- A filtered unique index on non-null `SourcePurchaseReceiptLineId` enforces at most one batch per receipt line. The FK and unique index exist only in the Branch database where both authoritative rows reside.
+- The Central synchronized receipt projection preserves `PurchaseReceiptLineId` as a correlation GUID; it must not create a cross-database FK to a Branch batch.
+- The redundant `PurchaseReceiptLines.InventoryBatchId` column is not part of the approved design. This one-way batch-to-receipt-line FK avoids a circular FK and makes the inventory batch the dependent record.
+- This relationship decision does not change the existing Central exceptional/excess approval workflow, Branch inventory transaction boundary, immutable batch-cost policy or Outbox synchronization rules.
+
+This contract is aligned with TD-17 §6.2, TD-14 §4 and TD-32E §7. It is a physical design decision only; EF mappings, DDL, migrations and SQL Server execution tests remain gated by final Central/Branch physical-schema approval.
