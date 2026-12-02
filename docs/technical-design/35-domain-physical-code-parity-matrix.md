@@ -64,7 +64,11 @@ The names in Section 2 are the recommended deterministic names for DDL. The foll
 - Suspended sale status: `SuspendedStatus IN (1,2,3)`.
 - Sales invoice status: `InvoiceStatus IN (1,2,3)`.
 - Sales return status: `ReturnStatus IN (1,2,3,4,5,6)`.
-- Payment transaction status: `TransactionStatus IN (1,2,3,4,5)`.\n- Sale payment allocation status: `AllocationStatus IN (1,2,3,4)`.\n- Inventory quarantine reason: `QuarantineReason IN (1,2,3,4)`.\n- Inventory quarantine status: `QuarantineStatus IN (1,2,3,4)`.\n- Inventory disposal request status: `RequestStatus IN (1,2,3,4)`.
+- Payment transaction status: `TransactionStatus IN (1,2,3,4,5)`.
+- Sale payment allocation status: `AllocationStatus IN (1,2,3,4)`.
+- Inventory quarantine reason: `QuarantineReason IN (1,2,3,4)`.
+- Inventory quarantine status: `QuarantineStatus IN (1,2,3,4)`.
+- Inventory disposal request status: `RequestStatus IN (1,2,3,4)`.
 - Central payment source type: `SourceType IN (1,2)`; Branch POS source subset: `SourceType IN (1)`.
 - Central payment confirmation source: `ConfirmationSource IN (1,2)`; Branch POS source subset: `ConfirmationSource IN (1)`.
 
