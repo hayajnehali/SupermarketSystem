@@ -400,3 +400,18 @@ TD-15 specifies the first table group only. It does not create database tables o
 ### 3.7.1 Registered device type catalogue (owner-approved 2026-12-01)
 
 `org.RegisteredDevices.DeviceType` and its Branch access-snapshot projection use this closed catalogue: POS=1, Printer=2, Scale=3, NetworkDevice=4, Other=5. Refrigerator is intentionally excluded: it is an asset category, not a device identity used for branch access/operation registration. These values are local to `RegisteredDeviceType`; they do not reuse the TD-23 `AssetType` numeric contract. The Branch snapshot preserves the exact Central code and meaning.
+
+
+## 8. Identity profile exclusivity — current authoritative rule (2026-12-02)
+
+This section supersedes the former database-enforcement proposal in §4.4. The older proposal is retained only as historical design discussion and is not an implementation requirement.
+
+The owner-approved rule in TD-29, reaffirmed by TD-32A §2 and §4, is:
+
+- One `auth.Users` account has exactly one `AccountType`: Employee=1 or Customer=2.
+- An Employee account has its one `org.Employees` profile and no `crm.Customers` profile. A Customer account has its one `crm.Customers` profile and no `org.Employees` profile.
+- Enforce the account/profile compatibility in Application Layer use cases and persist account plus matching profile creation atomically in one Central database transaction.
+- Retain the unique required `UserId` FK on each profile table to prevent duplicate profiles of the same type.
+- Do not add a cross-table XOR CHECK, trigger, shared subtype registry or other database-level exclusivity mechanism for this rule.
+
+The fact that ordinary SQL Server CHECK constraints cannot inspect another table does not reopen this decision. The application workflow is the approved enforcement boundary. TD-29 and TD-32A are authoritative if older wording elsewhere conflicts.
