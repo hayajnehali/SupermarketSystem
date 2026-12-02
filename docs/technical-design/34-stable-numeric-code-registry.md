@@ -58,7 +58,8 @@ These are recorded from existing sources, not newly assigned here.
 | StockIncreaseRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, Cancelled=5, Closed=6 | TD-32L |
 | StockIncreaseRequestDecision | Approve=1, Reject=2, Adjust=3 | TD-32L |
 | AllocationType | DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3 | TD-32M |
-| CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |\n| RegisteredDeviceStatus | Pending=1, Active=2, Suspended=3, Revoked=4 | TD-15; Section 15 |
+| CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |
+| RegisteredDeviceStatus | Pending=1, Active=2, Suspended=3, Revoked=4 | TD-15; Section 15 |
 
 **Scoping cautions**
 - Branch PaymentSourceType currently contains PosInvoice=1 only. TD-21 separately names POSInvoice/OnlineOrder for payment transactions. Do not assume these are the same enum owner or a complete catalogue.
@@ -758,3 +759,8 @@ The repository currently contains domain model and specification work, but no co
 ### 19.3 Current Domain-to-physical mapping companion
 
 The current 15 persisted Domain enum declarations are mapped to their source files, logical physical columns, values, ownership boundaries and proposed deterministic CHECK names in [TD-35 — Domain-to-Physical Numeric Code Parity Matrix](35-domain-physical-code-parity-matrix.md). TD-35 is an audit baseline only: proposed constraint names are not implemented constraints, and SQL Server metadata/integration verification remains outstanding.
+
+
+### 19.4 Physical CHECK source index
+
+[TD-36 — Physical CHECK Constraint Source Index](36-physical-check-constraint-source-index.md) consolidates the named CHECK references extracted from TD-32A through TD-32M, preserving source file and line number. It is a design-source index, not evidence of deployed SQL constraints. The next step is to normalize each entry by database/table/column and classify code allowlists separately from non-code invariants, then verify the actual constraints through SQL Server 2025 metadata and positive/negative integration tests.
