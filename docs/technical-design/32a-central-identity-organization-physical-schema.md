@@ -213,7 +213,7 @@ This section supersedes the historical unresolved note in §12. It changes the d
 
 ## 14. Owner-approved physical mapping closure — 2026-12-02
 
-The owner approved the following four refinements to close the remaining TD-32A identity/organization mapping gaps. These are physical-schema design contracts only; they do not authorize C# entities, EF Core mappings, DDL, migrations or deployment.
+The owner approved the following Identity/Organization mapping refinements to close the remaining TD-32A design gaps. These are physical-schema design contracts only; they do not authorize C# entities, EF Core mappings, DDL, migrations or deployment.
 
 ### 14.1 Employee session idle-time tracking
 
@@ -238,26 +238,35 @@ This is a database-enforced relationship invariant, not merely an Application va
 
 ### 14.3 Complete IdentityRole physical mapping for `org.Roles`
 
-The existing `org.Roles` table remains the single role catalogue and is mapped to `IdentityRole<Guid>`; no `auth.Roles` table is introduced. Add and explicitly map these Identity fields:
+The existing `org.Roles` table remains the single role catalogue and is mapped to `IdentityRole<Guid>`; no `auth.Roles` table is introduced. Preserve the approved business/display-name column as `Name nvarchar(120) NOT NULL`. The Identity mapping must explicitly configure `Name` with maximum length 120; do not widen the physical column to 256 merely to match Identity's general default. Add and explicitly map these additional Identity fields:
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
+| Name | nvarchar(120) | No | Existing role display name; explicit Identity property maximum length 120 |
 | NormalizedName | nvarchar(256) | No | ASP.NET Core Identity normalized role name |
 | ConcurrencyStamp | nvarchar(64) | No | Identity optimistic-concurrency stamp |
 
-Required indexes and constraints:
+Required mapping and indexes:
 
+- Explicitly configure `IdentityRole<Guid>.Name` as required with maximum length 120 (for example, `Property(r => r.Name).HasMaxLength(120).IsRequired()`); do not rely on provider or Identity defaults.
+- Explicitly configure `NormalizedName` as required with maximum length 256 and `ConcurrencyStamp` as required with maximum length 64.
 - Unique index on `NormalizedName`, named `UX_Roles_NormalizedName`.
 - Retain the existing unique `RoleCode` constraint/index independently.
 - The Application/Identity role-management workflow must populate and maintain Name, NormalizedName and ConcurrencyStamp consistently; normalized-name uniqueness is enforced by SQL Server.
 - Map `RoleId` explicitly to Identity's `Id` property and map all Identity fields explicitly. Do not create a second role store.
 
-### 14.4 Central actor foreign-key closure
+The 120-character Name limit is the approved business schema contract; the wider NormalizedName column is a separate Identity lookup key and does not change the display-name limit.
+
+### 14.4 Central actor foreign-key and actor-kind closure
 
 For actor columns whose contract guarantees that the actor is an actual Central user account, define an explicit FK to `auth.Users(UserId)`, with restrictive delete behavior:
 
 | Table | Actor column | Nullability | FK |
 |---|---|---:|---|
+| `org.Branches` | CreatedByUserId | No | `auth.Users(UserId)` |
+| `org.Branches` | UpdatedByUserId | Yes | `auth.Users(UserId)` when populated |
+| `org.Employees` | CreatedByUserId | No | `auth.Users(UserId)` |
+| `org.Employees` | UpdatedByUserId | Yes | `auth.Users(UserId)` when populated |
 | `auth.UserRoles` | AssignedByUserId | No | `auth.Users(UserId)` |
 | `org.EmployeeBranchAssignments` | AssignedByUserId | No | `auth.Users(UserId)` |
 | `org.RolePermissions` | GrantedByUserId | No | `auth.Users(UserId)` |
@@ -266,8 +275,35 @@ For actor columns whose contract guarantees that the actor is an actual Central 
 | `org.EmployeeSessions` | RevokedByUserId | Yes | `auth.Users(UserId)` when populated |
 | `org.RuntimePolicies` | PublishedByUserId | No | `auth.Users(UserId)` |
 
-A nullable UserId actor FK represents a real user actor when populated; it must not be populated with fabricated IDs for System or Service actors. Where a workflow permits a System/Service actor, persist that actor through an explicit actor-kind/reference representation, separate from the nullable UserId FK. Actor-kind values and reference format must be specified by the owning audit/actor contract before implementation; they are not inferred or silently encoded as fake user accounts. Required user-actor columns remain non-null and cannot be substituted by a System/Service actor.
+The four Branches/Employees actor FKs above close the actor-reference gap retained from TD-15. Their existing nullability is unchanged: CreatedByUserId is required and UpdatedByUserId is nullable. All listed FKs use restrictive/no-action delete behavior; actor history must not be cascaded away.
+
+#### Optional System/Service actors
+
+Only the two nullable revocation actor columns, `org.RegisteredDevices.RevokedByUserId` and `org.EmployeeSessions.RevokedByUserId`, may represent a non-user actor. Required human-actor columns in this section remain NOT NULL and must reference a real `auth.Users` row; they cannot be substituted by System or Service actors. The nullable Branches/Employees UpdatedByUserId columns remain either a real user reference or NULL when no updater is recorded; they do not implicitly authorize a System/Service actor.
+
+For each of the two revocation tables, add the following nullable metadata columns alongside the existing nullable UserId FK:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| RevokedByActorKind | tinyint | Yes | 1=User; 2=System; 3=Service |
+| RevokedByActorReference | nvarchar(128) | Yes | Stable, non-secret identifier for System/Service actor; required for those kinds |
+
+Apply the same representation contract independently to each table, with table-specific named checks:
+
+- `org.RegisteredDevices`: `CK_RegisteredDevices_RevokedByActor_Representation`.
+- `org.EmployeeSessions`: `CK_EmployeeSessions_RevokedByActor_Representation`.
+
+Each CHECK must enforce exactly these mutually exclusive states:
+
+1. No actor recorded: `RevokedByUserId IS NULL`, `RevokedByActorKind IS NULL`, and `RevokedByActorReference IS NULL`.
+2. User actor: `RevokedByUserId IS NOT NULL`, `RevokedByActorKind = 1`, and `RevokedByActorReference IS NULL`. The UserId must satisfy the restrictive FK to `auth.Users(UserId)`.
+3. System actor: `RevokedByUserId IS NULL`, `RevokedByActorKind = 2`, and `RevokedByActorReference` is non-null and non-empty/non-whitespace.
+4. Service actor: `RevokedByUserId IS NULL`, `RevokedByActorKind = 3`, and `RevokedByActorReference` is non-null and non-empty/non-whitespace.
+
+Reject unknown ActorKind values, partial combinations, and any fabricated UserId used to represent System/Service. ActorReference is an operational identity such as a stable system operation or service name; it must never contain a credential, token, secret, or free-form sensitive payload. Its exact naming convention is owned by the calling workflow and must be stable enough for audit attribution.
+
+This is a table-local actor representation, not a new global actor registry and not a change to the generic audit actor contract in TD-32J. TD-32J `audit.AuditEntries.ActorId` remains nullable and generic, with `ActorType` identifying the namespace; it must not receive a universal FK to `auth.Users` because Service/System actors are valid there. Where audit entries record one of these revocation actions, the audit actor must describe the same real user or explicit System/Service identity.
 
 ### 14.5 Approval and implementation boundary
 
-These four refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the four design questions listed here, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity normalized-role uniqueness and actor FK integrity. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
+These refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the owner-approved mapping questions in this section, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity Name/NormalizedName length and uniqueness behavior, restrictive actor FK integrity, and all valid/invalid actor-kind/reference combinations. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
