@@ -13,7 +13,7 @@
 |---|---|---|
 | Customer identity/profile | `crm.Customers`, phone verification and duplicate resolution | No customer master maintenance |
 | Cart and online order | `online.*` authoritative | Assigned-order projection only |
-| Checkout reservation | Central lifecycle and 15-minute deadline | Branch accepts/rejects physical stock reservation atomically |
+| Checkout reservation | Central lifecycle; OnlineStore 15-minute deadline and BranchCreatedUnpaidPickup 5-hour deadline | Branch accepts/rejects physical stock reservation atomically |
 | Delivery policy | Central cities, areas, fee/free-delivery rules and store policy | Consumes approved assignment details |
 | Loyalty | Central rules, accounts, lots, ledger and redemption authority | May submit permitted earning facts; no redemption |
 | Complaints/disputes | Central workflow and decision | Supplies execution facts when requested |
@@ -52,7 +52,8 @@ Physical requirements:
 - `CartLines` unique by CartId + ProductId + ProductUnitId; quantity is positive and validated against the product unit precision.
 - The order header and all order lines, price/promotion snapshots, delivery detail, reservation intent and Outbox message are committed in one Central transaction. The physical stock reservation itself is accepted in the Branch database and acknowledged asynchronously through TD-12.
 - A checkout OperationId is stable across retries. Replaying it returns the original order/reservation result and must not create another order or reservation.
-- The Central reservation expiry is exactly 15 minutes from the persisted reservation start. Expiry processing is idempotent and sends a release command through `sync.BranchCommands`; a delayed command cannot release a different/newer reservation.
+- The Central reservation expiry is source-specific: OnlineStore is exactly 15 minutes; BranchCreatedUnpaidPickup is exactly 5 hours from the persisted reservation start. Expiry processing is idempotent and sends a release command through `sync.BranchCommands`; a delayed command cannot release a different/newer reservation.
+- BranchCreatedUnpaidPickup is initiated by an authenticated Branch employee. Central owns the order/reservation lifecycle; the assigned Branch owns atomic physical stock exclusion. On five-hour expiry Central cancels the order and issues the idempotent release command. Late payment never reactivates the order or reservation.
 - A payment callback arriving after expiry is recorded against the original order/payment attempt, cannot reopen the order or stock reservation, and follows the approved late-payment handling path in TD-21.
 - Order status, payment status, refund status and fulfillment status remain separate state machines. Do not collapse them into a single status column.
 - Price, product name, SKU, unit, discount, delivery fee, loyalty redemption and final amount are immutable order snapshots after confirmation.
@@ -79,7 +80,7 @@ Physical requirements:
 - Earned points are represented as identifiable lots with expiry/rule snapshot as applicable. Redemption consumes eligible lots deterministically (earliest expiry first, then creation time, then LotId) and records each consumption in `LoyaltyPointLotAllocations`.
 - A redemption request must atomically verify customer status, available non-expired points, applicable rule/version and order eligibility. Online redemption only; Branch POS redemption is not enabled in this release.
 - Points are earned only after completed sale and confirmed payment. Returns create compensating negative ledger transactions and reverse earned points proportionally; never edit/delete the original earning transaction.
-- Offline Branch earning facts, if accepted by approved policy, are pending Central posting and cannot increase redeemable balance until Central validates and posts them.
+- Offline Branch POS earning facts are durably pending Central posting and cannot increase redeemable balance until Central validates and posts them. Branch POS redemption is prohibited; redemption is Online Store only.
 - A complaint is linked to a customer and may reference an order by same-database FK. Actions and assignments are append-only history; resolving a complaint does not rewrite the underlying order, payment, delivery or refund facts.
 - Duplicate customer resolution and loyalty consolidation must be idempotent and auditable. No duplicate point value may be introduced by retries.
 
@@ -98,7 +99,8 @@ Central-owned tables from TD-22 and the TD-32 register:
 - `fulfillment.DeliveryDisputeDecisions`
 
 Physical requirements:
-- One fulfillment task belongs to one order and one Branch. Enforce unique OrderId for the task unless TD-22 explicitly defines task versioning; task retries are represented by OperationId/attempt history, not duplicate active tasks.
+- Each order has one Central `Picking` task and one terminal task (`Delivery` or `Pickup`) matching `Orders.FulfillmentType`; both belong to the order's single assigned Branch. Enforce UNIQUE `(OrderId, TaskType)`, not UNIQUE `OrderId`. Task retries are represented by OperationId/attempt history, not duplicate tasks.
+- `PickingSessions` may reference only the order's Picking task; `DeliveryAssignments` and `DeliveryAttempts` may reference only its Delivery task; `PickupHandovers` may reference only its Pickup task. Validate these type/fulfillment matches in Central/Branch Application workflows.
 - Task assignment and reassignment are explicit Central commands with actor, reason, version and timestamp. A Branch cannot self-assign another Branch's order.
 - Delivery coordinator and delivery assignment references are Central-local. Branch execution uses GUID correlation only.
 - Pickup retention deadline is computed from the approved policy snapshot attached to the task/order. Changing the current policy does not retroactively change existing orders.
@@ -150,7 +152,7 @@ No delivery proof capability is introduced. Do not add customer signatures, GPS 
 | LoyaltyPointTransactions | Unique OperationId/BusinessReference where applicable; immutable ledger |
 | LoyaltyPointLots | Index LoyaltyAccountId + ExpiryAtUtc + CreatedAtUtc |
 | LoyaltyPointLotAllocations | Unique source redemption transaction + lot |
-| FulfillmentTasks | Unique OrderId; index BranchId + TaskStatus + CreatedAtUtc |
+| FulfillmentTasks | Unique OrderId + TaskType; index BranchId + TaskStatus + CreatedAtUtc |
 | DeliveryAssignments | Index CoordinatorId + AssignmentStatus; enforce one active assignment per task |
 | Complaints/Disputes | Index CustomerId/OrderId + CreatedAtUtc; append-only decisions/actions |
 
@@ -162,7 +164,7 @@ All mutable workflow headers use rowversion. Critical balances, reservation stat
 2. Branch reservation command is idempotent and atomically reserves exact eligible batch quantities under the same stock concurrency rules as POS.
 3. Central confirms the reservation only after Branch acceptance; a rejected reservation cancels checkout and releases any partial local reservation atomically.
 4. Successful payment confirmation and order transition are idempotent and recorded in Central with the provider event.
-5. Fulfillment task creation is triggered only after valid payment confirmation (or the explicitly permitted BranchCreatedPaidPickup source) and accepted stock reservation.
+5. Fulfillment task creation (one Picking plus one Delivery/Pickup task) is triggered only after valid payment confirmation and accepted stock reservation. BranchCreatedPaidPickup remains the explicitly paid Branch-originated path; BranchCreatedUnpaidPickup becomes eligible only after its payment is confirmed within the five-hour window.
 6. Branch picking/handover events are committed locally with Outbox and consumed centrally through durable Inbox/ProcessedOperations.
 7. Central decisions (release reservation, approve exception, cancel, assignment) are delivered through TD-12 BranchCommands. The Branch applies each command once by OperationId.
 8. No operation assumes an atomic transaction spanning Central and Branch databases.
