@@ -90,7 +90,7 @@
 | ProductId | uniqueidentifier | No | Central product GUID; local FK only if local Catalog projection exists |
 | ProductUnitId | uniqueidentifier | No | Central unit GUID; local FK only if local Catalog projection exists |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
-| SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Source receipt-line GUID; local FK to Procurement projection only if colocated |
+| SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Branch-local source receipt-line GUID; part of the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the authoritative `procurement.PurchaseReceiptLines` alternate key; Central synchronized projections retain GUID correlation only and have no FK to Branch inventory |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
 | SourceStockTransferReceiptLineId | uniqueidentifier | Yes | Unique receipt-installment GUID; one destination batch per accepted installment |
 | BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
@@ -108,7 +108,8 @@
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
-- SourceStockTransferLineId is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on SourceStockTransferReceiptLineId WHERE SourceStockTransferReceiptLineId IS NOT NULL; each accepted installment maps to exactly one destination InventoryBatch. OriginalQuantity remains immutable and equals that installment's accepted quantity. TD-32M defines the Branch receipt-line fact and Central projection.
+- `SourcePurchaseReceiptLineId` is nullable for batches not originating from supplier receipt. When non-null, enforce the Branch-local composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the authoritative Branch `procurement.PurchaseReceiptLines`; add a filtered unique index on `SourcePurchaseReceiptLineId` where it is not null. This enforces product/unit consistency and at most one inventory batch per purchase-receipt line. Each `PurchaseReceiptLine` represents one physical supplier batch; distinct supplier batches require distinct receipt lines, including when they belong to the same purchase-order line. Do not add a reverse `InventoryBatchId` column to `PurchaseReceiptLines`, avoiding a circular FK. Central synchronized receipt projections retain the source GUID as correlation data only; there is no cross-database FK to Branch inventory.
+- `SourceStockTransferLineId` is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on `SourceStockTransferReceiptLineId` WHERE `SourceStockTransferReceiptLineId IS NOT NULL`; each accepted installment maps to exactly one destination `InventoryBatch`. `OriginalQuantity` remains immutable and equals that installment's accepted quantity. TD-32M defines the Branch receipt-line fact and Central projection.
 
 ### 4.2 `inventory.InventoryBalances` — Branch operational projection; Central reporting projection
 
