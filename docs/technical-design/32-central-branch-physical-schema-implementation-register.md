@@ -229,3 +229,15 @@ The owner approved the Snapshot design package and its lifecycle rules:
 - **Implementation boundary:** these approvals close the Domain/Application design direction only. They do not approve new physical columns or tables, and they do not authorize C# entities, EF mappings, BranchDbContext, DDL or migrations. Physical schema reconciliation and explicit approval remain mandatory first. Offline verifier cryptography/key custody remains a separate security gate.
 
 The detailed contracts and acceptance criteria are in docs/technical-design/41-snapshot-domain-and-activation-design.md.
+
+
+## 13. Product Catalog numeric and media contract closure — 2026-12-02
+
+The owner approved and this package reconciles the previously missing Product Catalog code and media contracts:
+
+- Stable numeric assignments and exact named CHECK predicates for ProductBranchAvailabilityStatus, ProductBarcodeType, ProductMediaType, ProductRequestStatus and ProductRequestDecision are recorded in TD-32B §11 and TD-34 §22.
+- The supported initial barcode symbology list is closed and format-specific validation is recorded in TD-32B §11.2. Barcode canonicalization remains trim-surrounding-whitespace only; leading zeros and symbology-specific data are preserved.
+- ProductMedia now has explicit `ContentType nvarchar(100) NOT NULL`, `SizeBytes bigint NOT NULL` with `SizeBytes > 0`, `Sha256Hash binary(32) NOT NULL`, and `OriginalFileName nvarchar(255) NULL`. MediaType Image=1 remains separate from the concrete MIME type.
+- TD-35 and TD-40 record the physical code/predicate parity mapping.
+
+This closes the Product Catalog documentation/design gaps for numeric codes and media metadata. It does not establish Domain enum implementations, EF mappings, SQL CHECK constraints, DbContexts, migrations, upload-service limits or SQL Server execution evidence. The next detailed design group is Suppliers and Procurement (TD-17 / TD-32C), while the complete Central and Branch physical-schema approval gate remains in force.
