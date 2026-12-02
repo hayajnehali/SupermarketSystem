@@ -80,7 +80,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 - Sales reporting calculates net sales using completed invoices and their related returns. It must never update historical invoice totals to represent a return.
 - **Owner-approved batch restoration policy (2026-12-01):** Never reopen or increase a depleted, transferred or closed original batch. For an inspected quantity approved as sellable, create a new Branch inventory batch at the accepted destination location, with its own Guid and immutable original quantity/cost snapshot. Preserve provenance to the original sale and every contributing original batch issue through `SalesReturnBatchAllocations` and the return/movement source references. The new batch uses the actual historical batch cost allocated to the returned quantity; do not infer FIFO/FEFO or substitute current product cost. Quarantined/damaged/expired quantities do not enter sellable stock. Creation of the new batch, return disposition and corresponding inventory movement/balance update are one Branch transaction. This closes the physical batch-restoration policy gate; SQL Server concurrency/lineage tests remain required.
 
-This decision resolves the return-document/invoice question only. It does not authorize DDL or migrations; print-artifact retention/versioning remains subject to the approved retention policy.
+This decision resolves the return-document/invoice and batch-restoration design questions. It does not authorize DDL or migrations. Versioned rendered invoice artifacts with SHA-256 metadata are the approved print-artifact direction; the retention duration remains subject to the legally validated retention matrix.
 
 ### 6.2 Physical inspection and disposition mapping
 
@@ -104,7 +104,7 @@ The logical TD-20 inspection/disposition tables are refined as follows so the ap
 - Application validation permits `ReturnToSellableStock` only for `Sellable` inspection; `Quarantine` only for `QuarantineOrReview` or `DamagedOrExpired`; and `AwaitCentralDisposalApproval` only for `DamagedOrExpired`.
 - The stock/quarantine/disposal effect and its disposition record commit atomically. An inspection alone never changes available stock.
 
-The above mapping makes the approved mixed-outcome behavior measurable and auditable. The owner-approved return-document treatment is recorded in §6.1. The physical batch-restoration policy remains an explicit design gate: this document does not decide how a sellable returned item is physically reintroduced when its original batch has been depleted, transferred or closed; that policy must not be inferred from the historical batch-cost reference.
+The above mapping makes the approved mixed-outcome behavior measurable and auditable. The owner-approved return-document treatment and batch-restoration policy are recorded in §6.1. The policy is resolved: a sellable returned quantity is restored through a new Branch batch with historical cost and original issue provenance. SQL Server concurrency and lineage tests remain required; do not reopen the original batch.
 
 ## 7. Paid invoice cancellation
 
