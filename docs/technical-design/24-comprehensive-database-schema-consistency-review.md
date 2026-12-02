@@ -435,3 +435,17 @@ This section makes the current status explicit across the historical audit trail
 5. **Physical schema approval remains outstanding.** The complete Central and Branch physical packages still require cross-document reconciliation and explicit owner approval. No DbContext, EF configuration, DDL or migration is authorized until that gate is complete.
 
 Use the latest explicit owner-approved decision records and TD-41 for current design status. Historical statements in earlier sections are retained for audit traceability only.
+
+
+## 15. Product Catalog code and media reconciliation — 2026-12-02
+
+The owner-approved Product Catalog numeric code assignments and ProductMedia metadata are reconciled across TD-16, TD-32B, TD-34, TD-35 and TD-40:
+
+- ProductBranchAvailabilityStatus: Permitted=1, NotPermitted=2.
+- ProductBarcodeType: EAN13=1, EAN8=2, UPCA=3, UPCE=4, ITF14=5, Code128=6, GS1_128=7, QRCode=8, GS1DataMatrix=9.
+- ProductMediaType: Image=1.
+- ProductRequestStatus: Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5.
+- ProductRequestDecision: Approve=1, Reject=2, ReturnForCorrection=3.
+- ProductMedia metadata: ContentType nvarchar(100) NOT NULL; SizeBytes bigint NOT NULL and >0; Sha256Hash binary(32) NOT NULL; OriginalFileName nvarchar(255) NULL. Image bytes remain in protected object storage.
+
+The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 now include these five non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog design gaps are closed for this review slice; the next detailed group is Suppliers and Procurement (TD-17 / TD-32C). The complete Central/Branch physical schema package still requires its final approval before persistence implementation.
