@@ -136,7 +136,7 @@
 | OrderNumber | nvarchar(50) | No | Unique human-readable reference |
 | CustomerId | uniqueidentifier | No | FK → crm.Customers |
 | BranchId | uniqueidentifier | No | FK → org.Branches; exactly one fulfillment branch |
-| SourceType | tinyint | No | OnlineStore / BranchCreatedPaidPickup |
+| SourceType | tinyint | No | OnlineStore=1 / BranchCreatedPaidPickup=2 / BranchCreatedUnpaidPickup=3 |
 | FulfillmentType | tinyint | No | Delivery / BranchPickup |
 | OrderStatus | tinyint | No | PendingPayment / Confirmed / Preparing / Ready / OutForDelivery / Delivered / PickupCompleted / Cancelled / Disputed / Closed |
 | CurrencyCode | char(3) | No | JOD for current project |
@@ -207,7 +207,7 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 | OrderId | uniqueidentifier | No | FK → Orders |
 | ReservationStatus | tinyint | No | Pending / Accepted / PaymentConfirmed / Released / Expired / Rejected |
 | RequestedAtUtc | datetime2(3) | No | UTC |
-| ExpiresAtUtc | datetime2(3) | No | RequestedAtUtc + approved 15-minute window |
+| ExpiresAtUtc | datetime2(3) | No | OnlineStore: RequestedAtUtc + 15 minutes; BranchCreatedUnpaidPickup: RequestedAtUtc + 5 hours |
 | PaymentConfirmedAtUtc | datetime2(3) | Yes | UTC |
 | ReleasedAtUtc | datetime2(3) | Yes | UTC |
 | ReleaseReason | tinyint | Yes | PaymentExpired / Cancelled / FulfillmentConsumed / CentralDecision |
@@ -216,8 +216,9 @@ Status transitions are append-only. Payment status is never encoded as an OrderS
 
 **Constraints**
 - Unique OrderId; alternate key (OrderReservationId, OrderId); one reservation per confirmed checkout. Reservation lifecycle changes are retained in OrderStatusHistory and synchronization events.
-- The 15-minute deadline is centrally calculated. Branch does not independently extend the deadline.
-- If payment is not confirmed by expiry, Central cancels the order and sends an idempotent release command.
+- The expiry deadline is centrally calculated by source: OnlineStore remains exactly 15 minutes; BranchCreatedUnpaidPickup is exactly 5 hours from its reservation request. Branch does not independently extend either deadline.
+- BranchCreatedUnpaidPickup is initiated by an authenticated Branch employee. Central creates the authoritative order/reservation; the assigned Branch accepts the physical stock reservation atomically.
+- If payment is not confirmed by the applicable expiry, Central cancels the order and sends an idempotent release command to the Branch. A late payment is recorded against the original cancelled order and cannot reactivate it, restore stock, or start fulfillment; it follows the approved late-payment handling path.
 - If payment is confirmed in time, the order proceeds to fulfillment; the 15-minute deadline no longer cancels it.
 - Late payment is recorded against the original cancelled order, does not restore it or re-reserve stock, and follows the approved refund/Central follow-up path.
 - Branch stock reservation acceptance is authoritative for physical stock exclusion. Because Branch creates one StockReservation per OrderLine, the Central OrderReservations header does not store one singular BranchStockReservationId; Branch rows are correlated by OrderReservationId + OrderLineId + SourceBranchId, with no cross-database FK.
@@ -366,11 +367,16 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | FulfillmentTaskId | uniqueidentifier | No | PK; UUID v4 |
 | OrderId | uniqueidentifier | No | FK → Orders |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
-| TaskType | tinyint | No | Picking / Delivery / Pickup |
+| TaskType | tinyint | No | Picking / Delivery / Pickup; one Picking task and exactly one terminal task (Delivery for Delivery orders, Pickup for BranchPickup orders) |
 | TaskStatus | tinyint | No | Assigned / InProgress / Blocked / Completed / Cancelled |
 | AssignedAtUtc | datetime2(3) | No | UTC |
 | CompletedAtUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Task cardinality and constraints**
+- Each order has exactly one `Picking` task and exactly one terminal task: `Delivery` for Delivery orders or `Pickup` for BranchPickup orders, created only after the order is paid/confirmed and the Branch stock reservation is accepted.
+- Enforce UNIQUE `(OrderId, TaskType)`; `BranchId` on every task must equal the order's assigned BranchId. A task type inconsistent with the order's FulfillmentType is rejected by Central Application validation.
+- Picking execution references only the Picking task; delivery assignment/attempt references only the Delivery task; pickup handover references only the Pickup task. Retries reuse the same task/OperationId and do not create duplicate tasks.
 
 **`FulfillmentExceptions`** — Branch fact; Central review copy
 
@@ -471,7 +477,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 - Unique Version; PointsValidityDays > 0.
 - Structured rule payloads are schema-validated and versioned; do not hardcode earning/redemption rates in invoice code.
 - Rule version applied is snapshotted in every loyalty transaction.
-- Points apply after discounts and are usable at Branch POS and Online Store under central rules.
+- Points apply after discounts. Customers may earn points from completed, paid Branch POS and Online Store sales under Central rules. Redemption is Online Store only; Branch POS redemption is disabled in this release.
 
 ### 7.2 `crm.LoyaltyAccounts` — Central; restricted Branch projection where required
 
@@ -543,7 +549,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 - Expiry posts an immutable Expire transaction and consumes the remaining points in the lot.
 - Return of goods creates an EarnReversal proportional to the returned value under the approved rules. Previously redeemed points are handled according to the approved refund/return policy and recorded as separate RedeemReversal/adjustment transactions; no ledger row is rewritten.
 - Points are credited only after completed sale and trusted payment confirmation.
-- Offline Branch point events are durably recorded and reconciled idempotently; Central remains the loyalty authority.
+- Offline Branch POS earning events are durably recorded as pending facts and reconciled idempotently; they do not increase the redeemable balance until Central validates and posts them. Branch POS cannot redeem points.
 
 ## 8. Customer complaints
 

@@ -169,7 +169,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `IN (1,2,3,4,5)` | TD-22 / TD-32I |
 | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `IN (1,2,3,4)` | TD-22 / TD-32I |
 | Central | `online.Carts.CartStatus` | `CK_Carts_CartStatus_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
-| Central and Branch order projection | `online.Orders.SourceType` | `CK_Orders_SourceType_Code` | `IN (1,2)` | TD-22 / TD-32I |
+| Central and Branch order projection | `online.Orders.SourceType` | `CK_Orders_SourceType_Code` | `IN (1,2,3)` | TD-22 / TD-32I |
 | Central and Branch order projection | `online.Orders.FulfillmentType` | `CK_Orders_FulfillmentType_Code` | `IN (1,2)` | TD-22 / TD-32I |
 | Central and Branch order projection | `online.Orders.OrderStatus` | `CK_Orders_OrderStatus_Code` | `IN (1,2,3,4,5,6,7,8,9,10)` | TD-22 / TD-32I |
 | Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | `CK_OrderStatusHistory_PreviousStatus_Code` | `IS NULL OR IN (1,2,3,4,5,6,7,8,9,10)` | TD-22 / TD-32I |
@@ -427,7 +427,7 @@ The owner approves the numeric mappings below for complete TD-22 catalogues. The
 | CustomerVerificationStatus | Pending=1, Verified=2, Expired=3, Failed=4, Locked=5 | Customer verification |
 | CustomerMergeResolutionStatus | Proposed=1, Approved=2, Rejected=3, Completed=4 | Customer merge |
 | CartStatus | Active=1, ConvertedToOrder=2, Abandoned=3 | Cart |
-| OrderSourceType | OnlineStore=1, BranchCreatedPaidPickup=2 | Orders |
+| OrderSourceType | OnlineStore=1, BranchCreatedPaidPickup=2, BranchCreatedUnpaidPickup=3 | Orders; owner-approved 2026-12-03 |
 | FulfillmentType | Delivery=1, BranchPickup=2 | Fulfillment |
 | OrderStatus | PendingPayment=1, Confirmed=2, Preparing=3, Ready=4, OutForDelivery=5, Delivered=6, PickupCompleted=7, Cancelled=8, Disputed=9, Closed=10 | Orders |
 | OrderReservationStatus | Pending=1, Accepted=2, PaymentConfirmed=3, Released=4, Expired=5, Rejected=6 | Reservations |
