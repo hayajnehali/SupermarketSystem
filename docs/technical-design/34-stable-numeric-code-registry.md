@@ -818,3 +818,16 @@ The owner approves recording the four complete code families already explicitly 
 ### 19.8 Registry-to-physical predicate value comparison
 
 [TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 198 physical rows across 174 registry families: **198/198 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+
+## 21. Branch access snapshot permission result catalogue — OWNER APPROVED (2026-12-02)
+
+The owner approves a dedicated final-result catalogue for Branch `org.BranchAccessSnapshotPermissions.Effect`:
+
+| Value | Meaning |
+|---|---|
+| Granted=1 | The permission is allowed after Central evaluates role permissions, employee grants/revocations, Branch assignment and applicable context. |
+| Denied=2 | The permission is explicitly denied as the final effective result. |
+
+This catalogue is not `EmployeePermissionGrantEffect`. Central `Grant=1` and `Revoke=2` describe permission-change operations and remain exclusive to `org.EmployeePermissionGrants.Effect`; they must not be reused for the Branch snapshot result. A permission absent from the active Branch snapshot is denied by default. The Branch physical column requires `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`.
+
+This approval closes the owner-choice gap for this catalogue only. It does not authorize EF Core mapping, DDL, DbContexts, migrations or deployment. SQL Server 2025 positive/negative constraint tests and metadata verification remain required under TD-36 and the existing physical-schema approval gates.
