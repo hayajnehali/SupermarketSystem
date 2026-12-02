@@ -53,6 +53,11 @@ Constraint names prefixed with **PROPOSED** below are deterministic names recomm
 The names in Section 2 are the recommended deterministic names for DDL. The following exact predicates are required; nullable fields must retain their nullable semantics:
 
 - Product status: `ProductStatus IN (1,2,3)`.
+- Product branch availability status: `AvailabilityStatus IN (1,2)`.
+- Product barcode type: `BarcodeType IN (1,2,3,4,5,6,7,8,9)`.
+- Product media type: `MediaType IN (1)`.
+- Product request status: `RequestStatus IN (1,2,3,4,5)` in both Branch-origin and Central-copy tables.
+- Product request decision: `Decision IN (1,2,3)`.
 - Product unit kind: `UnitKind IN (1,2,3,4,5)`.
 - Warehouse location type: `LocationType IN (1,2,3,4)`.
 - Inventory batch status: `BatchStatus IN (1,2,3,4,5)`.
@@ -100,9 +105,14 @@ Not every persisted code family is represented by a Domain enum. The Branch acce
 | Code family | Physical owner and column | Values | Required SQL CHECK | Semantics |
 |---|---|---|---|---|
 | BranchAccessSnapshotPermissionEffect | Branch `org.BranchAccessSnapshotPermissions.Effect` | Granted=1, Denied=2 | `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)` | Final effective permission result. Missing permission row in the active snapshot means denied by default. This is not Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`). |
+| ProductBranchAvailabilityStatus | Central and Branch projection `catalog.ProductBranchAvailability.AvailabilityStatus` | Permitted=1, NotPermitted=2 | `CK_ProductBranchAvailability_AvailabilityStatus_Code`: `AvailabilityStatus IN (1,2)` | Central-owned availability result. |
+| ProductBarcodeType | Central and Branch projection `catalog.ProductBarcodes.BarcodeType` | EAN13=1, EAN8=2, UPCA=3, UPCE=4, ITF14=5, Code128=6, GS1_128=7, QRCode=8, GS1DataMatrix=9 | `CK_ProductBarcodes_BarcodeType_Code`: `BarcodeType IN (1,2,3,4,5,6,7,8,9)` | Closed initial symbology catalogue; format-specific validation is defined in TD-32B §11.2. |
+| ProductMediaType | Central and Branch projection `catalog.ProductMedia.MediaType` | Image=1 | `CK_ProductMedia_MediaType_Code`: `MediaType IN (1)` | Media category; MIME encoding is stored separately in ContentType. |
+| ProductRequestStatus | Branch-origin and Central-copy `catalog.ProductRequests.RequestStatus` | Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5 | `CK_ProductRequests_RequestStatus_Code`: `RequestStatus IN (1,2,3,4,5)` | Same local code contract on both copies; no cross-database FK. |
+| ProductRequestDecision | Central `catalog.ProductRequestDecisions.Decision` | Approve=1, Reject=2, ReturnForCorrection=3 | `CK_ProductRequestDecisions_Decision_Code`: `Decision IN (1,2,3)` | Central decision authority. |
 
 This is a physical code-family mapping, not an additional Domain enum declaration. Central computes the result from role permissions, employee grants/revocations, Branch assignment and applicable context; Branch applies the stored result together with current local device/session context.
 
 ## 8. Audit outcome
 
-The current 19 Domain enums have been mapped to their owning physical columns and source specifications. This is a documentation-level parity baseline, not proof of implemented persistence. The next package must cover all remaining TD-34 code families, then implement and test the actual SQL/Domain/projection contracts after the existing schema approval gates are satisfied.
+The current 19 Domain enums have been mapped to their owning physical columns and source specifications. The five Product Catalog code families without current Domain enum owners are separately recorded in Section 7 and TD-34 §22. This is a documentation-level parity baseline, not proof of implemented persistence. The next package must cover all remaining TD-34 code families, then implement and test the actual SQL/Domain/projection contracts after the existing schema approval gates are satisfied.
