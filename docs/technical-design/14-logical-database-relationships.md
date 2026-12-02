@@ -88,7 +88,7 @@
 | `procurement.PurchaseOrders` | `procurement.PurchaseReceipts` | 1:N or 0..N | Receipt can be partial; exceptional receipt without PO is permitted only with central approval and recorded reason. |
 | `procurement.PurchaseReceipts` | `procurement.PurchaseReceiptLines` | 1:N | Receipt execution is Branch-owned; Central receives synchronized projection. |
 | `procurement.PurchaseOrderLines` | `procurement.PurchaseReceiptLines` | 1:N or 0..N | Optional on exceptional receipt; a receipt line may map to an approved PO line. |
-| `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:N | Each accepted received batch retains its own cost and optional expiry. Excess quantity is not available until Central approval. |
+| `procurement.PurchaseReceiptLines` | `inventory.InventoryBatches` | 1:0..1 | Each receipt line represents one physical supplier batch/lot and creates at most one Branch batch. Distinct supplier lots for the same PO line require distinct receipt lines. Branch uses the unique local FK from InventoryBatches.SourcePurchaseReceiptLineId; the Central receipt-line projection carries only the correlation GUID. |
 | `inventory.StockTransferLines` (Central) | `inventory.StockTransferReceiptLines` (Branch source; Central projection) | 1:N logical cross-site link | One transfer line may have multiple separately authorized receipt installments; each receipt line preserves its own Branch source identity and Central projection. |
 | `inventory.StockTransferReceiptLines` (Branch source; Central projection) | `inventory.InventoryBatches` (Branch source; Central projection) | 1:1 per receipt installment | Each accepted receipt line creates exactly one destination batch whose immutable OriginalQuantity equals that installment's accepted quantity. A StockTransferLine may therefore create multiple batches through multiple receipt lines. |
 | `inventory.StockTransferReceiptLines` (Branch source; Central projection) | `inventory.InventoryMovementLines` (Branch source; Central projection) | 1:1 per receipt installment | Each receipt line references the exact BranchTransferIn movement line that posts its batch and quantity. |
@@ -106,6 +106,8 @@
 | `procurement.SupplierReturns` | `procurement.SupplierReturnEvents` | 1:N | Branch preparation/handover and Central workflow events are correlated by GUID. |
 | `procurement.SupplierReturns` | `procurement.SupplierReturnSettlements` | 0..N | Central records the supplier compensation outcome; this is not a general ledger. |
 | `procurement.PurchaseReceiptLines` / `inventory.InventoryBatches` | `procurement.SupplierReturnLines` | 1:N | A return line must trace to received quantity/batch and cannot exceed quantity available for return. |
+
+**Procurement receiving lineage rule:** the Branch InventoryBatch owns the single FK to its source PurchaseReceiptLine; the reverse InventoryBatchId column is not stored on PurchaseReceiptLines. A filtered unique index on InventoryBatches.SourcePurchaseReceiptLineId enforces the 1:0..1 relationship. The Central projection has no cross-database FK.
 
 ## 5. Inventory, stocktaking, transfers and disposal
 
