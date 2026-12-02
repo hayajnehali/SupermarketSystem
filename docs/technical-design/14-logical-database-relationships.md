@@ -219,7 +219,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.Orders` | `online.OrderCancellationRequests` | 0..N | Customer requests cancellation before preparation; Central decides. |
 | `online.OrderCancellationRequests` | `online.OrderCancellationDecisions` | 1:N | Central decision history. |
 | `online.OrderCancellationDecisions` | `online.OrderCancellationDecisionLines` | 1:N | Central FK; each line records a disposition for one affected OrderLine. |
-| `online.OrderLines` | `online.OrderCancellationDecisionLines` | 1:N logical | Central same-database relationship; each decision line references exactly one line belonging to the same OrderId as its cancellation request/decision. Enforce composite same-order FK where the physical alternate key is available. |
+| `online.OrderLines` | `online.OrderCancellationDecisionLines` | 1:N | Central FK through OrderLineId; Application validation ensures the referenced line belongs to the order identified by the parent cancellation request/decision. |
 | `online.Orders` | `payments.PaymentTransactions` | 1:N | Central online payment transactions/attempts; late payments remain linked to the cancelled original order. |
 | `online.Orders` | `online.OrderNotifications` | 1:N | Central customer notifications (website and email). |
 | `online.OrderNotifications` | `online.NotificationDeliveryAttempts` | 1:N | Delivery results. |
