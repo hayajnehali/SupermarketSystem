@@ -803,3 +803,8 @@ The owner approves recording the four complete code families already explicitly 
 3. `InventoryDisposalRequestStatus` describes the request lifecycle. `InventoryDisposalDecision` is the separate, Central-owned final approval/rejection outcome. Neither status implies that physical disposal has occurred.
 4. Central quarantine/disposal rows are synchronized projections or approval records according to TD-32L ownership. Branch remains authoritative for physical stock execution and movement posting.
 5. These numeric mappings do not authorize new Domain enums, SQL DDL, EF persistence, DbContexts or migrations. The exact physical implementation remains gated by the full TD-32 review and final Central/Branch reconciliation.
+
+
+### 19.8 Registry-to-physical predicate value comparison
+
+[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 197 physical rows across 173 registry families: **197/197 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
