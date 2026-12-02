@@ -69,7 +69,7 @@ Each Branch database is authoritative only for that Branch's physical stock, bat
 - All balance quantities are non-negative and unavailable components cannot exceed OnHandQuantity.
 - Positive original batch quantity, positive movement-line quantity and non-negative batch/unit costs.
 - Local FKs from balances to location/batch; from batches to local warehouse and local product/unit projections where those projections exist.
-- SourcePurchaseReceiptLineId, SourceStockTransferLineId and all Central order/reservation/command IDs are correlation GUIDs unless a local authoritative copy exists.
+- `SourcePurchaseReceiptLineId` is a local FK to the authoritative Branch `procurement.PurchaseReceiptLines(PurchaseReceiptLineId)` and has a filtered unique index (`WHERE SourcePurchaseReceiptLineId IS NOT NULL`), enforcing at most one batch per receipt line. The synchronized Central receipt-line projection carries only the same correlation GUID; no cross-database FK is created. `SourceStockTransferLineId` and Central order/reservation/command IDs remain correlation GUIDs unless a local authoritative copy exists.
 - Filtered/conditional unique keys prevent duplicate reservation acceptance and duplicate source movement posting.
 - Stocktake lock scope indexes support product/location overlap checks; use a normalized lock scope model and transactionally enforce overlap.
 - Immutable movement rows are append-only; mutable batch/balance rows use rowversion.
