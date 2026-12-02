@@ -162,7 +162,7 @@ The approved customer session boundary is separate from employee sessions. Add t
 - Application authentication enforces the approved 30-minute idle timeout and absolute ExpiresAtUtc; a session is invalid when revoked, expired, idle, or its UserId is inactive/not Customer.
 - Refresh/rotation is atomic: revoke/consume the prior hash and persist the replacement hash in one Central transaction. Reuse of a consumed token family is rejected and audited.
 - Password reset, account disablement and security revocation revoke all active CustomerSessions for the user.
-- The table stores no password, raw access token, raw refresh token, OTP or provider secret. Exact session cookie/JWT transport and token lifetimes remain governed by the authentication security design; this table is the persistence/revocation boundary, not a token-format decision.
+- The table stores no password, raw access token, raw refresh token, OTP or provider secret. Customer browser token transport follows the approved Secure, HttpOnly and appropriately SameSite cookie contract with CSRF protection in TD-24 §13.1. Exact token format/claims and access/refresh lifetimes remain governed by the authentication security specification; this table is the persistence/revocation boundary, not a token-format decision.
 - Retention of expired/revoked session rows follows the centrally approved security retention policy; no unapproved fixed purge period is introduced.
 
 **Relationship:** auth.Users 1:N auth.CustomerSessions. Employee sessions remain in org.EmployeeSessions and are not represented in this table.
