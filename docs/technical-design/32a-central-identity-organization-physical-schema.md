@@ -209,3 +209,65 @@ These checks validate row-local codes only. Employee account/profile exclusivity
 TD-34 §21 is the authoritative numeric decision for Branch `org.BranchAccessSnapshotPermissions.Effect`: `Granted=1` and `Denied=2`. The named physical CHECK contract is `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`. A missing permission row in the active snapshot is denied by default. This final authorization result is not the Central grant/revoke operation catalogue.
 
 This section supersedes the historical unresolved note in §12. It changes the documented design contract only; it does not create an EF mapping, SQL constraint, migration or deployed database object.
+
+
+## 14. Owner-approved physical mapping closure — 2026-12-02
+
+The owner approved the following four refinements to close the remaining TD-32A identity/organization mapping gaps. These are physical-schema design contracts only; they do not authorize C# entities, EF Core mappings, DDL, migrations or deployment.
+
+### 14.1 Employee session idle-time tracking
+
+Add the following required column to `org.EmployeeSessions`:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| LastActivityAtUtc | datetime2(3) | No | UTC; initialized to IssuedAtUtc and updated only after successful authenticated activity |
+
+The 30-minute employee idle timeout is evaluated against `LastActivityAtUtc`. `LastCentralVerifiedAtUtc` remains exclusively the timestamp used for the approved 24-hour Central-verification/offline validity boundary; it must not be treated as an idle-activity timestamp. A session is idle-expired when its last successful activity is at least 30 minutes old. Activity must not extend the independent absolute/offline validity boundary or the session's configured absolute expiry. The same 30-minute idle policy continues to apply to Customer sessions using `auth.CustomerSessions.LastActivityAtUtc`.
+
+### 14.2 Device and active-branch consistency
+
+A device-bound employee session must reference a registered device belonging to the session's active branch. Enforce this invariant in SQL Server using a composite relationship:
+
+- Add an alternate unique key/index on `org.RegisteredDevices(DeviceId, BranchId)`.
+- Add a composite FK from `org.EmployeeSessions(DeviceId, ActiveBranchId)` to `org.RegisteredDevices(DeviceId, BranchId)`.
+- `DeviceId` remains nullable for sessions that are not device-bound. When it is non-null, the composite FK requires the registered device's BranchId to equal ActiveBranchId.
+- Retain the existing individual Employee, Identity user, Branch and Device relationships and the approved EmployeeId/IdentityUserId consistency relationship. No cascade delete.
+
+This is a database-enforced relationship invariant, not merely an Application validation rule.
+
+### 14.3 Complete IdentityRole physical mapping for `org.Roles`
+
+The existing `org.Roles` table remains the single role catalogue and is mapped to `IdentityRole<Guid>`; no `auth.Roles` table is introduced. Add and explicitly map these Identity fields:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| NormalizedName | nvarchar(256) | No | ASP.NET Core Identity normalized role name |
+| ConcurrencyStamp | nvarchar(64) | No | Identity optimistic-concurrency stamp |
+
+Required indexes and constraints:
+
+- Unique index on `NormalizedName`, named `UX_Roles_NormalizedName`.
+- Retain the existing unique `RoleCode` constraint/index independently.
+- The Application/Identity role-management workflow must populate and maintain Name, NormalizedName and ConcurrencyStamp consistently; normalized-name uniqueness is enforced by SQL Server.
+- Map `RoleId` explicitly to Identity's `Id` property and map all Identity fields explicitly. Do not create a second role store.
+
+### 14.4 Central actor foreign-key closure
+
+For actor columns whose contract guarantees that the actor is an actual Central user account, define an explicit FK to `auth.Users(UserId)`, with restrictive delete behavior:
+
+| Table | Actor column | Nullability | FK |
+|---|---|---:|---|
+| `auth.UserRoles` | AssignedByUserId | No | `auth.Users(UserId)` |
+| `org.EmployeeBranchAssignments` | AssignedByUserId | No | `auth.Users(UserId)` |
+| `org.RolePermissions` | GrantedByUserId | No | `auth.Users(UserId)` |
+| `org.EmployeePermissionGrants` | GrantedByUserId | No | `auth.Users(UserId)` |
+| `org.RegisteredDevices` | RevokedByUserId | Yes | `auth.Users(UserId)` when populated |
+| `org.EmployeeSessions` | RevokedByUserId | Yes | `auth.Users(UserId)` when populated |
+| `org.RuntimePolicies` | PublishedByUserId | No | `auth.Users(UserId)` |
+
+A nullable UserId actor FK represents a real user actor when populated; it must not be populated with fabricated IDs for System or Service actors. Where a workflow permits a System/Service actor, persist that actor through an explicit actor-kind/reference representation, separate from the nullable UserId FK. Actor-kind values and reference format must be specified by the owning audit/actor contract before implementation; they are not inferred or silently encoded as fake user accounts. Required user-actor columns remain non-null and cannot be substituted by a System/Service actor.
+
+### 14.5 Approval and implementation boundary
+
+These four refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the four design questions listed here, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity normalized-role uniqueness and actor FK integrity. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
