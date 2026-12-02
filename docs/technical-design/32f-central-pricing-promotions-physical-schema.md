@@ -141,7 +141,7 @@ Required fields:
 
 ## 10. Approval record
 
-The owner delegated detailed design decisions on 2026-11-28. The pricing/promotion physical decisions and initial allowlisted operator/reward catalogue are approved for mapping. The quota tables must be reconciled into TD-13/TD-14 and branch projection inventory before migrations.
+The owner delegated detailed design decisions on 2026-11-28. The pricing/promotion physical decisions and initial allowlisted operator/reward catalogue are approved for mapping. `PromotionUsageQuotas` and `CouponUsageQuotas` are already represented in TD-13 (Central authority and finite Branch quota projections) and TD-14 (Central 1:N relationships). Their exact physical contracts remain in TD-32F §§6.1–6.2 and §11. Branch-local quota projections preserve the Central quota GUID, source version and payload hash, with no cross-database FK; the Branch implementation register explicitly records these projections. This reconciles the design documentation only and does not authorize DDL, EF Core or migrations.
 
 
 ## 11. Proposed quota physical column contract based on approved quota direction (2026-11-29)
