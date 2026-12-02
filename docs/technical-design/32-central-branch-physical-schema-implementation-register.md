@@ -107,7 +107,7 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 ### 4.2 Read-only Central projections
 - Product catalogue: categories, brands, countries, products, branch availability, barcodes, units, conversions, composite components, attribute definitions/values and media metadata.
 - Supplier/product references and approved PO/receiving task projection where required.
-- Approved price/promotion/coupon snapshots and version metadata.
+- Approved price/promotion/coupon snapshots and version metadata, including read-only Branch projections of `pricing.PromotionUsageQuotas` and `pricing.CouponUsageQuotas`. Each projection preserves the Central quota GUID, source version and payload hash; it has no cross-database FK, and local quota consumption commits atomically with its redemption event.
 - Restricted customer/loyalty projections only for approved workflows; no local loyalty redemption.
 - Asset/reference and policy projections needed for Branch execution.
 - Each projection stores Central source ID, source version, synchronization metadata and local application status; it is never locally editable as master data.

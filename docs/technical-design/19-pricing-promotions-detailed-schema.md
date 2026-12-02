@@ -11,7 +11,7 @@
 ## 1. Pricing invariants
 
 1. Every PK is client-generated UUID v4 `Guid` / SQL Server `uniqueidentifier`; no integer identity PK.
-2. Prices/discounts use `decimal`, not floating point. JOD final invoice amounts are rounded to two decimals; internal calculations preserve appropriate precision. The approved technical half-rounding rule remains to be fixed before implementation.
+2. Prices/discounts use `decimal`, not floating point. Internal monetary values remain `decimal(18,3)` and intermediate unit-price, discount and calculation steps retain full approved precision without display rounding. At the final invoice payable/display boundary only, JOD amounts are rounded to two decimals using .NET `MidpointRounding.AwayFromZero` semantics. Central and Branch use the same canonical rounding contract; component-level rounding is not performed unless separately required and approved (TD-31 §7).
 3. All price and promotion effective instants use `datetime2(3)` UTC.
 4. A price is defined per Product + ProductUnit. Each approved selling unit can have its own price.
 5. The default base price is uniform across branches. A branch-specific exception is possible only when Central explicitly approves it.
@@ -20,7 +20,7 @@
 8. Offline branches use the latest successfully applied approved snapshot. An expired promotion is not applied; the approved base price remains the fallback.
 9. Before sale completion, the POS recalculates any cart affected by a price/promotion validity change, displays the change and requires cashier confirmation.
 10. The cashier cannot override a base price, promotion result or coupon eligibility.
-11. Promotion calculation follows the approved order: product-level promotions first; among eligible product promotions the best customer outcome is used unless Central explicitly permits stacking; basket promotions and coupons are not automatically combined; loyalty points are applied after discounts. The same discount must not be applied twice.
+11. Promotions do not stack by default. Explicitly stackable promotions require Central-approved compatibility settings and are evaluated deterministically by `Priority` descending, then stable `PromotionId` ascending. For non-stackable conflicts, the first eligible promotion in that order is selected. Product-level promotions are evaluated before basket-level promotions; coupons combine only where Central explicitly permits it; loyalty redemption is applied after discounts and remains Online-only. The same eligible quantity/value or discount identity must not be consumed twice (TD-31 §8; TD-32F §5).
 12. Promotion conditions, validity, customer/order usage limits and maximum benefit quantity are evaluated centrally or against the last approved local rules as permitted.
 
 ## 2. Placement
@@ -35,10 +35,12 @@
 | `pricing.PromotionConditions` | Authoritative | Read-only approved projection |
 | `pricing.PromotionRewards` | Authoritative | Read-only approved projection |
 | `pricing.Coupons` | Authoritative | Read-only approved projection where permitted |
+| `pricing.PromotionUsageQuotas` | Central-issued finite quota authority | Read-only Branch quota projection; same quota GUID/source version/payload hash, no cross-database FK |
+| `pricing.CouponUsageQuotas` | Central-issued finite quota authority | Read-only Branch quota projection; same quota GUID/source version/payload hash, no cross-database FK |
 | `pricing.CouponRedemptions` | Central online authority and consolidated history | Durable local redemption event for permitted Offline POS use |
 | `pricing.PromotionRedemptions` | Central online authority and consolidated history | Durable local promotion-usage event for POS Offline use |
 
-A Branch redemption event and its Central synchronized copy share the same GUID. There is no cross-database FK. Central reconciles usage after synchronization; an Offline branch must not silently invent a newer central usage state.
+A Branch redemption event and its Central synchronized copy share the same GUID. Branch quota projections preserve the Central quota GUID, source version and payload hash; there is no cross-database FK. Central reconciles usage after synchronization; an Offline branch must not silently invent a newer central usage state.
 
 ## 3. Base prices and publication versions
 
@@ -154,7 +156,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 | MaxBenefitQuantityPerOrder | decimal(18,3) | Yes | Optional benefit cap |
 | MaxBenefitQuantityPerCustomer | decimal(18,3) | Yes | Optional benefit cap |
 | MaxUsesPerCustomer | int | Yes | Optional use limit |
-| Priority | int | No | Deterministic tie-breaker after customer-benefit comparison |
+| Priority | int | No | Promotion precedence: descending Priority, then ascending stable PromotionId |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central creator |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
@@ -168,7 +170,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 - Published/active versions are immutable; modifications create a new version.
 - Product-level and basket-level scope is explicit.
 - Combination flags are set by Central; absence of an explicit allow means no stacking.
-- The engine first evaluates eligible product-level promotions, chooses the best customer result unless explicit stacking is enabled, then evaluates basket-level promotions/coupons according to the configured combination rules.
+- The engine evaluates product-level promotions before basket-level promotions. Eligible promotions follow deterministic precedence (`Priority` descending, then stable `PromotionId` ascending); stacking is disabled by default and requires explicit Central-approved compatibility settings. Coupons combine only where Central explicitly permits it.
 - The same promotion/discount identity cannot be applied twice to the same transaction line.
 
 ### 4.3 `pricing.PromotionConditions` — Central; approved Branch projection
@@ -195,7 +197,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 - Check ConditionGroup >= 0 and numeric thresholds are non-negative where used.
 - A condition row populates only the value fields required by its ConditionType; validate in application/domain logic.
 - Product/category references are local FKs in Central; Branch projection uses local catalog IDs only where present.
-- The exact allowlisted ConditionType/Operator catalogue is a code-level contract versioned with promotion schema.
+- The closed, versioned catalogues are: ConditionType `ProductMatch=1`, `CategoryMatch=2`, `MinimumQuantity=3`, `MinimumBasketAmount=4`; Operator `Equals=1`, `In=2`, `GreaterThan=3`, `GreaterOrEqual=4`, `LessThan=5`, `LessOrEqual=6`, `Between=7`; RewardType `PercentageDiscount=1`, `FixedMonetaryDiscount=2`, `FixedUnitPrice=3`, `FreeBonusQuantity=4`. Each ConditionType has a narrower valid Operator set enforced by Application/Domain validation. These assignments are governed by TD-32F and TD-34.
 
 ### 4.4 `pricing.PromotionRewards` — Central; approved Branch projection
 
@@ -281,26 +283,27 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Promotion → PromotionConditions and PromotionRewards is 1:N.
-- Coupon → CouponRedemptions is 1:N.
+- Promotion → PromotionConditions, PromotionRewards, PromotionRedemptions and PromotionUsageQuotas is 1:N.
+- Coupon → CouponRedemptions and CouponUsageQuotas is 1:N.
 - Promotion → PromotionRedemptions is 1:N.
 - Unique OperationId per processing scope and unique promotion/transaction/line combination prevent duplicate use.
 - Coupon code + transaction is unique; repeated checkout/POS retries return the original redemption result.
 - CouponRedemptions is the coupon-specific usage record; PromotionRedemptions is the general promotion usage record. Do not count a coupon twice when enforcing a shared promotion limit.
 - Online redemption is centrally validated. Branch Offline redemption is durably recorded locally and synchronized idempotently.
-- Usage limits are checked transactionally against the authoritative local/central scope available to the operation. Cross-branch global limits during disconnected Offline operation are a technical risk to resolve without changing approved business policy.
+- Central issues finite Branch-specific quotas so the sum of issued quotas cannot exceed configured global/customer caps. A capped promotion or coupon cannot be redeemed Offline without a valid matching quota; customer-specific limits require a customer-specific quota and a known customer, otherwise the capped redemption is rejected.
+- Branch quota consumption and its local redemption event commit atomically. Duplicate OperationId/redemption retries return the original outcome. Unused quota is reclaimed/reallocated only through a Central command after the Branch has synchronized and acknowledged its quota state (TD-32F §6).
 
 ## 6. Calculation and snapshot boundaries
 
 - Product price lookup resolves the active Product + ProductUnit price, applying a branch-specific exception only if Central has explicitly published one; otherwise use the uniform company-wide price.
 - The calculation engine evaluates only the latest valid local publication in Branch Offline mode.
-- Product-level promotions are evaluated first. Eligible competing promotions produce the best customer outcome unless explicit stacking is enabled.
+- Product-level promotions are evaluated before basket-level promotions. Promotions do not stack by default; eligible promotions use deterministic precedence (`Priority` descending, then `PromotionId` ascending), with explicit Central-approved compatibility required for stacking.
 - Basket-level promotions and coupons do not combine automatically; explicit Central combination settings are required.
 - Loyalty points are applied after discounts under the approved loyalty rules.
 - Promotion and coupon usage is recorded once per transaction/line and is idempotent.
 - POS invoice lines and online order lines retain snapshots of base unit price, applied promotion/coupon identifiers and versions, discount amounts, final unit/line values and calculation context. A later price/promotion change never recalculates a completed historical transaction.
 - If an open POS cart's price/promotion expires or changes, the cart is recalculated and the cashier must confirm the displayed change before payment.
-- JOD final invoice amounts are rounded to two decimal places. Internal values retain the approved precision; the exact half-rounding tie-breaker remains a pre-implementation technical decision.
+- Internal monetary values remain `decimal(18,3)` with no premature intermediate/component rounding. The final JOD invoice payable/display amount is rounded to two decimals using .NET `MidpointRounding.AwayFromZero` semantics; Central and Branch share the canonical rule (TD-31 §7).
 
 ## 7. Requirement traceability
 
@@ -311,20 +314,13 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 | PRC-08–PRC-10 / GAP-14 | BranchPricingSnapshots and versioned local projections; expiry/base-price fallback and historical snapshots |
 | PRC-11 | Decimal precision and JOD final rounding policy |
 | PRC-12 | Effective dates, cart reprice and confirmation; application workflow over price versions |
-| PRM-01–PRM-03 / GAP-13 | Combination flags, best-customer outcome, benefit caps, product-first and basket/coupon ordering |
+| PRM-01–PRM-03 / GAP-13 | Combination flags, deterministic precedence, explicit stacking, benefit caps, product-first and basket/coupon ordering |
 | CUP-01–CUP-03 | Centrally issued Coupons with validity, minimum order and usage limits |
 | UNT-02 | ProductPrices keyed by ProductUnitId |
 
-## 8. Technical risks for review
+## 8. Remaining review risks
 
-1. Define the exact PromotionCondition types/operators and supported RewardTypes; keep them allowlisted and versioned.
-2. Define how “best customer outcome” is calculated when two eligible promotions have equal monetary value; Priority is a deterministic tie-breaker only.
-3. Define exact precision and half-rounding tie-breaker before implementation; do not round internal quantities or unit prices prematurely.
-4. Define how promotion usage caps are enforced across branches during Offline operation. A disconnected branch cannot observe redemptions that occurred at other branches after disconnection; do not silently claim a globally exact cap unless a technical reservation/allocation mechanism is approved.
-5. Define whether coupons may be used in Offline POS under the centrally published policy and what local quota/usage behavior applies; the redemption event is designed for durable synchronization.
-6. Define publication atomicity and recovery if price data applies but promotion data fails (or vice versa); BranchPricingSnapshots must advance only when the combined approved publication is fully applied.
-7. Define how branch-specific price exceptions are approved, versioned and expired without violating the uniform default.
-8. Define promotion/coupon usage retention and the authoritative source for customer identity when POS is offline.
+1. Define promotion/coupon usage retention and archival duration through the legally validated retention/privacy matrix, and confirm the authoritative customer-identity source for Offline redemption workflows. These are evidence/policy gates; they do not reopen the approved quota-allocation, promotion-precedence, catalogue or rounding contracts.
 
 ## 9. Approval boundary and next step
 
