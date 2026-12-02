@@ -458,8 +458,10 @@ TD-32A §14.4 defines the following Central-local actor foreign keys. These rows
 | `auth.Users` | `org.EmployeeSessions` | 1:0..N | Nullable Central FK through `RevokedByUserId`; non-user actors require the explicit actor-kind/reference representation in TD-32A §14.4. |
 | `auth.Users` | `org.RuntimePolicies` | 1:N | Central FK through required `PublishedByUserId`. |
 | `org.RegisteredDevices` | `auth.LoginAttempts` | 1:0..N | Optional Central FK through `DeviceId` when the registered device is known; otherwise DeviceId is NULL. |
+| `org.Branches` | `org.RegisteredDevices` | 1:N | Central FK through required `BranchId`; each registered device belongs to one Branch. |
+| `org.Permissions` | `org.EmployeePermissionGrants` | 1:N | Central FK through required `PermissionId`; complements the Employee relationship in §2. |
 
-These actor relationships do not introduce a universal FK for generic `audit.AuditEntries.ActorId`; its polymorphic ActorType contract remains unchanged. They also do not create cross-database FKs or permit fabricated UserIds for System/Service actors.
+The `org.EmployeeSessions(DeviceId, ActiveBranchId)` relationship is additionally enforced by the composite FK to `org.RegisteredDevices(DeviceId, BranchId)` and the corresponding unique alternate key; a device-bound session cannot select a device from another Branch. These actor relationships do not introduce a universal FK for generic `audit.AuditEntries.ActorId`; its polymorphic ActorType contract remains unchanged. They also do not create cross-database FKs or permit fabricated UserIds for System/Service actors.
 
 ## 12. TD-32M inventory relationship reconciliation — 2026-11-29
 
