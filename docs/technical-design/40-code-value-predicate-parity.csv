@@ -196,3 +196,4 @@
 "TD-32M","269","Central","inventory.StocktakeVarianceDecisionAllocations.AllocationType","AllocationType","CK_StocktakeVarianceDecisionAllocations_AllocationType_Code","1;2;3","1;2;3","Match"
 "TD-32M","270","Central","inventory.StocktakeVarianceDecisionAllocations.CostBasisCode","CostBasisCode","CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code","1;2;3","1;2;3","Match"
 "TD-32E","123","Branch","inventory.StockReservations.ReleaseReason","StockReservation ReleaseReason","CK_StockReservations_ReleaseReason_Code","1;2;3;4","1;2;3;4","Match"
+"TD-32D","146","Branch","org.BranchAccessSnapshotPermissions.Effect","BranchAccessSnapshotPermissionEffect","CK_BranchAccessSnapshotPermissions_Effect_Code","1;2","1;2","Match"
