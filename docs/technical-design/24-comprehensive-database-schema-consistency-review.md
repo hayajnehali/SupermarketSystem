@@ -449,3 +449,16 @@ The owner-approved Product Catalog numeric code assignments and ProductMedia met
 - ProductMedia metadata: ContentType nvarchar(100) NOT NULL; SizeBytes bigint NOT NULL and >0; Sha256Hash binary(32) NOT NULL; OriginalFileName nvarchar(255) NULL. Image bytes remain in protected object storage.
 
 The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 now include these five non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog design gaps are closed for this review slice; the next detailed group is Suppliers and Procurement (TD-17 / TD-32C). The complete Central/Branch physical schema package still requires its final approval before persistence implementation.
+
+
+## 16. Procurement receipt/batch relationship and physical-schema reconciliation — 2026-12-02
+
+The Procurement review is reconciled across TD-17, TD-14, TD-32C, TD-32E and TD-34:
+
+1. **Receipt line to inventory batch — APPROVED.** One Branch `PurchaseReceiptLine` represents one physical supplier batch and maps to zero or one `InventoryBatch`. Distinct physical batches received against the same PO line use distinct receipt lines. The Branch-local FK is `InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the receipt-line alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)`, with a filtered unique index on non-null `SourcePurchaseReceiptLineId`. The redundant receipt-line `InventoryBatchId` is omitted to avoid a circular FK. Central synchronized copies use GUID correlation only.
+2. **PaymentReference collation — RECONCILED.** `Latin1_General_100_BIN2` is authoritative in TD-17 and TD-32C; the earlier generic “explicitly selected collation” wording is superseded.
+3. **Supplier payment OtherApproved CHECK — RECONCILED.** The canonical constraint name is `CK_SupplierPayments_OtherApproved_ExternalReference_Required`, aligned with TD-32C §14.1 and TD-34 §6.1; the former alternate name in TD-32C §12 is historical.
+4. **Procurement numeric catalogues — RECONCILED.** TD-34 §13 and §13.1/§16 are authoritative for the approved stable status/type values; TD-34 §6.1 records the physical named CHECK contracts. No new numeric values are introduced by this review.
+5. **Remaining evidence gates.** The relationship and physical design remain documentation-level contracts. EF mappings, DDL, migrations, SQL Server FK/unique-index positive and negative tests, transactional accepted/excess quantity tests, and SQL Server concurrency evidence remain outstanding until the complete Central/Branch physical schema package is approved. Supplier invoice document retention duration remains subject to the legally validated retention/privacy matrix.
+
+This reconciliation does not authorize DbContext, EF configuration, DDL or migration implementation.
