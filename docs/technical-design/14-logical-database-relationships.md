@@ -439,6 +439,30 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority and database as the Refund aggregate; SourceLineId is a polymorphic source GUID, not a universal FK. |
 | `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:0..1 | Central FK; exactly one final decision per request, enforced by UNIQUE on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`. A reconsideration after rejection is a new request, preserving the original request/decision history. |
 
+
+### 15.5 Central Identity/Organization actor and device-audit relationships
+
+TD-32A §14.4 defines the following Central-local actor foreign keys. These rows make the approved actor references explicit in the logical relationship inventory. Required actor columns reference a real Central user; nullable revocation actor columns may use the separately constrained System/Service representation defined by TD-32A. All user FKs use restrictive/no-action delete behavior.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| `auth.Users` | `org.Branches` | 1:N | Central FK through required `CreatedByUserId`; actor must be a real Central user. |
+| `auth.Users` | `org.Branches` | 1:0..N | Central FK through nullable `UpdatedByUserId`; NULL means no updater is recorded. |
+| `auth.Users` | `org.Employees` | 1:N | Central FK through required `CreatedByUserId`; actor must be a real Central user. |
+| `auth.Users` | `org.Employees` | 1:0..N | Central FK through nullable `UpdatedByUserId`; NULL means no updater is recorded. |
+| `auth.Users` | `auth.UserRoles` | 1:N | Additional Central FK through required `AssignedByUserId`; distinct from the membership's UserId relationship in §2. |
+| `auth.Users` | `org.EmployeeBranchAssignments` | 1:N | Central FK through required `AssignedByUserId`. |
+| `auth.Users` | `org.RolePermissions` | 1:N | Central FK through required `GrantedByUserId`. |
+| `auth.Users` | `org.EmployeePermissionGrants` | 1:N | Central FK through required `GrantedByUserId`. |
+| `auth.Users` | `org.RegisteredDevices` | 1:0..N | Nullable Central FK through `RevokedByUserId`; non-user actors require the explicit actor-kind/reference representation in TD-32A §14.4. |
+| `auth.Users` | `org.EmployeeSessions` | 1:0..N | Nullable Central FK through `RevokedByUserId`; non-user actors require the explicit actor-kind/reference representation in TD-32A §14.4. |
+| `auth.Users` | `org.RuntimePolicies` | 1:N | Central FK through required `PublishedByUserId`. |
+| `org.RegisteredDevices` | `auth.LoginAttempts` | 1:0..N | Optional Central FK through `DeviceId` when the registered device is known; otherwise DeviceId is NULL. |
+| `org.Branches` | `org.RegisteredDevices` | 1:N | Central FK through required `BranchId`; each registered device belongs to one Branch. |
+| `org.Permissions` | `org.EmployeePermissionGrants` | 1:N | Central FK through required `PermissionId`; complements the Employee relationship in §2. |
+
+The `org.EmployeeSessions(DeviceId, ActiveBranchId)` relationship is additionally enforced by the composite FK to `org.RegisteredDevices(DeviceId, BranchId)` and the corresponding unique alternate key; a device-bound session cannot select a device from another Branch. These actor relationships do not introduce a universal FK for generic `audit.AuditEntries.ActorId`; its polymorphic ActorType contract remains unchanged. They also do not create cross-database FKs or permit fabricated UserIds for System/Service actors.
+
 ## 12. TD-32M inventory relationship reconciliation — 2026-11-29
 
 TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
