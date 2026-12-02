@@ -120,7 +120,7 @@ It does not approve or start BranchDbContext, Branch EF persistence, SQL migrati
 
 ## 7. Existing Domain enum parity tests
 
-The existing Branch Domain and Central Product Catalog enums audited in TD-34 Section 18 must be covered by explicit value tests. Assert the exact name-to-byte mapping for ProductStatus, ProductUnitKind, WarehouseLocationType, InventoryBatchStatus, InventoryMovementType, StockReservationStatus, StockReservationReleaseReason, CashierShiftStatus, CashDrawerTransactionType, SuspendedSaleStatus, SalesInvoiceStatus, SalesReturnStatus, PaymentTransactionStatus, PaymentSourceType and PaymentConfirmationSource.
+The existing Branch Domain and Central Product Catalog enums audited in TD-34 Section 18 must be covered by explicit value tests. Assert the exact name-to-byte mapping for all 19 existing Domain enums: ProductStatus, ProductUnitKind, WarehouseLocationType, InventoryBatchStatus, InventoryMovementType, StockReservationStatus, StockReservationReleaseReason, CashierShiftStatus, CashDrawerTransactionType, SuspendedSaleStatus, SalesInvoiceStatus, SalesReturnStatus, PaymentTransactionStatus, PaymentSourceType, PaymentConfirmationSource, SalePaymentAllocationStatus, InventoryQuarantineReason, InventoryQuarantineStatus and InventoryDisposalRequestStatus.
 
 The Branch `PaymentSourceType` and `PaymentConfirmationSource` tests must assert only their Branch subsets (PosInvoice=1 and CashierRecorded=1). They must not be expanded to Central-only values. Central payment integration tests separately assert SourceType POSInvoice=1 / OnlineOrder=2 and ConfirmationSource CashierRecorded=1 / CentralProviderVerified=2. The two database schemas must reject unsupported values according to their own authority.
 
@@ -130,6 +130,10 @@ For nullable `StockReservationReleaseReason`, assert NULL is accepted while each
 ### 7.1 Branch access snapshot permission result
 
 For Branch `org.BranchAccessSnapshotPermissions.Effect`, test that `Granted=1` and `Denied=2` are accepted by `CK_BranchAccessSnapshotPermissions_Effect_Code`, while 0 and every undefined byte value are rejected. Verify that the active snapshot contains no row for a permission that is denied by default, and that an absent permission row never becomes an implicit grant. Keep this separate from Central `EmployeePermissionGrants.Effect`, where `Grant=1` and `Revoke=2` describe change operations.
+
+
+
+The four additional enums discovered in the source audit must also be included in reflection/value tests: `SalePaymentAllocationStatus` (Pending=1, Confirmed=2, Failed=3, Reversed=4), `InventoryQuarantineReason` (Damaged=1, Expired=2, NearExpiryHold=3, Other=4), `InventoryQuarantineStatus` (Active=1, ReleasedToSellable=2, DisposalRequested=3, Disposed=4) and `InventoryDisposalRequestStatus` (Submitted=1, UnderReview=2, Approved=3, Rejected=4). For each, test every defined value and undefined byte rejection at the application boundary; SQL Server 2025 allowlist tests are required for its mapped physical column. The `Other` quarantine reason additionally requires a non-empty description, which is an Application/Domain invariant separate from the numeric CHECK.
 
 ## 8. TD-20 POS and TD-21 payment code tests
 
