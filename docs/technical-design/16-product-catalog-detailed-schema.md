@@ -140,7 +140,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductBranchAvailabilityId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
-| AvailabilityStatus | tinyint | No | Permitted / NotPermitted |
+| AvailabilityStatus | tinyint | No | Permitted=1 / NotPermitted=2; stable code family |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
 | UpdatedAtUtc | datetime2(3) | No | UTC |
@@ -149,6 +149,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 **Constraints and indexes**
 - Unique ProductId + BranchId + EffectiveFromUtc.
+- Named CHECK `CK_ProductBranchAvailability_AvailabilityStatus_Code`: `AvailabilityStatus IN (1,2)`.
 - FKs to Products and Central org.Branches; restrict delete.
 - Check EffectiveToUtc is null or later than EffectiveFromUtc.
 - A filtered unique index or equivalent temporal validation must prevent overlapping active effective periods for the same ProductId + BranchId.
@@ -162,7 +163,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductUnitId | uniqueidentifier | Yes | Optional FK → ProductUnits when barcode identifies a particular selling/package unit |
 | BarcodeValue | nvarchar(64) | No | Canonical normalized barcode value |
-| BarcodeType | tinyint | No | Stable barcode format/type code |
+| BarcodeType | tinyint | No | EAN13=1, EAN8=2, UPCA=3, UPCE=4, ITF14=5, Code128=6, GS1_128=7, QRCode=8, GS1DataMatrix=9; stable symbology code |
 | IsPrimary | bit | No | At most one active primary barcode per product |
 | IsActive | bit | No | Deactivation preserves history |
 | CreatedAtUtc | datetime2(3) | No | UTC |
@@ -171,6 +172,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Named CHECK `CK_ProductBarcodes_BarcodeType_Code`: `BarcodeType IN (1,2,3,4,5,6,7,8,9)`.
 - Unique filtered index on BarcodeValue where IsActive = 1. This prevents the same active barcode being assigned to more than one active product.
 - Unique filtered index on ProductId where IsPrimary = 1 and IsActive = 1.
 - Optional composite FK (ProductId, ProductUnitId) to ensure the selected unit belongs to the same product; implement an alternate unique key on ProductUnits.
@@ -309,7 +311,11 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductMediaId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | StorageKey | nvarchar(500) | No | Protected storage/object key; not a public arbitrary URL |
-| MediaType | tinyint | No | Image type code |
+| MediaType | tinyint | No | Image=1; stable media category code |
+| ContentType | nvarchar(100) | No | Verified canonical MIME media type, e.g. image/jpeg |
+| SizeBytes | bigint | No | Actual stored object size in bytes; greater than zero |
+| Sha256Hash | binary(32) | No | SHA-256 digest of the exact stored object bytes |
+| OriginalFileName | nvarchar(255) | Yes | Original client filename for display/audit only; never used as a storage path |
 | AltTextAr | nvarchar(300) | Yes | Optional Arabic accessible description; paired with AltTextEn |
 | AltTextEn | nvarchar(300) | Yes | Optional English accessible description; paired with AltTextAr |
 | DisplayOrder | int | No | Non-negative order |
@@ -320,10 +326,13 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Named CHECK `CK_ProductMedia_MediaType_Code`: `MediaType IN (1)`.
+- CHECK `SizeBytes > 0`; `Sha256Hash` is fixed at 32 bytes by `binary(32)`.
+- Application upload validation verifies the actual file signature/content against the approved image MIME allowlist; do not trust the client-supplied ContentType or filename extension.
 - FK Product; restrict delete.
 - Unique filtered index on ProductId where IsPrimary = 1 and IsActive = 1.
 - Multiple images per product are supported.
-- Store image bytes in managed file/object storage; SQL stores metadata and protected references.
+- Store image bytes in managed file/object storage; SQL stores verified metadata and protected references.
 - Only Central Administration manages product media.
 
 ### 3.11 `catalog.ProductRequests`, `catalog.ProductRequestLines` and `catalog.ProductRequestDecisions`
@@ -336,7 +345,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | SourceBranchId | uniqueidentifier | No | Branch identity; FK only in Central copy to org.Branches |
 | RequestedByEmployeeId | uniqueidentifier | No | Employee GUID; Central copy may FK to org.Employees, Branch copy has no cross-db FK |
 | SubmittedAtUtc | datetime2(3) | No | UTC |
-| RequestStatus | tinyint | No | Submitted / UnderReview / Approved / Rejected / ReturnedForCorrection |
+| RequestStatus | tinyint | No | Submitted=1, UnderReview=2, Approved=3, Rejected=4, ReturnedForCorrection=5 |
 | RequestReason | nvarchar(500) | Yes | Reason |
 | ReceivedAtCentralUtc | datetime2(3) | Yes | Central receipt time; null in Branch origin copy |
 | RowVersion | rowversion | No | Concurrency token |
@@ -366,7 +375,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | ProductRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | ProductRequestId | uniqueidentifier | No | FK → Central ProductRequests |
-| Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
+| Decision | tinyint | No | Approve=1, Reject=2, ReturnForCorrection=3 |
 | Reason | nvarchar(1000) | No | Decision explanation |
 | DecidedByUserId | uniqueidentifier | No | Central actor reference |
 | DecidedAtUtc | datetime2(3) | No | UTC |
@@ -377,6 +386,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Central decisions are append-only; do not overwrite prior decisions.
 - Branch-originated request and Central received copy use the same ProductRequestId and line IDs; no cross-database FK.
 - An approved request does not itself create or activate a product. Central creates the actual Product and selects its branch availability after approval.
+- Named CHECK `CK_ProductRequests_RequestStatus_Code`: `RequestStatus IN (1,2,3,4,5)` on both Branch-origin and Central-copy tables.
+- Named CHECK `CK_ProductRequestDecisions_Decision_Code`: `Decision IN (1,2,3)` on the Central decision table.
 - Product requests and decisions are audited.
 - Required localized pairs are NOT NULL. Every optional localized pair has a CHECK constraint requiring both columns to be NULL or both to be NOT NULL; whitespace-only validation remains in Domain.
 - Column names, lengths and nullability for bilingual fields must match TD-32K identically in Central and Branch projections.
