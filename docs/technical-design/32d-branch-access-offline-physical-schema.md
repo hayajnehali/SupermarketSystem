@@ -53,7 +53,9 @@ Retain TD-15 columns: BranchAccessSnapshotPermissionId, BranchAccessSnapshotEmpl
 - Unique (BranchAccessSnapshotEmployeeId, PermissionCode).
 - Local FK only to BranchAccessSnapshotEmployees.
 - PermissionCode is a stable Central permission identifier; Branch cannot create or edit permissions.
-- Effective permission evaluation uses the snapshot's effective role/permission result and current local branch/device/session context.
+- `Effect` is a final effective permission result, not a grant/revoke operation: `Granted=1`, `Denied=2`. Central computes it after role permissions, employee grants/revocations, Branch assignment and applicable context; Branch combines the stored result with current local device/session context.
+- A missing `(BranchAccessSnapshotEmployeeId, PermissionCode)` row in the active snapshot is denied by default; do not synthesize a `Granted` row from absence.
+- Enforce `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`. This catalogue is independent of Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`).
 
 ### 2.4 `org.BranchAccessSnapshotDevices` — new Branch-local projection
 
@@ -138,3 +140,7 @@ The owner delegated detailed design decisions on 2026-11-28. The Branch snapshot
 ## 8. Branch device snapshot code constraints
 
 On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.
+
+## 9. Branch snapshot permission result code constraint
+
+For Branch `org.BranchAccessSnapshotPermissions`, enforce the final-result catalogue with named CHECK constraint `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)`, where `Granted=1` and `Denied=2`. A missing permission row in the active snapshot is denied by default. This result catalogue is independent of Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`); the latter records permission-change operations, not the final snapshot result. Snapshot application must reject unknown Effect values before activating the snapshot.

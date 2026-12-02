@@ -11,11 +11,11 @@
 5. Domain enums and SQL CHECK constraints must accept the same set and reject unknown values.
 6. A tinyint sequence/count/attempt field is not an enum.
 7. Cross-database projections preserve the source code meaning; they do not silently define another catalogue.
-8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15. TD-15 `org.BranchAccessSnapshotPermissions.Effect` remains unresolved because its exact meaning/catalogue is not enumerated.
+8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15. Branch `org.BranchAccessSnapshotPermissions.Effect` is a separate final-result catalogue approved in Section 21; it must not reuse Central `EmployeePermissionGrantEffect`.
 
 ## 2. Numeric assignments already explicit in approved sources
 
-These are recorded from existing sources, not newly assigned here. `org.BranchAccessSnapshotEmployees.EmploymentStatus` reuses EmployeeStatus. `org.BranchAccessSnapshotPermissions.Effect` remains unassigned; TD-15 describes only an “effective permission result” and does not publish a closed catalogue.
+These are recorded from existing sources, not newly assigned here. `org.BranchAccessSnapshotEmployees.EmploymentStatus` reuses EmployeeStatus. The Branch snapshot permission result is separately owner-approved in Section 21.
 
 | Code family / logical field | Existing values | Source |
 |---|---|---|
@@ -24,6 +24,7 @@ These are recorded from existing sources, not newly assigned here. `org.BranchAc
 | BranchStatus | Active=1, Suspended=2 | TD-15 / TD-32A |
 | EmployeeStatus | Active=1, Suspended=2, Ended=3 | TD-15 / TD-32A |
 | EmployeePermissionGrantEffect | Grant=1, Revoke=2 | TD-15 / TD-32A |
+| BranchAccessSnapshotPermissionEffect | Granted=1, Denied=2 | TD-15 / TD-32D; owner-approved Section 21 |
 | Refresh-token RevocationReason | Logout=1, PasswordChanged=2, AccountDisabled=3, SecurityAction=4, Rotation=5 | TD-32A |
 | ProductStatus | Draft=1, Active=2, Inactive=3 | Domain; TD-32B |
 | ProductUnitKind | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Domain; TD-32B |
@@ -326,6 +327,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `org.Employees.EmploymentStatus` | `CK_Employees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
 | Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
 | Central | `org.EmployeePermissionGrants.Effect` | `CK_EmployeePermissionGrants_Effect_Code` | `IN (1,2)` | TD-15 / TD-32A |
+| Branch | `org.BranchAccessSnapshotPermissions.Effect` | `CK_BranchAccessSnapshotPermissions_Effect_Code` | `IN (1,2)` | TD-15 / TD-32D |
 | Central and Branch catalogue projection | `catalog.ProductAttributeDefinitions.ValueType` | `CK_ProductAttributeDefinitions_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Central and Branch catalogue projection | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Branch and Central invoice-history copy | `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `IN (1,2,3,4)` | TD-32G / TD-32K |
@@ -336,11 +338,11 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-The reviewed TD-32A through TD-32M physical specifications now enumerate named allowlist constraints for all assigned persisted numeric code columns, including Central/Branch copies and intentionally narrower Branch subsets. One TD-15 field remains intentionally unassigned: `org.BranchAccessSnapshotPermissions.Effect`, whose symbolic meaning and closed values are not defined. The next gate is to resolve that single catalogue, then verify actual SQL DDL/migrations and SQL Server 2025 tests; this statement does not claim constraints are already deployed.
+The reviewed TD-32A through TD-32M physical specifications enumerate named allowlist constraints for assigned persisted numeric code columns, including the Branch snapshot permission result catalogue. The catalogue is design-approved only; actual SQL DDL/migrations and SQL Server 2025 tests remain separate gates, and this statement does not claim constraints are deployed.
 
 
 
-No SQL implementation parity is claimed by this documentation audit. The sole remaining code-catalogue decision is `org.BranchAccessSnapshotPermissions.Effect`; after owner resolution, remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
+No SQL implementation parity is claimed by this documentation audit. Branch `org.BranchAccessSnapshotPermissions.Effect` is now catalogue-approved; remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
 
 ### 6.3 Domain enum parity observed in the current repository
 
@@ -780,17 +782,17 @@ The current 15 persisted Domain enum declarations are mapped to their source fil
 
 ### 19.5 Structured physical CHECK source manifest
 
-[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 210 source references expanded to one row per named constraint occurrence (194 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
+[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 211 source references expanded to one row per named constraint occurrence (195 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
 
 
 ### 19.6 Normalized code-family physical mapping
 
-[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 197 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
+[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 198 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
 
 
 ### 19.7 TD-34 registry-family coverage audit
 
-[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 173 registry family labels from Sections 2 and 8–16 plus the newly closed Section 20 inventory families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 173 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
+[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 174 registry family labels from Sections 2 and 8–16 plus the newly closed Section 20 inventory families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 173 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
 
 
 ## 20. Inventory quarantine and disposal code families — OWNER APPROVED (2026-12-02)
@@ -815,4 +817,17 @@ The owner approves recording the four complete code families already explicitly 
 
 ### 19.8 Registry-to-physical predicate value comparison
 
-[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 197 physical rows across 173 registry families: **197/197 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 198 physical rows across 174 registry families: **198/198 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+
+## 21. Branch access snapshot permission result catalogue — OWNER APPROVED (2026-12-02)
+
+The owner approves a dedicated final-result catalogue for Branch `org.BranchAccessSnapshotPermissions.Effect`:
+
+| Value | Meaning |
+|---|---|
+| Granted=1 | The permission is allowed after Central evaluates role permissions, employee grants/revocations, Branch assignment and applicable context. |
+| Denied=2 | The permission is explicitly denied as the final effective result. |
+
+This catalogue is not `EmployeePermissionGrantEffect`. Central `Grant=1` and `Revoke=2` describe permission-change operations and remain exclusive to `org.EmployeePermissionGrants.Effect`; they must not be reused for the Branch snapshot result. A permission absent from the active Branch snapshot is denied by default. The Branch physical column requires `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`.
+
+This approval closes the owner-choice gap for this catalogue only. It does not authorize EF Core mapping, DDL, DbContexts, migrations or deployment. SQL Server 2025 positive/negative constraint tests and metadata verification remain required under TD-36 and the existing physical-schema approval gates.

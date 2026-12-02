@@ -283,7 +283,7 @@ A branch database does not contain the full Central employee directory. It conta
 | BranchAccessSnapshotEmployeeId | uniqueidentifier | No | FK → local snapshot employee |
 | BranchId | uniqueidentifier | No | Branch identity value validated against hosting branch configuration; no Central FK |
 | PermissionCode | nvarchar(120) | No | Stable central permission code |
-| Effect | tinyint | No | Effective permission result; closed numeric catalogue is not yet defined. Do not assign values or implement this column until the owner approves its exact semantics and allowlist. |
+| Effect | tinyint | No | Branch snapshot result catalogue: `Granted=1` means the permission is effectively allowed after Central evaluates roles, employee grants/revocations, branch assignment and applicable context; `Denied=2` means the explicit final denial result. This is not the `EmployeePermissionGrantEffect` catalogue (`Grant=1`, `Revoke=2`), which records Central grant/revocation operations. No row for a permission in the active snapshot means denied by default. Enforce `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)`. |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
 

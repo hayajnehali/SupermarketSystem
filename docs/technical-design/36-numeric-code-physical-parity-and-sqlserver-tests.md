@@ -127,6 +127,10 @@ The Branch `PaymentSourceType` and `PaymentConfirmationSource` tests must assert
 For nullable `StockReservationReleaseReason`, assert NULL is accepted while each defined member is accepted and undefined non-null bytes are rejected. For every non-nullable enum-backed physical field, assert all approved values persist and undefined values violate the corresponding named SQL CHECK. These tests run against SQL Server 2025 after the constraints are implemented; unit tests of enum declarations do not replace database tests.
 
 
+### 7.1 Branch access snapshot permission result
+
+For Branch `org.BranchAccessSnapshotPermissions.Effect`, test that `Granted=1` and `Denied=2` are accepted by `CK_BranchAccessSnapshotPermissions_Effect_Code`, while 0 and every undefined byte value are rejected. Verify that the active snapshot contains no row for a permission that is denied by default, and that an absent permission row never becomes an implicit grant. Keep this separate from Central `EmployeePermissionGrants.Effect`, where `Grant=1` and `Revoke=2` describe change operations.
+
 ## 8. TD-20 POS and TD-21 payment code tests
 
 ### 8.1 POS sales, cancellation and returns

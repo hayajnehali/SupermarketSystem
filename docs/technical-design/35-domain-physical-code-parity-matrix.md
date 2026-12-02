@@ -84,6 +84,16 @@ Known remaining work includes:
 6. Do not claim any constraint is deployed until SQL Server metadata tests query `sys.check_constraints` and verify the exact name, parent table and definition.
 7. Do not begin BranchDbContext, EF configurations or migrations until the separate Branch physical-schema groups and final Central/Branch reconciliation are approved.
 
-## 7. Audit outcome
+## 7. Non-Domain persisted code catalogue
+
+Not every persisted code family is represented by a Domain enum. The Branch access snapshot stores a precomputed authorization result, so its closed numeric catalogue is tracked separately from the Central grant/revocation operation enum:
+
+| Code family | Physical owner and column | Values | Required SQL CHECK | Semantics |
+|---|---|---|---|---|
+| BranchAccessSnapshotPermissionEffect | Branch `org.BranchAccessSnapshotPermissions.Effect` | Granted=1, Denied=2 | `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)` | Final effective permission result. Missing permission row in the active snapshot means denied by default. This is not Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`). |
+
+This is a physical code-family mapping, not an additional Domain enum declaration. Central computes the result from role permissions, employee grants/revocations, Branch assignment and applicable context; Branch applies the stored result together with current local device/session context.
+
+## 8. Audit outcome
 
 The current 15 Domain enums have been mapped to their owning physical columns and source specifications. This is a documentation-level parity baseline, not proof of implemented persistence. The next package must cover all remaining TD-34 code families, then implement and test the actual SQL/Domain/projection contracts after the existing schema approval gates are satisfied.

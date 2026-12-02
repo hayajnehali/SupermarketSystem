@@ -172,3 +172,4 @@
 "OrderNotificationType","16","666","OrderNotificationType","ExactNameMatch","1","online.OrderNotifications.NotificationType","Scope per row/source","CK_OrderNotifications_NotificationType_Code"
 "PickupNonCollectionDecision","16","668","PickupNonCollectionDecision","ExactNameMatch","1","fulfillment.PickupNonCollectionDecisions.Decision","Scope per row/source","CK_PickupNonCollectionDecisions_Decision_Code"
 "WeightSource","10","485","WeightSource","ExactNameMatch","1","sales.SalesInvoiceLines.WeightSource","Branch or synchronized history","CK_SalesInvoiceLines_WeightSource_Code"
+"BranchAccessSnapshotPermissionEffect","2","27","BranchAccessSnapshotPermissionEffect","ExactNameMatch","1","org.BranchAccessSnapshotPermissions.Effect","Branch","CK_BranchAccessSnapshotPermissions_Effect_Code"
