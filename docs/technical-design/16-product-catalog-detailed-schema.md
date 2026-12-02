@@ -50,7 +50,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 |---|---|---:|---|
 | ProductCategoryId | uniqueidentifier | No | PK; UUID v4 |
 | ParentCategoryId | uniqueidentifier | Yes | Self-FK → ProductCategories |
-| CategoryCode | nvarchar(50) | No | Unique stable code |
+| CategoryCode | nvarchar(50) | No | Unique stable code; preserve entered casing and compare case-insensitively/accent-sensitively using the approved column collation in TD-32B §10. |
 | NameAr | nvarchar(150) | No | Arabic category name |
 | NameEn | nvarchar(150) | No | English category name |
 | DescriptionAr | nvarchar(500) | Yes | Optional Arabic description; paired with DescriptionEn |
@@ -65,7 +65,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 **Constraints and indexes**
 - PK clustered on ProductCategoryId.
-- Unique index on CategoryCode.
+- Unique index on CategoryCode using the approved case-insensitive/accent-sensitive comparison collation; preserve the original stored text exactly. See TD-32B §10.
 - FK ParentCategoryId → ProductCategories; restrict delete.
 - Check DisplayOrder >= 0 and ParentCategoryId <> ProductCategoryId.
 - Prevent category cycles in the application/domain validation; a simple self-FK alone cannot prevent deeper cycles.
@@ -107,7 +107,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | ProductId | uniqueidentifier | No | PK; UUID v4 |
-| SKU | nvarchar(60) | No | Unique; distinct size/type is a distinct product/SKU |
+| SKU | nvarchar(60) | No | Globally unique; preserve submitted text exactly and compare case-insensitively using the approved explicit SQL collation in TD-32B §2.1; distinct size/type is a distinct product/SKU |
 | NameAr | nvarchar(200) | No | Arabic product name |
 | NameEn | nvarchar(200) | No | English product name |
 | DescriptionAr | nvarchar(2000) | Yes | Optional Arabic display description; paired with DescriptionEn |
@@ -126,7 +126,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- PK clustered on ProductId; unique index on SKU.
+- PK clustered on ProductId; globally unique index on SKU using the approved case-insensitive comparison collation; preserve the original stored SKU text exactly.
 - FKs to category, brand and country; restrict delete.
 - Check ProductStatus is a defined value.
 - An inactive product cannot be used for new sale, purchase or order operations; historical references remain valid.
@@ -198,6 +198,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 **Constraints and indexes**
 - Unique ProductId + UnitCode.
+- Unique alternate key on (ProductId, ProductUnitId), retained alongside the ProductUnitId PK, so dependent composite FKs prove the unit belongs to the referenced product.
 - Unique filtered index on ProductId where IsInventoryBaseUnit = 1; domain validation ensures at least one base unit before product activation.
 - Check QuantityPrecision between 0 and 3.
 - Check open-pack/weight flags are compatible with the selected unit configuration; exact allowed combinations are validated in the domain model.
@@ -219,10 +220,11 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Composite FKs ensure both units belong to ProductId.
+- Composite FKs ensure both FromProductUnitId and ToProductUnitId belong to ProductId through the ProductUnits alternate key (ProductId, ProductUnitId).
 - Check ConversionFactor > 0 and FromProductUnitId <> ToProductUnitId.
 - Unique ProductId + FromProductUnitId + ToProductUnitId + EffectiveFromUtc.
 - Conversion direction is explicit; do not silently assume the inverse factor is always stored.
+- Effective-date overlap for the same ProductId/FromProductUnitId/ToProductUnitId is rejected transactionally by the Application layer; a row-local CHECK is insufficient.
 - Internal conversion calculations preserve precision and apply the approved quantity rounding policy only at the defined business boundary.
 
 ### 3.8 `catalog.CompositeProductComponents` — Central
@@ -244,7 +246,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Composite FK (ComponentProductId, ComponentProductUnitId) ensures the unit belongs to the component product.
 - Check ComponentQuantity > 0.
 - Unique CompositeProductId + ComponentProductId + ComponentProductUnitId + EffectiveFromUtc.
-- Application validation prevents circular/nested component cycles unless an explicit later design approves them.
+- Application validation prevents direct and indirect component cycles. No business maximum nesting depth is imposed in this release; the implementation must apply a conservative traversal guard against pathological depth, as required by TD-32B §2.7.
 - The composite product has one total selling price through Pricing; component costs are calculated from the actual component batches issued during sale and stored with the sale.
 
 ### 3.9 `catalog.ProductAttributeDefinitions` and `catalog.ProductAttributes` — Central
@@ -276,6 +278,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductAttributeId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductAttributeDefinitionId | uniqueidentifier | No | FK → ProductAttributeDefinitions |
+| ValueType | tinyint | No | Persisted Text=1, Number=2, Boolean=3, Date=4; must match the referenced definition ValueType, with the allowlist CHECK defined in TD-32B §5 / TD-34 |
 | TextValueAr | nvarchar(2000) | Yes | Arabic text value; populated together with TextValueEn for Text ValueType |
 | TextValueEn | nvarchar(2000) | Yes | English text value; populated together with TextValueAr for Text ValueType |
 | NumberValue | decimal(18,6) | Yes | Used for numeric attributes/measurements |
@@ -287,6 +290,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 **Constraints and indexes**
 - Unique AttributeCode.
 - Unique ProductId + ProductAttributeDefinitionId.
+- CHECK ValueType IN (1,2,3,4); Application validation also requires ProductAttributes.ValueType to equal the referenced ProductAttributeDefinitions.ValueType.
 - Check that exactly one logical typed value group is populated: the pair (TextValueAr, TextValueEn), NumberValue, BooleanValue or DateValue. For Text, both language columns are populated together; the other three groups remain null.
 - Application validation additionally confirms that the populated logical group matches the referenced definition ValueType; SQL CHECK cannot inspect another row.
 - A definition with ProductCategoryId = null is global and is available to products in every category.
