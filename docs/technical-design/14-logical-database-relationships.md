@@ -222,18 +222,18 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.Orders` | `payments.PaymentTransactions` | 1:N | Central online payment transactions/attempts; late payments remain linked to the cancelled original order. |
 | `online.Orders` | `online.OrderNotifications` | 1:N | Central customer notifications (website and email). |
 | `online.OrderNotifications` | `online.NotificationDeliveryAttempts` | 1:N | Delivery results. |
-| `online.Orders` | `fulfillment.FulfillmentTasks` | 1:N | Central assignment; operational work projection at the assigned Branch. |
+| `online.Orders` | `fulfillment.FulfillmentTasks` | 1:2 | Central assignment; exactly one Picking task and one terminal Delivery/Pickup task per paid order, both scoped to the order's assigned Branch; UNIQUE `(OrderId, TaskType)`. |
 | `fulfillment.FulfillmentTasks` | `fulfillment.FulfillmentExceptions` | 1:N | Branch reports shortages/unavailability to Central. |
 | `fulfillment.FulfillmentExceptions` | `fulfillment.FulfillmentExceptionDecisions` | 1:N | Central alone decides the order-level outcome. |
-| `fulfillment.FulfillmentTasks` | `fulfillment.PickingSessions` | 1:N | Branch execution. |
+| `fulfillment.FulfillmentTasks` | `fulfillment.PickingSessions` | 1:0..1 | Branch execution; one session for the order's Picking task. Task GUID is a cross-database correlation, not a Branch FK. |
 | `fulfillment.PickingSessions` | `fulfillment.PickingLines` | 1:N | Picked quantities and barcode checks. |
 | `fulfillment.PickingLines` | `fulfillment.PickingLineScans` | 1:N | Each scan attempt is retained with match/mismatch result. |
-| `fulfillment.FulfillmentTasks` | `fulfillment.DeliveryAssignments` | 0..N | Central assignment history; one active assignment at a time if policy requires. |
-| `fulfillment.DeliveryAssignments` | `fulfillment.DeliveryAttempts` | 1:0..1 | The approved single customer delivery attempt is enforced by a unique constraint on the order/assignment business key. Technical retries of saving/synchronizing the same attempt do not create another attempt. |
+| `fulfillment.FulfillmentTasks` | `fulfillment.DeliveryAssignments` | 1:0..N | Central assignment history for Delivery tasks only; one active assignment at a time. Picking/Pickup tasks cannot be assigned to delivery employees. |
+| `fulfillment.DeliveryAssignments` | `fulfillment.DeliveryAttempts` | 1:0..1 | The approved single customer delivery attempt belongs to the order's Delivery task; enforce one attempt per OrderId. DeliveryAttemptId in Central disputes is a Branch-originated GUID correlation, not a cross-database FK. Technical retries do not create another attempt. |
 | `fulfillment.DeliveryAttempts` | `fulfillment.FailedDeliveryReturns` | 0..1:1 | A failed single delivery attempt results in goods being returned to the responsible branch. |
 | `fulfillment.FailedDeliveryReturns` | `fulfillment.FailedDeliveryReturnLines` | 1:N | Returned order items and quantities. |
 | `fulfillment.FailedDeliveryReturnLines` | `fulfillment.DeliveryReturnInspections` | 1:N | Returned goods are inspected before inventory disposition. |
-| `fulfillment.FulfillmentTasks` | `fulfillment.PickupHandovers` | 0..1:N | Pickup branch execution and handover evidence. |
+| `fulfillment.FulfillmentTasks` | `fulfillment.PickupHandovers` | 1:0..1 | Branch pickup execution for Pickup tasks only; one final handover record per Pickup task/order. Task GUID is a cross-database correlation, not a Branch FK. |
 | `fulfillment.PickupRetentionPolicies` | `fulfillment.PickupNonCollectionCases` | 1:N | Central retention policy governs uncollected paid pickup cases. |
 | `fulfillment.PickupNonCollectionCases` | `fulfillment.PickupNonCollectionDecisions` | 1:N | Central decision history; stock is not automatically returned. |
 | `online.Orders` | `fulfillment.DeliveryDisputes` | 1:N | Central dispute records; no customer objection deadline is introduced. |
@@ -348,7 +348,7 @@ The following relationships are added/clarified by the later physical supplement
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central FK; quotas are finite and versioned by promotion/Branch/period as defined in TD-32F. Branch copies are local quota projections with no cross-database FK. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central FK; finite quota allocation for Branch offline use. Branch copies are projections; central/customer/global cap reconciliation remains authoritative. |
 | `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK; the Central read projection uses Central-local composite FKs to the assigned order and reservation. |
-| `online.Orders` | `fulfillment.FulfillmentTasks` | 1:0..1 active task | Central logical relationship; unique OrderId for the first-release task model. Retries are idempotent operations, not duplicate active tasks. |
+| `online.Orders` | `fulfillment.FulfillmentTasks` | 1:2 after payment/stock acceptance | Exactly one Picking task and one terminal Delivery/Pickup task; UNIQUE `(OrderId, TaskType)`. Task creation is deferred until valid payment and accepted Branch reservation. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointTransactions` | 1:N | Central FK; immutable ledger. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointLots` | 1:N | Central FK; earning lots are consumed deterministically. |
 | `crm.LoyaltyPointTransactions` | `crm.LoyaltyPointLotAllocations` | 1:N | Central FK; redemption allocations link one redemption transaction to consumed point lots. |
