@@ -797,7 +797,7 @@ The current 19 persisted Domain enum declarations are mapped to their source fil
 
 ### 19.7 TD-34 registry-family coverage audit
 
-[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 179 registry family labels from Sections 2 and 8–16 plus the newly closed Section 20 inventory families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 178 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
+[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 179 registry family labels from Sections 2, 8–16 and 20–22, including the newly approved Product Catalog families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 178 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
 
 
 ## 20. Inventory quarantine and disposal code families — OWNER APPROVED (2026-12-02)
