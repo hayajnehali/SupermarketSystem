@@ -90,7 +90,7 @@
 | ProductId | uniqueidentifier | No | Central product GUID; local FK only if local Catalog projection exists |
 | ProductUnitId | uniqueidentifier | No | Central unit GUID; local FK only if local Catalog projection exists |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
-| SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Source receipt-line GUID; local FK to Procurement projection only if colocated |
+| SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Source Branch PurchaseReceiptLine GUID; local FK to authoritative Branch procurement row; correlation only in Central projections |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
 | SourceStockTransferReceiptLineId | uniqueidentifier | Yes | Unique receipt-installment GUID; one destination batch per accepted installment |
 | BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
@@ -103,6 +103,7 @@
 
 **Constraints and indexes**
 - Check OriginalQuantity > 0 and UnitCost >= 0.
+- For Branch-authoritative inventory, `SourcePurchaseReceiptLineId` has a local FK to `procurement.PurchaseReceiptLines(PurchaseReceiptLineId)` and a filtered unique index where the value is not NULL. This enforces at most one InventoryBatch per receipt line. Central synchronized projections do not create cross-database FKs.
 - ExpiryDate is mandatory only for products configured for expiry tracking; non-expiry products may have null expiry.
 - Prevent sale issue from expired, quarantined, depleted or otherwise ineligible batches.
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
