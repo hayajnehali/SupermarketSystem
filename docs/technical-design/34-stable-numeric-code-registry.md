@@ -774,3 +774,8 @@ The current 15 persisted Domain enum declarations are mapped to their source fil
 ### 19.6 Normalized code-family physical mapping
 
 [TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 197 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
+
+
+### 19.7 TD-34 registry-family coverage audit
+
+[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 159 registry family labels from Sections 2 and 8–16 (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 159 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
