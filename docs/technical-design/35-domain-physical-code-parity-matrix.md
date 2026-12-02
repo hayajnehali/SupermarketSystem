@@ -80,7 +80,7 @@ Do not create enums mechanically for every tinyint or projection field. The regi
 
 Known remaining work includes:
 - Central-owned supplier, procurement, pricing, online/CRM/fulfillment, payment/refund and operations/alert code families.
-- Inventory stocktake, transfer, quarantine, disposal, variance, alert and replenishment families that are not represented by the current 19 Domain enum declarations.
+- Inventory stocktake, transfer, disposal, variance, alert and replenishment code families that are not represented by the current 19 Domain enum declarations. Quarantine reason/status and disposal-request status are represented by `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`.
 - TD-15 device status/type projections, which are contracts but not currently represented by a Branch operational-device Domain enum.
 
 ## 6. Verification required before implementation closure
