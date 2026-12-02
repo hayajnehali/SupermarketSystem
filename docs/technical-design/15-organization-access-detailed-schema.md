@@ -415,3 +415,15 @@ The owner-approved rule in TD-29, reaffirmed by TD-32A §2 and §4, is:
 - Do not add a cross-table XOR CHECK, trigger, shared subtype registry or other database-level exclusivity mechanism for this rule.
 
 The fact that ordinary SQL Server CHECK constraints cannot inspect another table does not reopen this decision. The application workflow is the approved enforcement boundary. TD-29 and TD-32A are authoritative if older wording elsewhere conflicts.
+
+
+## 9. TD-32A owner-approved physical mapping refinements — 2026-12-02
+
+TD-32A §14 is authoritative for the following Central Identity/Organization physical mapping refinements and supersedes any less-specific wording in this document:
+
+1. `org.EmployeeSessions.LastActivityAtUtc` is required for the 30-minute employee idle timeout; `LastCentralVerifiedAtUtc` remains exclusively the 24-hour Central-verification/offline-validity timestamp.
+2. A non-null `org.EmployeeSessions.DeviceId` must belong to `ActiveBranchId`, enforced by a composite FK to `org.RegisteredDevices(DeviceId, BranchId)`.
+3. The single `org.Roles` IdentityRole<Guid> store includes required `NormalizedName nvarchar(256)` and `ConcurrencyStamp nvarchar(64)`, plus unique `NormalizedName` index `UX_Roles_NormalizedName`; the existing unique RoleCode remains.
+4. Actor columns guaranteed to identify Central user accounts have explicit restrictive FKs to `auth.Users(UserId)`. Nullable actor UserId columns may be null for non-user actors only when an explicit actor-kind/reference representation is persisted; fake UserIds are prohibited. Required user-actor columns remain non-null.
+
+These are approved design refinements, not executable DDL or implementation authorization. The complete Central and Branch schema-package approval gate remains in force.
