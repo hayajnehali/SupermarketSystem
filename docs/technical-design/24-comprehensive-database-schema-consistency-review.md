@@ -191,7 +191,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 9. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
 10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G/M and all Branch projections against the Central physical mappings before freezing either schema package.
-12. **Refund-method exception decision cardinality (Medium):** TD-21 defines a Central decision FK to the request but does not declare a unique constraint on RefundMethodExceptionRequestId. Confirm whether multiple decision rows are valid or whether one final decision per request must be enforced.
+12. **Refund-method exception decision cardinality — resolved:** TD-21 and TD-14 already require exactly one final Central decision per request and a UNIQUE request FK. TD-32H now explicitly carries that physical unique constraint; implementation and SQL Server verification remain evidence gates.
 13. **Stable tinyint code registry (High):** TD-26 requires stable numeric values and SQL CHECK constraints for small status/type codes. Many TD-15–TD-23 status/type/reason fields still list symbolic labels without numeric assignments. Produce one deduplicated registry, distinguish enums from counters/precision/snapshots, and align the approved values with Domain enums before schema freeze.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
@@ -476,3 +476,17 @@ The owner approved the POS reconciliation package and the following documents no
 - The approved new-batch return restoration policy and versioned rendered invoice artifacts with SHA-256 metadata are reflected as resolved design directions. Print retention duration remains subject to the legally validated retention matrix.
 
 TD-34 and TD-32G carry the matching numeric CHECK predicates and physical uniqueness contract. These are documentation/physical-design reconciliations only; EF Core mappings, DbContexts, DDL, migrations and SQL Server integration evidence remain gated by final Central/Branch schema reconciliation and explicit sign-off.
+
+
+## 14.5 Payments / Refunds physical reconciliation — 2026-12-03
+
+The Payments/Refunds review closes the following documentation inconsistencies without changing the approved cash-refund policy:
+
+- `PaymentReconciliations` is owned by Central and references the exact `PaymentProviderAccounts` row through required `PaymentProviderAccountId`; provider identity is derived through the account, with no duplicate `PaymentProviderId`.
+- Settlement identity is unique on `(PaymentProviderAccountId, SettlementReference)`. A source spanning multiple accounts is represented by separate account-scoped reconciliation records.
+- The physical header retains `SourceReference`, `SourcePayloadHash` (SHA-256 of exact source bytes), `SettlementTimeZoneId` and sanitized JSON `SanitizedImportMetadata`, aligned with TD-32H's import evidence contract.
+- TD-14 records `PaymentProviderAccounts` → `PaymentReconciliations` as 1:N.
+- Exactly one final `RefundMethodExceptionDecision` per request was already defined in TD-21/TD-14; TD-32H now explicitly states its UNIQUE request FK. The stale open-choice note in §7.2 is superseded.
+- Refund policy remains cash-only, with Central approval required for cash payout when original tender included electronic payment. Split-tender allocation, cumulative caps, durable command replay and compensation remain as already approved.
+
+Remaining gates are provider-specific adapter/settlement compatibility, ambiguous-timeout and replay tests, SQL Server concurrency/constraint evidence, and legally validated retention/privacy controls. This documentation closure does not authorize EF Core, DbContexts, DDL or migrations; final Central/Branch schema approval remains mandatory.
