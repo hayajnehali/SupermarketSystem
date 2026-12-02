@@ -53,7 +53,9 @@ Retain TD-15 columns: BranchAccessSnapshotPermissionId, BranchAccessSnapshotEmpl
 - Unique (BranchAccessSnapshotEmployeeId, PermissionCode).
 - Local FK only to BranchAccessSnapshotEmployees.
 - PermissionCode is a stable Central permission identifier; Branch cannot create or edit permissions.
-- Effective permission evaluation uses the snapshot's effective role/permission result and current local branch/device/session context.
+- `Effect` is a final effective permission result, not a grant/revoke operation: `Granted=1`, `Denied=2`. Central computes it after role permissions, employee grants/revocations, Branch assignment and applicable context; Branch combines the stored result with current local device/session context.
+- A missing `(BranchAccessSnapshotEmployeeId, PermissionCode)` row in the active snapshot is denied by default; do not synthesize a `Granted` row from absence.
+- Enforce `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`. This catalogue is independent of Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`).
 
 ### 2.4 `org.BranchAccessSnapshotDevices` — new Branch-local projection
 
