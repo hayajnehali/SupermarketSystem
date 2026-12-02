@@ -18,7 +18,7 @@ Constraint names prefixed with **PROPOSED** below are deterministic names recomm
 
 | Domain enum | Source file | Physical owner and column | Values | Physical specification | Required SQL CHECK name (proposed) |
 |---|---|---|---|---|---|
-| Central `ProductStatus` | `src/Central/Central.Domain/ProductCatalog/ProductStatus.cs` | Central `catalog.Products.Status` | Draft=1, Active=2, Inactive=3 | TD-16 defines the stable values; TD-32B does not yet publish a dedicated allowlist CHECK | `CK_Products_Status_Code` |
+| Central `ProductStatus` | `src/Central/Central.Domain/ProductCatalog/ProductStatus.cs` | Central `catalog.Products.ProductStatus` | Draft=1, Active=2, Inactive=3 | TD-16 defines the stable values; TD-32B does not yet publish a dedicated allowlist CHECK | `CK_Products_Status_Code` |
 | Central `ProductUnitKind` | `src/Central/Central.Domain/ProductCatalog/ProductUnitKind.cs` | Central `catalog.ProductUnits.UnitKind` | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | TD-16/TD-32B define the unit kinds; dedicated named allowlist CHECK is not yet explicit | `CK_ProductUnits_UnitKind_Code` |
 | Branch `WarehouseLocationType` | `src/Branch/Branch.Domain/Inventory/Warehouses/WarehouseLocationType.cs` | Branch `inventory.WarehouseLocations.LocationType`; Central projection `inventory.WarehouseLocations.LocationType` | SalesFloor=1, Backroom=2, Refrigerator=3, Other=4 | TD-18 specifies `IN (1,2,3,4)`; TD-32L repeats the Central projection predicate | `CK_WarehouseLocations_LocationType_Code` |
 | Branch `InventoryBatchStatus` | `src/Branch/Branch.Domain/Inventory/Stock/InventoryBatchStatus.cs` | Branch `inventory.InventoryBatches.BatchStatus`; Central projection `inventory.InventoryBatches.BatchStatus` | Active=1, Quarantined=2, Expired=3, Depleted=4, Closed=5 | TD-18 and TD-32L specify `IN (1,2,3,4,5)` | `CK_InventoryBatches_BatchStatus_Code` |
@@ -47,7 +47,7 @@ Constraint names prefixed with **PROPOSED** below are deterministic names recomm
 
 The names in Section 2 are the recommended deterministic names for DDL. The following exact predicates are required; nullable fields must retain their nullable semantics:
 
-- Product status: `Status IN (1,2,3)`.
+- Product status: `ProductStatus IN (1,2,3)`.
 - Product unit kind: `UnitKind IN (1,2,3,4,5)`.
 - Warehouse location type: `LocationType IN (1,2,3,4)`.
 - Inventory batch status: `BatchStatus IN (1,2,3,4,5)`.
