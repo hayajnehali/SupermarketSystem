@@ -238,6 +238,15 @@ CHECK (
 
 This is separate from the PaymentMethod allowlist. The Application Layer must also reject other Unicode whitespace-only values. Preserve the accepted ExternalReference exactly as entered; do not normalize or rewrite it.
 
+### 14.2 Semantic safeguards
+
+1. PurchaseRequestDecision and PurchaseRequestLineDecision are separate code families; line-level Adjust is not valid for the header decision.
+2. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are separate code families with different meanings and columns.
+3. SupplierInvoiceMatchStatus, SupplierInvoiceDiscrepancyType and SupplierInvoiceDiscrepancyResolutionStatus are separate code families.
+4. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
+5. SupplierReturnCompensationMethod is shared only by SupplierReturnTerms.CompensationMethod and SupplierReturnSettlements.CompensationMethod. It is distinct from SupplierPaymentMethod and customer PaymentMethodType.
+6. SupplierPaymentMethod.OtherApproved requires an explanatory ExternalReference. SupplierReturnReason.Other requires ReturnReasonDetails under the existing TD-17 Section 8.4 constraint.
+7. PaymentStatus, ReturnReason and their already approved constraints retain their existing values and names. No status is renumbered.
 
 ## 15. Purchase receipt line to inventory batch relationship — owner-approved (2026-12-02)
 
@@ -248,13 +257,3 @@ This is separate from the PaymentMethod allowlist. The Application Layer must al
 5. The Central synchronized PurchaseReceiptLines projection retains the same PurchaseReceiptLineId as a correlation identifier. It has no FK to a Branch-local InventoryBatch and no cross-database FK is permitted.
 6. This relationship is independent of transfer receipt cardinality: TD-32M's StockTransferLine → StockTransferReceiptLines 1:N and each accepted transfer receipt line → one batch remains unchanged.
 7. This is a design contract only. EF mapping, DDL, migrations, unique/FK deployment and SQL Server 2025 positive/negative tests remain blocked by the final Central/Branch physical-schema approval gate.
-
-### 14.2 Semantic safeguards
-
-1. PurchaseRequestDecision and PurchaseRequestLineDecision are separate code families; line-level Adjust is not valid for the header decision.
-2. PurchaseReceiptDecision, PurchaseReceiptDecisionType and PurchaseReceiptDecisionLine are separate code families with different meanings and columns.
-3. SupplierInvoiceMatchStatus, SupplierInvoiceDiscrepancyType and SupplierInvoiceDiscrepancyResolutionStatus are separate code families.
-4. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
-5. SupplierReturnCompensationMethod is shared only by SupplierReturnTerms.CompensationMethod and SupplierReturnSettlements.CompensationMethod. It is distinct from SupplierPaymentMethod and customer PaymentMethodType.
-6. SupplierPaymentMethod.OtherApproved requires an explanatory ExternalReference. SupplierReturnReason.Other requires ReturnReasonDetails under the existing TD-17 Section 8.4 constraint.
-7. PaymentStatus, ReturnReason and their already approved constraints retain their existing values and names. No status is renumbered.
