@@ -70,6 +70,8 @@
 ## 7. Provider reconciliation
 
 - Central owns reconciliation headers/lines and provider settlement evidence.
+- Every `PaymentReconciliations` row is scoped by required `PaymentProviderAccountId` FK to `PaymentProviderAccounts`; settlement identity is unique on `(PaymentProviderAccountId, SettlementReference)`. A source spanning multiple accounts is split into one reconciliation per account.
+- `PaymentReconciliations` physically retains required `SourceReference nvarchar(500)`, `SourcePayloadHash binary(32)`, `SettlementTimeZoneId nvarchar(100)` and nullable `SanitizedImportMetadata nvarchar(max)` validated as JSON. The source hash is SHA-256 over exact imported bytes; metadata is sanitized and contains no secrets/cardholder data.
 - Provider settlement imports are idempotent and retain source file/API reference, hash, time zone and sanitized processing metadata.
 - A reconciliation mismatch is reviewed and resolved by an authorized Central user; it does not silently rewrite payment transactions.
 - Provider callback signatures, event mapping and retry policy are provider-specific adapter contracts and must be validated against the selected provider's official documentation before production.
@@ -124,7 +126,7 @@ Provider event identity and idempotency must be scoped to a stable merchant/prov
 - Central PaymentMethods, online PaymentTransactions and PaymentAttempts store nullable PaymentProviderAccountId where provider-integrated; POS cashier-recorded tender rows leave it NULL. Branch PaymentMethods projections carry the account GUID as correlation only, with no cross-database FK. Do not duplicate PaymentProviderId on these rows; derive it through PaymentProviderAccounts.
 - Provider idempotency keys and external provider transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts. The provider-account scoped unique indexes are filtered to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
 - The provider-account ID is an internal immutable GUID; MerchantAccountReference remains non-secret metadata and is not used as a credential.
-- A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead.
+- A provider account cannot be deleted while referenced by payment attempts, events, transactions or reconciliation history; deactivate instead. `PaymentReconciliations.PaymentProviderAccountId` is a required Central-local FK and is included in this restriction.
 
 
 **Provider-account uniqueness refinements:**
@@ -186,3 +188,26 @@ The following named CHECKs enforce Central-owned payment/refund code families an
 5. RefundStatus is distinct from PaymentTransactionStatus. Reconciliation MatchStatus is distinct from ResolutionStatus.
 6. `PaymentProviderEvents.EventType` is nvarchar, not a tinyint code. `RefundAttempts.AttemptStatus` remains out of scope because RefundAttempts is explicitly unused for customer cash refunds.
 7. A valid code CHECK does not authorize a provider event, confirm a payment or execute a refund; signature verification, state transitions and ownership rules remain separate.
+
+
+## 14. Reconciliation account scope and physical source evidence — 2026-12-03
+
+The Central `payments.PaymentReconciliations` header is account-scoped, consistent with the provider-account identity model in §11:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts; exact merchant/provider account |
+| SourceReference | nvarchar(500) | No | Immutable file/API source reference; no credentials or signed secrets |
+| SourcePayloadHash | binary(32) | No | SHA-256 of exact imported source bytes |
+| SettlementTimeZoneId | nvarchar(100) | No | Source/provider time-zone identifier used to interpret SettlementDate |
+| SanitizedImportMetadata | nvarchar(max) | Yes | Validated JSON; sanitized processing metadata only |
+
+Required constraints:
+- Remove `PaymentProviderId` from `PaymentReconciliations`; derive provider identity through `PaymentProviderAccounts`.
+- Required FK `PaymentProviderAccountId` → `PaymentProviderAccounts`, with restrictive delete behavior.
+- Unique `(PaymentProviderAccountId, SettlementReference)`; no global/provider-only settlement-reference uniqueness.
+- One reconciliation represents one provider account. A settlement source spanning multiple accounts is split into separate account-scoped reconciliation records.
+- Source metadata is immutable after import except for separately audited processing annotations. Never persist secrets, PAN/CVV or reusable credentials.
+- `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` requires a UNIQUE constraint/index, enforcing the already-approved one-final-decision-per-request rule. Reconsideration after rejection requires a new request.
+
+This is a physical documentation reconciliation only. It does not authorize EF mappings, DbContexts, DDL or migrations. Provider-specific settlement formats, signature/reference guarantees, retention/legal policy and SQL Server integration evidence remain separate gates.
