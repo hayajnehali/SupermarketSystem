@@ -150,10 +150,10 @@ No delivery proof capability is introduced. Do not add customer signatures, GPS 
 | OrderStatusHistory | Index OrderId + ChangedAtUtc; append-only |
 | DeliveryFeeRules | Index AreaId + EffectiveFromUtc + EffectiveToUtc; application rejects overlapping active periods |
 | LoyaltyPointTransactions | Unique OperationId/BusinessReference where applicable; immutable ledger |
-| LoyaltyPointLots | Index LoyaltyAccountId + ExpiryAtUtc + CreatedAtUtc |
+| LoyaltyPointLots | Index LoyaltyAccountId + ExpiresAtUtc + CreatedAtUtc |
 | LoyaltyPointLotAllocations | Unique source redemption transaction + lot |
-| FulfillmentTasks | Unique OrderId + TaskType; index BranchId + TaskStatus + CreatedAtUtc |
-| DeliveryAssignments | Index CoordinatorId + AssignmentStatus; enforce one active assignment per task |
+| FulfillmentTasks | Unique OrderId + TaskType; index BranchId + TaskStatus + AssignedAtUtc |
+| DeliveryAssignments | Index DeliveryShiftCoordinatorId + AssignmentStatus; enforce one active assignment per task |
 | Complaints/Disputes | Index CustomerId/OrderId + CreatedAtUtc; append-only decisions/actions |
 
 ### 4.1 Branch-local fulfillment execution constraints and indexes
@@ -166,7 +166,7 @@ The following constraints apply to the authoritative Branch execution tables. Ce
 | `fulfillment.PickingLines` | UNIQUE `(PickingSessionId, OrderLineId)`; local FK to PickingSessions; OrderLineId is a Central correlation GUID |
 | `fulfillment.PickingLineScans` | Local FK to PickingLines; index `(PickingLineId, ScannedAtUtc)`; retain every scan attempt |
 | `fulfillment.FulfillmentExceptions` | Index `(FulfillmentTaskId, ExceptionStatus, ReportedAtUtc)`; exception GUID is stable across Branch/Central synchronization; Central decision FK is local to Central copy |
-| `fulfillment.DeliveryAttempts` | UNIQUE `OrderId` and UNIQUE `FulfillmentTaskId`; `AttemptNumber = 1`; one attempt belongs only to the Delivery task |
+| `fulfillment.DeliveryAttempts` | UNIQUE `OrderId`; `AttemptNumber = 1`; one attempt belongs to the Delivery task through its `DeliveryAssignmentId` correlation |
 | `fulfillment.FailedDeliveryReturns` | UNIQUE `DeliveryAttemptId`; local FK to DeliveryAttempts |
 | `fulfillment.FailedDeliveryReturnLines` | UNIQUE `(FailedDeliveryReturnId, OrderLineId)`; local FK to FailedDeliveryReturns; OrderLineId remains a Central correlation GUID |
 | `fulfillment.DeliveryReturnInspections` | Local FK to FailedDeliveryReturnLines; index `(FailedDeliveryReturnLineId, InspectedAtUtc)` |
