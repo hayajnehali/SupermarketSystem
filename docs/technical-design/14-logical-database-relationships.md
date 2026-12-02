@@ -24,6 +24,8 @@
 |---|---|---|---|
 | `auth.Users` | `org.Employees` | 1:0..1 | Central one-to-one profile link through unique required `org.Employees.UserId`; required when `AccountType = Employee`. |
 | `auth.Users` | `crm.Customers` | 1:0..1 | Central one-to-one profile link through unique required `crm.Customers.UserId`; required when `AccountType = Customer`. |
+| `auth.Users` | `auth.UserRoles` | 1:N | Central FK; employee accounts only. Each membership references one user and one existing `org.Roles` row; unique `(UserId, RoleId)` prevents duplicate membership. |
+| `org.Roles` | `auth.UserRoles` | 1:N | Central FK; the existing `org.Roles` catalogue is the sole Identity role store. |
 | `org.Branches` | `org.EmployeeBranchAssignments` | 1:N | Central FK. |
 | `org.Employees` | `org.EmployeeBranchAssignments` | 1:N | Central FK; effective dates preserve assignment history. |
 | `org.Roles` | `org.RolePermissions` | 1:N | Central FK. |
@@ -35,7 +37,7 @@
 | Central employee/role/permission records | `org.BranchAccessSnapshots` | 1:N per branch snapshot | Projection built from approved central state; local snapshot rows relate only within the Branch DB. |
 | `org.RuntimePolicies` | `org.BranchRuntimePolicies` | 1:N logical publication | Centrally owned versioned policy; branch applies the authenticated local projection with no cross-database FK. |
 
-`auth.Users` is the unified ASP.NET Core Identity store defined by TD-29. The Employee and Customer profile links are mutually exclusive: `AccountType = Employee` requires exactly one `org.Employees` row and no `crm.Customers` row; `AccountType = Customer` requires exactly one `crm.Customers` row and no `org.Employees` row. Each profile's `UserId` is unique and references `auth.Users.UserId`. `auth.UserRoles` links Employee users to the existing `org.Roles` catalogue only. Identity claim/login/token relationship tables are conditional implementation tables, not a second user store. Per TD-29 and TD-32, AccountType plus Application Layer validation is the approved profile-exclusivity rule. Do not introduce a cross-table XOR CHECK, trigger or shared registry.
+`auth.Users` is the unified ASP.NET Core Identity store defined by TD-29. The Employee and Customer profile links are mutually exclusive: `AccountType = Employee` requires exactly one `org.Employees` row and no `crm.Customers` row; `AccountType = Customer` requires exactly one `crm.Customers` row and no `org.Employees` row. Each profile's `UserId` is unique and references `auth.Users.UserId`. `auth.UserRoles` links Employee users to the existing `org.Roles` catalogue only. Each row has FKs to `auth.Users` and `org.Roles`, and `(UserId, RoleId)` is unique. Customer accounts must not receive employee roles. Identity claim/login/token relationship tables are excluded from the first release because no approved flow requires them; they are not a second user store. Per TD-29 and TD-32, AccountType plus Application Layer validation is the approved profile-exclusivity rule. Do not introduce a cross-table XOR CHECK, trigger or shared registry.
 
 ## 3. Product catalog
 
@@ -424,6 +426,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
 | `org.Employees` | `org.EmployeeSessions` | 1:N | Central FK through EmployeeId. |
+| `auth.Users` | `online.StorePolicies` | 1:N | Central FK from required `online.StorePolicies.ApprovedByUserId` to `auth.Users.UserId`, with `ON DELETE RESTRICT`. Application Layer verifies the approver is an active Employee with policy-approval permission; no cross-database actor reference. |
 | `auth.Users` | `org.EmployeeSessions` | 1:N | Central FK through IdentityUserId; the referenced user must be the Identity account linked to the same Employee profile. |
 | `org.RegisteredDevices` | `org.EmployeeSessions` | 1:0..N | Central optional FK through DeviceId; device-bound sessions reference the registered device. |
 | `org.Branches` | `org.EmployeeSessions` | 1:N | Central FK through ActiveBranchId; each session has one active branch context. |
@@ -434,7 +437,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | `online.OrderLines` | `fulfillment.FulfillmentExceptionDecisionLines` | 1:N | Central FK through OrderLineId; each decision line identifies the affected order line and quantity. |
 | `sales.SalesInvoiceLines` | `sales.SalesInvoiceLineAttributeSnapshots` | 1:N | Branch-local FK; each immutable snapshot belongs to one invoice line. Central synchronized copies use a local FK to the projected invoice line, never to mutable catalogue definitions. |
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority and database as the Refund aggregate; SourceLineId is a polymorphic source GUID, not a universal FK. |
-| `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:N as currently permitted by the declared FK | Central decision records reference the Central request copy. TD-21 does not currently declare a unique constraint on RefundMethodExceptionRequestId; whether multiple decision rows are valid or one final decision must be enforced remains an explicit schema clarification. |
+| `payments.RefundMethodExceptionRequests` | `payments.RefundMethodExceptionDecisions` | 1:0..1 | Central FK; exactly one final decision per request, enforced by UNIQUE on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`. A reconsideration after rejection is a new request, preserving the original request/decision history. |
 
 ## 12. TD-32M inventory relationship reconciliation — 2026-11-29
 
@@ -466,4 +469,3 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 | `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryBatches` | 1:0..1 logical | A new adjustment batch records unique SourceStocktakeVarianceDecisionAllocationId; existing-batch allocations do not create a new batch. |
 | `payments.Refunds` | `payments.RefundAttempts` | 1:0..N | Central FK only for the reserved provider-initiated reversal proposal; this table is excluded from the approved customer cash-refund workflow. |
 
-**Unresolved actor reference:** `online.StorePolicies` is a standalone versioned Central policy root. TD-22 defines `ApprovedByUserId` as a Central actor but does not explicitly specify whether it is an FK to `auth.Users` or an actor correlation. Do not add a SQL FK until that contract is confirmed.
