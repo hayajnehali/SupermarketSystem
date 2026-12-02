@@ -352,7 +352,7 @@ The owner approved the consolidated technical recommendations as binding design 
 12. **Branch/Central physical completion:** Complete the Branch physical package and reconcile every Central/Branch projection, ownership, source identity, status, precision, FK and synchronization boundary before final physical sign-off. No DbContext, EF configurations, DDL or migrations before both physical packages are explicitly approved.
 13. **Refund exception decision cardinality:** Exactly one final Central decision per RefundMethodExceptionRequest. Enforce UNIQUE on RefundMethodExceptionDecisions.RefundMethodExceptionRequestId. A reconsideration after rejection is a new request; preserve prior request/decision history. TD-21 is updated.
 14. **Store policy approver:** online.StorePolicies.ApprovedByUserId is a local Central FK to auth.Users.UserId with restrictive delete behavior. Application validation requires an active Employee account and the policy-approval permission. TD-22 is updated.
-15. **Stable numeric code registry:** All reviewed tinyint status/type/reason fields across TD-15–TD-23 now have stable, explicitly assigned numeric values in the deduplicated TD-34 registry and named SQL CHECK design contracts in TD-32A–TD-32M. Existing assigned/implemented values are immutable; no numeric values are inferred or reassigned. The 15 existing Domain enum declarations were checked against TD-34 and match; new enums remain deferred until their owning Domain modules exist. This closes catalogue and design mapping, not executable DDL, EF mapping or SQL Server test evidence.
+15. **Stable numeric code registry:** All assigned tinyint status/type/reason fields across TD-15–TD-23 have stable numeric values in TD-34 and named SQL CHECK design contracts in TD-32A–TD-32M. The 15 existing Domain enum declarations were checked against TD-34 and match; new enums remain deferred until their owning Domain modules exist. The only remaining catalogue question is `org.BranchAccessSnapshotPermissions.Effect` in TD-15: its “effective permission result” meaning is not enumerated, so no values or CHECK are invented. All other assigned values are immutable. Actual DDL/EF mapping and SQL Server test evidence remain separate gates.
 
 ### 13.2 Gate status after approval
 
@@ -363,6 +363,7 @@ The owner approved the consolidated technical recommendations as binding design 
 - Offline employee verifier cryptographic construction, key custody/rotation, revocation and threat-model review.
 - Customer token lifetimes, revocation/reuse-detection tests and security review.
 - Legally validated retention matrix, privacy/redaction and archival controls.
+- Owner resolution of `org.BranchAccessSnapshotPermissions.Effect` and its closed value set.
 - Automated reflection-based registry-to-Domain parity tests, actual EF/SQL CHECK implementation, Branch SQL Server integration-test coverage and SQL Server 2025 execution evidence.
 - Provider-by-provider official contract compatibility tests and settlement ingestion details.
 - Report-by-report formulas, examples and reconciliation acceptance evidence.
@@ -378,16 +379,17 @@ These approvals authorize documentation and physical-design reconciliation only.
 
 ## 14. Numeric code catalogue and physical CHECK mapping closure — 2026-12-02
 
-The owner-approved numeric catalogue work and the physical-schema named-CHECK design mapping are complete for the reviewed TD-15 through TD-23 code families:
+The owner-approved numeric catalogue work and physical named-CHECK design mapping are complete for all assigned TD-15 through TD-23 code families, with one unresolved TD-15 field: `org.BranchAccessSnapshotPermissions.Effect`.
 
 1. TD-34 Sections 2–16 provide the stable numeric registry, including the formerly incomplete TD-15, TD-17 and TD-22 catalogues.
 2. TD-34 Section 6 maps the reviewed persisted code columns to their owning database, exact schema/table/column, required named CHECK and exact allowed-value predicate.
 3. TD-32A through TD-32M carry the corresponding physical design contracts. Central/Branch projections preserve their source code family and meaning; the intentionally narrower Branch payment subsets remain explicit.
 4. TD-34 Section 18 records the 15 existing Domain enum declarations checked against the registry. Their numeric members match; the two Branch payment enums remain intentionally narrower than the Central payment catalogues.
-5. This closure is documentation/design evidence only. It does not assert that a SQL constraint exists in a deployed database or that EF configurations/migrations have been implemented.
+5. This is documentation/design evidence only. It does not assert that a SQL constraint exists in a deployed database or that EF configurations/migrations have been implemented.
 
 ### 14.1 Remaining gates
 
+- Resolve the `org.BranchAccessSnapshotPermissions.Effect` catalogue before closing the numeric registry.
 - Complete the final Central and Branch physical-schema package reconciliation against TD-13, TD-14, TD-24, TD-26 and TD-31, including every table, FK, unique/filtered index, rowversion, precision, source identity and projection boundary.
 - Obtain explicit owner approval for every physical schema group and the final Central/Branch reconciliation. The 17-group work plan remains a design/approval process; this update does not approve any outstanding group.
 - Only after physical approval, implement EF mappings and the two isolated DbContexts, then generate migrations.

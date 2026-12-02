@@ -186,3 +186,19 @@ Central Identity code columns must have separate named allowlist constraints. Th
 | `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `Result IN (1,2,3)` |
 | `auth.CustomerSessions.RevocationReason` | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` |
 
+
+
+## 12. Organization and Branch access-snapshot code constraints
+
+The retained TD-15 organization tables contain additional numeric code columns beyond Identity AccountType and RegisteredDevice fields. Their stable values and named checks are:
+
+| Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
+|---|---|---|---|---|
+| Central | `org.Branches.Status` | BranchStatus | `CK_Branches_Status_Code` | `Status IN (1,2)` |
+| Central | `org.Employees.EmploymentStatus` | EmployeeStatus | `CK_Employees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+| Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | EmployeeStatus | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+| Central | `org.EmployeePermissionGrants.Effect` | EmployeePermissionGrantEffect | `CK_EmployeePermissionGrants_Effect_Code` | `Effect IN (1,2)` |
+
+**Unresolved Branch snapshot field:** `org.BranchAccessSnapshotPermissions.Effect` is described in TD-15 only as “Effective permission result”; its closed symbolic catalogue and meaning are not defined. No numeric values or named CHECK are assigned here. Do not infer that it shares EmployeePermissionGrantEffect until the owner confirms whether snapshot rows represent only effective grants or also explicit denials/revocations.
+
+These checks validate row-local codes only. Employee account/profile exclusivity, branch assignment effectiveness and permission calculation remain Application/Domain rules.

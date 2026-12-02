@@ -59,7 +59,7 @@ A branch database does not contain the full Central employee directory. It conta
 | Email | nvarchar(254) | Yes | Validated email where available |
 | Address | nvarchar(500) | Yes | Branch address text |
 | TimeZoneId | nvarchar(100) | No | Valid time-zone identifier used for branch-local business date and SequenceYear calculation |
-| Status | tinyint | No | Active / Suspended; stable constants |
+| Status | tinyint | No | Active=1; Suspended=2 (`BranchStatus`); stable numeric contract |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor identity reference |
 | UpdatedAtUtc | datetime2(3) | Yes | UTC |
@@ -83,7 +83,7 @@ A branch database does not contain the full Central employee directory. It conta
 | FullName | nvarchar(200) | No | Employee display/legal name as maintained by Central |
 | Phone | nvarchar(32) | Yes | Contact number |
 | Email | nvarchar(254) | Yes | Contact email |
-| EmploymentStatus | tinyint | No | Active / Suspended / Ended; stable constants |
+| EmploymentStatus | tinyint | No | Active=1; Suspended=2; Ended=3 (`EmployeeStatus`); stable numeric contract |
 | HireDate | date | Yes | Employment date if recorded |
 | EndDate | date | Yes | Must not precede HireDate |
 | CreatedAtUtc | datetime2(3) | No | UTC |
@@ -180,7 +180,7 @@ A branch database does not contain the full Central employee directory. It conta
 | EmployeePermissionGrantId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | FK → `org.Employees.EmployeeId` |
 | PermissionId | uniqueidentifier | No | FK → `org.Permissions.PermissionId` |
-| Effect | tinyint | No | Grant / Revoke |
+| Effect | tinyint | No | Grant=1; Revoke=2 (`EmployeePermissionGrantEffect`); stable numeric contract |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
 | Reason | nvarchar(500) | No | Required audit reason |
@@ -272,7 +272,7 @@ A branch database does not contain the full Central employee directory. It conta
 | EmployeeId | uniqueidentifier | No | Central employee GUID reference; no cross-database FK |
 | EmployeeNumber | nvarchar(30) | No | Minimal display/lookup value |
 | DisplayName | nvarchar(200) | No | Minimum identity display data |
-| EmploymentStatus | tinyint | No | Last approved status |
+| EmploymentStatus | tinyint | No | Same `EmployeeStatus` family as Central `org.Employees.EmploymentStatus`: Active=1; Suspended=2; Ended=3 |
 | SnapshotEffectiveAtUtc | datetime2(3) | No | Central effective time |
 
 **`org.BranchAccessSnapshotPermissions`**
@@ -283,7 +283,7 @@ A branch database does not contain the full Central employee directory. It conta
 | BranchAccessSnapshotEmployeeId | uniqueidentifier | No | FK → local snapshot employee |
 | BranchId | uniqueidentifier | No | Branch identity value validated against hosting branch configuration; no Central FK |
 | PermissionCode | nvarchar(120) | No | Stable central permission code |
-| Effect | tinyint | No | Effective permission result |
+| Effect | tinyint | No | Effective permission result; closed numeric catalogue is not yet defined. Do not assign values or implement this column until the owner approves its exact semantics and allowlist. |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
 

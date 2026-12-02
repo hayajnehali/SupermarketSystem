@@ -11,16 +11,19 @@
 5. Domain enums and SQL CHECK constraints must accept the same set and reject unknown values.
 6. A tinyint sequence/count/attempt field is not an enum.
 7. Cross-database projections preserve the source code meaning; they do not silently define another catalogue.
-8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15.
+8. SupplierPaymentMethod, SupplierReturnLines.ReturnReason and Branch DeviceType are owner-approved in Section 16. Branch DeviceStatus is owner-approved in Section 15. TD-15 `org.BranchAccessSnapshotPermissions.Effect` remains unresolved because its exact meaning/catalogue is not enumerated.
 
 ## 2. Numeric assignments already explicit in approved sources
 
-These are recorded from existing sources, not newly assigned here.
+These are recorded from existing sources, not newly assigned here. `org.BranchAccessSnapshotEmployees.EmploymentStatus` reuses EmployeeStatus. `org.BranchAccessSnapshotPermissions.Effect` remains unassigned; TD-15 describes only an “effective permission result” and does not publish a closed catalogue.
 
 | Code family / logical field | Existing values | Source |
 |---|---|---|
 | Identity AccountType | Employee=1, Customer=2 | TD-32A |
 | Identity Result | Success=1, Failure=2, LockedOut=3 | TD-32A |
+| BranchStatus | Active=1, Suspended=2 | TD-15 / TD-32A |
+| EmployeeStatus | Active=1, Suspended=2, Ended=3 | TD-15 / TD-32A |
+| EmployeePermissionGrantEffect | Grant=1, Revoke=2 | TD-15 / TD-32A |
 | Refresh-token RevocationReason | Logout=1, PasswordChanged=2, AccountDisabled=3, SecurityAction=4, Rotation=5 | TD-32A |
 | ProductStatus | Draft=1, Active=2, Inactive=3 | Domain; TD-32B |
 | ProductUnitKind | Piece=1, Weight=2, Volume=3, Length=4, Package=5 | Domain; TD-32B |
@@ -318,6 +321,11 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `auth.Users.AccountType` | `CK_Users_AccountType_Code` | `IN (1,2)` | TD-32A |
 | Central | `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `IN (1,2,3)` | TD-32A |
 | Central | `auth.CustomerSessions.RevocationReason` (nullable) | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` | TD-32A |
+
+| Central | `org.Branches.Status` | `CK_Branches_Status_Code` | `IN (1,2)` | TD-15 / TD-32A |
+| Central | `org.Employees.EmploymentStatus` | `CK_Employees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
+| Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `IN (1,2,3)` | TD-15 / TD-32A |
+| Central | `org.EmployeePermissionGrants.Effect` | `CK_EmployeePermissionGrants_Effect_Code` | `IN (1,2)` | TD-15 / TD-32A |
 | Central and Branch catalogue projection | `catalog.ProductAttributeDefinitions.ValueType` | `CK_ProductAttributeDefinitions_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Central and Branch catalogue projection | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_Code` | `IN (1,2,3,4)` | TD-32B / TD-32K |
 | Branch and Central invoice-history copy | `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `IN (1,2,3,4)` | TD-32G / TD-32K |
@@ -328,11 +336,11 @@ Additional named conditional/non-code constraints are specified for `CK_Supplier
 
 ### 6.2 Code fields with CHECK predicates but no explicit stable constraint name
 
-The reviewed TD-32A through TD-32M physical specifications now enumerate named allowlist constraints for every approved persisted numeric code column, including Central/Branch copies and intentionally narrower Branch subsets. No unmapped numeric code family remains in the reviewed physical supplements. The next gate is to verify that actual SQL DDL/migrations and SQL Server 2025 tests implement these exact design contracts; this statement does not claim those constraints are already deployed.
+The reviewed TD-32A through TD-32M physical specifications now enumerate named allowlist constraints for all assigned persisted numeric code columns, including Central/Branch copies and intentionally narrower Branch subsets. One TD-15 field remains intentionally unassigned: `org.BranchAccessSnapshotPermissions.Effect`, whose symbolic meaning and closed values are not defined. The next gate is to resolve that single catalogue, then verify actual SQL DDL/migrations and SQL Server 2025 tests; this statement does not claim constraints are already deployed.
 
 
 
-No SQL implementation parity is claimed by this documentation audit. All remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
+No SQL implementation parity is claimed by this documentation audit. The sole remaining code-catalogue decision is `org.BranchAccessSnapshotPermissions.Effect`; after owner resolution, remaining work is executable DDL/EF mapping verification and SQL Server 2025 integration coverage.
 
 ### 6.3 Domain enum parity observed in the current repository
 
