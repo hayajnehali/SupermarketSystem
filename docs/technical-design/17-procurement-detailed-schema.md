@@ -304,18 +304,19 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | ExcessQuantity | decimal(18,3) | No | Quantity above order quantity, pending or decided separately |
 | UnitCost | decimal(18,3) | No | Actual cost for this received batch |
 | ExpiryDate | date | Yes | Required only when Product.RequiresExpiryTracking |
-| InventoryBatchId | uniqueidentifier | Yes | Branch InventoryBatch GUID created for accepted quantity; local FK to the Branch batch where present |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
 - Receipt → ReceiptLines is 1:N.
-- Expose alternate key (PurchaseReceiptLineId, ProductId, ProductUnitId) for Central inventory batch provenance; the same stable PurchaseReceiptLineId is used by the Branch row and Central synchronized projection.
+- Expose alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the Branch-authoritative receipt line. The Branch `InventoryBatches` row references this key through `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`; this enforces that the batch belongs to the same received product and unit. The Central synchronized receipt copy retains the GUID as correlation data only and has no cross-database FK.
+- One `PurchaseReceiptLine` represents exactly one physical supplier batch and can create at most one `InventoryBatch`. If the same PO line/product is physically received from distinct supplier batches, record separate `PurchaseReceiptLines` with their own quantity, cost and expiry snapshots. Each such line may reference the same `PurchaseOrderLineId`.
 - PurchaseOrderLineId is optional only for centrally approved exceptional receiving.
 - ReceivedQuantity > 0; AcceptedQuantity >= 0; ExcessQuantity >= 0; AcceptedQuantity + pending/unaccepted amount must not exceed ReceivedQuantity.
 - AcceptedQuantity cannot exceed ReceivedQuantity. Excess is not sellable until Central approves it.
 - ExpiryDate is required for expiry-tracked products and must be valid; it is not required for other products.
-- Each distinct batch cost is preserved independently; no weighted-average costing.
-- Accepted quantities create/affect Branch InventoryBatches and InventoryMovements within the Branch database transaction. Module boundaries are coordinated through application contracts, not direct module table access.
+- Each distinct supplier batch has its own receipt line, cost and expiry snapshot; no weighted-average costing.
+- A receipt line has zero or one corresponding Branch `InventoryBatch`. The batch is created only when inventory acceptance is posted; the relationship is enforced by the local composite FK and a filtered unique index on `InventoryBatches.SourcePurchaseReceiptLineId`. The receipt line's stable GUID is preserved in the Central projection as correlation data only.
+- Accepted/excess quantity approval and posting remain governed by the existing receipt decision and inventory transaction rules; this cardinality decision does not authorize Central to update Branch stock or alter those approval boundaries. Module boundaries are coordinated through application contracts, not direct module table access.
 
 ### 6.3 `procurement.PurchaseReceiptDecisions` and `PurchaseReceiptDecisionLines` — Central
 
@@ -546,16 +547,18 @@ Central owns approval and supplier communication; Branch prepares and physically
 | PUR-09–PUR-11 | Discrepancy, invoice registration and due-date data used by centralized alerts |
 | PUR-02–PUR-03 / SUPP-01–SUPP-03 | SupplierProductPrices, SupplierProductIdentifiers and supplier relationships |
 
-## 10. Remaining technical risks for review
+## 10. Procurement design-risk reconciliation — 2026-12-02
 
-1. Supplier invoice-number uniqueness per supplier is resolved by TD-32C. SupplierCode global uniqueness scope remains to be confirmed; do not infer it from the invoice-number rule.
-2. Confirm whether one invoice line can be split across multiple receipt lines; this proposal supports it to handle partial receipts.
-3. Confirm currency/rounding treatment for supplier invoices; JOD uses three decimal places in the system, but external supplier currency remains explicit.
-4. Superseded by the owner-approved TD-31 amendment and TD-32C: one Central SupplierPayments header may settle multiple invoices through SupplierPaymentAllocations. Do not retain the earlier one-payment-to-one-invoice assumption.
-5. Confirm the exact fields needed for supplier return terms and whether any terms vary by product in addition to supplier.
-6. Confirm how exceptional receipt approval is represented before physical receiving begins; the approval ID must be verifiable by Branch before recording an exceptional receipt.
-7. Confirm inventory batch creation/approval transaction with the Inventory module, especially accepted vs excess quantities.
-8. Confirm retention of supplier invoice scans and supporting documents; store protected file references, not unrestricted public URLs.
+The following items are reconciled against the owner-approved physical decisions. Historical review questions are retained here as closed/reconciled status rather than open design choices:
+
+1. **Supplier identity — CLOSED.** `SupplierCode` is centrally assigned, globally unique and immutable after operational use (TD-32C §2). Supplier invoice numbers are separately normalized and unique per supplier across Branches (TD-32C §5 and §10.2).
+2. **Invoice matching — CLOSED.** One invoice line may be split across multiple receipt lines; each match row identifies one invoice line, PO line and receipt line. Cumulative quantity caps are transactionally enforced (TD-32C §5).
+3. **Currency — CLOSED FOR RELEASE 1.** JOD is the only enabled settlement currency and uses three decimal places. Non-JOD invoice/payment settlement is blocked until a separately approved exchange-rate and rounding contract exists; no implicit conversion is allowed (TD-32C §5).
+4. **Supplier payment allocation — CLOSED.** One Central SupplierPayments header may settle multiple invoices of the same supplier through SupplierPaymentAllocations; the prior one-payment-to-one-invoice model is superseded by TD-31 and TD-32C.
+5. **Supplier terms — CLOSED.** SupplierReturnTerms are supplier-level, versioned and effective-dated. Product-specific supply conditions belong to SupplierProductTerms and do not duplicate general return terms (TD-17 §3.3–3.4 and TD-32C §2).
+6. **Exceptional receiving — CLOSED.** A durable Branch receipt-intent ID is approved by Central before physical acceptance is posted; the authenticated command is Branch-applied and idempotent (TD-32C §4).
+7. **Batch creation and quantity approval — RELATIONSHIP CLOSED; EXECUTION EVIDENCE OPEN.** Each receipt line represents one physical supplier batch and maps to at most one Branch InventoryBatch through the local composite FK/unique contract in TD-32E §7. Distinct physical supplier batches require distinct receipt lines, even when they share a PO line. Accepted/excess approval and posting remain within the existing Central decision and Branch transaction boundaries. SQL Server concurrency and transaction tests remain implementation evidence gates.
+8. **Supporting-document retention — POLICY EVIDENCE OPEN.** Supplier invoice files use protected object-storage references and hashes (TD-32C §5). Retention duration, archival and deletion rules remain subject to the legally validated retention/privacy matrix; this is not closed by the storage design.
 
 ## 11. Approval boundary and next step
 
