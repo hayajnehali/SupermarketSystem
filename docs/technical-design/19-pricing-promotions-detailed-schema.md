@@ -170,7 +170,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 - Published/active versions are immutable; modifications create a new version.
 - Product-level and basket-level scope is explicit.
 - Combination flags are set by Central; absence of an explicit allow means no stacking.
-- The engine first evaluates eligible product-level promotions, chooses the best customer result unless explicit stacking is enabled, then evaluates basket-level promotions/coupons according to the configured combination rules.
+- The engine evaluates product-level promotions before basket-level promotions. Eligible promotions follow deterministic precedence (`Priority` descending, then stable `PromotionId` ascending); stacking is disabled by default and requires explicit Central-approved compatibility settings. Coupons combine only where Central explicitly permits it.
 - The same promotion/discount identity cannot be applied twice to the same transaction line.
 
 ### 4.3 `pricing.PromotionConditions` — Central; approved Branch projection
