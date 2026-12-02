@@ -156,6 +156,24 @@ No delivery proof capability is introduced. Do not add customer signatures, GPS 
 | DeliveryAssignments | Index CoordinatorId + AssignmentStatus; enforce one active assignment per task |
 | Complaints/Disputes | Index CustomerId/OrderId + CreatedAtUtc; append-only decisions/actions |
 
+### 4.1 Branch-local fulfillment execution constraints and indexes
+
+The following constraints apply to the authoritative Branch execution tables. Central task/order GUIDs remain correlation values only; do not create cross-database FKs.
+
+| Branch table | Required physical enforcement |
+|---|---|
+| `fulfillment.PickingSessions` | UNIQUE `FulfillmentTaskId` (one session for the Picking task); index `(OrderId, StartedAtUtc)` |
+| `fulfillment.PickingLines` | UNIQUE `(PickingSessionId, OrderLineId)`; local FK to PickingSessions; OrderLineId is a Central correlation GUID |
+| `fulfillment.PickingLineScans` | Local FK to PickingLines; index `(PickingLineId, ScannedAtUtc)`; retain every scan attempt |
+| `fulfillment.FulfillmentExceptions` | Index `(FulfillmentTaskId, ExceptionStatus, ReportedAtUtc)`; exception GUID is stable across Branch/Central synchronization; Central decision FK is local to Central copy |
+| `fulfillment.DeliveryAttempts` | UNIQUE `OrderId` and UNIQUE `FulfillmentTaskId`; `AttemptNumber = 1`; one attempt belongs only to the Delivery task |
+| `fulfillment.FailedDeliveryReturns` | UNIQUE `DeliveryAttemptId`; local FK to DeliveryAttempts |
+| `fulfillment.FailedDeliveryReturnLines` | UNIQUE `(FailedDeliveryReturnId, OrderLineId)`; local FK to FailedDeliveryReturns; OrderLineId remains a Central correlation GUID |
+| `fulfillment.DeliveryReturnInspections` | Local FK to FailedDeliveryReturnLines; index `(FailedDeliveryReturnLineId, InspectedAtUtc)` |
+| `fulfillment.PickupHandovers` | UNIQUE `FulfillmentTaskId` and UNIQUE `OrderId`; one final handover per Pickup task/order |
+
+All local execution rows use stable OperationIds where the TD-12 command/event contract requires idempotent processing. Outbox and the business row commit in the same Branch transaction. Task type matching, order fulfillment type, Branch ownership, positive quantities and cross-row quantity caps are Application/transaction invariants; no cross-database FK is introduced.
+
 All mutable workflow headers use rowversion. Critical balances, reservation state and assignment state use conditional updates or short transactions; do not rely on a read-then-write check without concurrency protection.
 
 ## 5. Transaction and integration boundaries
@@ -208,7 +226,7 @@ The following named CHECK constraints complete the TD-22 code allowlists. Each t
 | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | CustomerVerificationStatus | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `VerificationStatus IN (1,2,3,4,5)` |
 | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | CustomerMergeResolutionStatus | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
 | Central | `online.Carts.CartStatus` | CartStatus | `CK_Carts_CartStatus_Code` | `CartStatus IN (1,2,3)` |
-| Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2)` |
+| Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2,3)` |
 | Central and Branch order projection | `online.Orders.FulfillmentType` | FulfillmentType | `CK_Orders_FulfillmentType_Code` | `FulfillmentType IN (1,2)` |
 | Central and Branch order projection | `online.Orders.OrderStatus` | OrderStatus | `CK_Orders_OrderStatus_Code` | `OrderStatus IN (1,2,3,4,5,6,7,8,9,10)` |
 | Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | OrderStatus | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` |
