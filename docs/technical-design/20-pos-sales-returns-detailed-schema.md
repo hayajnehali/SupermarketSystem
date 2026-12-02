@@ -92,7 +92,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 | ExpectedCashAmount | decimal(18,3) | No | Calculated from opening float and posted drawer transactions |
 | CountedCashAmount | decimal(18,3) | No | Actual counted amount |
 | DifferenceAmount | decimal(18,3) | No | Counted minus expected |
-| DifferenceReason | nvarchar(1000) | Yes | Reason when provided |
+| DifferenceReason | nvarchar(1000) | Yes | Required when DifferenceAmount is non-zero; otherwise optional |
 | ReconciledByEmployeeId | uniqueidentifier | No | Closing cashier/authorized actor |
 | ReconciledAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
@@ -155,7 +155,7 @@ Branch-originated cancellation/return requests retain the same GUID when synchro
 - Sequence allocation is atomic and transaction-safe; concurrent cashiers cannot receive the same number.
 - The counter is not a primary key. No integer identity is used.
 - Invoice format is `BR01-YYYY-000001`; BranchCode + SequenceYear + SequenceNumber is unique.
-- SequenceYear uses the configured Branch time zone. Whether unused numbers can be skipped after a failed completion is an implementation detail; uniqueness and non-reuse are mandatory.
+- SequenceYear uses the configured Branch time zone. Allocate the next number atomically in the same Branch transaction that commits the completed sale. Failed payment attempts before sale completion do not consume an invoice number. Gaps are allowed when a committed invoice is later cancelled; a committed/allocated invoice number is never reused.
 
 ### 5.2 `sales.SalesInvoices` — Branch authoritative; Central immutable history
 
@@ -343,7 +343,7 @@ This table preserves only product attributes that have an actual value at the in
 | DeviceId | uniqueidentifier | Yes | Printer/POS device GUID |
 
 **Constraints**
-- Reprint records reference the same SalesInvoiceId and InvoiceNumber; they never allocate a new sequence or inventory movement.
+- Reprint records reference the same SalesInvoiceId and InvoiceNumber; they never allocate a new sequence or inventory movement. The immutable rendered invoice artifact is stored as a versioned object in managed object storage, with SHA-256 content hash and metadata linking the invoice, document version, locale/template version, print record and creation time. Retention follows the legally validated retention matrix; no fixed duration is introduced.
 
 ## 6. Invoice cancellation
 
@@ -356,7 +356,7 @@ This table preserves only product attributes that have an actual value at the in
 | RequestedByEmployeeId | uniqueidentifier | No | Branch actor |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | No | Required reason |
-| RequestStatus | tinyint | No | Submitted / Approved / Rejected |
+| RequestStatus | tinyint | No | Submitted=1 / Approved=2 / Rejected=3 / Expired=4 / Applied=5; CHECK RequestStatus IN (1,2,3,4,5) |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 6.2 `sales.InvoiceCancellationDecisions` — Central
@@ -364,7 +364,7 @@ This table preserves only product attributes that have an actual value at the in
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | InvoiceCancellationDecisionId | uniqueidentifier | No | PK; UUID v4 |
-| InvoiceCancellationRequestId | uniqueidentifier | No | FK → Central request copy |
+| InvoiceCancellationRequestId | uniqueidentifier | No | FK → Central request copy; UNIQUE so one final decision exists per request |
 | Decision | tinyint | No | Approve / Reject |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
@@ -373,7 +373,8 @@ This table preserves only product attributes that have an actual value at the in
 **Rules**
 - Unpaid invoice cancellation follows branch permissions and approved workflow.
 - Paid invoice cancellation requires Central approval and recorded reason.
-- Central decision is sent to Branch as an authorized command; Branch applies the status and any required compensating inventory/payment effects atomically within its local boundaries.
+- Central records exactly one final decision per request; enforce UNIQUE on InvoiceCancellationDecisions.InvoiceCancellationRequestId. A reconsideration after rejection requires a new cancellation request, preserving the prior request and decision. Central decision is sent to Branch as an authorized command; Branch applies the request status and any required compensating inventory/payment effects atomically within its local boundaries.
+- RequestStatus meanings: Submitted=1 means pending Central authorization; Approved=2 and Rejected=3 reflect the Central decision; Expired=4 means the request expired before application; Applied=5 means Branch successfully applied the approved decision and all required local compensations. Approval alone never means the invoice has been cancelled.
 
 ## 7. Returns, inspection and exchanges
 
@@ -432,6 +433,7 @@ This table preserves only product attributes that have an actual value at the in
 **Constraints**
 - A return line may map to multiple original batch issues.
 - Sum of batch allocations equals returned quantity after unit conversion.
+- An inspected sellable returned quantity is restored through a new Branch batch at the accepted destination, using its actual historical batch cost and preserving provenance to the original sale and contributing batch issues; never reopen or increase a depleted, transferred or closed original batch. Batch creation, disposition and inventory movement/balance update commit atomically.
 - Cumulative returned quantity/weight cannot exceed the eligible original sold quantity after prior returns.
 - Original price, discount and batch cost are preserved; no current price or average cost is substituted.
 
@@ -441,6 +443,7 @@ This table preserves only product attributes that have an actual value at the in
 |---|---|---:|---|
 | SalesReturnInspectionId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
+| InspectedQuantity | decimal(18,3) | No | Positive inspected portion; total across inspections cannot exceed returned quantity |
 | InspectionOutcome | tinyint | No | Sellable / QuarantineOrReview / DamagedOrExpired |
 | InspectionNotes | nvarchar(1000) | Yes | Findings |
 | InspectedByEmployeeId | uniqueidentifier | No | Authorized inspector |
@@ -453,6 +456,7 @@ This table preserves only product attributes that have an actual value at the in
 |---|---|---:|---|
 | SalesReturnDispositionId | uniqueidentifier | No | PK; UUID v4 |
 | SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
+| SalesReturnInspectionId | uniqueidentifier | No | FK to the matching inspection row through composite key (SalesReturnInspectionId, SalesReturnLineId) |
 | DispositionType | tinyint | No | ReturnToSellableStock / Quarantine / AwaitCentralDisposalApproval |
 | Quantity | decimal(18,3) | No | Positive disposition quantity |
 | InventoryMovementId | uniqueidentifier | Yes | Local inventory movement GUID when posted |
@@ -467,7 +471,10 @@ This table preserves only product attributes that have an actual value at the in
 - Sellable items return to stock only after inspection confirms eligibility and the corresponding Inventory movement is committed.
 - Unresolved items remain isolated/quarantined.
 - Damaged/expired items remain isolated until Central approves disposal; Branch records actual destruction separately in Inventory.
-- Disposition quantities cannot exceed inspected/returned quantities.
+- Each disposition belongs to exactly one inspection row through composite FK `(SalesReturnInspectionId, SalesReturnLineId)`; the inspection table exposes a unique alternate key on the same columns.
+- Cumulative disposition quantity per inspection cannot exceed that inspection's InspectedQuantity; enforce transactionally with concurrency control, not a row-local CHECK.
+- Application validation permits ReturnToSellableStock only for Sellable inspection, Quarantine only for QuarantineOrReview or DamagedOrExpired, and AwaitCentralDisposalApproval only for DamagedOrExpired.
+- Disposition quantities cannot exceed the inspected portion or the returned line quantity.
 
 ### 7.5 `sales.SalesReturnExceptionDecisions` — Central
 

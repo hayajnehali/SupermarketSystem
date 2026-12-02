@@ -253,7 +253,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
 | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | `CK_SalePaymentAllocations_AllocationStatus_Code` | `IN (1,2,3,4)` | TD-20 / TD-32G |
 | Branch | `sales.InvoicePrintRecords.PrintType` | `CK_InvoicePrintRecords_PrintType_Code` | `IN (1,2)` | TD-20 / TD-32G |
-| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
+| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `IN (1,2,3,4,5)` | TD-20 / TD-32G |
 | Central | `sales.InvoiceCancellationDecisions.Decision` | `CK_InvoiceCancellationDecisions_Decision_Code` | `IN (1,2)` | TD-20 / TD-32G |
 | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | `CK_SalesReturnInspections_InspectionOutcome_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
 | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | `CK_SalesReturnDispositions_DispositionType_Code` | `IN (1,2,3)` | TD-20 / TD-32G |
@@ -489,7 +489,7 @@ The owner approves the numeric identities below for complete TD-20 symbolic code
 | DiscountSourceType | ProductPromotion=1, BasketPromotion=2, Coupon=3 | sales.SalesInvoiceDiscounts.DiscountSourceType |
 | SalePaymentAllocationStatus | Pending=1, Confirmed=2, Failed=3, Reversed=4 | sales.SalePaymentAllocations.AllocationStatus |
 | InvoicePrintType | Original=1, Reprint=2 | sales.InvoicePrintRecords.PrintType |
-| InvoiceCancellationRequestStatus | Submitted=1, Approved=2, Rejected=3 | sales.InvoiceCancellationRequests.RequestStatus |
+| InvoiceCancellationRequestStatus | Submitted=1, Approved=2, Rejected=3, Expired=4, Applied=5 | sales.InvoiceCancellationRequests.RequestStatus |
 | InvoiceCancellationDecision | Approve=1, Reject=2 | sales.InvoiceCancellationDecisions.Decision |
 | SalesReturnInspectionOutcome | Sellable=1, QuarantineOrReview=2, DamagedOrExpired=3 | sales.SalesReturnInspections.InspectionOutcome |
 | SalesReturnDispositionType | ReturnToSellableStock=1, Quarantine=2, AwaitCentralDisposalApproval=3 | sales.SalesReturnDispositions.DispositionType |
@@ -499,7 +499,7 @@ The owner approves the numeric identities below for complete TD-20 symbolic code
 1. WeightSource is already approved by TD-20/TD-32G: Scale=1, Manual=2; NULL means not applicable and is not a code. Existing approved assignments remain unchanged: ShiftStatus (Open=1, Closing=2, Closed=3), CashDrawer TransactionType (OpeningFloat=1 through ApprovedAdjustment=6), SuspendedStatus (Suspended=1, Resumed=2, Cancelled=3), InvoiceStatus (Draft=1, Completed=2, Cancelled=3), SalesReturnStatus (Requested=1 through Rejected=6), and shared ValueType (Text=1, Number=2, Boolean=3, Date=4).
 2. WeightSource is nullable. NULL means the invoice line is not a weighed/manual-weight entry; the approved values apply only when a weight source is recorded. The existing actor rule remains: Manual requires ManualWeightEnteredByEmployeeId; NULL/Scale requires it to be NULL.
 3. SalePaymentAllocationStatus is a distinct lifecycle from PaymentTransactionStatus in TD-21. Do not reuse the payment transaction enum: allocation confirmation/reversal and provider transaction lifecycle have different owners and meanings.
-4. InvoiceCancellationRequestStatus and InvoiceCancellationDecision are separate request and decision contracts. A decision does not itself mean the Branch has applied the cancellation or its compensating effects.
+4. InvoiceCancellationRequestStatus and InvoiceCancellationDecision are separate request and decision contracts. RequestStatus is Submitted=1 (pending Central authorization), Approved=2, Rejected=3, Expired=4 or Applied=5; Applied is recorded only after Branch commits the approved cancellation and all required compensating effects. A Central decision does not itself mean Branch has applied the cancellation. Exactly one final decision is allowed per request.
 5. SalesReturnInspectionOutcome records the inspection finding; SalesReturnDispositionType records the authorized operational destination. They must remain separate code families.
 6. InspectionOutcome and DispositionType are applied per inspected quantity portion under the TD-20/TD-32G refinement; a line may have multiple inspection outcomes and dispositions.
 7. Before implementation, verify each table/column against TD-20 and TD-32G, existing Branch Domain declarations, SQL CHECK names and any Central synchronized projection. No Domain enum or SQL CHECK is added by this registry approval.

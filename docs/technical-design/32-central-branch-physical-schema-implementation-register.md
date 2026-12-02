@@ -241,3 +241,17 @@ The owner approved and this package reconciles the previously missing Product Ca
 - TD-35 and TD-40 record the physical code/predicate parity mapping.
 
 This closes the Product Catalog documentation/design gaps for numeric codes and media metadata. It does not establish Domain enum implementations, EF mappings, SQL CHECK constraints, DbContexts, migrations, upload-service limits or SQL Server execution evidence. The next detailed design group is Suppliers and Procurement (TD-17 / TD-32C), while the complete Central and Branch physical-schema approval gate remains in force.
+
+
+## 14. POS / Sales / Returns physical reconciliation — 2026-12-02
+
+The owner approved the POS reconciliation package. TD-20, TD-14, TD-24, TD-32G and TD-34 are aligned as follows:
+
+- Invoice cancellation request codes are `Submitted=1`, `Approved=2`, `Rejected=3`, `Expired=4`, `Applied=5`; the matching Branch/Central review-copy CHECK predicate is `RequestStatus IN (1,2,3,4,5)`.
+- Exactly one final Central cancellation decision is allowed per request, enforced by UNIQUE on `InvoiceCancellationDecisions.InvoiceCancellationRequestId`. A reconsideration requires a new request.
+- Branch cancellation application remains atomic and idempotent. `Applied=5` means the invoice cancellation and all required local compensations have committed; Central approval alone does not change the invoice.
+- TD-20 now explicitly maps per-quantity return inspections and their dispositions, including `InspectedQuantity`, required `SalesReturnInspectionId`, composite FK to the matching return line, and transactionally enforced quantity caps.
+- A non-zero shift cash difference requires a reason. Failed payment attempts before sale completion do not consume invoice numbers; committed numbers are never reused and gaps are allowed.
+- New-batch restoration of sellable returns and versioned SHA-256 rendered invoice artifacts are reflected in the detailed design. Artifact retention remains governed by the legally validated retention matrix.
+
+This is a documentation and physical-design reconciliation only. It does not authorize BranchDbContext/CentralDbContext changes, EF configurations, DDL or migrations. SQL Server concurrency, idempotency, lineage and integrity tests remain evidence gates, and final Central/Branch package reconciliation and explicit approval remain mandatory.
