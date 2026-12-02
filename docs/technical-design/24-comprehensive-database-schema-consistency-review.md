@@ -398,3 +398,18 @@ The owner-approved numeric catalogue work and physical named-CHECK design mappin
 - Complete the outstanding security, retention, provider-compatibility and reporting evidence gates listed in Section 13.2.
 
 The implementation prohibition in Section 13.3 remains unchanged: no BranchDbContext, CentralDbContext, EF configurations, DDL or migrations before all physical schema groups and the final Central/Branch reconciliation are explicitly approved.
+
+
+## 14. Audit corrections and current numeric-code status — 2026-12-02
+
+This addendum supersedes stale open-choice statements in earlier audit checkpoints without deleting their historical record:
+
+1. `SupplierPaymentMethod` numeric codes and `PaymentReference` comparison policy are approved and documented in TD-32C and TD-34; actual SQL verification remains open.
+2. Unit-conversion precision is approved as `decimal(18,6)` for conversion factors and immutable conversion snapshots; quantity remains `decimal(18,3)`. Earlier decimal(18,9) conflict wording is historical and superseded.
+3. POS return-batch restoration and invoice print-artifact versioning directions are approved and documented in TD-32G; SQL concurrency and lineage tests remain open. Retention duration remains subject to the legally validated retention matrix.
+4. Refund-method exception decisions require exactly one final decision per request, enforced by a unique request FK. StorePolicies approver is a restrictive Central FK to `auth.Users.UserId`, with Application validation for active Employee and permission.
+5. Branch `org.BranchAccessSnapshotPermissions.Effect` is owner-approved as `Granted=1`, `Denied=2`; absence from the active snapshot means denied. TD-34 §21 is authoritative.
+6. The current source inventory contains 19 persisted Domain enum declarations. Four declarations omitted from the former 15-entry baseline—`SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`—are now included in TD-34 §18 and TD-35 §2. This is documentation reconciliation; no enum source code changed.
+7. The current TD-37/38/39/40 data-row counts are 211/198/174/198 respectively. TD-34 §19.8's 198/198 predicate comparison across 174 registry families is consistent with the CSVs. Static document parity is not SQL Server execution evidence.
+
+The implementation gates remain: final Central/Branch physical-schema reconciliation and explicit approval, automated registry-to-Domain and registry-to-SQL checks, actual Branch persistence implementation, Branch SQL Server 2025 positive/negative constraint tests, and the outstanding security, retention, provider-compatibility and report-acceptance evidence. No DbContext, EF mapping, DDL or migration is authorized by this addendum.
