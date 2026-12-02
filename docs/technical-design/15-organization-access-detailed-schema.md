@@ -357,7 +357,7 @@ TD-29 selects one ASP.NET Core Identity user store for Employee and Customer acc
 ### 4.3 Authentication and Branch boundary
 
 - Employee and Customer authentication use the same Central credential store but separate account-type authorization boundaries and token audiences/schemes as defined by TD-29.
-- Employee sessions reference both the Employee profile and its `auth.Users` account; customer session/revocation persistence is separate if required by the selected token strategy.
+- Employee sessions reference both the Employee profile and its `auth.Users` account. Customer session/revocation persistence is stored separately in Central `auth.CustomerSessions` as specified by TD-32A §8; do not overload `org.EmployeeSessions`.
 - Branch databases never store Central password hashes, Identity security stamps, refresh-token secrets or reusable Central credentials.
 - Branch Offline employee authentication uses a separately designed, protected and time-bounded verifier artifact; its cryptographic construction remains deferred to a focused threat review.
 
@@ -384,7 +384,7 @@ No Identity entities, DDL or migrations are created by this document.
 
 1. Exact employee fields beyond the approved profile/administration requirements.
 2. Employee number generation and branch code lifecycle beyond uniqueness and historical stability.
-3. Identity provider, password policy, MFA and token/session persistence.
+3. Identity provider, password policy, MFA, and exact token format/claims/lifetimes. Customer session persistence is specified in TD-32A §8.
 4. Offline credential-verifier and secure local authentication material.
 5. Device certificate/credential technology and provisioning.
 6. Full permission catalogue and maker-checker matrix.
