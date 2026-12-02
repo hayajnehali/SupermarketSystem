@@ -546,3 +546,18 @@ TD-20 specifies POS, Sales, Returns and Exchanges only. It does not create SQL t
 ## 10.1 Approved snapshot and return-design clarifications — 2026-12-02
 
 The earlier open wording in items 3 and 7 above is superseded by the owner-approved decisions recorded in TD-32G §5–§6.1. The decisions are closed at the design level; their persistence, transaction, concurrency, lineage, artifact-integrity and retention-policy tests remain implementation gates. This clarification does not authorize DDL, EF mappings or migrations.
+
+
+## 10.2 Owner-approved invoice attribute snapshot lifecycle — 2026-12-02
+
+The owner approved the following completion-time contract for §5.4:
+
+1. Snapshot creation occurs only in the invoice-completion use case. Adding/editing a draft invoice line or changing a product never creates or rewrites invoice attribute snapshots.
+2. The Application layer resolves the Branch-local catalogue projection at completion time, not when the line was first added. It supplies a completion snapshot input keyed by the exact SalesInvoiceLineId; this avoids ambiguity when the same ProductId appears on multiple invoice lines.
+3. Include only attributes applicable to that product through the approved category-inheritance rules, whose definitions are active and whose product values are present and valid at completion. Inactive definitions and unset values are omitted. A text value is considered present only when its required localized pair is supplied and at least one localized value contains non-whitespace content; preserve the original supplied text rather than trimming or silently rewriting it. Number, Boolean and Date values are present according to their typed nullable value, so Boolean false and numeric zero are valid values.
+4. Capture the attribute code, Arabic/English names, value type, typed value and the effective product-value DisplayOrder as they exist at completion. Do not substitute the live definition's display order when a product-specific value has its own order.
+5. The Branch Domain aggregate validates the exact value group and creates the child snapshots as part of the same completion operation. The Branch transaction commits invoice completion, line snapshots, payment allocations, stock issues/movements and Outbox publication atomically. Any failure rolls back the whole completion.
+6. Keep the existing SalesInvoiceLineAttributeSnapshots shape. Do not add a live-definition FK or a projection-version column in this decision. The resolved catalogue projection version may be included in diagnostic/audit telemetry, but it is not persisted as a new invoice snapshot field.
+7. After completion, invoice lines and their attribute snapshots are immutable. Corrections use the approved cancellation/return workflow.
+
+This is an approved Domain/Application lifecycle contract, not implementation evidence. The exact physical table and SQL typed-value CHECK remain as specified in §5.4 and must be covered by SQL Server tests.
