@@ -59,6 +59,10 @@ These are recorded from existing sources, not newly assigned here.
 | StockIncreaseRequestDecision | Approve=1, Reject=2, Adjust=3 | TD-32L |
 | AllocationType | DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3 | TD-32M |
 | CostBasisCode | SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3 | TD-32M |
+| QuarantineReason | Damaged=1, Expired=2, NearExpiryHold=3, Other=4 | TD-32L; Section 20 |
+| QuarantineStatus | Active=1, ReleasedToSellable=2, DisposalRequested=3, Disposed=4 | TD-32L; Section 20 |
+| InventoryDisposalRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4 | TD-32L; Section 20 |
+| InventoryDisposalDecision | Approve=1, Reject=2 | TD-32L; Section 20 |
 | RegisteredDeviceStatus | Pending=1, Active=2, Suspended=3, Revoked=4 | TD-15; Section 15 |
 
 **Scoping cautions**
@@ -779,3 +783,23 @@ The current 15 persisted Domain enum declarations are mapped to their source fil
 ### 19.7 TD-34 registry-family coverage audit
 
 [TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 159 registry family labels from Sections 2 and 8–16 (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 159 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
+
+
+## 20. Inventory quarantine and disposal code families — OWNER APPROVED (2026-12-02)
+
+The owner approves recording the four complete code families already explicitly enumerated in TD-32L. This closes the registry-coverage gap identified by comparing TD-34 with the physical mapping manifest. Approval is at the numeric-registry level only; TD-32L remains subject to its detailed schema review and the final TD-32/Central-Branch approval gates.
+
+| Code family | Approved mapping | Physical owner / column | Required named SQL CHECK |
+|---|---|---|---|
+| QuarantineReason | Damaged=1, Expired=2, NearExpiryHold=3, Other=4 | Branch and Central projection `inventory.InventoryQuarantines.QuarantineReason` | `CK_InventoryQuarantines_QuarantineReason_Code`: `QuarantineReason IN (1,2,3,4)` |
+| QuarantineStatus | Active=1, ReleasedToSellable=2, DisposalRequested=3, Disposed=4 | Branch and Central projection `inventory.InventoryQuarantines.QuarantineStatus` | `CK_InventoryQuarantines_QuarantineStatus_Code`: `QuarantineStatus IN (1,2,3,4)` |
+| InventoryDisposalRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4 | Branch-originated and Central copy `inventory.InventoryDisposalRequests.RequestStatus` | `CK_InventoryDisposalRequests_RequestStatus_Code`: `RequestStatus IN (1,2,3,4)` |
+| InventoryDisposalDecision | Approve=1, Reject=2 | Central `inventory.InventoryDisposalDecisions.Decision` | `CK_InventoryDisposalDecisions_Decision_Code`: `Decision IN (1,2)` |
+
+### 20.1 Semantic and ownership safeguards
+
+1. `QuarantineReason` classifies why a quantity was quarantined. `Other=4` requires a non-empty reason description under TD-32L; this explanatory-text rule is separate from the numeric allowlist.
+2. `QuarantineStatus` is the lifecycle of an individual quarantine record. It is not `InventoryBatchStatus`; partial quarantine must not change the entire batch status.
+3. `InventoryDisposalRequestStatus` describes the request lifecycle. `InventoryDisposalDecision` is the separate, Central-owned final approval/rejection outcome. Neither status implies that physical disposal has occurred.
+4. Central quarantine/disposal rows are synchronized projections or approval records according to TD-32L ownership. Branch remains authoritative for physical stock execution and movement posting.
+5. These numeric mappings do not authorize new Domain enums, SQL DDL, EF persistence, DbContexts or migrations. The exact physical implementation remains gated by the full TD-32 review and final Central/Branch reconciliation.
