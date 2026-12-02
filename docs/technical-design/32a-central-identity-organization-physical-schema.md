@@ -199,6 +199,13 @@ The retained TD-15 organization tables contain additional numeric code columns b
 | Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | EmployeeStatus | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
 | Central | `org.EmployeePermissionGrants.Effect` | EmployeePermissionGrantEffect | `CK_EmployeePermissionGrants_Effect_Code` | `Effect IN (1,2)` |
 
-**Unresolved Branch snapshot field:** `org.BranchAccessSnapshotPermissions.Effect` is described in TD-15 only as “Effective permission result”; its closed symbolic catalogue and meaning are not defined. No numeric values or named CHECK are assigned here. Do not infer that it shares EmployeePermissionGrantEffect until the owner confirms whether snapshot rows represent only effective grants or also explicit denials/revocations.
+**Historical note — superseded 2026-12-02:** The unresolved wording above was closed by the owner-approved decision in TD-34 §21 and the Branch physical contract in TD-32D. The final result catalogue is `Granted=1`, `Denied=2`, with `CK_BranchAccessSnapshotPermissions_Effect_Code` requiring `Effect IN (1,2)`. Missing permission rows in the active snapshot mean denied by default. This is distinct from Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`).
 
 These checks validate row-local codes only. Employee account/profile exclusivity, branch assignment effectiveness and permission calculation remain Application/Domain rules.
+
+
+## 13. Owner-approved Branch snapshot permission result — 2026-12-02
+
+TD-34 §21 is the authoritative numeric decision for Branch `org.BranchAccessSnapshotPermissions.Effect`: `Granted=1` and `Denied=2`. The named physical CHECK contract is `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`. A missing permission row in the active snapshot is denied by default. This final authorization result is not the Central grant/revoke operation catalogue.
+
+This section supersedes the historical unresolved note in §12. It changes the documented design contract only; it does not create an EF mapping, SQL constraint, migration or deployed database object.

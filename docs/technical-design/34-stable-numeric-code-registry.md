@@ -737,13 +737,18 @@ The following existing Domain enums were fetched from the current repository and
 | PaymentSourceType | `src/Branch/Branch.Domain/Pos/Payments/PaymentSourceType.cs` | Branch `payments.PaymentTransactions.SourceType` | PosInvoice=1 | Match — Branch subset only |
 | PaymentConfirmationSource | `src/Branch/Branch.Domain/Pos/Payments/PaymentConfirmationSource.cs` | Branch `payments.PaymentTransactions.ConfirmationSource` | CashierRecorded=1 | Match — Branch subset only |
 
+| Branch `SalePaymentAllocationStatus` | `src/Branch/Branch.Domain/Pos/Sales/SalePaymentAllocation.cs` | Branch `sales.SalePaymentAllocations.AllocationStatus` | Pending=1, Confirmed=2, Failed=3, Reversed=4 | Match |
+| Branch `InventoryQuarantineReason` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryQuarantine.cs` | Branch `inventory.InventoryQuarantines.QuarantineReason`; Central read-only projection | Damaged=1, Expired=2, NearExpiryHold=3, Other=4 | Match |
+| Branch `InventoryQuarantineStatus` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryQuarantine.cs` | Branch `inventory.InventoryQuarantines.QuarantineStatus`; Central read-only projection | Active=1, ReleasedToSellable=2, DisposalRequested=3, Disposed=4 | Match |
+| Branch `InventoryDisposalRequestStatus` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryDisposalRequest.cs` | Branch-originated `inventory.InventoryDisposalRequests.RequestStatus`; Central synchronized copy | Submitted=1, UnderReview=2, Approved=3, Rejected=4 | Match |
+
 ### 18.1 Required named CHECK constraints
 
 The exact names and predicates for the existing Domain enum fields are specified in the relevant TD-32 physical supplements. Central and Branch payment SourceType/ConfirmationSource CHECK predicates intentionally differ because they have different owning code contracts. Nullable ReleaseReason permits NULL and restricts non-NULL values to its four approved members.
 
 ### 18.2 Audit limitations and next gate
 
-1. All 15 existing Domain enum declarations listed above match TD-34; this is not proof that every numeric field in the repository has been inventoried.
+1. All 19 existing persisted Domain enum declarations listed above match TD-34; this is not proof that every numeric field in the repository has been inventoried.
 2. The current audit found no numeric-value mismatch in these existing Domain enum declarations. No source enum code changes are required in this PR.
 3. The repository still has no Central Domain modules for Organization/Access, Procurement, Online Commerce, CRM or Fulfillment. Their enum work remains deferred until the owning modules are introduced.
 4. The next verification is to implement and test these named SQL CHECK constraints against SQL Server 2025, then continue the remaining TD-34 registry families not covered by Sections 17–19.
@@ -752,7 +757,7 @@ The exact names and predicates for the existing Domain enum fields are specified
 
 ## 19. Physical numeric-code parity audit — 2026-12-02
 
-This audit is the hand-off from numeric catalogue approval to physical implementation reconciliation. It does not claim SQL constraints or EF mappings have been implemented. Confirmed named constraints, unnamed CHECK gaps, the current Domain enum inventory and missing Branch SQL integration coverage are recorded in Section 6.
+This audit is the hand-off from numeric catalogue approval to physical implementation reconciliation. It does not claim SQL constraints or EF mappings have been implemented. Confirmed named constraints, unnamed CHECK gaps, the current Domain enum inventory (19 declarations, including the four additional declarations added in this audit) and missing Branch SQL integration coverage are recorded in Section 6.
 
 ### 19.1 Required closure sequence
 
@@ -767,12 +772,12 @@ This audit is the hand-off from numeric catalogue approval to physical implement
 
 ### 19.2 Current implementation boundary
 
-The repository currently contains domain model and specification work, but no complete EF persistence/DbContext/migration implementation. This audit authorizes documentation and reconciliation only. It does not authorize creating BranchDbContext, CentralDbContext, EF configurations, migrations or partial database schemas. Existing final physical-schema approval gates remain in force.
+The repository currently contains domain model and specification work, but no complete EF persistence/DbContext/migration implementation. The 2026-12-02 source audit identified four additional existing Domain enum declarations omitted from the initial 15-row inventory: SalePaymentAllocationStatus, InventoryQuarantineReason, InventoryQuarantineStatus and InventoryDisposalRequestStatus. Their existing numeric members are now included in TD-34 §18 and TD-35 §2. No C# enum or numeric value was changed.\n\nThis audit authorizes documentation and reconciliation only. It does not authorize creating BranchDbContext, CentralDbContext, EF configurations, migrations or partial database schemas. Existing final physical-schema approval gates remain in force.
 
 
 ### 19.3 Current Domain-to-physical mapping companion
 
-The current 15 persisted Domain enum declarations are mapped to their source files, logical physical columns, values, ownership boundaries and proposed deterministic CHECK names in [TD-35 — Domain-to-Physical Numeric Code Parity Matrix](35-domain-physical-code-parity-matrix.md). TD-35 is an audit baseline only: proposed constraint names are not implemented constraints, and SQL Server metadata/integration verification remains outstanding.
+The current 19 persisted Domain enum declarations are mapped to their source files, logical physical columns, values, ownership boundaries and proposed deterministic CHECK names in [TD-35 — Domain-to-Physical Numeric Code Parity Matrix](35-domain-physical-code-parity-matrix.md). TD-35 is an audit baseline only: proposed constraint names are not implemented constraints, and SQL Server metadata/integration verification remains outstanding.
 
 
 ### 19.4 Physical CHECK source index

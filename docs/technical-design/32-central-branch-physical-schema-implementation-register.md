@@ -140,7 +140,7 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 
 These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. They must be reconciled back into TD-13/TD-14 and module specifications before migrations.
 
-**Numeric-code design status (2026-12-02):** TD-34 Sections 2–16 provide stable numeric catalogues for the assigned code families, and TD-34 Section 6 maps the assigned persisted numeric code columns in TD-32A–TD-32M to named CHECK design contracts. One TD-15 field remains unresolved: `org.BranchAccessSnapshotPermissions.Effect`; its effective-permission meaning and closed values require owner clarification. These are design contracts only, not executable DDL or proof of deployed constraints. The 15 existing Domain enum declarations are recorded and match TD-34 in Section 18. Actual SQL/EF parity and SQL Server 2025 integration evidence remain open.
+**Numeric-code design status (reconciled 2026-12-02):** TD-34 Sections 2–16 and 21 provide the owner-approved stable catalogues for assigned code families, including Branch `org.BranchAccessSnapshotPermissions.Effect` (`Granted=1`, `Denied=2`). TD-34 Section 6 maps persisted numeric columns to named CHECK design contracts. The repository audit now inventories 19 existing Domain enum declarations in TD-34 §18 and TD-35; all four additional declarations found in the source audit are included. These remain design contracts only, not executable DDL or proof of deployed constraints. Actual EF/SQL parity and SQL Server 2025 integration evidence remain open.
 
 ## 6. EF Core implementation boundary
 
@@ -168,7 +168,7 @@ These supplements refine or supersede earlier logical wording where explicitly s
 - Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
 - SQL Server integration/build validation is still required in an environment with the .NET 10 SDK and SQL Server 2025.
 - TD-32L/TD-32M stocktake, transfer, variance allocation, projection idempotency, named numeric CHECKs and policy indexes require SQL Server integration tests before migrations are accepted. TD-32M's three inventory tables are already represented in TD-13; TD-20's invoice-line attribute snapshot is added in the current 226-entry TD-13 inventory/TD-24 reconciliation.
-- Numeric code catalogues and named-CHECK design mappings are complete for all assigned fields in TD-34/TD-32A–TD-32M, except `org.BranchAccessSnapshotPermissions.Effect`, which remains an owner decision. After it is resolved, remaining work is final physical package reconciliation/owner approval, followed by actual EF/SQL implementation and SQL Server 2025 proof; do not treat documentation closure as implementation authorization.
+- Numeric code catalogues and named-CHECK design mappings are documented for assigned fields in TD-34/TD-32A–TD-32M, including the owner-approved Branch snapshot permission result in TD-34 §21. The remaining work is final physical package reconciliation/owner approval, followed by actual EF/SQL implementation and SQL Server 2025 proof; do not treat documentation closure as implementation authorization.
 
 ## 9. Approval record
 
@@ -206,3 +206,14 @@ The owner approved TD-32M and its nine-point recommendation package. The followi
 - TD-32M SQL Server 2025 concurrency/idempotency tests are mandatory before production approval.
 
 TD-32M closes the previously open TD-24 partial-receipt gate. This approval records design authority only. The complete Central and Branch physical schema packages still require final reconciliation/sign-off before EF Core DbContexts or migrations.
+
+
+## 11. Numeric-code and Domain inventory reconciliation — 2026-12-02
+
+The owner-approved Branch snapshot permission result is closed in TD-34 §21 and reflected in TD-32D and TD-32A §13. Earlier unresolved wording in this register and TD-32A §12 is historical and superseded by that decision.
+
+A source-level review found 19 existing persisted Domain enum declarations, not 15. The four declarations omitted from the earlier inventory are `SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`. Their current source declarations and physical mappings are now included in TD-34 §18 and TD-35 §2. No enum source code or numeric assignment was changed.
+
+The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 198, TD-39 has 174 and TD-40 has 198. TD-34 §19.8 reports the 198/198 predicate comparison across 174 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
+
+Implementation evidence remains separate: BranchDbContext, Branch EF configurations, migrations and Branch SQL Server integration coverage are not established by this documentation reconciliation. The existing CentralDbContext is a partial Product Catalog persistence boundary and must not be described as absent or as a complete Central schema implementation.
