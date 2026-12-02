@@ -213,7 +213,7 @@ This section supersedes the historical unresolved note in §12. It changes the d
 
 ## 14. Owner-approved physical mapping closure — 2026-12-02
 
-The owner approved the following four refinements to close the remaining TD-32A identity/organization mapping gaps. These are physical-schema design contracts only; they do not authorize C# entities, EF Core mappings, DDL, migrations or deployment.
+The owner approved the following Identity/Organization mapping refinements to close the remaining TD-32A design gaps. These are physical-schema design contracts only; they do not authorize C# entities, EF Core mappings, DDL, migrations or deployment.
 
 ### 14.1 Employee session idle-time tracking
 
@@ -306,4 +306,4 @@ This is a table-local actor representation, not a new global actor registry and 
 
 ### 14.5 Approval and implementation boundary
 
-These four refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the four design questions listed here, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity normalized-role uniqueness and actor FK integrity. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
+These refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the owner-approved mapping questions in this section, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity Name/NormalizedName length and uniqueness behavior, restrictive actor FK integrity, and all valid/invalid actor-kind/reference combinations. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
