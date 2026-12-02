@@ -299,8 +299,12 @@ The customer refund policy is cash-only. This table is not part of the approved 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | PaymentReconciliationId | uniqueidentifier | No | PK; UUID v4 |
-| PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
-| SettlementReference | nvarchar(150) | No | Provider settlement batch/reference |
+| PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts; exact merchant/provider account |
+| SettlementReference | nvarchar(150) | No | Provider settlement batch/reference within the account scope |
+| SourceReference | nvarchar(500) | No | Immutable source file/API reference; no credentials or signed secrets |
+| SourcePayloadHash | binary(32) | No | SHA-256 of exact imported source bytes |
+| SettlementTimeZoneId | nvarchar(100) | No | Provider/source time-zone identifier used to interpret SettlementDate |
+| SanitizedImportMetadata | nvarchar(max) | Yes | Sanitized processing metadata; validated JSON; no secrets or cardholder data |
 | SettlementDate | date | No | Provider settlement business date |
 | CurrencyCode | char(3) | No | Currency |
 | ProviderTotalAmount | decimal(18,3) | No | Provider-reported total |
@@ -331,7 +335,9 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 **Constraints and indexes**
 - Reconciliation → lines is 1:N.
-- Unique ProviderId + SettlementReference.
+- Unique (PaymentProviderAccountId, SettlementReference); provider identity is derived through PaymentProviderAccounts, with no duplicate PaymentProviderId on the reconciliation.
+- Each reconciliation is scoped to exactly one provider account. A settlement source spanning multiple merchant/provider accounts must be split into one reconciliation per account.
+- SourceReference, SourcePayloadHash, SettlementTimeZoneId and SanitizedImportMetadata preserve source and interpretation context for replay, audit and investigation.
 - A reconciliation identifies missing/duplicate/mismatched provider transactions and preserves Central review outcome.
 - Reconciliation is operational payment control, not a general ledger or accounting module.
 
@@ -367,13 +373,13 @@ No distributed transaction is used. Each local transaction is atomic and cross-s
 ## 9. Technical risks for review
 
 1. POS bank-terminal topology is resolved: the bank terminal is independent and has no application integration; cashier records the successful result and optional bank reference. Online provider integration remains Central-owned.
-2. Define the online provider-specific idempotency key and external-reference uniqueness rules before integration.
-3. Split-tender refund allocation is resolved by TD-31: allocate proportionally across original tender allocations, apply a deterministic remainder and per-payment refund caps, then pay the customer in cash from the Branch drawer. Prove this with split-tender concurrency and replay tests.
-4. The approved customer refund rule is cash-only; confirm the detailed handover workflow for online-order cash refunds at the responsible Branch.
-5. Define the provider event retention and sanitized payload policy; do not retain sensitive cardholder data.
-6. Define partial refund retry/reconciliation behavior when provider confirmation is delayed or ambiguous.
-7. Define how a Central refund exception decision reaches a disconnected Branch and prevents alternate-method payment before approval.
-8. Define provider settlement file/API ingestion format and timezone semantics.
+2. Provider-specific idempotency guarantees, external-reference uniqueness, callback signatures and API behavior remain adapter compatibility gates and must be validated against the selected provider's official contract.
+3. Split-tender refund allocation is specified by TD-31/TD-32H: allocate proportionally across original tender allocations, apply a deterministic remainder and per-payment refund caps, then pay the customer in cash from the Branch drawer. Concurrency, replay and ambiguous-timeout tests remain implementation evidence gates.
+4. The customer refund rule is cash-only; TD-31/TD-32H define Central approval and Branch execution for online-order refunds. End-to-end customer handover procedure and acceptance tests remain fulfillment/integration evidence.
+5. Provider event retention and sanitized payload handling exclude secrets/cardholder data; exact retention periods, archival and redaction remain subject to the legally validated retention/privacy matrix.
+6. Partial refund retry and ambiguous provider outcomes are covered by idempotent attempts, reconciliation and compensating records in TD-32H; provider-specific timeout behavior and recovery tests remain open.
+7. Central refund exception approval reaches Branch through the durable authenticated command/acknowledgement model; disconnected-Branch replay and no-payout-before-approval tests remain open.
+8. Provider settlement import preserves source reference/hash, time-zone identifier and sanitized metadata; concrete file/API format and timezone interpretation remain adapter-specific integration gates.
 
 ## 10. Approval boundary and next step
 

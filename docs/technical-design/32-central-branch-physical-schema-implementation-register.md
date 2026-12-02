@@ -255,3 +255,16 @@ The owner approved the POS reconciliation package. TD-20, TD-14, TD-24, TD-32G a
 - New-batch restoration of sellable returns and versioned SHA-256 rendered invoice artifacts are reflected in the detailed design. Artifact retention remains governed by the legally validated retention matrix.
 
 This is a documentation and physical-design reconciliation only. It does not authorize BranchDbContext/CentralDbContext changes, EF configurations, DDL or migrations. SQL Server concurrency, idempotency, lineage and integrity tests remain evidence gates, and final Central/Branch package reconciliation and explicit approval remain mandatory.
+
+
+## 15. Payments / Refunds physical reconciliation — 2026-12-03
+
+The approved Payments/Refunds reconciliation is incorporated into the Central physical package:
+
+- `payments.PaymentReconciliations.PaymentProviderAccountId` is required and references `payments.PaymentProviderAccounts`; `PaymentProviderId` is not duplicated on the reconciliation.
+- Settlement uniqueness is `(PaymentProviderAccountId, SettlementReference)`. One reconciliation covers one provider account; multi-account source files/API results are split by account.
+- Reconciliation source evidence is physically represented by required `SourceReference nvarchar(500)`, `SourcePayloadHash binary(32)`, `SettlementTimeZoneId nvarchar(100)` and nullable validated-JSON `SanitizedImportMetadata nvarchar(max)`.
+- `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` has a required UNIQUE constraint/index, consistent with the previously approved single-final-decision rule.
+- TD-14 relationship inventory and TD-21/TD-32H are reconciled to these physical constraints.
+
+This is documentation/design closure only. No EF Core configuration, DbContext, DDL or migration is authorized. Provider adapter compatibility, legal retention/privacy and SQL Server integration tests remain separate completion gates.
