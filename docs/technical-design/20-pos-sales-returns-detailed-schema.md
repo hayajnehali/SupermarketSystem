@@ -529,11 +529,11 @@ A return without an original invoice is an exception and must be referred to Cen
 
 1. Invoice-number gap policy is approved: gaps are allowed; a committed/allocated number is never reused. Verify transactional sequence allocation and failure recovery with SQL Server integration tests.
 2. Prove the local atomic completion boundary across invoice, batch issues, inventory movements, payment allocations and Outbox; sale state and its Outbox message must commit in the same Branch transaction.
-3. Define return stock disposition when original batches are depleted or transferred; preserve original invoice-line and batch-issue lineage as approved, and never silently reassign historical cost lineage.
+3. **Resolved design decision:** never reopen or increase a depleted, transferred or closed original batch. Restore an inspected sellable return quantity through a new Branch batch at the accepted destination, with immutable original quantity/cost snapshot and provenance to the original sale and contributing batch issues through `SalesReturnBatchAllocations` and return/movement source references. Use the actual historical batch cost; do not infer FIFO/FEFO or substitute current product cost. Implement and test the atomic transaction, concurrency and lineage rules in TD-32G.
 4. Implement the approved per-return-line/per-quantity inspection split (sellable versus quarantined) and prove quantity aggregation and disposition caps with tests.
 5. Implement the approved compensating/refund workflow for paid cancellation; the original sale/payment remains immutable, and reversal plus Outbox effects must be idempotent and recoverable.
 6. Complete local persistence/replay for Central cancellation and exception decisions when a Branch is offline; sensitive actions remain blocked until Central authorization is available.
-7. Define exact rendered-artifact storage/retention and print-audit details; the approved reprint uses the retained invoice snapshot/document version and never creates a new invoice.
+7. **Resolved design direction:** use versioned rendered invoice artifacts with SHA-256 metadata; reprint uses the retained invoice snapshot/document version and never creates a new invoice, sequence number, payment or stock movement. Print/reprint actor, device, time, version and result are audited. Retention duration remains subject to the legally validated retention matrix; implement storage, integrity and print-audit tests.
 8. Enforce one active shift per cashier per Branch regardless of POS device; prove concurrent-start uniqueness and cross-device rejection with SQL Server integration tests.
 
 ## 11. Approval boundary and next step
@@ -541,3 +541,8 @@ A return without an original invoice is an exception and must be referred to Cen
 TD-20 specifies POS, Sales, Returns and Exchanges only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Payments & Refunds, followed by Online Orders, Customer/Loyalty/Fulfillment, Expenses/Maintenance, Alerts/Audit and Reporting.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 10.1 Approved snapshot and return-design clarifications — 2026-12-02
+
+The earlier open wording in items 3 and 7 above is superseded by the owner-approved decisions recorded in TD-32G §5–§6.1. The decisions are closed at the design level; their persistence, transaction, concurrency, lineage, artifact-integrity and retention-policy tests remain implementation gates. This clarification does not authorize DDL, EF mappings or migrations.
