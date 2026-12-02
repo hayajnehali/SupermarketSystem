@@ -304,7 +304,6 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | ExcessQuantity | decimal(18,3) | No | Quantity above order quantity, pending or decided separately |
 | UnitCost | decimal(18,3) | No | Actual cost for this received batch |
 | ExpiryDate | date | Yes | Required only when Product.RequiresExpiryTracking |
-
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
