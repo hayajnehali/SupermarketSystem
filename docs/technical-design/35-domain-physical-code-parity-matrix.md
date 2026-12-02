@@ -34,6 +34,11 @@ Constraint names prefixed with **PROPOSED** below are deterministic names recomm
 | Branch `PaymentSourceType` | `src/Branch/Branch.Domain/Pos/Payments/PaymentSourceType.cs` | Branch `payments.PaymentTransactions.SourceType`; Central payment transaction contract | Branch subset: PosInvoice=1. Central contract: POSInvoice=1, OnlineOrder=2 | TD-21 owns the complete Central catalogue. Branch enum intentionally remains a Branch-scoped subset; projection mapping must preserve the source contract | `CK_PaymentTransactions_SourceType_Code` |
 | Branch `PaymentConfirmationSource` | `src/Branch/Branch.Domain/Pos/Payments/PaymentConfirmationSource.cs` | Branch `payments.PaymentTransactions.ConfirmationSource`; Central payment transaction contract | Branch subset: CashierRecorded=1. Central contract: CashierRecorded=1, CentralProviderVerified=2 | TD-21 owns the complete Central catalogue. Branch enum intentionally remains a Branch-scoped subset; projection mapping must preserve the source contract | `CK_PaymentTransactions_ConfirmationSource_Code` |
 
+| Branch `SalePaymentAllocationStatus` | `src/Branch/Branch.Domain/Pos/Sales/SalePaymentAllocation.cs` | Branch `sales.SalePaymentAllocations.AllocationStatus`; Central financial-history projection | Pending=1, Confirmed=2, Failed=3, Reversed=4 | TD-20 / TD-32G specify the four-value catalogue | `CK_SalePaymentAllocations_AllocationStatus_Code` |
+| Branch `InventoryQuarantineReason` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryQuarantine.cs` | Branch `inventory.InventoryQuarantines.QuarantineReason`; Central projection | Damaged=1, Expired=2, NearExpiryHold=3, Other=4 | TD-18 / TD-32L specify the four-value catalogue; Other requires a description | `CK_InventoryQuarantines_QuarantineReason_Code` |
+| Branch `InventoryQuarantineStatus` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryQuarantine.cs` | Branch `inventory.InventoryQuarantines.QuarantineStatus`; Central projection | Active=1, ReleasedToSellable=2, DisposalRequested=3, Disposed=4 | TD-32L specifies the four-value lifecycle | `CK_InventoryQuarantines_QuarantineStatus_Code` |
+| Branch `InventoryDisposalRequestStatus` | `src/Branch/Branch.Domain/Inventory/Quarantines/InventoryDisposalRequest.cs` | Branch-originated `inventory.InventoryDisposalRequests.RequestStatus`; Central synchronized copy | Submitted=1, UnderReview=2, Approved=3, Rejected=4 | TD-32L specifies the four-value request lifecycle | `CK_InventoryDisposalRequests_RequestStatus_Code` |
+
 ## 3. Ownership and projection safeguards
 
 1. Central `ProductStatus` and `ProductUnitKind` are Central-owned. Branch catalogue projections must preserve the Central values; they do not create a new Branch enum authority.
@@ -71,7 +76,7 @@ Do not create enums mechanically for every tinyint or projection field. The regi
 
 Known remaining work includes:
 - Central-owned supplier, procurement, pricing, online/CRM/fulfillment, payment/refund and operations/alert code families.
-- Inventory stocktake, transfer, quarantine, disposal, variance, alert and replenishment families that are not represented by the current 15 Domain enum declarations.
+- Inventory stocktake, transfer, quarantine, disposal, variance, alert and replenishment families that are not represented by the current 19 Domain enum declarations.
 - TD-15 device status/type projections, which are contracts but not currently represented by a Branch operational-device Domain enum.
 
 ## 6. Verification required before implementation closure
@@ -79,7 +84,7 @@ Known remaining work includes:
 1. Add deterministic named CHECK constraints in the eventual Central/Branch DDL using Section 2/4 names and predicates.
 2. Add SQL Server 2025 tests for each allowlisted value and at least one unknown value per code family. For nullable release reason, test NULL and each allowed value plus an invalid value.
 3. Add explicit projection tests for inventory source-to-Central copies and the two bounded-context payment mappings.
-4. Add a reflection-based test for the 15 current Domain enum declarations against the reviewed registry. Keep the two Branch payment subsets explicitly allowlisted as subsets rather than treating them as incomplete accidental enums.
+4. Add a reflection-based test for the 19 current Domain enum declarations against the reviewed registry. Keep the two Branch payment subsets explicitly allowlisted as subsets rather than treating them as incomplete accidental enums.
 5. Add a Branch SQL Server integration test project or approved shared harness. The current repository has Central SQL Server integration tests but no Branch SQL Server integration-test project.
 6. Do not claim any constraint is deployed until SQL Server metadata tests query `sys.check_constraints` and verify the exact name, parent table and definition.
 7. Do not begin BranchDbContext, EF configurations or migrations until the separate Branch physical-schema groups and final Central/Branch reconciliation are approved.
@@ -96,4 +101,4 @@ This is a physical code-family mapping, not an additional Domain enum declaratio
 
 ## 8. Audit outcome
 
-The current 15 Domain enums have been mapped to their owning physical columns and source specifications. This is a documentation-level parity baseline, not proof of implemented persistence. The next package must cover all remaining TD-34 code families, then implement and test the actual SQL/Domain/projection contracts after the existing schema approval gates are satisfied.
+The current 19 Domain enums have been mapped to their owning physical columns and source specifications. This is a documentation-level parity baseline, not proof of implemented persistence. The next package must cover all remaining TD-34 code families, then implement and test the actual SQL/Domain/projection contracts after the existing schema approval gates are satisfied.
