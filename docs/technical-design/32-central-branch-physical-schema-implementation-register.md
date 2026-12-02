@@ -217,3 +217,15 @@ A source-level review found 19 existing persisted Domain enum declarations, not 
 The four CSV row counts previously reported remain consistent with their current files: TD-37 has 211 data rows, TD-38 has 198, TD-39 has 174 and TD-40 has 198. TD-34 §19.8 reports the 198/198 predicate comparison across 174 registry families. These are static document comparisons; they do not prove SQL Server constraints exist or have been executed.
 
 Implementation evidence remains separate: BranchDbContext, Branch EF configurations, migrations and Branch SQL Server integration coverage are not established by this documentation reconciliation. The existing CentralDbContext is a partial Product Catalog persistence boundary and must not be described as absent or as a complete Central schema implementation.
+
+
+## 12. Snapshot Domain and activation design approval — 2026-12-02
+
+The owner approved the Snapshot design package and its lifecycle rules:
+
+- **POS invoice attributes:** SalesInvoiceLineAttributeSnapshots are created only at invoice completion from the latest Branch-local catalogue projection, keyed by SalesInvoiceLineId, and persisted atomically with invoice completion/payment/stock/Outbox. Only applicable active definitions with present valid values are captured; inactive definitions and unset values are omitted. Boolean false and numeric zero are valid actual values. Completed snapshots are immutable and independent of live attribute definitions.
+- **Branch access snapshot:** canonical payload bytes are versioned and deterministic; SHA-256 is checked over the exact transmitted bytes. Hash verification is separate from authenticated sender verification. Snapshot rows are staged and validated before atomic activation; same-version/same-hash replay is idempotent, while same-version/different-hash and older versions are rejected.
+- **Session continuity:** during activation, valid sessions are rebound to the new active snapshot without extending their original absolute or idle deadlines. Sessions whose employee/device/Branch/session validity fails are revoked atomically. Permissions are evaluated against the new active snapshot per request; missing permission means denied and does not by itself revoke an otherwise valid session.
+- **Implementation boundary:** these approvals close the Domain/Application design direction only. They do not approve new physical columns or tables, and they do not authorize C# entities, EF mappings, BranchDbContext, DDL or migrations. Physical schema reconciliation and explicit approval remain mandatory first. Offline verifier cryptography/key custody remains a separate security gate.
+
+The detailed contracts and acceptance criteria are in docs/technical-design/41-snapshot-domain-and-activation-design.md.
