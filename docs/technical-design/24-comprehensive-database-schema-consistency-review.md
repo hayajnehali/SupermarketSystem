@@ -379,7 +379,7 @@ These approvals authorize documentation and physical-design reconciliation only.
 
 ## 14. Numeric code catalogue and physical CHECK mapping closure — 2026-12-02
 
-The owner-approved numeric catalogue work and physical named-CHECK design mapping are complete for all assigned TD-15 through TD-23 code families, with one unresolved TD-15 field: `org.BranchAccessSnapshotPermissions.Effect`.
+The owner-approved numeric catalogue work and physical named-CHECK design mapping are complete for the assigned TD-15 through TD-23 code families. The previously unresolved Branch field `org.BranchAccessSnapshotPermissions.Effect` was closed by the owner-approved decision in TD-34 §21 (`Granted=1`, `Denied=2`), and its named CHECK contract is documented in TD-32D.
 
 1. TD-34 Sections 2–16 provide the stable numeric registry, including the formerly incomplete TD-15, TD-17 and TD-22 catalogues.
 2. TD-34 Section 6 maps the reviewed persisted code columns to their owning database, exact schema/table/column, required named CHECK and exact allowed-value predicate.
@@ -413,3 +413,12 @@ This addendum supersedes stale open-choice statements in earlier audit checkpoin
 7. The current TD-37/38/39/40 data-row counts are 211/198/174/198 respectively. TD-34 §19.8's 198/198 predicate comparison across 174 registry families is consistent with the CSVs. Static document parity is not SQL Server execution evidence.
 
 The implementation gates remain: final Central/Branch physical-schema reconciliation and explicit approval, automated registry-to-Domain and registry-to-SQL checks, actual Branch persistence implementation, Branch SQL Server 2025 positive/negative constraint tests, and the outstanding security, retention, provider-compatibility and report-acceptance evidence. No DbContext, EF mapping, DDL or migration is authorized by this addendum.
+
+
+## 14.1 Audit status reconciliation — 2026-12-02
+
+This addendum supersedes the unresolved-effect statement at the beginning of §14. The final Branch snapshot permission result is `Granted=1` / `Denied=2`; absence from the active snapshot means denied by default. The contract is documented in TD-34 §21, TD-15 §3.10 and TD-32D §§2.3/9. No EF mapping or SQL constraint is implemented by this documentation decision.
+
+The Domain enum source inventory is 19, not the historical 15-entry baseline previously reported in §15. The four additional existing Branch enums are now included in TD-34 §18 and TD-35 §2. The source audit found no numeric assignment mismatch in those four declarations.
+
+POS design questions previously listed as unresolved in TD-20 §10 items 3 and 7 have approved directions in TD-32G: restore sellable returns into a new Branch batch with historical cost and provenance; use versioned rendered invoice artifacts with SHA-256 metadata and a legally validated retention duration. The implementation and SQL Server tests remain outstanding.

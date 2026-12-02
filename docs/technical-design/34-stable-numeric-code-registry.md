@@ -346,7 +346,7 @@ No SQL implementation parity is claimed by this documentation audit. Branch `org
 
 ### 6.3 Domain enum parity observed in the current repository
 
-The current source inventory contains 15 explicit persisted Domain enum declarations listed in Section 5: 13 Branch enums and 2 Central product-catalogue enums. Their declared numeric values match corresponding TD-34 entries where the catalogue is complete. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
+The source inventory was expanded by the 2026-12-02 audit from 15 to 19 explicit persisted Domain enum declarations; see the complete source-level inventory in Section 18. The four additional declarations are `SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`. Two Branch payment enums are intentionally bounded-context subsets: Branch `PaymentSourceType.PosInvoice=1` and Branch `PaymentConfirmationSource.CashierRecorded=1`; they must not be widened to the Central TD-21 catalogues.
 
 No Central Domain enum inventory currently covers the remaining Central-owned numeric families. Add enums only where a Central Domain use case owns and consumes that code, not mechanically for every projection or presentation code. This is a source review, not a reflection-based automated parity test; no automated test currently proves all registry entries against every Domain declaration.
 
@@ -836,3 +836,8 @@ The owner approves a dedicated final-result catalogue for Branch `org.BranchAcce
 This catalogue is not `EmployeePermissionGrantEffect`. Central `Grant=1` and `Revoke=2` describe permission-change operations and remain exclusive to `org.EmployeePermissionGrants.Effect`; they must not be reused for the Branch snapshot result. A permission absent from the active Branch snapshot is denied by default. The Branch physical column requires `CK_BranchAccessSnapshotPermissions_Effect_Code` with `Effect IN (1,2)`.
 
 This approval closes the owner-choice gap for this catalogue only. It does not authorize EF Core mapping, DDL, DbContexts, migrations or deployment. SQL Server 2025 positive/negative constraint tests and metadata verification remain required under TD-36 and the existing physical-schema approval gates.
+
+
+## 6.4 Audit reconciliation note — 2026-12-02
+
+The original 15-enum inventory in §5 and the initial 15-enum statement in §6.3 are historical baseline counts and are superseded by the 19-enum source audit in §18. The current complete enumerated source list and physical mappings are in TD-34 §18 and TD-35 §2. This reconciliation changes documentation only; it does not introduce Domain enums for Central modules that do not yet exist.
