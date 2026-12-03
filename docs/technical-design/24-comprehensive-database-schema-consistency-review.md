@@ -829,3 +829,16 @@ The Inventory package comparison found a second Central batch-projection referen
 The final physical package must decide whether the Central batch projection's SourceStockTransferLineId is an actual same-database FK or only a correlation GUID. If it is a FK, retain the exact composite key and add the destination-batch provenance relationship explicitly to TD-14 and the final FK matrix. If it is correlation-only, revise the TD-32L wording and state the Application-level validation boundary. Do not infer a Branch-local FK from the Central transfer authority; the Branch source value remains governed by TD-18/TD-32E unless separately approved.
 
 This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.34 TD-32L InventoryBatch alternate-key declaration aligned across sections — 2026-12-03
+
+A targeted follow-up verified that the exact alternate key `(CentralInventoryBatchId, ProductId, ProductUnitId)` used by the Central `StockTransferLines.CentralSourceInventoryBatchId` composite FK is already explicitly declared in TD-32L §10.5. The earlier review had compared §5.2 with §3.1 only and missed the later comprehensive key-parity declaration; therefore, the key is not absent from the approved physical package.
+
+TD-32L §3.1 has now been aligned to list all three alternate keys together: `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`, and `(CentralInventoryBatchId, ProductId, ProductUnitId)`. TD-14 now points to the existing approved three-column key and retains the Application validation that the source batch belongs to the transfer header's SourceBranchId.
+
+This is a cross-section documentation-parity correction only. No new alternate key, FK, schema shape or business rule is introduced; the existing TD-32L §10.5 contract remains authoritative.
+## 14.35 TD-13 Product Catalog inventory table formatting corrected — 2026-12-03
+
+Moving the existing `procurement.SupplierProductIdentifiers` row to the Suppliers/Procurement subsection in PR #204 left an empty line inside the TD-13 §3.2 Product Catalog Markdown table. That blank line prematurely terminated the table before the remaining `catalog.*` rows. The empty line has been removed so all Product Catalog candidate rows remain in one table. No inventory entry, placement, schema design, ownership or business rule changed.
+
+Documentation formatting only; no code, EF Core mapping, DbContext, DDL, migration or runtime behavior changed. The whole-package reconciliation and final Central/Branch sign-off remain open.
