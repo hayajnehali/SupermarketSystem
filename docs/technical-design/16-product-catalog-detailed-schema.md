@@ -431,3 +431,20 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 TD-16 specifies Product Catalog only. It does not create database tables or authorize EF Core implementation. Product Catalog has since been reconciled with TD-13/TD-14 and TD-32 physical mappings. The remaining design task is the final package-level Central/Branch schema audit, closure of outstanding evidence gates and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
+
+
+## 8. Owner-approved Product Catalog decision closure — 2026-12-03
+
+The following items from the original technical-risk list are now closed at design level and must not be reopened without a new requirement:
+
+1. **SKU:** globally unique and stable across the chain; exact user-entered value is preserved and uniqueness uses the approved case-insensitive comparison policy.
+2. **Barcode:** canonicalization trims surrounding whitespace only and preserves leading zeros; symbology-specific validation and GTIN check-digit validation apply where relevant. Active barcode values are unique across products.
+3. **Units:** `UnitKind` is Piece=1, Weight=2, Volume=3, Length=4, Package=5. Every active Product has exactly one inventory base unit and may have multiple sellable units. `IsOpenPackAllowed`, `IsWeightBased` and `QuantityPrecision` (0–3) define supported selling behavior.
+4. **Conversions:** conversions are directed `FromProductUnitId` → `ToProductUnitId` pairs with positive `decimal(18,6)` factors and effective periods. The inverse is not assumed or silently generated; overlapping effective periods are rejected transactionally.
+5. **Attributes:** typed values are Text, Number, Boolean and Date. Category attributes inherit from ancestors without duplicating definitions; products may use global and applicable category/ancestor definitions. Historical sale values are snapshotted at invoice completion under TD-20.
+6. **Composite products:** self-reference and cycles are prohibited; component quantities use the approved three-decimal quantity precision. The schema does not introduce a separate recursive product hierarchy table.
+7. **Media:** image/file bytes remain in protected Object Storage; SQL stores metadata and references only. Exact size/type/retention limits remain part of the shared security/storage policy.
+8. **Product requests:** one request may contain one or more proposed product lines; Central owns the decision and the originating Branch retains its request copy.
+9. **Category history:** category/product administrative changes are recorded through the append-only audit model; no separate category-history table is introduced by this decision.
+
+**Remaining evidence gates:** Object Storage file-size/type/security/retention policy; SQL Server execution tests for SKU/barcode/unit/filtered-unique constraints; and Domain/Application cycle/depth validation tests for composite products. These are implementation/evidence tasks, not unresolved table-ownership decisions. Nutritional semantics beyond the generic typed attribute model are not introduced as a separate first-release schema.
