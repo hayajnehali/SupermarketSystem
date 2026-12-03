@@ -597,11 +597,11 @@ SupplierPayments includes CreatedByUserId (required Central actor) and a unique 
 PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after initial approval) and a composite FK (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber). PurchaseOrderRevisions stores only immutable approved revisions with a unique (PurchaseOrderId, RevisionNumber); the initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. An approved amendment inserts the next revision and updates the pointer under PurchaseOrders.RowVersion; it never overwrites a prior approved snapshot. See TD-32C for exact physical fields, indexes and concurrency rules.
 
 
-### 8.3 Closed code catalogues (owner-approved 2026-12-01)
+## 13. Closed code catalogues (owner-approved 2026-12-01)
 
 `SupplierPaymentMethod` is Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. `SupplierReturnLines.ReturnReason` is Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7. `OtherApproved` / `Other` requires a recorded explanatory reference or reason in the owning workflow; it is not permission to bypass approval. These values are stable, local to their respective code families and must be enforced in Central/Branch physical copies as applicable.
 
 
-### 8.4 Supplier return reason detail and code enforcement (physical parity addendum)
+## 14. Supplier return reason detail and code enforcement (physical parity addendum)
 
 `SupplierReturnLines.ReturnReason` uses the TD-34 values 1 through 7. Add `ReturnReasonDetails nvarchar(500) NULL` to the line in both Branch-authoritative and Central synchronized copies. The named constraints are `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (`(ReturnReason = 7 AND NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ReturnReasonDetails, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL) OR (ReturnReason <> 7 AND ReturnReasonDetails IS NULL)`). The Application Layer also rejects other Unicode whitespace-only values. The Central projection preserves the source value and details exactly. This does not change return approval, physical handover or stock-ledger authority.
