@@ -674,7 +674,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | BranchId | uniqueidentifier | Yes | Central Branch FK; NULL means company default |
 | ProductId | uniqueidentifier | No | Central product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit; composite FK with ProductId |
-| CentralWarehouseId | uniqueidentifier | Yes | Optional Central warehouse scope; NULL only when BranchId is NULL |
+| CentralWarehouseId | uniqueidentifier | Yes | Optional Central warehouse scope; NULL means all locations in the selected Branch, or company default when BranchId is NULL |
 | MinimumQuantity | decimal(18,3) | No | Non-negative minimum threshold |
 | TargetQuantity | decimal(18,3) | No | Must be >= MinimumQuantity |
 | ReorderQuantity | decimal(18,3) | No | Positive replenishment quantity |
