@@ -334,7 +334,7 @@ This approval authorizes the physical table mapping above for implementation pla
 
 ## 18. POS / Sales / Returns FK delete-behavior audit — 2026-12-03
 
-The following delete-action mapping reconciles the physical relationships explicitly defined by TD-20, TD-32G and the POS relationship rows in TD-14. Every enumerated same-database FK uses SQL Server `ON DELETE NO ACTION`; any future EF Core relationship configuration must explicitly use `DeleteBehavior.NoAction`. No POS FK uses cascade delete, set-null or set-default. Nullable relationships remain nullable; NO ACTION controls deletion only when a referenced row exists.
+The following delete-action mapping reconciles the physical relationships explicitly defined by TD-20, TD-32G and the POS relationship rows in TD-14. Every enumerated same-database FK uses SQL Server `ON DELETE NO ACTION`; any future EF Core relationship configuration must explicitly use `DeleteBehavior.NoAction`. No enumerated POS FK uses cascade delete, set-null or set-default. Nullable relationships remain nullable; NO ACTION controls deletion only when a referenced row exists.
 
 ### 18.1 Branch-authoritative POS relationships
 
@@ -373,7 +373,7 @@ The following delete-action mapping reconciles the physical relationships explic
 ### 18.2 Additional explicitly scoped relationships
 
 - `sales.SalesInvoiceDiscountLineAllocations` has two invoice-scoped composite local FKs: `(SalesInvoiceDiscountId, SalesInvoiceId)` to `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)`, and `(SalesInvoiceLineId, SalesInvoiceId)` to `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`. Both use NO ACTION.
-- In Central, `sales.InvoiceCancellationDecisions.InvoiceCancellationRequestId` references the Central-local review copy of `sales.InvoiceCancellationRequests` and remains UNIQUE; this FK uses NO ACTION.
+- In Central, `sales.InvoiceCancellationDecisions.InvoiceCancellationRequestId` references the Central-local review copy of `sales.InvoiceCancellationRequests` and remains UNIQUE; `sales.SalesReturnExceptionDecisions.SalesReturnId` references the Central-local synchronized return row. Both FKs use NO ACTION.
 - Central POS history projections use local FKs only between projected rows where TD-20/TD-32G explicitly defines the parent-child relationship. The projected invoice-line attribute snapshots reference the Central projected invoice-line row with NO ACTION. Do not infer additional projection FKs or their composite tuples from source Branch relationships; the remaining Central projection tuple audit stays open.
 - `SalePaymentAllocations.PaymentMethodId`, `PaymentTransactionId`, actor IDs not explicitly listed above, and other GUID/string source references are not promoted to FKs by column naming alone. A local FK may be added only where the approved physical relationship matrix confirms that the referenced row is persisted in the same database and defines the exact key tuple. Central IDs, approval IDs, online-order IDs, external bank references and Branch-origin GUIDs remain correlations where the target is in another database.
 - The optional `InventoryDisposalRequestId` on a Branch return disposition is a Central decision/request correlation unless a same-database Branch target is explicitly defined; it is not a cross-database FK.
