@@ -405,9 +405,11 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Stocktake → ScopeLines, Assignments, Lines, Events and FreezeAcknowledgements are 1:N; the current freeze acknowledgement is unique per (StocktakeId, BranchId).
+- Stocktake → ScopeLines, Assignments, Lines, Events and FreezeAcknowledgements are 1:N; the current freeze acknowledgement is unique per (StocktakeId, BranchId). StocktakeFreezeAcknowledgements enforces AcknowledgementStatus IN (1,2,3,4) and the TD-32L status/time/hash CHECK matrix: Pending has no acknowledgement time/hash; Frozen requires acknowledgement time and snapshot hash; Failed requires acknowledgement time and rejection code but no snapshot hash; Released requires acknowledgement time, snapshot hash and release time.
+- StocktakeSessionEvents enforces EventType IN (1,2,3,4,5) and unique OperationId. StocktakeLines enforce one first count per StocktakeScopeLine, CountSequence=1 and unique OperationId. StocktakeRecounts enforce unique (StocktakeLineId, RecountSequence), RecountSequence >= 2 and unique OperationId.
+- StocktakeVarianceCases enforce unique (StocktakeId, StocktakeScopeLineId), non-zero VarianceQuantity equal to FinalCountQuantity minus SystemQuantitySnapshot, and a same-case CurrentDecisionSequence reference. StocktakeVarianceDecisions enforce unique (StocktakeVarianceCaseId, DecisionSequence) and unique OperationId; decision rows are append-only and the current sequence advances in the same Central transaction as the new decision.
 - StocktakeScopeLines are immutable after freeze acknowledgement; ExpectedQuantitySnapshot is NULL until the exact Branch freeze is durably confirmed and must be populated for every scope line before Counting.
-- ScopeSequence is positive and unique within Stocktake; scope identity is unique by (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId), with SQL Server NULL uniqueness semantics intentionally defining one all-location row per product/base unit.
+- ScopeSequence is positive and unique within Stocktake; scope identity is unique by (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId), with SQL Server NULL uniqueness semantics intentionally defining one all-location row per product/base unit. ProductUnitId must match the Product's inventory base unit.
 - Each scope line receives one first count; recount attempts are separate rows. Count and recount rows carry immutable entered-unit and conversion evidence and store normalized quantities in the inventory base unit.
 - Assignments may be session-wide or scope-line-specific; a count/recount must match an active assignment in the same Stocktake and Branch.
 - Expected quantity is captured before counting and hidden from assigned counters.
@@ -703,7 +705,8 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Unique effective policy scope for Branch + Product (reorder) and Product/default (expiry).
+- ReorderPolicies use versioned unique starts by (BranchId, ProductId, ProductUnitId, CentralWarehouseId, EffectiveFromUtc) for Branch scope and (ProductId, ProductUnitId, EffectiveFromUtc) for company default; overlapping effective periods for the same scope are rejected transactionally.
+- ExpiryAlertPolicies use separate versioned unique starts for Branch/Product, Branch/Category, Branch default, company Product, company Category and company default scopes; ProductId and ProductCategoryId cannot both be set. Overlapping effective periods at the same scope/specificity are rejected transactionally.
 - Central owns thresholds and publishes approved versions to Branches.
 - Branch monitors local stock and emits alert events when quantity reaches/breaches reorder threshold or a tracked batch reaches expiry threshold.
 - Central may proactively determine replenishment. Branch stock-increase requests are supported as an additional input; Central is not dependent on them.
@@ -719,8 +722,8 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | StockIncreaseRequestId | uniqueidentifier | No | Branch source PK; Central copy uses CentralStockIncreaseRequestId and SourceRecordId |
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
 | ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Product unit GUID |
-| RequestedQuantity | decimal(18,3) | No | Positive requested quantity |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
+| RequestedQuantity | decimal(18,3) | No | Positive requested quantity in inventory base unit |
 | Reason | nvarchar(1000) | No | Required reason |
 | RequestedByEmployeeId | uniqueidentifier | No | Branch employee |
 | RequestedAtUtc | datetime2(3) | No | UTC |
@@ -746,6 +749,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 
 **Constraints and rules**
 - Product/unit must be valid and compatible; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
+- StockIncreaseRequestDecisions are append-only and unique by (CentralStockIncreaseRequestId, DecisionSequence) and OperationId; DecisionSequence is allocated transactionally. Approve/Adjust requires ApprovedQuantity > 0 and Reject requires NULL; ApprovedQuantity cannot exceed RequestedQuantity.
 - Central decisions are append-only; enforce unique (CentralStockIncreaseRequestId, DecisionSequence) and unique OperationId. DecisionSequence is allocated transactionally; the latest effective decision is the highest sequence.
 - Decision=Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
 - A decision does not create stock or a purchase order by itself.
