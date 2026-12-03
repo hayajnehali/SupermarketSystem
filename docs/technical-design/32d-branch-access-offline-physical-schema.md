@@ -177,3 +177,19 @@ The owner approved the following atomic activation contract for the Branch acces
 - On process restart or clock rollback, do not recalculate/extend the absolute Offline deadline. Use a trusted monotonic/UTC time strategy from the security design; the 24-hour ceiling and 30-minute idle timeout remain unchanged.
 
 These rules resolve the prior ambiguity between “sessions reference the active snapshot” and “only affected sessions are invalidated.” This section is a design contract only; it does not authorize implementation of the offline credential verifier or its cryptographic/key-custody design.
+
+
+## 6. Explicit local FK delete behavior — Branch access snapshots
+
+All local foreign keys in this Branch access package use ON DELETE NO ACTION (EF Core: explicitly configure DeleteBehavior.NoAction; do not rely on EF Core cascade conventions for required relationships).
+
+| Principal | Dependent | Dependent FK column(s) | Delete action |
+|---|---|---|---|
+| org.BranchAccessSnapshots | org.BranchAccessSnapshotEmployees | BranchAccessSnapshotId | NO ACTION |
+| org.BranchAccessSnapshotEmployees | org.BranchAccessSnapshotPermissions | BranchAccessSnapshotEmployeeId | NO ACTION |
+| org.BranchAccessSnapshots | org.BranchAccessSnapshotDevices | BranchAccessSnapshotId | NO ACTION |
+| org.BranchAccessSnapshots | org.BranchEmployeeSessions | BranchAccessSnapshotId | NO ACTION |
+
+Preserve old snapshot headers and child rows as immutable audit/recovery history. A snapshot is deactivated through the atomic activation lifecycle; it is not physically deleted while employees, devices, permissions or session history reference it. BranchRuntimePolicies has no cross-database FK to Central policy rows. Central EmployeeId/DeviceId/BranchId values in Branch tables remain validated GUID correlations, not SQL foreign keys.
+
+No cascade path may cross a Branch database boundary. These are Branch-local constraints only and do not authorize a BranchDbContext, EF mapping, DDL or migration.
