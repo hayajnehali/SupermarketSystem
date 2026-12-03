@@ -502,3 +502,25 @@ The owner-approved reconciliation closes the source-specific reservation, task c
 - TD-32I specifies Branch-local uniqueness and supporting indexes for picking sessions/lines/scans, fulfillment exceptions, delivery attempts/returns/inspections and pickup handovers.
 
 The existing TD-22 and TD-32I table inventory is retained; no new database table is introduced. SQL Server implementation, outbox/inbox replay, reservation expiry/payment race, task cardinality and loyalty reconciliation tests remain evidence gates. This documentation closure does not authorize EF Core, DbContexts, DDL or migrations; final Central/Branch physical package reconciliation and explicit sign-off remain mandatory.
+
+
+## 14.7 Operations / Maintenance / Alerts / Audit / Reporting reconciliation — 2026-12-03
+
+The owner-approved TD-23 / TD-32J reconciliation aligns TD-13, TD-14, TD-23 and TD-32J without introducing a new business table:
+
+1. **Expenses:** Branch ExpenseRequests expose RequestNumber and OperationId with Branch-scoped uniqueness. Central ExpenseApprovals record ApprovedAmount for approved decisions. ExpenseExecutions are limited to one per request through UNIQUE ExpenseRequestId; request/execution replay remains idempotent using source Branch and operation identity. Actual amount changes require a revised request and a new Central decision before execution.
+2. **Expense documents:** Branch-originated object-storage documents retain exact-byte SHA-256, positive SizeBytes and protected references; Central holds synchronized metadata/access references.
+3. **Maintenance:** MaintainableAssets use UNIQUE (BranchId, AssetCode). Assignments retain scope, priority, reason, effective time and actor. Technician work/cost logs originate in Central; Branch operational-ready confirmation is synchronized as source evidence. Central alone performs final closure.
+4. **Alerts:** AlertEvents use a unique EventKey for source-event deduplication. AlertDeliveries is an append-only per-attempt ledger with UNIQUE (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new attempt record; prior outcomes remain unchanged. A recipient has at most one acknowledgement (UNIQUE AlertRecipientId), with one-to-many follow-up actions.
+5. **Reporting:** ReportRunRecords include report version, request/start/completion timestamps, row count, correlation ID and protected output reference/expiry metadata. Read models remain Central-only derived projections.
+
+No new business table, payroll scope, general ledger, data warehouse, cross-database FK, EF Core entity, DbContext, DDL or migration is introduced by this reconciliation.
+
+### Evidence gates remaining
+
+- SQL Server 2025 tests must prove expense unique keys, one-execution-per-request, approved-amount validation/transaction boundary, alert EventKey deduplication, delivery-attempt sequence uniqueness, acknowledgement uniqueness and safe retry behavior.
+- Integration tests must prove Branch-originated maintenance confirmation replay is idempotent and cannot close a request without Central review.
+- Object-storage upload limits, allowed media types, retention/access controls and malware/content validation remain governed by the shared storage/security policy.
+- Alert retry count, backoff, terminal delivery status and worker scheduling remain Worker configuration/implementation details.
+- Audit retention duration, archival schedule, partition operations and legally required privacy/redaction rules remain production evidence/policy gates.
+- Every report still requires an individually approved calculation contract, source lineage, filters, rounding and acceptance examples before implementation.
