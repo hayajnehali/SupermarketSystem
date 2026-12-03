@@ -171,7 +171,7 @@
 | SourceLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
 | DestinationLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
 | Quantity | decimal(18,3) | No | Positive movement quantity in inventory base unit |
-| UnitCostSnapshot | decimal(18,3) | No | Batch cost snapshot |
+| UnitCostSnapshot | decimal(18,3) | No | Batch cost per inventory base unit snapshot |
 | LineValue | decimal(18,3) | No | Quantity × cost under approved precision rules |
 | SourceStocktakeVarianceDecisionAllocationId | uniqueidentifier | Yes | Required and unique for StocktakeAdjustment lines; NULL for other movement types |
 | RowVersion | rowversion | No | Concurrency token |
@@ -672,7 +672,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | InventoryQuarantineId | uniqueidentifier | No | FK → local InventoryQuarantines |
 | DisposedQuantity | decimal(18,3) | No | Positive actual quantity in inventory base unit and not greater than approved quantity |
-| UnitCostSnapshot | decimal(18,3) | No | Batch cost snapshot |
+| UnitCostSnapshot | decimal(18,3) | No | Batch cost per inventory base unit snapshot |
 
 **Constraints and indexes**
 - Quarantine reduces sellable availability immediately; it does not remove physical quantity from the stock ledger.
