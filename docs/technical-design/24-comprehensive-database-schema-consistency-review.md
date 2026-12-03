@@ -677,3 +677,11 @@ A focused physical review of TD-15/TD-32A and TD-32D found that the shared TD-26
 - This closes only the documentation-level delete-action mapping for Identity/Organization and Branch access snapshots. It does not verify all other module FKs, generated SQL, deployed constraints or migration behavior.
 
 The global row-by-row audit remains open for the other Central/Branch modules, including composite FK tuple parity, unique/filtered indexes, CHECK predicates, precision, rowversion, projection keys/versions and transaction boundaries. No persistence implementation gate is changed.
+
+## 14.21 Product Catalog FK delete-behavior audit — 2026-12-03
+
+The Product Catalog structural relationship matrix has been reconciled against TD-14 §§2/15, TD-16 and TD-32B. The local FK relationships for categories, products, branches, brands, countries, barcodes, units/conversions, composite components, attribute definitions/values, media and product requests now explicitly carry SQL Server `ON DELETE NO ACTION` / EF Core `DeleteBehavior.NoAction` in TD-32B §14. The same rule applies independently to Central authority rows and Branch-local read-only catalogue projections where both sides are persisted locally.
+
+The audit preserves the existing distinction between local FKs and cross-database correlation GUIDs: Branch-origin ProductRequest Branch/Employee/Category references are not cross-database FKs; Central received-copy references are local Central FKs. Optional references remain nullable. Actor columns are explicitly left for the separate actor-reference/nullability reconciliation rather than being inferred from generic audit semantics.
+
+This closes the documentation-level delete-action mapping for the Product Catalog structural relationships only. It does not close the global FK audit for Procurement, Pricing, Inventory, POS, Payments, Online/CRM/Fulfillment, Operations/Audit or synchronization, nor does it verify generated SQL, deployed constraints or migration behavior. The whole-package row-by-row audit, explicit final Central/Branch owner sign-off and all implementation/evidence gates remain open. No persistence implementation gate is changed.
