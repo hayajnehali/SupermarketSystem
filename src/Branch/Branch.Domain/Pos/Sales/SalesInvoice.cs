@@ -129,9 +129,11 @@ public sealed class SalesInvoice : AggregateRoot
 
         var line = _lines.SingleOrDefault(x => x.Id == salesInvoiceLineId)
             ?? throw new ArgumentException("The discounted line does not belong to this invoice.", nameof(salesInvoiceLineId));
-        if (_discounts.Any(x => x.SalesInvoiceLineId == salesInvoiceLineId &&
-            x.DiscountSourceType == discountSourceType && x.SourceDefinitionId == sourceDefinitionId))
-            throw new InvalidOperationException("The same discount definition cannot be applied twice to one invoice line.");
+        if (_discounts.Any(x =>
+            x.DiscountSourceType == discountSourceType &&
+            x.SourceDefinitionId == sourceDefinitionId &&
+            (discountSourceType == DiscountSourceType.Coupon || x.SalesInvoiceLineId == salesInvoiceLineId)))
+            throw new InvalidOperationException("The same discount definition cannot be applied twice to its transaction scope.");
 
         var alreadyRecorded = _discounts
             .Where(x => x.SalesInvoiceLineId == salesInvoiceLineId)
@@ -170,9 +172,10 @@ public sealed class SalesInvoice : AggregateRoot
             eligibleSalesInvoiceLineIds.Distinct().Count() != eligibleSalesInvoiceLineIds.Count)
             throw new ArgumentException("Eligible invoice line identities must be non-empty and unique.", nameof(eligibleSalesInvoiceLineIds));
         if (sourceDefinitionId.HasValue && _discounts.Any(x =>
-            x.SalesInvoiceLineId is null &&
-            x.DiscountSourceType == sourceType && x.SourceDefinitionId == sourceDefinitionId))
-            throw new InvalidOperationException("The same basket discount definition cannot be applied twice to one invoice.");
+            x.DiscountSourceType == sourceType &&
+            x.SourceDefinitionId == sourceDefinitionId &&
+            (sourceType == DiscountSourceType.Coupon || x.SalesInvoiceLineId is null)))
+            throw new InvalidOperationException("The same discount definition cannot be applied twice to its transaction scope.");
 
         var eligibleLines = eligibleSalesInvoiceLineIds
             .Select(id => _lines.SingleOrDefault(x => x.Id == id)
