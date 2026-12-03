@@ -132,6 +132,7 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 **Constraints and indexes**
 - Unique VersionNumber; VersionNumber > 0.
+- Check `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
 - Published versions are immutable; corrections create a new publication version.
 - A Branch advances PromotionVersionNumber only after the complete promotion/coupon snapshot is validated and durably applied.
 
@@ -292,6 +293,57 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 - Online redemption is centrally validated. Branch Offline redemption is durably recorded locally and synchronized idempotently.
 - Central issues finite Branch-specific quotas so the sum of issued quotas cannot exceed configured global/customer caps. A capped promotion or coupon cannot be redeemed Offline without a valid matching quota; customer-specific limits require a customer-specific quota and a known customer, otherwise the capped redemption is rejected.
 - Branch quota consumption and its local redemption event commit atomically. Duplicate OperationId/redemption retries return the original outcome. Unused quota is reclaimed/reallocated only through a Central command after the Branch has synchronized and acknowledged its quota state (TD-32F §6).
+
+
+### 5.4 `pricing.PromotionUsageQuotas` — Central authority; read-only Branch projection
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PromotionUsageQuotaId | uniqueidentifier | No | PK; Guid |
+| PromotionId | uniqueidentifier | No | Central FK → Promotions |
+| BranchId | uniqueidentifier | No | Central FK → org.Branches |
+| CustomerId | uniqueidentifier | Yes | Central FK → crm.Customers; NULL means Branch-wide quota |
+| AllocatedUses | int | No | Default 0; non-negative |
+| ConsumedUses | int | No | Default 0; between 0 and AllocatedUses |
+| AllocatedQuantity | decimal(18,3) | No | Default 0; non-negative; used only when the approved promotion cap includes benefit quantity |
+| ConsumedQuantity | decimal(18,3) | No | Default 0; between 0 and AllocatedQuantity |
+| ValidFromUtc | datetime2(3) | No | UTC |
+| ValidToUtc | datetime2(3) | No | UTC; strictly later than ValidFromUtc |
+| QuotaStatus | tinyint | No | Pending=1, Active=2, Exhausted=3, Revoked=4, Expired=5 |
+| IssuedAtUtc | datetime2(3) | No | UTC |
+| IssuedByUserId | uniqueidentifier | No | Central actor FK → auth.Users |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and indexes**
+- CHECK AllocatedUses >= 0 and ConsumedUses BETWEEN 0 AND AllocatedUses; analogous non-negative/bounded checks for AllocatedQuantity and ConsumedQuantity.
+- CHECK ValidToUtc > ValidFromUtc and QuotaStatus IN (1,2,3,4,5).
+- Unique branch-wide scope index on (PromotionId, BranchId, ValidFromUtc) WHERE CustomerId IS NULL; unique customer scope index on (PromotionId, BranchId, CustomerId, ValidFromUtc) WHERE CustomerId IS NOT NULL. These indexes apply regardless of QuotaStatus; a new quota after revocation/exhaustion uses a new ValidFromUtc.
+- Index (BranchId, QuotaStatus, ValidToUtc).
+- Central aggregate issuance is transactionally capped by the promotion's configured global/per-customer limits. A Branch projection preserves the quota GUID/source version/payload hash and has no cross-database FK.
+
+### 5.5 `pricing.CouponUsageQuotas` — Central authority; read-only Branch projection
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| CouponUsageQuotaId | uniqueidentifier | No | PK; Guid |
+| CouponId | uniqueidentifier | No | Central FK → Coupons |
+| BranchId | uniqueidentifier | No | Central FK → org.Branches |
+| CustomerId | uniqueidentifier | Yes | Central FK → crm.Customers; NULL means Branch-wide quota |
+| AllocatedUses | int | No | Default 0; non-negative |
+| ConsumedUses | int | No | Default 0; between 0 and AllocatedUses |
+| ValidFromUtc | datetime2(3) | No | UTC |
+| ValidToUtc | datetime2(3) | No | UTC; strictly later than ValidFromUtc |
+| QuotaStatus | tinyint | No | Pending=1, Active=2, Exhausted=3, Revoked=4, Expired=5 |
+| IssuedAtUtc | datetime2(3) | No | UTC |
+| IssuedByUserId | uniqueidentifier | No | Central actor FK → auth.Users |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and indexes**
+- CHECK AllocatedUses >= 0 and ConsumedUses BETWEEN 0 AND AllocatedUses.
+- CHECK ValidToUtc > ValidFromUtc and QuotaStatus IN (1,2,3,4,5).
+- Unique branch-wide scope index on (CouponId, BranchId, ValidFromUtc) WHERE CustomerId IS NULL; unique customer scope index on (CouponId, BranchId, CustomerId, ValidFromUtc) WHERE CustomerId IS NOT NULL. These indexes apply regardless of QuotaStatus; a new quota after revocation/exhaustion uses a new ValidFromUtc.
+- Index (BranchId, QuotaStatus, ValidToUtc).
+- Central allocation never exceeds MaximumTotalUses or the applicable MaximumUsesPerCustomer. A Branch projection preserves the quota GUID/source version/payload hash and has no cross-database FK.
 
 ## 6. Calculation and snapshot boundaries
 
