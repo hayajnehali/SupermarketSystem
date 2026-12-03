@@ -133,6 +133,54 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddBasketDiscount_ShouldUseRemainingLineBasisForLaterDiscounts()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+        AddLine(invoice);
+
+        var lineIds = invoice.Lines.Select(x => x.Id).ToArray();
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "First promotion", 2m, Now.AddMinutes(1), lineIds);
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.Coupon, Guid.NewGuid(), 1,
+            "Second coupon", 1.5m, Now.AddMinutes(2), new[] { lineIds[0] });
+
+        var firstDiscountAllocation = invoice.DiscountLineAllocations
+            .Single(x => x.SalesInvoiceDiscountId == invoice.Discounts.First().Id &&
+                         x.SalesInvoiceLineId == lineIds[0]);
+        var secondDiscountAllocation = invoice.DiscountLineAllocations
+            .Single(x => x.SalesInvoiceDiscountId == invoice.Discounts.Last().Id);
+
+        Assert.Equal(10m, firstDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(9m, secondDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(1.5m, secondDiscountAllocation.AllocatedAmount);
+        Assert.Equal(3.5m, invoice.DiscountAmount);
+        Assert.Equal(36.5m, invoice.FinalAmount);
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldRetainZeroShareForEligibleLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
+
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Tiny promotion", 0.001m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
+
+        var allocations = invoice.DiscountLineAllocations.OrderBy(x =>
+            invoice.Lines.Single(line => line.Id == x.SalesInvoiceLineId).LineNumber).ToArray();
+
+        Assert.Equal(new[] { 0.001m, 0m }, allocations.Select(x => x.AllocatedAmount));
+        Assert.Equal(0.001m, allocations.Sum(x => x.AllocatedAmount));
+    }
+
+    [Fact]
     public void AddBasketDiscount_ShouldRejectUnknownLinesAndAddingLinesAfterDiscount()
     {
         var invoice = CreateDraft();
