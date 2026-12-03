@@ -278,6 +278,15 @@ This table preserves only product attributes that have an actual value at the in
 - Sum of discount components must reconcile to invoice/line discount totals.
 - Duplicate application of the same discount to the same transaction scope is prohibited.
 
+ 
+**Owner-approved basket-discount allocation policy (2026-12-03)**
+
+- Each basket-level discount is allocated only across the invoice lines eligible for that specific discount, using each eligible line's net amount before that basket-level discount as the proportional basis. The basis is the line gross amount less discounts already applied at line level; ineligible lines receive no share.
+- Each line's allocated share of every applicable basket-level discount is captured as an immutable sale-time snapshot. Returns use the original line-level discount plus the line's saved basket-discount allocations; they must not recalculate an old allocation from current promotion rules, prices or catalogue data.
+- Separate basket-level discounts retain separate source identity and eligibility scope. A line may receive allocations from multiple basket-level discounts only when the approved promotion/coupon rules permit those discounts to combine.
+- The allocation must reconcile exactly to the source basket-level discount amount. The deterministic residual/precision apportionment rule and the physical representation of per-line allocation snapshots must be specified in the Branch physical schema and implementation contract before code, EF mappings or migrations are introduced. No component-level monetary rounding may be introduced contrary to TD-31 §7.
+- This policy defines the logical allocation basis only. It does not approve a new table, column, relationship, or migration; those physical details remain subject to the schema approval gate.
+
 ### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
 
 **`SalesInvoiceBatchIssues`**
@@ -436,6 +445,7 @@ This table preserves only product attributes that have an actual value at the in
 - An inspected sellable returned quantity is restored through a new Branch batch at the accepted destination, using its actual historical batch cost and preserving provenance to the original sale and contributing batch issues; never reopen or increase a depleted, transferred or closed original batch. Batch creation, disposition and inventory movement/balance update commit atomically.
 - Cumulative returned quantity/weight cannot exceed the eligible original sold quantity after prior returns.
 - Original price, discount and batch cost are preserved; no current price or average cost is substituted.
+- `OriginalDiscountSnapshot` includes the original line-level discount plus the sale-time basket-discount allocation(s) saved for that invoice line; partial-return calculations apportion this complete original line discount across cumulative returned quantity without consulting current promotion definitions.
 
 ### 7.3 `sales.SalesReturnInspections` — Branch execution; Central synchronized history
 
