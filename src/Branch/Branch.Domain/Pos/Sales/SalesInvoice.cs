@@ -108,11 +108,49 @@ public sealed class SalesInvoice : AggregateRoot
     }
 
     /// <summary>
+    /// يسجل مكون خصم مرتبطاً ببند واحد (عرض منتج أو كوبون محدد للبند).
+    /// قيمة الخصم تدخل مسبقاً ضمن DiscountAmount المحفوظ في SalesInvoiceLine؛ هذا السجل يوثق مصدرها ولا يضيفها مرة ثانية إلى إجمالي الفاتورة.
+    /// </summary>
+    public void AddLineDiscount(
+        Guid salesInvoiceLineId,
+        DiscountSourceType discountSourceType,
+        Guid? sourceDefinitionId,
+        long? sourceVersion,
+        string description,
+        decimal discountAmount,
+        DateTime appliedAtUtc)
+    {
+        EnsureDraft();
+        if (_discounts.Any(x => x.SalesInvoiceLineId is null))
+            throw new InvalidOperationException("Line discounts must be recorded before basket discounts are applied.");
+        if (appliedAtUtc < CreatedAtUtc ||
+            (_discounts.Count > 0 && appliedAtUtc < _discounts.Max(x => x.AppliedAtUtc)))
+            throw new ArgumentException("Discount application cannot precede invoice creation or an earlier invoice discount.", nameof(appliedAtUtc));
+
+        var line = _lines.SingleOrDefault(x => x.Id == salesInvoiceLineId)
+            ?? throw new ArgumentException("The discounted line does not belong to this invoice.", nameof(salesInvoiceLineId));
+        if (_discounts.Any(x => x.SalesInvoiceLineId == salesInvoiceLineId &&
+            x.DiscountSourceType == discountSourceType && x.SourceDefinitionId == sourceDefinitionId))
+            throw new InvalidOperationException("The same discount definition cannot be applied twice to one invoice line.");
+
+        var alreadyRecorded = _discounts
+            .Where(x => x.SalesInvoiceLineId == salesInvoiceLineId)
+            .Sum(x => x.DiscountAmount);
+        if (discountAmount <= 0 || alreadyRecorded + discountAmount > line.DiscountAmount)
+            throw new ArgumentOutOfRangeException(nameof(discountAmount), "Recorded line discount components cannot exceed the line's snapshotted discount total.");
+
+        var discount = SalesInvoiceDiscount.CreateLineDiscount(
+            Id, line.Id, discountSourceType, sourceDefinitionId, sourceVersion,
+            description, discountAmount, appliedAtUtc);
+        _discounts.Add(discount);
+    }
+
+    /// <summary>
     /// يطبق خصم سلة على البنود المؤهلة ويوزع قيمته بوحدات 0.001 وفق Largest Remainder.
     /// يجب إنهاء الخصومات قبل إضافة تخصيصات الدفع؛ تحفظ الحصص كلقطات غير قابلة لإعادة الحساب.
     /// </summary>
     public void AddBasketDiscount(
-        SalesInvoiceDiscountSourceType sourceType,
+        DiscountSourceType sourceType,
         Guid? sourceDefinitionId,
         long? sourceVersion,
         string description,
@@ -132,8 +170,9 @@ public sealed class SalesInvoice : AggregateRoot
             eligibleSalesInvoiceLineIds.Distinct().Count() != eligibleSalesInvoiceLineIds.Count)
             throw new ArgumentException("Eligible invoice line identities must be non-empty and unique.", nameof(eligibleSalesInvoiceLineIds));
         if (sourceDefinitionId.HasValue && _discounts.Any(x =>
-            x.SourceType == sourceType && x.SourceDefinitionId == sourceDefinitionId))
-            throw new InvalidOperationException("The same discount definition cannot be applied twice to one invoice.");
+            x.SalesInvoiceLineId is null &&
+            x.DiscountSourceType == sourceType && x.SourceDefinitionId == sourceDefinitionId))
+            throw new InvalidOperationException("The same basket discount definition cannot be applied twice to one invoice.");
 
         var eligibleLines = eligibleSalesInvoiceLineIds
             .Select(id => _lines.SingleOrDefault(x => x.Id == id)
@@ -245,6 +284,28 @@ public sealed class SalesInvoice : AggregateRoot
     {
         EnsureDraft();
         if (_lines.Count == 0) throw new InvalidOperationException("An invoice must contain at least one line.");
+
+        foreach (var line in _lines)
+        {
+            var recordedLineDiscount = _discounts
+                .Where(x => x.SalesInvoiceLineId == line.Id)
+                .Sum(x => x.DiscountAmount);
+            if (recordedLineDiscount != line.DiscountAmount)
+                throw new InvalidOperationException("Every line-level discount must reconcile exactly to its discount-source snapshots.");
+        }
+
+        foreach (var basketDiscount in _discounts.Where(x => x.SalesInvoiceLineId is null))
+        {
+            var allocatedAmount = _discountLineAllocations
+                .Where(x => x.SalesInvoiceDiscountId == basketDiscount.Id)
+                .Sum(x => x.AllocatedAmount);
+            if (allocatedAmount != basketDiscount.DiscountAmount)
+                throw new InvalidOperationException("Every basket discount must reconcile exactly to its saved line allocations.");
+        }
+
+        if (_discounts.Sum(x => x.DiscountAmount) != DiscountAmount)
+            throw new InvalidOperationException("Invoice discount components must reconcile exactly to the invoice discount total.");
+
         var roundedPayableAmount = Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
         if (_paymentAllocations.Count == 0 || _paymentAllocations.Sum(x => x.AllocatedAmount) != roundedPayableAmount)
             throw new InvalidOperationException("Confirmed payment allocations must cover the exact rounded final invoice amount.");
