@@ -61,7 +61,7 @@ Physical rules:
 - AlertDefinitions are centrally versioned, enabled/disabled by authorized Central users, and define severity, routing, deduplication window and permitted action types.
 - AlertEvents are immutable facts with a required unique EventKey and CorrelationId; duplicate ingestion of the same source event returns the existing alert.
 - Recipients are materialized at alert creation so later role/assignment changes do not rewrite who was notified at the time.
-- Each channel delivery attempt is a separate append-only AlertDeliveries row inserted after the attempt completes, with positive AttemptNumber, AttemptedAtUtc and final Sent/Failed outcome. Enforce UNIQUE (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row; prior outcomes are never overwritten. Queued work is tracked outside this immutable attempt ledger. Failed notification never changes an expense, stock, order, payment or maintenance status.
+- Each channel delivery attempt is a separate append-only AlertDeliveries row inserted after the attempt completes, with positive AttemptNumber, AttemptedAtUtc, final Sent/Failed outcome and IsTerminalFailure. IsTerminalFailure is true only when a failed attempt exhausts the retry policy. Enforce UNIQUE (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row; prior outcomes are never overwritten. Queued work is tracked outside this immutable attempt ledger. Failed notification never changes an expense, stock, order, payment or maintenance status.
 - Acknowledgement records actor/time and are unique per alert recipient (one-to-zero-or-one); repeated acknowledgements are idempotent. Subsequent AlertActions remain append-only one-to-many history.
 - AlertActions must reference an allowlisted action type and a business correlation ID. They do not execute arbitrary SQL, code, URLs or free-form commands.
 - External notification provider secrets are held outside SQL and referenced through secure configuration.
@@ -168,7 +168,7 @@ This section records the owner's approval of the following physical mapping clar
 - Expense document metadata includes a positive SizeBytes value and SHA-256 of exact file bytes; object storage remains the file authority.
 - MaintainableAssets enforce UNIQUE (BranchId, AssetCode). MaintenanceAssignments preserve assignee, scope, priority, reason, effective time and actor.
 - Technician work/cost originates in Central. Branch operational-ready confirmation is Branch-originated, idempotently synchronized evidence; only Central may close the request.
-- AlertEvents enforce a unique EventKey. AlertDeliveries is an append-only attempt ledger inserted after each completed attempt, with final Sent/Failed outcome and UNIQUE (AlertRecipientId, Channel, AttemptNumber); retries append rows rather than updating earlier attempts. AlertAcknowledgements are unique per AlertRecipientId.
+- AlertEvents enforce a unique EventKey. AlertDeliveries is an append-only attempt ledger inserted after each completed attempt, with final Sent/Failed outcome, IsTerminalFailure and UNIQUE (AlertRecipientId, Channel, AttemptNumber); retries append rows rather than updating earlier attempts. AlertAcknowledgements are unique per AlertRecipientId.
 - ReportRunRecords retain report version, lifecycle timestamps, row count, correlation ID and protected export expiry metadata.
 
 The physical constraints are design contracts only. SQL Server 2025 unique-index, idempotency, append-only and transaction tests remain required. No EF Core mapping, DbContext, DDL or migration is created by this document.
@@ -192,3 +192,21 @@ The following named unique indexes are required by the TD-23 / TD-32J reconcilia
 `ExpenseApprovals.RequestRevisionNumber` identifies the exact request revision evaluated. The Branch execution stores `ApprovedExpenseApprovalId` as a GUID correlation; Central's synchronized execution projection may enforce a Central-local FK to the corresponding approval row. No cross-database FK is introduced.
 
 All listed indexes are design contracts, not deployed SQL evidence. They must be implemented and tested against SQL Server 2025 before physical approval.
+
+
+### 12.1 Supporting row-local CHECK constraints
+
+| Table | Required named CHECK | Predicate |
+|---|---|---|
+| `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `ApprovedAmount > 0`; Reject/ReturnForCorrection requires `ApprovedAmount IS NULL` |
+| `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
+| `maintenance.MaintenanceAssignments` | `CK_MaintenanceAssignments_EffectiveAtUtc_Valid` | `EffectiveAtUtc` is a required UTC instant (non-null column rule; no additional date comparison) |
+| `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = Failed` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
+
+The `EffectiveAtUtc` required-column rule is enforced by NOT NULL, not a SQL CHECK; the named row above is therefore removed from the executable CHECK set and retained only as a NOT NULL mapping requirement. Cross-row rules (approval revision matching, actual-versus-approved amount and Central closure authority) remain transactional Application/SQL workflow invariants, not row-local CHECK constraints.
