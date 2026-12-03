@@ -102,7 +102,7 @@ Physical rules:
 
 Before DbContext/migrations:
 1. Reconcile exact TD-23 columns and all table names against TD-13 and TD-14.
-2. Confirm Branch-owned request/execution table columns and Central projection shape.
+2. Confirm Branch-owned request/execution/document-metadata columns, the Branch confirmation-only MaintenanceWorkLogs projection shape, and the corresponding Central synchronized projection shape.
 3. Confirm object-storage metadata contracts and access controls.
 4. Confirm retention periods and archival authority; do not invent a retention duration.
 5. Add SQL Server integration tests for approval-before-execution, duplicate execution, concurrent cash-deposit allocation, alert deduplication, append-only audit and retry-safe retention.
