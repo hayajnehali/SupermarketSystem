@@ -183,16 +183,16 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 1. **Offline employee credential verifier (High):** Complete the threat model, cryptographic construction, key custody/rotation, revocation and lifecycle for Branch-local employee Offline authentication. Branch DB must not copy Central password hashes, security stamps or reusable Central tokens.
 2. **Customer token transport/lifetime (High):** Finalize access/refresh token transport, lifetimes and revocation behavior beyond the approved `auth.CustomerSessions` persistence/hash/rotation boundary.
 3. **Online-order refund handover evidence (High):** Customer verification is already defined as `ManualDocumentOrIdentityCheck`; no OTP or e-signature is introduced. Finalize receipt/evidence capture, handover audit fields and retention before implementing the affected fulfillment experience. Refund authority, durable command, same RefundId/OperationId and Branch cash execution are approved.
-4. **Supplier payment references (Medium):** Define the numeric `SupplierPaymentMethod` code list and exact SQL collation/comparison policy for `PaymentReference` before DDL. `SupplierCode` global uniqueness is resolved by TD-32C: centrally assigned, globally unique and immutable.
+4. **Supplier payment references — RESOLVED:** `SupplierPaymentMethod` is the stable tinyint catalogue in TD-17/TD-34 §16 and its named CHECK is specified in TD-32C §14. `PaymentReference` uses exact, case-sensitive binary comparison through column-level `Latin1_General_100_BIN2`; preserve the accepted original value and reject invalid whitespace explicitly rather than silently normalizing it. SQL Server DDL/index execution proof remains an implementation gate.
 5. **Base quantity precision — RESOLVED:** `BaseUnitConversionFactorSnapshot` uses canonical `decimal(18,6)` across Central and Branch under TD-26, TD-32L §14 and TD-32M §2.1. Earlier `decimal(18,9)` wording is superseded. Quantity remains `decimal(18,3)`; do not reuse monetary rounding rules. SQL mapping and conversion integration tests remain implementation evidence.
 6. **Retention/privacy (High):** Approve legally validated retention periods, archival schedule, redaction and access controls for personal, financial, audit, security and attachment data.
 7. **Provider adapter implementation (Medium):** Validate provider-specific signatures, callback payloads, API versions and timeout/reconciliation behavior against official provider contracts; account-scoped idempotency is already specified.
 8. **POS edge-case acceptance (Medium):** The POS design contracts are reconciled in TD-20/TD-32G, including atomic sale/Outbox, invoice-gap behavior, per-quantity inspection/disposition, one active shift per cashier per Branch, paid-cancellation compensation/recovery, new-batch restoration for sellable returns, and versioned SHA-256 print artifacts. These design questions are closed; SQL Server concurrency, idempotency, batch-lineage and artifact-integrity tests remain implementation evidence gates. Print retention duration remains governed by the legally validated retention matrix.
 9. **Reporting calculations (Medium):** Define exact report formulas, filters, rounding examples and reconciliation acceptance criteria using actual batch-cost lineage before each report is implemented.
 10. **SQL Server integration proof (High):** Run and pass SQL Server 2025 tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
-11. **Branch physical schema completion (High):** Complete the Branch physical package and reconcile TD-32D/E/G/M and all Branch projections against the Central physical mappings before freezing either schema package.
+11. **Branch physical schema package — GROUP-LEVEL RECONCILIATION COMPLETE; FINAL PACKAGE GATE OPEN:** TD-32A–TD-32M have been reconciled module by module against TD-13/TD-14, TD-24, TD-34 and the detailed module contracts, including the inventory closure in PR #166. A final exhaustive Central/Branch package-level audit and explicit owner approval are still required before EF Core or migrations.
 12. **Refund-method exception decision cardinality — resolved:** TD-21 and TD-14 already require exactly one final Central decision per request and a UNIQUE request FK. TD-32H now explicitly carries that physical unique constraint; implementation and SQL Server verification remain evidence gates.
-13. **Stable tinyint code registry (High):** TD-26 requires stable numeric values and SQL CHECK constraints for small status/type codes. Many TD-15–TD-23 status/type/reason fields still list symbolic labels without numeric assignments. Produce one deduplicated registry, distinguish enums from counters/precision/snapshots, and align the approved values with Domain enums before schema freeze.
+13. **Stable tinyint code registry — RESOLVED AT DESIGN LEVEL:** TD-34 contains the stable numeric catalogue and named CHECK predicates; TD-36–TD-40 provide source, mapping, coverage and value/predicate parity evidence. The 19 persisted Domain enum declarations are reconciled. EF mappings, executable SQL CHECKs and SQL Server parity tests remain implementation gates.
 
 ### 7.3 Deliberately deferred — not a blocker for the first schema slice
 
@@ -204,16 +204,16 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 | Gate | State |
 |---|---|
 | Candidate table inventory and table count | 226 inventory entries: 220 fully specified domain tables + five synchronization tables + one PayrollTrackingRecords placeholder |
-| Central/Branch ownership map | Owner-approved logical baseline; physical projection ownership refined in TD-32A–TD-32M |
-| Logical relationships/cardinalities | Owner-approved logical baseline; updated for physical additions and Central/Branch correlation boundaries |
+| Central/Branch ownership map | Owner-approved logical baseline; TD-32A–TD-32M group-level ownership and projection mappings reconciled; final package audit/signoff remains |
+| Logical relationships/cardinalities | Owner-approved logical baseline; updated and reconciled against all module physical supplements and Central/Branch correlation boundaries |
 | Guid PK and local FK convention | Verified in design documents |
-| Module-level ERD baseline | Owner-approved logical baseline; reconcile TD-32A–TD-32M additions and Central/Branch projections before schema freeze |
-| Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; cross-reconcile later physical amendments |
+| Module-level ERD baseline | Owner-approved logical baseline; TD-32A–TD-32M group-level additions and Central/Branch projections reconciled; final package-level audit/signoff remains |
+| Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; module-level amendments reconciled against TD-13/TD-14 and TD-32A–TD-32M; final package-level audit/signoff remains |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
-| Approved business and technical decisions through TD-32M (2026-11-29) | Carried into this consolidated list |
-| Remaining implementation-impacting decisions | Listed in §7.2; require staged review |
-| Stable tinyint code registry | Partially aligned for implemented Branch enums; remaining module status/type/reason values and CHECK constraints require a complete deduplicated registry |
-| SQL physical schema, indexes and concurrency proof | Central/Branch draft supplements TD-32A–TD-32M prepared; SQL Server integration proof not started |
+| Approved business and technical decisions through TD-32M (2026-12-03) | Carried into this consolidated list and subsequent group-level addenda |
+| Remaining implementation-impacting decisions | Open policy/evidence/implementation gates are listed in §7.2; resolved decisions are explicitly marked and must not be reopened |
+| Stable tinyint code registry | Design catalogue and named CHECK mappings complete in TD-34/TD-36–TD-40; executable SQL CHECKs and SQL Server parity tests remain open |
+| SQL physical schema, indexes and concurrency proof | TD-32A–TD-32M group-level physical mappings reconciled; final package audit and SQL Server integration/concurrency proof not started |
 | EF Core entities/configurations | Not started |
 | SQL migrations and integration tests | Not started |
 
@@ -304,16 +304,16 @@ The owner-approved recommendations from the Central Database review are recorded
 9. Exact report formulas, filters, rounding examples and reconciliation acceptance criteria for each report.
 10. SQL Server 2025 integration tests for constraints, filtered indexes, rowversion, idempotency, projection ordering, stock/refund/payment concurrency and durable recovery.
 11. Completion of the Branch physical schema package and full Central/Branch projection reconciliation.
-12. RefundMethodExceptionDecision cardinality: TD-21 defines a Central decision FK to the request but no unique constraint on RefundMethodExceptionRequestId. Confirm whether the model permits multiple decision rows or requires exactly one final decision before freezing the relationship/index.
-13. `online.StorePolicies.ApprovedByUserId` actor reference: TD-22 identifies a Central actor but does not specify whether this is a local FK to `auth.Users` or a non-FK actor correlation. Confirm the intended constraint before freezing the policy schema.
+12. **RESOLVED:** Exactly one final `RefundMethodExceptionDecision` per request; UNIQUE `RefundMethodExceptionRequestId` is documented in TD-21, TD-14 and TD-32H. A reconsideration after rejection is a new request.
+13. **RESOLVED:** `online.StorePolicies.ApprovedByUserId` is a restrictive Central FK to `auth.Users.UserId`; Application validates active Employee status and policy-approval permission.
 
 **Closed by approved TD-32M (2026-11-29):** Stocktake variance posting is allocated explicitly to batch/location targets with an approved cost basis; FIFO/FEFO is not inferred. Partial approvals retain an unresolved remainder, and new adjustment batches require an explicit approved cost basis.
 
 ### 11.3 Physical-schema readiness gate
 
-- The physical schema package is documented across TD-32A–TD-32M, including the 2026-11-29 reconciliation amendments. It is not yet a final owner-approved frozen physical baseline; cross-document review and the PR review/merge remain required.
+- The physical schema package is documented across TD-32A–TD-32M, including the latest group-level reconciliations merged through PR #166. It is not yet a final owner-approved frozen physical baseline; one exhaustive package-level audit and explicit owner approval remain required.
 - The 2026-11-29 Central reconciliation added five physical tables: auth.LoginAttempts, auth.CustomerSessions, payments.PaymentProviderAccounts, procurement.PurchaseOrderRevisions and payments.RefundExecutions. The current TD-13 row-level inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. This includes the five approved TD-13 addendum tables, the three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots. The earlier 222-entry figure remains the historical 2026-11-29 checkpoint and is superseded for current readiness reporting by 226.
-- Branch physical design remains a separate completion/reconciliation gate. TD-32D/E/G/M and shared Branch projection mappings require cross-database validation against the Central definitions.
+- Branch physical design has completed module-level reconciliation through TD-32A–TD-32M, including TD-32E/TD-32L/TD-32M inventory contracts. The remaining gate is one exhaustive package-level Central/Branch review of every table, FK, alternate key, unique/filtered index, CHECK, delete behavior, source/projection GUID, synchronization contract and migration boundary, followed by explicit owner approval.
 - No EF Core entities/configurations, DDL or migrations may be generated until both physical schema packages are reconciled and explicitly approved.
 
 This update supersedes the earlier statement that no Central physical design exists yet. The current deliverable is a reviewed draft package, not migration authorization.
@@ -448,7 +448,7 @@ The owner-approved Product Catalog numeric code assignments and ProductMedia met
 - ProductRequestDecision: Approve=1, Reject=2, ReturnForCorrection=3.
 - ProductMedia metadata: ContentType nvarchar(100) NOT NULL; SizeBytes bigint NOT NULL and >0; Sha256Hash binary(32) NOT NULL; OriginalFileName nvarchar(255) NULL. Image bytes remain in protected object storage.
 
-The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 now include these five non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog design gaps are closed for this review slice; the next detailed group is Suppliers and Procurement (TD-17 / TD-32C). The complete Central/Branch physical schema package still requires its final approval before persistence implementation.
+The exact named CHECK constraints and predicates are in TD-32B §11 and TD-34 §22. TD-35/TD-40 include the non-Domain code families. This is documentation/design closure only: it does not claim EF mappings, SQL constraints, migrations or SQL Server execution. Product Catalog and Procurement design groups have since been reconciled, followed by Pricing/Promotions, POS/Sales/Returns, Payments/Refunds, Online/CRM/Fulfillment, Operations/Maintenance/Alerts/Audit/Reporting and Inventory/Stocktake/Transfers/Quarantine/Disposal. PRs #164–#166 close the latest three group-level reconciliations. The remaining work is the final package-level audit, closure of outstanding evidence/policy gates and explicit Central/Branch schema approval before persistence implementation.
 
 
 ## 16. Procurement receipt/batch relationship and physical-schema reconciliation — 2026-12-02
@@ -540,3 +540,16 @@ The owner-approved TD-32E/TD-32L/TD-32M contracts have been reconciled into TD-1
 8. **Numeric code parity:** Inventory status/type/reason values and named CHECK contracts are already represented in TD-34, including movement QuarantineRelease=12, StocktakeFreezeAcknowledgementStatus, TransferStatus, StockTransferBranchRole/EventType, AllocationType, CostBasisCode, quarantine/disposal and stock-increase request/decision codes. No new numeric code family is introduced by this reconciliation.
 
 The documentation-level logical/physical reconciliation is closed for this group. Remaining evidence gates include SQL Server 2025 tests for exact-scope freeze, scope overlap, count/recount idempotency, variance allocation atomicity/partial remainder, transfer partial receipt and duplicate replay, quarantine/disposal concurrency, source-projection ordering, and balance/ledger reconciliation. Branch/Central EF mappings, DDL and migrations remain prohibited until all schema groups are reconciled and both complete physical packages receive final explicit approval.
+
+
+## 14.9. Final module-group reconciliation checkpoint — 2026-12-03
+
+The module-by-module documentation reconciliation is complete across TD-15–TD-23 and physical supplements TD-32A–TD-32M. The latest merged closures are:
+
+- PR #164 — Online Orders / Customer / Loyalty / Fulfillment.
+- PR #165 — Expenses / Maintenance / Alerts / Audit / Reporting.
+- PR #166 — Inventory / Stocktake / Transfers / Quarantine / Disposal.
+
+These changes reconcile the detailed schemas with TD-13 inventory, TD-14 relationships, TD-24 consistency status, TD-32 physical mappings and TD-34 numeric codes. They are documentation/schema-contract closures, not executable database implementation.
+
+**Remaining gates before EF Core:** (1) final exhaustive Central and Branch package-level review of every table/column/key/FK/index/CHECK/delete behavior/projection/sync boundary; (2) close outstanding security, retention, provider and report-formula evidence gates; (3) explicit owner approval of both frozen physical packages. Only then may the team create EF Core configurations, DbContexts, initial migrations and SQL Server integration/concurrency tests.
