@@ -3,8 +3,8 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Pos.Sales;
 
 /// <summary>
-/// يمثل بنداً في سجل مرتجع ويحفظ مرجع بند البيع الأصلي ولقطة السعر والخصم وقيمة الجزء المرتجع.
-/// لا يغير بند الفاتورة الأصلية ولا ينفذ استرداداً مالياً أو حركة مخزون.
+/// يمثل بنداً في سجل مرتجع ويحفظ مرجع بند البيع الأصلي ولقطة السعر والخصم والقيمة المعترف بها للجزء المرتجع.
+/// لا يغير بند الفاتورة الأصلية؛ والقيمة المحسوبة هنا ليست مبلغاً نقدياً مصروفاً ولا قيمة مخزون معاد.
 /// </summary>
 public sealed class SalesReturnLine : EntityBase
 {
@@ -18,10 +18,16 @@ public sealed class SalesReturnLine : EntityBase
     public decimal ReturnedQuantity { get; private set; }
     public decimal OriginalUnitPriceSnapshot { get; private set; }
     public decimal OriginalDiscountSnapshot { get; private set; }
+
+    /// <summary>
+    /// القيمة المنسوبة إلى الجزء المرتجع من سعر وخصم البيع الأصلي؛ لا تثبت تنفيذ Refund ولا تحدد Restock Value.
+    /// الاسم محفوظ لمطابقة عقد TD-20 الفيزيائي المعتمد.
+    /// </summary>
     public decimal EligibleRefundAmount { get; private set; }
 
     /// <summary>
-    /// ينشئ لقطة الجزء المرتجع اعتماداً على بيانات بند الفاتورة المكتملة، مع توزيع خصم البيع بنسبة الكمية المرتجعة.
+    /// ينشئ القيمة المنسوبة للجزء المرتجع اعتماداً على بيانات بند الفاتورة المكتملة، مع توزيع خصم البيع تراكمياً.
+    /// لا ينشئ هذا الأسلوب RefundExecution ولا يحسب قيمة المخزون المقبول لإعادة التخزين.
     /// </summary>
     internal static SalesReturnLine Create(
         SalesInvoiceLine originalLine,
