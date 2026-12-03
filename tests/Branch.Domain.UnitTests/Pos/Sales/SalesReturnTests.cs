@@ -128,6 +128,44 @@ public sealed class SalesReturnTests
     }
 
     [Fact]
+    public void AddLine_ShouldIncludeSavedBasketDiscountAllocationsAcrossPartialReturns()
+    {
+        var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-BASKET", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 4m, 4m, 1m, 10m, 40m, 4m);
+        var originalLine = Assert.Single(invoice.Lines);
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion,
+            Guid.NewGuid(),
+            1,
+            "Basket promotion",
+            2m,
+            Now.AddMinutes(1),
+            new[] { originalLine.Id });
+
+        var payableAmount = Math.Round(invoice.FinalAmount, 2, MidpointRounding.AwayFromZero);
+        var payment = Branch.Domain.Pos.Payments.PaymentTransaction.InitiatePos(
+            Guid.NewGuid(), invoice.CashierShiftId, invoice.PosDeviceId, Guid.NewGuid(),
+            invoice.Id, payableAmount, "JOD", Guid.NewGuid(), Now);
+        payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(2));
+        invoice.AddConfirmedPaymentAllocation(payment, payableAmount, Now.AddMinutes(2), Guid.NewGuid());
+        invoice.Complete("BR01-2026-000099", 2026, 99, Now.AddMinutes(3));
+
+        var firstReturn = SalesReturn.Create("RET-BR01-000099-A", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Partial return");
+        var secondReturn = SalesReturn.Create("RET-BR01-000099-B", invoice, Guid.NewGuid(), Now.AddMinutes(5), "Partial return");
+
+        var firstLine = firstReturn.AddLine(invoice, originalLine.Id, 2m, 0m);
+        var secondLine = secondReturn.AddLine(invoice, originalLine.Id, 2m, 2m);
+
+        Assert.Equal(3m, firstLine.OriginalDiscountSnapshot);
+        Assert.Equal(3m, secondLine.OriginalDiscountSnapshot);
+        Assert.Equal(17m, firstLine.EligibleRefundAmount);
+        Assert.Equal(17m, secondLine.EligibleRefundAmount);
+        Assert.Equal(invoice.DiscountAmount, firstLine.OriginalDiscountSnapshot + secondLine.OriginalDiscountSnapshot);
+        Assert.Equal(invoice.FinalAmount, firstLine.EligibleRefundAmount + secondLine.EligibleRefundAmount);
+    }
+
+    [Fact]
     public void AddLine_ShouldRejectOtherInvoiceUnknownLineAndCumulativeOverReturn()
     {
         var invoice = CreateCompletedInvoice();
