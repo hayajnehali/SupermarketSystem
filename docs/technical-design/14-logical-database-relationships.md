@@ -268,6 +268,7 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `operations.ExpenseCategories` | `operations.ExpenseRequests` | 1:N | Central reference; Branch request carries category GUID. |
 | `operations.ExpenseRequests` | `operations.ExpenseRequestDocuments` | 1:N | Branch-originated supporting evidence with Central review projection. |
 | `operations.ExpenseRequests` | `operations.ExpenseApprovals` | 1:N | Central decision history. |
+| `operations.ExpenseApprovals` | `operations.ExpenseExecutions` | 1:0..1 | Execution references the exact approved decision GUID; Branch stores a correlation GUID and Central may enforce a local FK on its synchronized projection. |
 | `operations.ExpenseRequests` | `operations.ExpenseExecutions` | 1:0..1 | At most one Branch execution per request; UNIQUE ExpenseRequestId in Branch and Central synchronized copy; idempotent by source operation GUID. |
 | `operations.CashDeposits` | `operations.CashDepositLines` | 1:N | Central record; each line references source branch/shift/cash collection GUIDs without cross-database FK. |
 | `operations.PayrollTrackingRecords` | Supporting payroll tables | Deferred | Do not invent supporting tables until the approved FIN-03 tracking scope is explicitly mapped. |
@@ -277,6 +278,7 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceDocuments` | 1:N | Photo/video/report metadata and protected storage reference. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceRequestEvents` | 1:N | Central chronological status, assignment, confirmation and closure history. |
 | `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances. |
+| `alerts.AlertEvents` | `alerts.AlertEvents` | Unique EventKey | Stable source-event key prevents duplicate ingestion; duplicate delivery resolves to the existing event. |
 | `alerts.AlertEvents` | `alerts.AlertRecipients` | 1:N | Recipients/responsible roles for each event. |
 | `alerts.AlertRecipients` | `alerts.AlertDeliveries` | 1:N | Each child row is one append-only channel delivery attempt; UNIQUE (AlertRecipientId, Channel, AttemptNumber). |
 | `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:0..1 | At most one acknowledgement per recipient; UNIQUE AlertRecipientId; repeated command is idempotent. |
