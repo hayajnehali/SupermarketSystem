@@ -17,6 +17,7 @@ public sealed class SalesReturnLine : EntityBase
     public Guid ProductUnitId { get; private set; }
     public decimal ReturnedQuantity { get; private set; }
     public decimal OriginalUnitPriceSnapshot { get; private set; }
+    /// <summary>الخصم التراكمي المنسوب إلى الكمية المرتجعة، شاملاً خصم البند وحصص خصومات السلة المحفوظة.</summary>
     public decimal OriginalDiscountSnapshot { get; private set; }
 
     /// <summary>
