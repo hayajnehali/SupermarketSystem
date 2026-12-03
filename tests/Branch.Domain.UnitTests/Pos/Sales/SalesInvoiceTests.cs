@@ -124,6 +124,45 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddLineDiscount_ShouldAllowOnePromotionAcrossDifferentLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج 1", "Product 1",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج 2", "Product 2",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        var lines = invoice.Lines.ToArray();
+        var promotionId = Guid.NewGuid();
+
+        invoice.AddLineDiscount(lines[0].Id, DiscountSourceType.ProductPromotion,
+            promotionId, 1, "Multi-line promotion", 1m, Now.AddMinutes(1));
+        invoice.AddLineDiscount(lines[1].Id, DiscountSourceType.ProductPromotion,
+            promotionId, 1, "Multi-line promotion", 1m, Now.AddMinutes(1));
+
+        Assert.Equal(2, invoice.Discounts.Count);
+        Assert.All(invoice.Discounts, x => Assert.Equal(promotionId, x.SourceDefinitionId));
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldPreventCouponReuseAcrossInvoiceLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج 1", "Product 1",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج 2", "Product 2",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        var lines = invoice.Lines.ToArray();
+        var couponId = Guid.NewGuid();
+
+        invoice.AddLineDiscount(lines[0].Id, DiscountSourceType.Coupon,
+            couponId, 1, "Coupon", 1m, Now.AddMinutes(1));
+
+        Assert.Throws<InvalidOperationException>(() => invoice.AddLineDiscount(
+            lines[1].Id, DiscountSourceType.Coupon, couponId,
+            1, "Coupon", 1m, Now.AddMinutes(1)));
+    }
+
+    [Fact]
     public void AddLineDiscount_ShouldRejectUnknownLineAndAmountAboveLineDiscount()
     {
         var invoice = CreateDraft();
