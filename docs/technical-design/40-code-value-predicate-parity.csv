@@ -206,4 +206,4 @@
 "TD-32B","144","Branch-origin","catalog.ProductRequests.RequestStatus","ProductRequestStatus","CK_ProductRequests_RequestStatus_Code","1;2;3;4;5","1;2;3;4;5","Match"
 "TD-32B","144","Central copy","catalog.ProductRequests.RequestStatus","ProductRequestStatus","CK_ProductRequests_RequestStatus_Code","1;2;3;4;5","1;2;3;4;5","Match"
 "TD-32B","145","Central","catalog.ProductRequestDecisions.Decision","ProductRequestDecision","CK_ProductRequestDecisions_Decision_Code","1;2;3","1;2;3","Match"
-"TD-32E","129","Branch","inventory.StockTransferBranchEvents.BranchEventType","StockTransferBranchEventType","CK_StockTransferBranchEvents_BranchEventType_Code","1;2;3","1;2;3","Match"
+"TD-32E","125","Branch","inventory.StockTransferBranchEvents.BranchEventType","StockTransferBranchEventType","CK_StockTransferBranchEvents_BranchEventType_Code","1;2;3","1;2;3","Match"
