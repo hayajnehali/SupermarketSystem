@@ -207,7 +207,7 @@
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | AcceptedAtUtc | datetime2(3) | Yes | UTC |
 | ReleasedAtUtc | datetime2(3) | Yes | UTC |
-| ReleaseReason | tinyint | Yes | OrderCancelled / PaymentExpired / FulfillmentComplete / CentralCommand |
+| ReleaseReason | tinyint | Yes | OrderCancelled=1 / PaymentExpired=2 / FulfillmentComplete=3 / CentralCommand=4 |
 | OperationId | uniqueidentifier | No | Idempotency identity |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -333,7 +333,7 @@
 | FinalCountQuantity | decimal(18,3) | No | Count result submitted for investigation |
 | SystemQuantitySnapshot | decimal(18,3) | No | Expected quantity snapshot |
 | VarianceQuantity | decimal(18,3) | No | Final count minus system quantity |
-| VarianceReasonCode | tinyint | Yes | Damage / Expiry / TheftOrLoss / ReceivingError / SaleError / TransferError / Other |
+| VarianceReasonCode | tinyint | Yes | Damage=1 / Expiry=2 / TheftOrLoss=3 / ReceivingError=4 / SaleError=5 / TransferError=6 / Other=7 |
 | OtherReasonDescription | nvarchar(1000) | Yes | Required for Other |
 | InvestigationNotes | nvarchar(2000) | Yes | Central investigation |
 | CaseStatus | tinyint | No | Open=1 / UnderInvestigation=2 / AwaitingDecision=3 / Resolved=4 |
@@ -424,7 +424,7 @@
 
 ### 7.6 `inventory.StocktakeScopeLineBatchSnapshots` — Central immutable freeze evidence
 
-TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot (Active=1 / Depleted=2 / Quarantined=3 / Expired=4 / Closed=5), ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
+TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot (Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5), ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
 
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together. Alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) supports exact variance-allocation FKs.
 - OnHandQuantitySnapshot is total physically held quantity and includes reserved, quarantined and other unavailable goods; the unavailable buckets remain separately visible only to authorized reconciliation users.
@@ -569,11 +569,11 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → local WarehouseLocations |
 | Quantity | decimal(18,3) | No | Positive quarantined quantity |
-| QuarantineReason | tinyint | No | Damaged / Expired / NearExpiryHold / Other |
+| QuarantineReason | tinyint | No | Damaged=1 / Expired=2 / NearExpiryHold=3 / Other=4 |
 | ReasonDescription | nvarchar(500) | Yes | Required for Other |
 | RecordedByEmployeeId | uniqueidentifier | No | Branch employee |
 | RecordedAtUtc | datetime2(3) | No | UTC |
-| QuarantineStatus | tinyint | No | Active / ReleasedToSellable / DisposalRequested / Disposed |
+| QuarantineStatus | tinyint | No | Active=1 / ReleasedToSellable=2 / DisposalRequested=3 / Disposed=4 |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 9.2 `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines` — Branch origin; Central approval
