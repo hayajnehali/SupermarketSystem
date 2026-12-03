@@ -3,7 +3,8 @@ using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Pos.Sales;
 
 /// <summary>
-/// يمثل لقطة خصم مطبق على الفاتورة؛ لا يرتبط بتعريف العرض الحالي ولا يعيد حسابه لاحقاً.
+/// يمثل مكون خصم مطبقاً على الفاتورة، مع حفظ مصدره ووصفه وإصداره وقيمته وقت البيع.
+/// لا يرتبط بتعريف العرض الحالي ولا يعيد حسابه لاحقاً.
 /// </summary>
 public sealed class SalesInvoiceDiscount : EntityBase
 {
@@ -13,16 +14,54 @@ public sealed class SalesInvoiceDiscount : EntityBase
 
     public Guid SalesInvoiceId { get; private set; }
     public Guid? SalesInvoiceLineId { get; private set; }
-    public SalesInvoiceDiscountSourceType SourceType { get; private set; }
+    public DiscountSourceType DiscountSourceType { get; private set; }
     public Guid? SourceDefinitionId { get; private set; }
     public long? SourceVersion { get; private set; }
     public string DiscountDescription { get; private set; } = null!;
     public decimal DiscountAmount { get; private set; }
     public DateTime AppliedAtUtc { get; private set; }
 
+    internal static SalesInvoiceDiscount CreateLineDiscount(
+        Guid salesInvoiceId,
+        Guid salesInvoiceLineId,
+        DiscountSourceType discountSourceType,
+        Guid? sourceDefinitionId,
+        long? sourceVersion,
+        string description,
+        decimal discountAmount,
+        DateTime appliedAtUtc)
+    {
+        if (salesInvoiceLineId == Guid.Empty)
+            throw new ArgumentException("Invoice line identity cannot be empty.", nameof(salesInvoiceLineId));
+        if (discountSourceType is not DiscountSourceType.ProductPromotion and not DiscountSourceType.Coupon)
+            throw new ArgumentOutOfRangeException(nameof(discountSourceType), "Only product promotions and line-scoped coupons can be applied to an invoice line.");
+
+        return Create(
+            salesInvoiceId, salesInvoiceLineId, discountSourceType, sourceDefinitionId,
+            sourceVersion, description, discountAmount, appliedAtUtc);
+    }
+
     internal static SalesInvoiceDiscount CreateBasket(
         Guid salesInvoiceId,
-        SalesInvoiceDiscountSourceType sourceType,
+        DiscountSourceType discountSourceType,
+        Guid? sourceDefinitionId,
+        long? sourceVersion,
+        string description,
+        decimal discountAmount,
+        DateTime appliedAtUtc)
+    {
+        if (discountSourceType is not DiscountSourceType.BasketPromotion and not DiscountSourceType.Coupon)
+            throw new ArgumentOutOfRangeException(nameof(discountSourceType), "Only basket promotions and basket coupons can use line allocations.");
+
+        return Create(
+            salesInvoiceId, null, discountSourceType, sourceDefinitionId,
+            sourceVersion, description, discountAmount, appliedAtUtc);
+    }
+
+    private static SalesInvoiceDiscount Create(
+        Guid salesInvoiceId,
+        Guid? salesInvoiceLineId,
+        DiscountSourceType discountSourceType,
         Guid? sourceDefinitionId,
         long? sourceVersion,
         string description,
@@ -31,8 +70,6 @@ public sealed class SalesInvoiceDiscount : EntityBase
     {
         if (salesInvoiceId == Guid.Empty)
             throw new ArgumentException("Invoice identity cannot be empty.", nameof(salesInvoiceId));
-        if (sourceType is not SalesInvoiceDiscountSourceType.BasketPromotion and not SalesInvoiceDiscountSourceType.Coupon)
-            throw new ArgumentOutOfRangeException(nameof(sourceType), "Only basket promotions and basket coupons can use line allocations.");
         if (sourceDefinitionId == Guid.Empty)
             throw new ArgumentException("Discount definition identity cannot be empty.", nameof(sourceDefinitionId));
         if (sourceVersion <= 0)
@@ -47,7 +84,8 @@ public sealed class SalesInvoiceDiscount : EntityBase
         return new SalesInvoiceDiscount
         {
             SalesInvoiceId = salesInvoiceId,
-            SourceType = sourceType,
+            SalesInvoiceLineId = salesInvoiceLineId,
+            DiscountSourceType = discountSourceType,
             SourceDefinitionId = sourceDefinitionId,
             SourceVersion = sourceVersion,
             DiscountDescription = description,
