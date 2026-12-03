@@ -574,3 +574,18 @@ The table ownership labels are clarified to match the existing TD-23 source cont
 3. **No new table or cross-database FK:** the existing `ExpenseRequestDocuments` and `MaintenanceWorkLogs` table identities are reused in their respective source/projection boundaries. Each database enforces only its local parent relationships; cross-database identity remains GUID correlation.
 
 TD-13 and the TD-32 Central/Branch implementation register now explicitly list the Branch source copies and Central synchronized projections. The final row-by-row package audit must still verify the exact local FK/alternate-key/index shape for these copies against TD-23/TD-32J. This clarification does not authorize EF mappings, DbContexts, DDL or migrations.
+
+
+
+## 14.11 POS Central history-projection inventory reconciliation — 2026-12-03
+
+TD-20 §2 defines immutable Central history for Branch-owned POS facts, but the earlier TD-32G §8 and TD-32 register §3.6 named only the invoice header/line/attribute-snapshot subset. The physical ownership register is now aligned to the full TD-20 placement contract:
+
+- Central synchronized history: CashierShifts, CashDrawerTransactions, CashDrawerReconciliations, SalesInvoices, SalesInvoiceLines, SalesInvoiceDiscounts, SalesInvoiceLineAttributeSnapshots, SalesInvoiceBatchIssues, CompositeSaleComponentIssues, SalePaymentAllocations, SalesReturns, SalesReturnLines, SalesReturnBatchAllocations, SalesReturnInspections, SalesReturnDispositions and ExchangeLinks.
+- Central review copy: Branch-originated InvoiceCancellationRequests.
+- Central-owned decisions: InvoiceCancellationDecisions and SalesReturnExceptionDecisions.
+- Branch-only: SuspendedSales, SuspendedSaleLines, InvoiceSequences and InvoicePrintRecords.
+
+The synchronized history contract preserves SourceBranchId and SourceRecordId with a unique source-identity key. Any FK between projected parent/child rows is local to Central; no cross-database FK or second editable authority is introduced. TD-32G now states that exact per-table projection columns, alternate keys and local FK tuples remain part of the final row-by-row Central/Branch physical package audit; this update does not claim that every such projection shape has already been fully specified or tested.
+
+This is an ownership/register reconciliation only. It adds no business table, Domain enum, numeric code or application behavior and does not authorize EF Core, DbContexts, DDL or migrations.
