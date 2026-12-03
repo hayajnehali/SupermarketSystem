@@ -837,3 +837,9 @@ TD-32L §5.2 specifies `StockTransferLines.CentralSourceInventoryBatchId` as a C
 The transfer-line definition also does not list a duplicated SourceBranchId column; the branch identity is available through its parent `StockTransfers.SourceBranchId`. The package must therefore settle one exact enforceable tuple and make the key support explicit. Possible design directions include adding the exact alternate key required by the existing FK (if valid under the intended identity rules), or changing the FK shape to include the Branch identity in a way that is supported by the child table's columns/keys. Do not silently assume that a primary key on CentralInventoryBatchId makes every larger tuple a candidate key.
 
 TD-14 now labels the relationship as a Central-local FK as TD-32L intends, while linking the missing alternate-key detail to this open item. No alternate key or FK tuple has been changed or invented. Resolve this before final Central package sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.35 TD-13 Product Catalog inventory table formatting corrected — 2026-12-03
+
+Moving the existing `procurement.SupplierProductIdentifiers` row to the Suppliers/Procurement subsection in PR #204 left an empty line inside the TD-13 §3.2 Product Catalog Markdown table. That blank line prematurely terminated the table before the remaining `catalog.*` rows. The empty line has been removed so all Product Catalog candidate rows remain in one table. No inventory entry, placement, schema design, ownership or business rule changed.
+
+Documentation formatting only; no code, EF Core mapping, DbContext, DDL, migration or runtime behavior changed. The whole-package reconciliation and final Central/Branch sign-off remain open.
