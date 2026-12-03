@@ -315,7 +315,9 @@ TD-12 remains authoritative for the physical columns, uniqueness, indexes, lease
 | Online fulfillment | Branch picking/handover/delivery event + Outbox | Central order lifecycle, customer notifications and dispute decision. |
 | Expense | Branch request/execution evidence; Central approval/review | No purchase/payment before central approval. |
 
-## 13. Relationship risks to resolve before physical schema
+## 13. Original relationship risks — current status in §19
+
+The list below records the risks identified before module-level physical design. Its current resolution state is maintained in §19; items marked RESOLVED are not open design questions. Remaining SQL/EF evidence and final package approval are tracked separately in TD-24 and TD-32.
 
 1. Confirm whether `catalog.ProductUnits` contains the base unit and all selling units, and whether `ProductUnitConversions` stores directed or normalized conversion pairs. Do not duplicate conversion factors.
 2. Define exact inventory balance grain and whether batch is mandatory for non-expiry products; preserve FIFO/FEFO issue lineage without forcing unnecessary expiry data.
@@ -328,14 +330,13 @@ TD-12 remains authoritative for the physical columns, uniqueness, indexes, lease
 9. Define the central/branch projection mapping for each shared business identifier and the exact synchronization contract version.
 10. Define EF Core delete behaviors explicitly. Financial, stock, audit, return, payment, synchronization and approval history must not cascade-delete.
 
-## 14. Next design sequence
+## 14. Current design sequence and approval boundary
 
-1. Review and approve/correct TD-13 and TD-14 together.
-2. Resolve the relationship risks listed above using the already approved business rules.
-3. Produce detailed table specifications in dependency order: Organization/Access; Catalog; Procurement; Inventory; Pricing; POS/Sales/Returns; Payments; Online/CRM/Fulfillment; Operations/Audit/Reporting; Synchronization.
-4. For every table, specify columns, nullability, PK/FK, unique/check constraints, indexes, concurrency token, audit fields and deletion behavior.
-5. Review all local transaction boundaries and cross-site message contracts.
-6. Only after logical and physical schema approval, create EF Core entities/configurations and then migrations.
+1. TD-13 and TD-14 are the approved logical inventory/relationship baseline; their group-level reconciliation against TD-15–TD-23 and TD-32A–TD-32M is complete.
+2. The next design task is one exhaustive Central and Branch package-level review of every table, column, key/FK/alternate key, unique/filtered index, CHECK, delete behavior, concurrency boundary, projection/source GUID and synchronization contract.
+3. Close the remaining security, retention/privacy, provider-compatibility, report-formula and SQL Server evidence gates.
+4. Obtain explicit owner approval of both frozen physical packages.
+5. Only after that approval create EF Core entities/configurations, CentralDbContext, BranchDbContext and separate initial migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created or authorized by this relationship model.**
 
@@ -516,3 +517,21 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 - AlertEvents are deduplicated by unique EventKey. ReportRunRecords are versioned execution records with correlation and protected output lifecycle metadata.
 
 Cross-database references remain GUID correlations only. No new table or cross-database FK is introduced.
+
+
+## 19. Relationship risk closure status — 2026-12-03
+
+| Original risk | Current design status | Authority / remaining evidence |
+|---|---|---|
+| Product base/selling units and conversion direction | **RESOLVED:** one inventory base unit per Product, multiple selling units, directed unit-conversion pairs and immutable `decimal(18,6)` conversion snapshots; stock quantities normalize to `decimal(18,3)` base units using AwayFromZero. | TD-16, TD-32B, TD-32K, TD-32L, TD-32M. EF mapping and conversion integration tests remain. |
+| Inventory balance grain and batch lineage | **RESOLVED:** Branch balances are per Product/base unit/location; batches preserve receipt, transfer and stocktake provenance. Expiry remains optional where product policy permits. | TD-18, TD-32E, TD-32L, TD-32M. SQL Server balance/concurrency tests remain. |
+| Stock reservation allocation | **RESOLVED:** reservation quantity is allocated to exact Branch batches/locations in one atomic Branch transaction; allocation totals and release/consume behavior are explicit. | TD-18, TD-32E, TD-32L. SQL Server race/idempotency tests remain. |
+| Purchase receipt over-receive | **RESOLVED:** accepted quantity is posted separately from excess; excess remains unavailable until Central decision and a durable Branch command; each supplier batch/lot remains traceable. | TD-17, TD-32C. SQL Server transactional tests remain. |
+| Three-way supplier invoice match | **RESOLVED AT CONTRACT LEVEL:** PO/receipt/invoice lines and discrepancy decisions are explicit; no unapproved numeric tolerance is inferred. Discrepancies require an explicit Central decision. | TD-17, TD-32C. Per-case integration/acceptance tests remain. |
+| Supplier payment allocation and references | **RESOLVED:** one Central payment may allocate to multiple invoices of the same supplier; payment reference uses exact binary `Latin1_General_100_BIN2` comparison. | TD-17, TD-32C, TD-34. SQL unique/index and outstanding-payable concurrency tests remain. |
+| Return inspection/disposition and cost lineage | **RESOLVED:** inspection/disposition is line/quantity scoped; cumulative return quantity is capped by original sold quantity; sellable returns restore to a new Branch batch preserving historical cost and provenance. | TD-20, TD-32G. SQL Server concurrency/batch-lineage tests remain. |
+| Stocktake lock representation and recovery | **RESOLVED:** durable Branch locks cover exact scope lines; every stock-changing transaction checks the same scope; Central owns freeze/release/cancel commands. | TD-18, TD-32E, TD-32L, TD-32M. Freeze/recovery/concurrency tests remain. |
+| Central/Branch projection mapping | **RESOLVED AT DESIGN LEVEL:** every Branch fact projection preserves source Branch/record GUIDs and idempotency keys; cross-database references are GUID correlations, never SQL FKs or distributed transactions. | TD-12, TD-32A–TD-32M. End-to-end Outbox/Inbox and replay tests remain. |
+| EF Core delete behavior | **DESIGN RULE ESTABLISHED:** historical financial, stock, return, payment, audit, approval and synchronization facts must not cascade-delete; physical relationships specify local delete behavior and EF mappings must apply it explicitly. | TD-26 and TD-32A–TD-32M. Final table-by-table delete-behavior audit and EF/SQL tests remain. |
+
+This closes the original relationship-design questions. It does not close the final Central/Branch package audit, outstanding evidence gates, EF Core mapping, SQL Server implementation tests or explicit owner approval.
