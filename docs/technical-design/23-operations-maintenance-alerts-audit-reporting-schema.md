@@ -59,6 +59,7 @@
 | ExpenseRequestId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
 | RequestNumber | nvarchar(50) | No | Stable request number; unique within SourceBranchId |
+| RequestRevisionNumber | int | No | Positive revision; starts at 1 and increments for each revised request |
 | OperationId | uniqueidentifier | No | Stable Branch operation/idempotency GUID; unique with SourceBranchId |
 | ExpenseCategoryId | uniqueidentifier | No | Central category GUID |
 | EstimatedAmount | decimal(18,3) | No | Positive estimated amount |
@@ -92,7 +93,8 @@
 | ExpenseApprovalId | uniqueidentifier | No | PK; UUID v4 |
 | ExpenseRequestId | uniqueidentifier | No | FK → Central ExpenseRequests |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
-| ApprovedAmount | decimal(18,3) | Yes | Required for Approve; positive and no greater than the current requested estimate |
+| RequestRevisionNumber | int | No | Exact request revision evaluated by this immutable decision |
+| ApprovedAmount | decimal(18,3) | Yes | Required for Approve; positive and no greater than the evaluated request revision estimate |
 | DecisionReason | nvarchar(1000) | No | Required reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
@@ -104,6 +106,8 @@
 |---|---|---:|---|
 | ExpenseExecutionId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
 | ExpenseRequestId | uniqueidentifier | No | Request GUID; UNIQUE so one request can be executed at most once |
+| SourceBranchId | uniqueidentifier | No | Origin Branch GUID; retained on Central projection |
+| ApprovedExpenseApprovalId | uniqueidentifier | No | GUID of the exact Central approval decision; Branch correlation only, Central-local FK in projection |
 | OperationId | uniqueidentifier | No | Stable execution operation/idempotency GUID; unique with SourceBranchId |
 | ActualAmount | decimal(18,3) | No | Actual executed amount |
 | CurrencyCode | char(3) | No | JOD |
@@ -120,8 +124,8 @@
 - ExpenseRequest → Documents and Approvals is 1:N; approvals are immutable decision history.
 - ExpenseRequest → ExpenseExecutions is 1:0..1; enforce UNIQUE ExpenseRequestId in each Branch database and its Central projection.
 - An expense cannot be purchased or paid before a Central Approve decision exists. ApprovedAmount is mandatory for an Approve decision and cannot exceed the current requested estimate.
-- If the expected amount changes, the Branch must submit a revised request for a new Central decision; previous decisions remain historical and are not overwritten.
-- Execution is blocked if the actual amount differs from the currently approved amount until Central records a new decision against the revised request.
+- If the expected amount changes, Branch increments RequestRevisionNumber and submits the revised request for a new Central decision; previous decisions remain historical and are not overwritten. Each ExpenseApproval records the exact RequestRevisionNumber it evaluated.
+- Execution must reference the latest applicable approved ExpenseApprovalId and is blocked unless the request revision, approval revision and approved amount still match. The actual amount must equal the approved amount; a difference requires a revised request and new Central decision before execution.
 - Stable (SourceBranchId, OperationId) keys make request and execution synchronization idempotent; duplicate delivery returns the existing outcome.
 - After approval and execution, Branch records actual amount and uploads final invoice/payment proof; Central reviews the completed record.
 - ExpenseRequests and ExpenseExecutions preserve Branch origin GUIDs when synchronized. Expense document bytes remain in protected object storage; Central receives metadata and access-controlled references.
@@ -341,7 +345,7 @@ Before columns or supporting tables are designed, the project owner must approve
 | Channel | tinyint | No | InApp / Email / MobilePush |
 | AttemptNumber | int | No | Positive attempt sequence; UNIQUE with (AlertRecipientId, Channel) |
 | AttemptedAtUtc | datetime2(3) | No | UTC; time this attempt was dispatched |
-| DeliveryStatus | tinyint | No | Pending / Sent / Failed for this attempt |
+| DeliveryStatus | tinyint | No | Final outcome for this immutable attempt (Sent / Failed); queued work is tracked outside the attempt ledger |
 | DeliveredAtUtc | datetime2(3) | Yes | UTC when this attempt succeeded |
 | ProviderReference | nvarchar(150) | Yes | Provider reference for this attempt |
 | FailureReason | nvarchar(500) | Yes | Sanitized failure reason for this attempt |
@@ -372,7 +376,7 @@ Before columns or supporting tables are designed, the project owner must approve
 **Constraints and rules**
 - AlertDefinition → Events → Recipients → DeliveryAttempts is 1:N at each parent-child boundary.
 - Each AlertEvent has a unique EventKey; duplicate source-event ingestion resolves to the existing event.
-- Each AlertRecipient may have multiple delivery-attempt rows per channel. Every attempt is append-only and unique by (AlertRecipientId, Channel, AttemptNumber); a retry inserts a new row and never overwrites an earlier attempt.
+- Each AlertRecipient may have multiple delivery-attempt rows per channel. Each row is inserted after the attempt completes with its final Sent/Failed outcome; it is immutable and unique by (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row and never overwrites an earlier attempt. Queued work is not represented as a mutable attempt row.
 - Recipient has at most one acknowledgement (1:0..1); acknowledgement may have multiple actions/notes.
 - Reading/acknowledging an alert never deletes it or its delivery history.
 - Central configures alert types, importance, channels and recipients.
