@@ -743,25 +743,66 @@ The review found one stale authority statement in TD-15 §4.4 and one missing cr
 
 This pass is a focused cross-document consistency review, not proof of generated SQL or deployed constraints. The offline credential-verifier cryptographic design/threat review remains open, as do the exact customer token format/claims and access/refresh lifetimes. No EF Core mappings, DbContexts, DDL, migrations, runtime behavior or implementation authorization are created by this review. The whole-package row-by-row audit and final Central/Branch owner sign-off remain mandatory.
 
+## 14.27 Procurement inventory placement and relationship reconciliation — 2026-12-03
 
-## 14.27 Detailed-schema / physical-contract parity checkpoint — 2026-12-03
+A targeted comparison of TD-17 and TD-32C against the TD-13 module inventory and TD-14 relationship map found that `procurement.SupplierProductIdentifiers` was already present in TD-13, but had been placed under the Product Catalog subsection rather than Suppliers and Procurement. Its inventory row has been moved to TD-13 §3.3 without changing the 226-entry inventory count. `procurement.SupplierPaymentAllocations` was already recorded in the TD-13 TD-32 reconciliation addendum (§6); its absence from the main §3.3 list is therefore not a missing inventory entry, and no duplicate row has been added.
 
-Following the inventory-name coverage checkpoint in §14.25, targeted documentation reconciliation was completed and merged through PRs #187–#198. These changes bring canonical detailed schemas and relationship/physical supplements into closer parity with already approved decisions; they do not create new business scope or authorize persistence implementation.
+TD-14 already contains the PurchaseOrderRevisions relationship in §15 and the SupplierPaymentAllocations relationships in §15. The three SupplierProductIdentifiers relationships were not explicit and have now been added: Supplier → SupplierProductIdentifiers, Product → SupplierProductIdentifiers, and the optional composite ProductUnit relationship `(ProductId, ProductUnitId)` which ensures the unit belongs to the same product. The physical mapping and key semantics remain those already approved in TD-17 and TD-32C §15.1.
 
-Merged reconciliation outcomes:
+This is an inventory placement and relationship-documentation correction only. It does not add a table, change the 226-entry inventory count, change approved table shapes or business rules, or authorize EF Core mappings, DbContexts, DDL, migrations or deployment. The global row-by-row Central/Branch reconciliation and final owner sign-off remain open.
 
-1. **Identity and Branch access (PR #187):** TD-15 now carries the approved role Identity fields and normalized-name uniqueness, employee-session activity timestamp and independent idle/offline boundaries, registered-device/active-Branch composite key, and Branch access-snapshot Central-verification timestamp/24-hour ceiling.
-   PR #198 also marks the obsolete TD-15 §4.4 database-enforced Employee/Customer XOR proposal as superseded by the approved unified Identity/profile-exclusivity contract, and clarifies TD-32D authority for Branch access-device snapshots and Branch-local employee sessions.
-2. **Product Catalog (PR #188):** TD-16 explicitly carries the approved effective-period CHECK predicates for product-unit conversions and composite-product components.
-3. **Procurement (PR #189):** TD-17 now states the exact supplier term/price/identifier checks and indexes, positive request/order/invoice quantities, non-negative monetary amounts, product/unit composite FKs and positive supplier-invoice due amounts.
-4. **Pricing and Promotions (PR #190):** TD-19 includes the full PromotionUsageQuotas and CouponUsageQuotas table contracts and PromotionVersions effective-period validation. TD-32F now consistently defines quota uniqueness by scope plus ValidFromUtc regardless of status, preserving revoked/exhausted history.
-5. **POS / Sales / Returns (PR #191):** TD-20 includes the full invoice-scoped SalesInvoiceDiscountLineAllocations table, composite FKs, deterministic allocation, exact aggregate reconciliation and immutable return-use contract.
-6. **Payments and Refunds (PR #192):** TD-21 includes PaymentProviderAccounts and Branch RefundExecutions table definitions, provider-account/environment integrity and refund-line checks.
-7. **Online / CRM / Fulfillment (PR #193):** TD-22 now records the Branch picking, scan, failed-return, inspection and pickup-handover indexes/uniqueness from TD-32I.
-8. **Operations / Maintenance / Alerts / Reporting (PR #194):** TD-23 now records the approved unique/idempotency indexes and row-local CHECK constraints from TD-32J.
-9. **Online and Loyalty index parity (PR #195):** TD-22 records the approved Central/Branch index matrix. TD-32I now references the actual LoyaltyPointLots.EarnedAtUtc column and the full LoyaltyPointLotAllocations unique key including AllocationType.
-10. **Refund employee identity boundary (PR #196):** TD-21, TD-32G, TD-32H and this review now consistently treat Branch RefundExecutions.ExecutedByEmployeeId as a Central Employee GUID correlation validated against the authenticated Branch session and active access snapshot. It is not an FK because Branch has no org.Employees master/projection table. CashDrawerTransactionId remains the local FK. Central consumes the Branch acknowledgement through the Refund workflow; there is no separate Central RefundExecutions table.
+## 14.28 Procurement FK matrix Markdown correction — 2026-12-03
 
-PR #197 has also merged, adding the basket-discount allocation and refund-employee correlation rows to TD-14. The relationship map now explicitly reflects both invoice-scoped composite FKs for SalesInvoiceDiscountLineAllocations and the Branch EmployeeId correlation/no-FK boundary.
+A focused format scan of TD-32C §16.2 found one literal backslash-n sequence between two table rows. It prevented the `auth.Users` → `PurchaseOrderRevisions` actor-FK row from rendering as a separate Markdown table row. The literal sequence has been replaced with a real line break; the row content and approved FK/delete-action semantics are unchanged. No schema, key, delete action, actor boundary or implementation decision changed.
 
-This checkpoint records documentation parity only. It does not prove generated SQL, deployed constraints, EF Core mappings, DbContexts, migrations, runtime behavior, or SQL Server 2025 concurrency/integration evidence. The global row-by-row reconciliation across all 226 inventory entries, exact Central projection parity, local FK/index/CHECK/precision/rowversion verification, cross-database transaction boundaries and explicit final owner sign-off of both complete physical packages remain mandatory before implementation.
+This is a documentation formatting correction only. It does not create EF Core mappings, DbContexts, DDL, migrations or deployed SQL constraints. The Procurement row-by-row review and final whole-package Central/Branch reconciliation remain open.
+
+## 14.29 Supplier return line references to Central inventory projections — unresolved physical boundary — 2026-12-03
+
+A targeted comparison of TD-17 §8.1, TD-32C §§16.2–16.4 and TD-32L §3.1 identified an unresolved physical-reference boundary for the Central synchronized copy of `procurement.SupplierReturnLines`:
+
+- TD-17 describes `InventoryBatchId` as a Branch batch GUID with a local FK to the Branch batch and to a Central inventory projection only where that projection exists.
+- TD-32L defines a Central `inventory.InventoryBatches` projection with a Central-generated `CentralInventoryBatchId`, while preserving the Branch source GUID in `SourceRecordId` and enforcing `(SourceBranchId, SourceRecordId)` uniqueness plus same-Branch/product/unit alternate keys.
+- TD-32C §16.2 explicitly lists the Branch-local FK from `inventory.InventoryBatches` to `SupplierReturnLines.InventoryBatchId`, but does not define the corresponding Central-local FK or its exact key tuple. TD-32C §§16.3–16.4 leave Central projection references conditional and do not resolve whether the Central return-line copy uses a GUID correlation only or a local FK to the Central inventory projection.
+- The corresponding Central-local ProductId/ProductUnitId FK policy for synchronized SupplierReturnLines is also not explicitly enumerated in TD-32C §16.2, although the Central catalogue exists.
+
+This is recorded as an open design-reconciliation item, not resolved by inference. Before final package sign-off, the owner must decide whether the Central synchronized return line will (a) retain Branch InventoryBatchId/ProductId/ProductUnitId solely as source GUID correlations, or (b) carry/use a Central projection key or a same-database composite source-identity tuple with explicit local FKs. If option (b) is selected, the exact tuple, uniqueness support, same-Branch/product/unit guarantees and delete action must be added consistently to TD-17, TD-14, TD-32C and the TD-32L projection contract. The Branch-authoritative local batch FK remains as already specified.
+
+No schema shape was changed and no FK was invented. This unresolved boundary remains part of the whole-package reconciliation gate; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.30 Supplier return line batch/product/unit consistency — unresolved FK tuple — 2026-12-03
+
+The same TD-17 §8.1 / TD-18 §4.1 / TD-32C §16 comparison found a second unresolved integrity detail for `procurement.SupplierReturnLines`:
+
+- The Branch line stores `InventoryBatchId`, `ProductId` and `ProductUnitId`. TD-32C §16.2 lists a Branch-local FK from `inventory.InventoryBatches` to `SupplierReturnLines.InventoryBatchId`, but does not define a composite FK that proves the referenced batch belongs to the line's ProductId/ProductUnitId.
+- TD-18 defines ProductId/ProductUnitId on Branch `inventory.InventoryBatches`, but does not define the alternate key `(InventoryBatchId, ProductId, ProductUnitId)` for the supplier-return relationship. The approved receipt-provenance composite FK pattern is defined for `InventoryBatches.SourcePurchaseReceiptLineId`; it is not automatically a reverse key for supplier-return lines.
+- TD-32C §16.2 does not enumerate local Product/ProductUnit FKs from Branch `SupplierReturnLines` to the Branch catalogue projections, nor the corresponding Central-local Product/ProductUnit relationships for the synchronized copy.
+- The Central batch projection in TD-32L uses a generated `CentralInventoryBatchId` and preserves the Branch batch GUID in `SourceRecordId`; a Central FK therefore needs an explicit same-Branch/source-identity or Central-projection key tuple. It cannot simply reuse the Branch `InventoryBatchId` as the Central PK.
+
+The approved physical package must decide and document the complete tuple strategy: whether Branch return lines enforce `(InventoryBatchId, ProductId, ProductUnitId)` against an added alternate key on Branch InventoryBatches; whether Product/ProductUnit local FKs are also required; and whether the Central synchronized copy references the Central batch projection through a same-Branch source identity or Central-generated projection key, or retains GUID correlations with explicit Application validation. The chosen rule must prevent a return line from claiming a different product/unit than its source batch, preserve Branch/Central ownership boundaries, and be reflected consistently in TD-17, TD-14, TD-18, TD-32C and TD-32L.
+
+This is an unresolved physical-design decision, not an approved schema change. No FK, alternate key, or Application-only substitute has been invented. Resolve it before final package sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.31 Central InventoryBatch to Central PurchaseReceiptLine projection FK — unresolved key parity — 2026-12-03
+
+A cross-module comparison of TD-17 §6.2, TD-32C §13/§16.2–§16.3, TD-14 §4 and TD-32L §3.1 found an unresolved Central-side relationship contract:
+
+- TD-17 and TD-32C §13 explicitly approve the composite `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK only in the Branch database, where `inventory.InventoryBatches` references the authoritative Branch `procurement.PurchaseReceiptLines` alternate key. The Central synchronized receipt copy is described as preserving the source GUID as correlation data, with no cross-database FK.
+- TD-32L §3.1 separately describes the Central `inventory.InventoryBatches` projection's `SourcePurchaseReceiptLineId` as a **Central-local composite FK** to Central `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)`.
+- The approved alternate key on `(PurchaseReceiptLineId, ProductId, ProductUnitId)` is explicitly stated for the Branch-authoritative receipt line in TD-17 §6.2. TD-32C §16.2 lists the Branch-local relationship but does not enumerate the corresponding Central-local FK or define the required alternate key on the Central synchronized receipt copy. TD-14 §4 currently records the Branch-authoritative relationship and the no-cross-database boundary, but not this additional Central-local projection relationship.
+
+The final package must decide whether the Central batch projection is intended to reference the Central synchronized receipt-line copy locally. If yes, define the Central copy's source identity and exact unique/alternate key tuple, then list the local FK consistently in TD-14, TD-32C and TD-32L. If no, treat `SourcePurchaseReceiptLineId` on the Central batch projection as a GUID correlation and remove the Central-local FK wording from TD-32L. Do not confuse either option with a cross-database FK to the Branch source.
+
+This is an unresolved physical relationship/key-parity item. No Central alternate key or FK has been invented. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.32 Central InventoryBatch to StockTransferLine source-reference parity — unresolved — 2026-12-03
+
+The Inventory package comparison found a second Central batch-projection reference that needs reconciliation:
+
+- TD-18 §4.1 describes Branch `InventoryBatches.SourceStockTransferLineId` as a non-unique source transfer-line lineage correlation. TD-32E §7 likewise keeps `SourceStockTransferLineId` among Central order/reservation/command IDs as correlation GUIDs unless a separately approved local authoritative copy exists; the transfer-receipt batch provenance follows the distinct TD-32M contract.
+- TD-32L §3.1 describes Central projected `inventory.InventoryBatches.SourceStockTransferLineId` as a **non-unique Central-local composite FK** to Central `inventory.StockTransferLines(StockTransferLineId, ProductId, ProductUnitId)`.
+- TD-14 records the Central StockTransferLine → Branch/Central StockTransferReceiptLine relationship and the StockTransferReceiptLine → InventoryBatch installment relationship. It also records InventoryBatch → StockTransferLine for a batch selected as a future transfer source. It does not separately identify the opposite-direction Central-local FK from a destination batch projection back to the source StockTransferLine.
+
+The final physical package must decide whether the Central batch projection's SourceStockTransferLineId is an actual same-database FK or only a correlation GUID. If it is a FK, retain the exact composite key and add the destination-batch provenance relationship explicitly to TD-14 and the final FK matrix. If it is correlation-only, revise the TD-32L wording and state the Application-level validation boundary. Do not infer a Branch-local FK from the Central transfer authority; the Branch source value remains governed by TD-18/TD-32E unless separately approved.
+
+This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
