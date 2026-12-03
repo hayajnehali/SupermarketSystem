@@ -23,7 +23,7 @@ Tables in the approved inventory:
 - `operations.PayrollTrackingRecords` is a reporting/tracking placeholder only; no salary computation, payslip, attendance-to-payroll calculation or salary payment workflow is authorized.
 
 Physical rules:
-- Expense request is created in the originating Branch and carries BranchId, RequestNumber, OperationId, amount/currency, category, description, requester and evidence references. RequestNumber and OperationId are each unique with SourceBranchId.
+- Expense request is created in the originating Branch and carries BranchId, RequestNumber, RequestRevisionNumber, OperationId, amount/currency, category, description, requester and evidence references. RequestNumber is unique with SourceBranchId; each submitted revision receives a new OperationId unique with SourceBranchId. Prior revision state is retained in the append-only audit trail.
 - Central approval is required before an expense is executed. Each immutable decision stores approver, decision, RequestRevisionNumber, reason, nullable ApprovedAmount (required for Approve) and timestamp; ApprovedAmount must be positive and no greater than the estimate for that exact request revision.
 - Every revised request increments RequestRevisionNumber; an approval is valid only for the revision it records. Execution references ApprovedExpenseApprovalId and is accepted only when it identifies the latest applicable approval for the current request revision.
 - Execution is recorded in Branch only after a valid Central approval command. A request can be executed at most once; enforce UNIQUE ExpenseRequestId and idempotent (SourceBranchId, OperationId) handling. The Central copy preserves Branch source GUIDs and cannot become an independent execution authority.
