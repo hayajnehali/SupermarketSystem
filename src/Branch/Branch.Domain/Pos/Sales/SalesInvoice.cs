@@ -176,19 +176,18 @@ public sealed class SalesInvoice : AggregateRoot
             .Select(x => x.Line.Id)
             .ToHashSet();
 
-        _discounts.Add(discount);
-        foreach (var share in exactShares)
+        var newAllocations = exactShares.Select(share =>
         {
             var allocatedUnits = share.WholeUnits + (residualRecipients.Contains(share.Line.Id) ? 1m : 0m);
-            _discountLineAllocations.Add(SalesInvoiceDiscountLineAllocation.Create(
-                Id, discount.Id, share.Line.Id, share.Basis, allocatedUnits / 1000m));
-        }
+            return SalesInvoiceDiscountLineAllocation.Create(
+                Id, discount.Id, share.Line.Id, share.Basis, allocatedUnits / 1000m);
+        }).ToList();
 
-        if (_discountLineAllocations
-            .Where(x => x.SalesInvoiceDiscountId == discount.Id)
-            .Sum(x => x.AllocatedAmount) != discount.DiscountAmount)
+        if (newAllocations.Sum(x => x.AllocatedAmount) != discount.DiscountAmount)
             throw new InvalidOperationException("Basket discount allocations must reconcile exactly to the source discount.");
 
+        _discounts.Add(discount);
+        _discountLineAllocations.AddRange(newAllocations);
         DiscountAmount += discount.DiscountAmount;
         FinalAmount = SubtotalAmount - DiscountAmount;
     }
