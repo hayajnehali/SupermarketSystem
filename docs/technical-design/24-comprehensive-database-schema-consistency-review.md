@@ -729,8 +729,22 @@ This result closes only the inventory-name coverage check: no TD-13 table entry 
 
 The next reconciliation work remains the detailed Central/Branch comparison of each table definition and its constraints against TD-13, TD-14, TD-15–TD-23, TD-26, TD-31 and TD-32A–TD-32M, recording every verified item, discrepancy and unresolved decision. Final whole-package reconciliation and explicit owner sign-off of both physical packages remain mandatory. No EF Core mapping, DbContext, DDL or migration is authorized by this checkpoint.
 
+## 14.26 Identity and Organization cross-document reconciliation — 2026-12-03
 
-## 14.26 Detailed-schema / physical-contract parity checkpoint — 2026-12-03
+A targeted design-consistency pass compared the Identity/Organization inventory and relationships in TD-13 §3.1 and TD-14 §2 with TD-15, TD-29, TD-32A and TD-32D. The following authority and parity points were verified at the documentation level:
+
+- Central Identity remains one `auth.Users` store with required `AccountType`; `org.Employees` and `crm.Customers` are separate profile tables with unique required `UserId` references. The accepted exclusivity boundary is Application Layer validation plus atomic account/profile creation. TD-29 and TD-32A supersede the older TD-15 §4.4 proposal for a database-enforced cross-table XOR mechanism; no XOR CHECK, trigger or subtype registry is part of the approved design.
+- Employee role membership is persisted by `auth.UserRoles` against the single existing `org.Roles` Identity/business catalogue. The optional `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens` and `auth.RoleClaims` tables remain excluded from the first release. The approved Central Identity inventory is `auth.Users`, `auth.UserRoles`, `auth.LoginAttempts` and `auth.CustomerSessions`; employee sessions remain in `org.EmployeeSessions`.
+- TD-32D supplies the later-approved Branch extensions `org.BranchAccessSnapshotDevices` and `org.BranchEmployeeSessions`, alongside the Branch snapshot and runtime-policy projections. Central identifiers in Branch projections remain GUID correlations, not cross-database FKs.
+- The employee-session design retains the Employee/User composite consistency relationship and the Device/ActiveBranch composite relationship. Branch-local employee sessions reference the local access snapshot; snapshot employee/device/permission content is validated as part of the approved atomic activation contract.
+- The documented 30-minute idle boundary and independent 24-hour Central-verification/Offline boundary remain distinct. The Branch snapshot activation contract preserves session identity and deadlines when rebinding eligible sessions and revokes ineligible sessions atomically.
+
+The review found one stale authority statement in TD-15 §4.4 and one missing cross-reference for the later Branch table extensions. TD-15 has now been corrected to mark the former XOR proposal as superseded and to identify TD-32D as the authoritative source for the Branch device/session extensions. These are documentation traceability corrections; they do not change the approved schema design.
+
+This pass is a focused cross-document consistency review, not proof of generated SQL or deployed constraints. The offline credential-verifier cryptographic design/threat review remains open, as do the exact customer token format/claims and access/refresh lifetimes. No EF Core mappings, DbContexts, DDL, migrations, runtime behavior or implementation authorization are created by this review. The whole-package row-by-row audit and final Central/Branch owner sign-off remain mandatory.
+
+
+## 14.27 Detailed-schema / physical-contract parity checkpoint — 2026-12-03
 
 Following the inventory-name coverage checkpoint in §14.25, targeted documentation reconciliation was completed and merged through PRs #187–#196. These changes bring canonical detailed schemas and relationship/physical supplements into closer parity with already approved decisions; they do not create new business scope or authorize persistence implementation.
 
@@ -747,6 +761,6 @@ Merged reconciliation outcomes:
 9. **Online and Loyalty index parity (PR #195):** TD-22 records the approved Central/Branch index matrix. TD-32I now references the actual LoyaltyPointLots.EarnedAtUtc column and the full LoyaltyPointLotAllocations unique key including AllocationType.
 10. **Refund employee identity boundary (PR #196):** TD-21, TD-32G, TD-32H and this review now consistently treat Branch RefundExecutions.ExecutedByEmployeeId as a Central Employee GUID correlation validated against the authenticated Branch session and active access snapshot. It is not an FK because Branch has no org.Employees master/projection table. CashDrawerTransactionId remains the local FK. Central consumes the Branch acknowledgement through the Refund workflow; there is no separate Central RefundExecutions table.
 
-PR #197 has now merged, adding the basket-discount allocation and refund-employee correlation rows to TD-14. The relationship map now explicitly reflects both invoice-scoped composite FKs for SalesInvoiceDiscountLineAllocations and the Branch EmployeeId correlation/no-FK boundary.
+PR #197 has also merged, adding the basket-discount allocation and refund-employee correlation rows to TD-14. The relationship map now explicitly reflects both invoice-scoped composite FKs for SalesInvoiceDiscountLineAllocations and the Branch EmployeeId correlation/no-FK boundary.
 
 This checkpoint records documentation parity only. It does not prove generated SQL, deployed constraints, EF Core mappings, DbContexts, migrations, runtime behavior, or SQL Server 2025 concurrency/integration evidence. The global row-by-row reconciliation across all 226 inventory entries, exact Central projection parity, local FK/index/CHECK/precision/rowversion verification, cross-database transaction boundaries and explicit final owner sign-off of both complete physical packages remain mandatory before implementation.
