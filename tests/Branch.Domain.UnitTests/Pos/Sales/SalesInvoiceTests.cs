@@ -257,6 +257,21 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void Complete_ShouldRejectLineDiscountWithoutMatchingSourceSnapshot()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, 20m, 2m);
+
+        var payment = CreateConfirmedPayment(invoice, 18m);
+        invoice.AddConfirmedPaymentAllocation(payment, 18m, Now.AddMinutes(2), Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() =>
+            invoice.Complete("BR01-2026-000010", 2026, 10, Now.AddMinutes(3)));
+        Assert.Equal(SalesInvoiceStatus.Draft, invoice.Status);
+    }
+
+    [Fact]
     public void Complete_ShouldRequireFullConfirmedPayment()
     {
         var invoice = CreateDraft();
