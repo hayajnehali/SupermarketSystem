@@ -1,7 +1,7 @@
 # TD-36 — Physical CHECK Constraint Source Index
 
 **Status:** Source-extracted audit index; not deployed-schema evidence  
-**Date:** 2026-12-02  
+**Date:** 2026-12-03  
 **Scope:** Named CHECK constraint references in TD-32A through TD-32M  
 **Source baseline:** `master` at the time this index was generated
 
