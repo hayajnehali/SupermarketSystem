@@ -46,11 +46,11 @@ For each StocktakeScopeLine, the Branch calculates the exact sum of OnHandQuanti
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | CentralInventoryBatchId | uniqueidentifier | No | Central projected batch FK, same Branch/Product/base unit |
 | CentralWarehouseLocationId | uniqueidentifier | No | Central projected location FK, same Branch |
-| OnHandQuantitySnapshot | decimal(18,3) | No | Physical quantity at freeze |
-| ReservedQuantitySnapshot | decimal(18,3) | No | Reserved bucket at freeze |
-| QuarantinedQuantitySnapshot | decimal(18,3) | No | Quarantined bucket at freeze |
-| OtherUnavailableQuantitySnapshot | decimal(18,3) | No | Other unavailable bucket at freeze |
-| UnitCostSnapshot | decimal(18,3) | No | Immutable batch cost |
+| OnHandQuantitySnapshot | decimal(18,3) | No | Physical quantity at freeze in inventory base unit |
+| ReservedQuantitySnapshot | decimal(18,3) | No | Reserved bucket at freeze in inventory base unit |
+| QuarantinedQuantitySnapshot | decimal(18,3) | No | Quarantined bucket at freeze in inventory base unit |
+| OtherUnavailableQuantitySnapshot | decimal(18,3) | No | Other unavailable bucket at freeze in inventory base unit |
+| UnitCostSnapshot | decimal(18,3) | No | Immutable batch cost per inventory base unit |
 | BatchStatusSnapshot | tinyint | No | Batch status at freeze |
 | ExpiryDateSnapshot | date | Yes | Batch expiry date |
 | SourceBalanceVersion | binary(8) | No | Branch balance rowversion |
@@ -118,7 +118,7 @@ A StockTransferLine may have multiple independently authorized and physically ac
 | StockTransferId | uniqueidentifier | No | Central correlation GUID; no cross-DB FK |
 | StockTransferLineId | uniqueidentifier | No | Central correlation GUID; no cross-DB FK |
 | ReceiptAuthorizationId | uniqueidentifier | No | Stable Central authorization for this installment |
-| ReceivedQuantity | decimal(18,3) | No | Positive accepted quantity |
+| ReceivedQuantity | decimal(18,3) | No | Positive accepted quantity in inventory base unit |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches; one batch per installment |
 | InventoryMovementId | uniqueidentifier | No | FK → local InventoryMovements |
 | InventoryMovementLineId | uniqueidentifier | No | FK → one matching BranchTransferIn line in InventoryMovementLines |
@@ -144,7 +144,7 @@ Constraints:
 | DestinationBranchId | uniqueidentifier | No | FK → org.Branches |
 | SourceRecordId | uniqueidentifier | No | Branch StockTransferReceiptLineId |
 | ReceiptAuthorizationId | uniqueidentifier | No | Same Central authorization |
-| ReceivedQuantity | decimal(18,3) | No | Branch accepted quantity |
+| ReceivedQuantity | decimal(18,3) | No | Branch accepted quantity in inventory base unit |
 | CentralDestinationInventoryBatchId | uniqueidentifier | No | Central projected batch FK, same destination Branch/Product/base unit |
 | CentralInventoryMovementId | uniqueidentifier | No | Central projected movement FK, same destination Branch |
 | CentralInventoryMovementLineId | uniqueidentifier | No | Central projected movement-line FK, same movement/batch/quantity |
