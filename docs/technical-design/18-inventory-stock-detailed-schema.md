@@ -248,12 +248,15 @@
 | StocktakeType | tinyint | No | Full=1 / Partial=2 / Surprise=3 |
 | StocktakeStatus | tinyint | No | Draft=1 / Freezing=2 / Counting=3 / Recount=4 / Investigation=5 / AwaitingClosure=6 / Closed=7 / Cancelled=8 |
 | CreatedAtUtc | datetime2(3) | No | UTC |
-| CreatedByUserId | uniqueidentifier | No | Central actor |
+| CreatedByUserId | uniqueidentifier | No | Central auth.Users actor |
+| FreezeRequestedAtUtc | datetime2(3) | Yes | UTC |
 | StartedAtUtc | datetime2(3) | Yes | UTC |
 | ClosedAtUtc | datetime2(3) | Yes | UTC |
 | CancelledAtUtc | datetime2(3) | Yes | UTC |
 | CancellationReason | nvarchar(1000) | Yes | Required if cancelled |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Header constraints:** UNIQUE StocktakeCode; alternate key (StocktakeId, BranchId); index (BranchId, StocktakeStatus, CreatedAtUtc); CHECK StocktakeType IN (1,2,3) and StocktakeStatus IN (1,2,3,4,5,6,7,8). Draft has no freeze/start/close timestamps; Freezing requires FreezeRequestedAtUtc and no StartedAtUtc/ClosedAtUtc; Counting/Recount/Investigation/AwaitingClosure require StartedAtUtc and no ClosedAtUtc; Closed requires StartedAtUtc and ClosedAtUtc; Cancelled requires CancelledAtUtc and CancellationReason, which are NULL for every non-cancelled status. Only one active stocktake with overlapping scope may run for a Branch; overlap is checked transactionally against scope lines and active sessions.
 
 ### 7.2 `inventory.StocktakeScopeLines` — Central
 
