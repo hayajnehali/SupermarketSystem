@@ -823,6 +823,7 @@ TD-32L §§5.2 and 10.5 specify the Central projected `inventory.InventoryBatche
 TD-14 now records this batch-to-source-transfer-line provenance relationship as a separate Central-local relationship. It is distinct from the opposite-direction `CentralSourceInventoryBatchId` FK on Central StockTransferLines, which selects an existing source batch for a new transfer. The two relationships have different purposes and must not be conflated.
 
 This closes the documentation-level FK-vs-correlation question for `SourceStockTransferLineId`. It does not prove deployed SQL or runtime behavior; final whole-package reconciliation and owner sign-off remain open. No implementation authorization is created.
+
 ## 14.34 TD-32L InventoryBatch alternate-key declaration aligned across sections — 2026-12-03
 
 A targeted follow-up verified that the exact alternate key `(CentralInventoryBatchId, ProductId, ProductUnitId)` used by the Central `StockTransferLines.CentralSourceInventoryBatchId` composite FK is already explicitly declared in TD-32L §10.5. The earlier review had compared §5.2 with §3.1 only and missed the later comprehensive key-parity declaration; therefore, the key is not absent from the approved physical package.
