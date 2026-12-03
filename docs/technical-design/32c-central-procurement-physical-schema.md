@@ -280,7 +280,7 @@ This section closes the table-shape gap identified by the whole-package source a
 | IsActive | bit | No | Deactivation only |
 | RowVersion | rowversion | No | Concurrency token |
 
-Require at least one of SupplierProductCode or SupplierBarcode. Enforce this with `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`SupplierProductCode IS NOT NULL OR SupplierBarcode IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each applying only when its respective value is NOT NULL. Supplier identifiers are unique within a supplier, not globally. ProductId has a local FK to catalog.Products; the optional unit uses the ProductId/ProductUnitId alternate key so a unit from another product cannot be paired with this identifier.
+Require at least one non-empty SupplierProductCode or SupplierBarcode; the Application Layer also rejects whitespace-only identifiers without rewriting the submitted value. Enforce this with `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each applying only when its respective value is NOT NULL. Supplier identifiers are unique within a supplier, not globally. ProductId has a local FK to catalog.Products; the optional unit uses the ProductId/ProductUnitId alternate key so a unit from another product cannot be paired with this identifier.
 
 ### 15.2 `procurement.SupplierProductPrices` — Central authority
 
