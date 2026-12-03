@@ -262,3 +262,76 @@ The Branch receipt/batch relationship is one-to-zero-or-one:
 - This relationship decision does not change the existing Central exceptional/excess approval workflow, Branch inventory transaction boundary, immutable batch-cost policy or Outbox synchronization rules.
 
 This contract is aligned with TD-17 §6.2, TD-14 §4 and TD-32E §7. It is a physical design decision only; EF mappings, DDL, migrations and SQL Server execution tests remain gated by final Central/Branch physical-schema approval.
+
+## 15. Physical mappings completed from TD-17 — 2026-12-03
+
+This section closes the table-shape gap identified by the whole-package source audit. The detailed business definitions remain in TD-17; the following are the corresponding Central/Branch physical mappings. All primary keys are `uniqueidentifier` GUIDs. Where the same Branch-originated record is copied to Central, the source GUID is preserved as the row identity only where TD-17 explicitly requires stable IDs across copies; there is no cross-database SQL foreign key.
+
+### 15.1 `procurement.SupplierProductIdentifiers` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierProductIdentifierId | uniqueidentifier | No | PK; Guid |
+| SupplierId | uniqueidentifier | No | FK → procurement.Suppliers |
+| ProductId | uniqueidentifier | No | FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | Yes | Optional composite FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| SupplierProductCode | nvarchar(80) | Yes | Supplier's own product code; preserve submitted value |
+| SupplierBarcode | nvarchar(64) | Yes | Supplier-provided barcode; preserve submitted value |
+| IsActive | bit | No | Deactivation only |
+
+Require at least one of SupplierProductCode or SupplierBarcode. Enforce this with `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`SupplierProductCode IS NOT NULL OR SupplierBarcode IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each applying only when its respective value is NOT NULL. Supplier identifiers are unique within a supplier, not globally. ProductId has a local FK to catalog.Products; the optional unit uses the ProductId/ProductUnitId alternate key so a unit from another product cannot be paired with this identifier.
+
+### 15.2 `procurement.SupplierProductPrices` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierProductPriceId | uniqueidentifier | No | PK; Guid |
+| SupplierId | uniqueidentifier | No | FK → procurement.Suppliers |
+| ProductId | uniqueidentifier | No | FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Composite FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| CurrencyCode | char(3) | No | ISO currency code; JOD is the only enabled first-release currency |
+| UnitPurchasePrice | decimal(18,3) | No | Supplier's quoted unit price |
+| EffectiveFromUtc | datetime2(3) | No | UTC |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
+| IsActive | bit | No | Current quote status |
+| RowVersion | rowversion | No | Concurrency token |
+
+Require `CK_SupplierProductPrices_UnitPurchasePrice_Positive` (`UnitPurchasePrice > 0`) and `CK_SupplierProductPrices_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (SupplierId, ProductId, ProductUnitId, EffectiveFromUtc). Overlapping active effective periods for the same Supplier/Product/Unit are rejected transactionally; the unique start-time index alone is not treated as an overlap detector. A PO retains its own approved price/code snapshot and is not rewritten when a supplier quote changes.
+
+### 15.3 `procurement.PurchaseRequestLines` — Branch origin; Central workflow copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseRequestLineId | uniqueidentifier | No | PK; stable GUID preserved in Central copy |
+| PurchaseRequestId | uniqueidentifier | No | Local FK → procurement.PurchaseRequests |
+| ProductId | uniqueidentifier | No | Local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Composite local FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| RequestedQuantity | decimal(18,3) | No | Positive quantity |
+| LineReason | nvarchar(500) | Yes | Optional reason |
+| RowVersion | rowversion | No | Local concurrency token |
+
+Enforce `CK_PurchaseRequestLines_RequestedQuantity_Positive` (`RequestedQuantity > 0`). Branch creates the request-line GUID; Central preserves it in the workflow copy. Each database enforces only local FKs to its own PurchaseRequests and Product/ProductUnit rows. No cross-database FK is created. Add an index on (PurchaseRequestId, ProductId, ProductUnitId). Central decisions and their decision lines remain Central-owned as defined in TD-17.
+
+### 15.4 `procurement.SupplierInvoiceLines` — Branch origin; Central approval copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierInvoiceLineId | uniqueidentifier | No | PK; stable GUID preserved in Central copy |
+| SupplierInvoiceId | uniqueidentifier | No | Local FK → procurement.SupplierInvoices |
+| ProductId | uniqueidentifier | No | Local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Composite local FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| InvoicedQuantity | decimal(18,3) | No | Positive invoiced quantity |
+| UnitPrice | decimal(18,3) | No | Non-negative invoiced unit price |
+| LineAmount | decimal(18,3) | No | Non-negative invoice line amount |
+| RowVersion | rowversion | No | Local concurrency token |
+
+Enforce `CK_SupplierInvoiceLines_InvoicedQuantity_Positive` (`InvoicedQuantity > 0`), `CK_SupplierInvoiceLines_UnitPrice_NonNegative` (`UnitPrice >= 0`) and `CK_SupplierInvoiceLines_LineAmount_NonNegative` (`LineAmount >= 0`). Branch creates the line GUID and Central preserves it in its approval copy. Each database enforces local FKs only. Add an index on (SupplierInvoiceId, ProductId, ProductUnitId). Central SupplierInvoiceMatchLines reference the Central copy of SupplierInvoiceLines; match splitting across receipt/PO lines follows TD-17 and does not alter the source invoice-line snapshot.
+
+### 15.5 Physical ownership and transaction boundaries
+
+- SupplierProductIdentifiers and SupplierProductPrices are Central-owned master/quote records; neither is a Branch authority.
+- PurchaseRequestLines are Branch-originated and copied to Central with stable GUID identity. Request header and all lines are committed atomically at Branch before synchronization.
+- SupplierInvoiceLines are Branch-originated and copied to Central with stable GUID identity. Invoice header and lines are committed atomically at Branch before synchronization.
+- All child FKs are local to the owning database. Central copies never create cross-database FKs to Branch rows.
+- The PurchaseOrderRevisions mapping is already fully specified in §10.3 above; it is intentionally not duplicated here.
+- This mapping closes documentation coverage only. It does not authorize EF Core configuration, DbContext creation, DDL, migrations or deployment. Final Central/Branch package sign-off and SQL Server 2025 integration evidence remain separate gates.
