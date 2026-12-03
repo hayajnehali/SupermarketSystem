@@ -408,7 +408,7 @@
 - Stocktake → ScopeLines, Assignments, Lines, Events and FreezeAcknowledgements are 1:N; the current freeze acknowledgement is unique per (StocktakeId, BranchId) and BranchOperationId is unique within Branch. StocktakeFreezeAcknowledgements enforces AcknowledgementStatus IN (1,2,3,4) and the TD-32L status/time/hash CHECK matrix: Pending has no acknowledgement time/hash; Frozen requires acknowledgement time and snapshot hash; Failed requires acknowledgement time and rejection code but no snapshot hash; Released requires acknowledgement time, snapshot hash and release time.
 - StocktakeScopeLines enforce unique (StocktakeId, ScopeSequence), unique (StocktakeId, StocktakeScopeLineId), and unique (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId). ExpectedQuantitySnapshot is NULL until freeze acknowledgement and is populated only from the exact Branch snapshot.
 - StocktakeAssignments expose alternate key (StocktakeId, StocktakeAssignmentId); active assignments are unique per session-wide employee or scoped employee/line. StocktakeLines and StocktakeRecounts use composite FKs to ensure the referenced scope/assignment belongs to the same Stocktake.
-- StocktakeSessionEvents enforce EventType IN (1,2,3,4,5) and unique OperationId. StocktakeLines enforce one first count per StocktakeScopeLine, CountSequence=1 and unique OperationId. StocktakeRecounts enforce unique (StocktakeLineId, RecountSequence), RecountSequence >= 2 and unique OperationId.
+- StocktakeSessionEvents enforce EventType IN (1,2,3,4,5) and unique OperationId. StocktakeLines enforce one first count per StocktakeScopeLine, CountSequence=1, CountedQuantity >= 0 and unique OperationId. StocktakeRecounts enforce unique (StocktakeLineId, RecountSequence), RecountSequence >= 2, RecountedQuantity >= 0, Reason required when RecountSequence > 2, and unique OperationId.
 - StocktakeVarianceCases enforce unique (StocktakeId, StocktakeScopeLineId), non-zero VarianceQuantity equal to FinalCountQuantity minus SystemQuantitySnapshot, and composite FK (StocktakeVarianceCaseId, CurrentDecisionSequence) to the same case's decision sequence. StocktakeVarianceDecisions enforce unique (StocktakeVarianceCaseId, DecisionSequence) and unique OperationId; decision rows are append-only and the current sequence advances in the same Central transaction as the new decision.
 - StocktakeScopeLines are immutable after freeze acknowledgement; ExpectedQuantitySnapshot is NULL until the exact Branch freeze is durably confirmed and must be populated for every scope line before Counting.
 - ScopeSequence is positive and unique within Stocktake; scope identity is unique by (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId), with SQL Server NULL uniqueness semantics intentionally defining one all-location row per product/base unit. ProductUnitId must match the Product's inventory base unit.
@@ -673,11 +673,11 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | ReorderPolicyId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | Yes | Central Branch FK; NULL means company default |
 | ProductId | uniqueidentifier | No | Central product GUID |
-| ProductUnitId | uniqueidentifier | No | Product unit; composite FK with ProductId |
+| ProductUnitId | uniqueidentifier | No | Product inventory base unit; composite FK with ProductId |
 | CentralWarehouseId | uniqueidentifier | Yes | Optional Central warehouse scope; NULL means all locations in the selected Branch, or company default when BranchId is NULL |
-| MinimumQuantity | decimal(18,3) | No | Non-negative minimum threshold |
-| TargetQuantity | decimal(18,3) | No | Must be >= MinimumQuantity |
-| ReorderQuantity | decimal(18,3) | No | Positive replenishment quantity |
+| MinimumQuantity | decimal(18,3) | No | Non-negative minimum threshold in inventory base unit |
+| TargetQuantity | decimal(18,3) | No | Must be >= MinimumQuantity; inventory base unit |
+| ReorderQuantity | decimal(18,3) | No | Positive replenishment quantity in inventory base unit |
 | IsActive | bit | No | Active policy version |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end; if supplied must be after EffectiveFromUtc |
@@ -696,7 +696,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | ProductCategoryId | uniqueidentifier | Yes | Optional category scope |
 | ProductId | uniqueidentifier | Yes | Optional product scope; cannot be combined with ProductCategoryId |
 | AlertDaysBeforeExpiry | int | No | Non-negative alert threshold |
-| MinimumRemainingQuantity | decimal(18,3) | No | Non-negative remaining-quantity threshold |
+| MinimumRemainingQuantity | decimal(18,3) | No | Non-negative remaining-quantity threshold in inventory base unit |
 | AlertImportance | tinyint | No | Info=1 / Low=2 / Medium=3 / High=4 / Critical=5 |
 | IsActive | bit | No | Current policy version |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
