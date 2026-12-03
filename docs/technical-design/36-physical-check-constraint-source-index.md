@@ -317,3 +317,14 @@ L272: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAlloc
 | Branch and Central copy | `procurement.SupplierInvoiceLines.LineAmount` | `CK_SupplierInvoiceLines_LineAmount_NonNegative` | `LineAmount >= 0` |
 
 These are typed-value/quantity invariants, not numeric enum catalogues; they must not be added to TD-34. Branch and Central copies enforce their own local constraints independently. No cross-database FK is introduced.
+
+## 5.1 Additional Procurement constraints added by TD-32C §15.7–§15.9
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central | `procurement.SupplierProductTerms.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductTerms_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central | `procurement.SupplierProductTerms.TermsPayload` | `CK_SupplierProductTerms_TermsPayload_Json` | `TermsPayload IS NULL OR ISJSON(TermsPayload)=1` |
+| Central | `procurement.PurchaseOrderLines.OrderedQuantity` | `CK_PurchaseOrderLines_OrderedQuantity_Positive` | `OrderedQuantity > 0` |
+| Central | `procurement.PurchaseOrderLines.UnitPurchasePrice` | `CK_PurchaseOrderLines_UnitPurchasePrice_Positive` | `UnitPurchasePrice > 0` |
+| Central | `procurement.PurchaseOrderLines.LineTotal` | `CK_PurchaseOrderLines_LineTotal_NonNegative` | `LineTotal >= 0` |
+| Central | `procurement.SupplierInvoiceDueDates.DueAmount` | `CK_SupplierInvoiceDueDates_DueAmount_Positive` | `DueAmount > 0` |
