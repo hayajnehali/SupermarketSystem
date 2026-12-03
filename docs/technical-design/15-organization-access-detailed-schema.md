@@ -250,8 +250,9 @@ A branch database does not contain the full Central employee directory. It conta
 | BranchAccessSnapshotId | uniqueidentifier | No | PK; UUID v4 |
 | SourceVersion | bigint | No | Monotonic Central publication version |
 | GeneratedAtUtc | datetime2(3) | No | Central generation time |
+| LastCentralVerifiedAtUtc | datetime2(3) | No | UTC; last successful Central verification; explicit start of the 24-hour Offline validity ceiling |
 | AppliedAtUtc | datetime2(3) | No | Local durable apply time |
-| ValidUntilUtc | datetime2(3) | No | Must respect the approved Offline/login limits |
+| ValidUntilUtc | datetime2(3) | No | Must not exceed LastCentralVerifiedAtUtc + 24 hours |
 | PayloadHash | binary(32) | No | SHA-256 of canonical snapshot |
 | IsActive | bit | No | Exactly one active snapshot per branch |
 | RowVersion | rowversion | No | Concurrency token |
@@ -259,6 +260,7 @@ A branch database does not contain the full Central employee directory. It conta
 **Constraints and indexes**
 - Unique `SourceVersion`.
 - Enforce one active snapshot with a filtered unique index on the active marker.
+- Enforce the 24-hour Offline ceiling against `LastCentralVerifiedAtUtc`; snapshot activation and session continuity follow the atomic contract in TD-32D §10.
 - Do not extend validity locally. Central policy determines Offline duration and access validity.
 
 ### 3.10 `org.BranchAccessSnapshotEmployees` and `org.BranchAccessSnapshotPermissions` — Branch
