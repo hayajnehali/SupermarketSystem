@@ -296,17 +296,17 @@ No reusable customer address-book table is proposed. Branch employees receive on
 | Candidate table | Placement | Purpose / notes |
 |---|---|---|
 | `operations.ExpenseCategories` | C | Centrally managed expense types. |
-| `operations.ExpenseRequests` | B request origin; C approval authority | Prospective branch expense request before purchase/payment. |
+| `operations.ExpenseRequests` | B request origin; C approval authority | Branch request with stable RequestNumber, RequestRevisionNumber and OperationId; Central owns immutable approval decisions. |
 | `operations.ExpenseRequestDocuments` | C; branch upload origin | Quotation/pro-forma and supporting document references. |
-| `operations.ExpenseApprovals` | C | Approve/reject/return decision, reason and actor. |
-| `operations.ExpenseExecutions` | B execution evidence; C reviewed record | Actual amount, final invoice/payment proof and completion review. |
+| `operations.ExpenseApprovals` | C | Immutable approve/reject/return decision history including ApprovedAmount when approved. |
+| `operations.ExpenseExecutions` | B execution evidence; C reviewed record | At most one execution per request, linked to the exact approved decision by GUID; source identity and idempotency are preserved. |
 | `operations.PayrollTrackingRecords` | C | Placeholder for the centrally managed payroll-tracking scope only; exact fields and supporting entities remain deferred until the approved FIN-03 scope is mapped. No statutory calculation or payroll accounting is implied. |
 | `operations.CashDeposits` | C | Central management of cash collected from branches and deposited/received centrally. |
 | `operations.CashDepositLines` | C | Breakdown/source linkage for each deposit, such as branch/shift/collection references. |
 | `maintenance.MaintainableAssets` | C master; B local reference | Devices/assets and branch locations subject to maintenance. |
 | `maintenance.MaintenanceRequests` | B request origin; C workflow authority | Fault, urgency, asset, status and unique reference. |
-| `maintenance.MaintenanceAssignments` | C | Assigned technician/service provider and assignment history. |
-| `maintenance.MaintenanceWorkLogs` | C; B confirmation evidence | Technician report, work performed, cost and branch operational confirmation. |
+| `maintenance.MaintenanceAssignments` | C | Assigned technician/service provider and assignment history including scope, PriorityCode, reason, effective time and actor. |
+| `maintenance.MaintenanceWorkLogs` | C technician-work authority; B confirmation origin with C synchronized evidence | Central-originated technician report/work/cost plus Branch-originated operational-ready confirmation; no separate table is introduced. |
 | `maintenance.MaintenanceDocuments` | C references; upload may originate at B | Photo/video/report/document metadata and storage references. |
 | `maintenance.MaintenanceRequestEvents` | C | Chronological maintenance status, assignment, branch confirmation and Central closure history. |
 
@@ -319,14 +319,14 @@ Payroll remains limited to the approved central tracking scope. It does not impl
 | `alerts.AlertDefinitions` | C | Centrally selected alert types, thresholds, channels and recipients policy. |
 | `alerts.AlertEvents` | C authoritative; branch source event may originate at B | Actual alert instances and severity/context. |
 | `alerts.AlertRecipients` | C | Recipients for each alert type/event. |
-| `alerts.AlertDeliveries` | C | In-app/email/push delivery results. |
+| `alerts.AlertDeliveries` | C | Append-only per-channel delivery-attempt ledger; each retry is a new row with attempt sequence and outcome. |
 | `alerts.AlertAcknowledgements` | C | Recipient acknowledgement; does not delete alert history. |
 | `alerts.AlertActions` | C | One or more recipient notes/actions associated with an alert acknowledgement. |
 | `audit.AuditEntries` | C and B local | Append-only actor/action/time/target/correlation records within each database boundary. |
 | `audit.AuditChangeDetails` | C and B local | Before/after field details when required and safe to retain. |
 | `audit.SecurityEvents` | C; B security events synchronized | Sign-in anomalies, device/security events and investigations. |
 | `audit.SecurityEventReviews` | C | Central review outcome, reason and action for suspicious security events; no automatic account suspension is implied. |
-| `reporting.ReportRunRecords` | C, optional | Report request parameters, requester, time and output reference when report export/history is required. |
+| `reporting.ReportRunRecords` | C, optional | Versioned report execution history, validated filters, lifecycle timestamps, row count, correlation ID and protected export reference/expiry metadata. |
 
 Reporting initially uses relational read models/projections. These are derived query projections, not a concrete business table or alternate operational authority. This inventory does not assume a separate data warehouse or analytics platform.
 

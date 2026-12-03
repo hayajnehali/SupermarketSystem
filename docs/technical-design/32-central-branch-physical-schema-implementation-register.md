@@ -268,3 +268,16 @@ The approved Payments/Refunds reconciliation is incorporated into the Central ph
 - TD-14 relationship inventory and TD-21/TD-32H are reconciled to these physical constraints.
 
 This is documentation/design closure only. No EF Core configuration, DbContext, DDL or migration is authorized. Provider adapter compatibility, legal retention/privacy and SQL Server integration tests remain separate completion gates.
+
+
+## 16. Operations / Maintenance / Alerts / Audit / Reporting reconciliation — 2026-12-03
+
+The owner-approved TD-23 / TD-32J reconciliation has been incorporated into TD-13, TD-14, TD-23 and TD-32J:
+
+- Expense request identity is unique by Branch/request number and Branch/operation ID per submitted revision; RequestRevisionNumber binds each immutable Central approval to the exact requested revision and ApprovedAmount; each execution references ApprovedExpenseApprovalId, preserves SourceBranchId/OperationId and is unique per request.
+- Expense document metadata includes positive SizeBytes, exact-byte SHA-256 and protected object-storage references.
+- Maintainable asset codes are unique within Branch. Technician work/cost is Central-originated; operational-ready confirmation is Branch-originated synchronized evidence; Central retains final closure authority.
+- Alert source events use a unique EventKey. Each completed delivery attempt is a separate append-only row with final Sent/Failed outcome, terminal-failure marker and recipient/channel/attempt uniqueness; acknowledgements are unique per recipient.
+- Report run history includes report version, timestamps, row count, correlation and protected export expiry metadata.
+
+This closes the documentation-level cross-reference/cardinality reconciliation for TD-23 / TD-32J. It does not close SQL Server implementation evidence, shared storage/security policy, per-report formula acceptance, Worker retry configuration, audit retention/legal policy, or final full Central/Branch physical package approval. EF Core, DbContexts, DDL and migrations remain gated by the complete schema reconciliation and explicit final sign-off.

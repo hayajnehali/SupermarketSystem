@@ -268,18 +268,19 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `operations.ExpenseCategories` | `operations.ExpenseRequests` | 1:N | Central reference; Branch request carries category GUID. |
 | `operations.ExpenseRequests` | `operations.ExpenseRequestDocuments` | 1:N | Branch-originated supporting evidence with Central review projection. |
 | `operations.ExpenseRequests` | `operations.ExpenseApprovals` | 1:N | Central decision history. |
-| `operations.ExpenseRequests` | `operations.ExpenseExecutions` | 0..1:N | Branch execution evidence after approval; Central reviews completion. |
+| `operations.ExpenseApprovals` | `operations.ExpenseExecutions` | 1:0..1 | Execution references the exact approved decision GUID; Branch stores a correlation GUID and Central may enforce a local FK on its synchronized projection. |
+| `operations.ExpenseRequests` | `operations.ExpenseExecutions` | 1:0..1 | At most one Branch execution per request; UNIQUE ExpenseRequestId in Branch and Central synchronized copy; idempotent by source operation GUID. |
 | `operations.CashDeposits` | `operations.CashDepositLines` | 1:N | Central record; each line references source branch/shift/cash collection GUIDs without cross-database FK. |
 | `operations.PayrollTrackingRecords` | Supporting payroll tables | Deferred | Do not invent supporting tables until the approved FIN-03 tracking scope is explicitly mapped. |
 | `maintenance.MaintainableAssets` | `maintenance.MaintenanceRequests` | 1:N | Central asset master; Branch request refers to asset GUID. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceAssignments` | 1:N | Central assignment history. |
-| `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Technician report/cost and Branch operational confirmation. |
+| `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Central-originated technician report/cost; Branch operational-ready confirmation is Branch-originated evidence synchronized into the corresponding Central work-log projection. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceDocuments` | 1:N | Photo/video/report metadata and protected storage reference. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceRequestEvents` | 1:N | Central chronological status, assignment, confirmation and closure history. |
-| `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances. |
+| `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances; AlertEvents also enforce a unique EventKey for source-event deduplication. |
 | `alerts.AlertEvents` | `alerts.AlertRecipients` | 1:N | Recipients/responsible roles for each event. |
-| `alerts.AlertEvents` | `alerts.AlertDeliveries` | 1:N | In-app, email and mobile push delivery results for central alerts. |
-| `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:N | Acknowledgement/action notes; does not delete the alert. |
+| `alerts.AlertRecipients` | `alerts.AlertDeliveries` | 1:N | Each child row is one append-only channel delivery attempt; UNIQUE (AlertRecipientId, Channel, AttemptNumber). |
+| `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:0..1 | At most one acknowledgement per recipient; UNIQUE AlertRecipientId; repeated command is idempotent. |
 | `alerts.AlertAcknowledgements` | `alerts.AlertActions` | 1:N | Recipient action/note history after acknowledgement. |
 | `audit.AuditEntries` | `audit.AuditChangeDetails` | 1:N | Local database boundary; before/after details only where safe and required. |
 | `audit.SecurityEvents` | `alerts.AlertEvents` | 0..N | Suspicious security events may raise central alerts; preserve event and alert as distinct records. |
@@ -357,8 +358,8 @@ The following relationships are added/clarified by the later physical supplement
 | `crm.LoyaltyPointTransactions` | `crm.LoyaltyPointLotAllocations` | 1:N | Central FK; redemption allocations link one redemption transaction to consumed point lots. |
 | `crm.LoyaltyPointLots` | `crm.LoyaltyPointLotAllocations` | 1:N | Central FK; each allocation consumes a bounded amount from one lot. |
 | `alerts.AlertEvents` | `alerts.AlertRecipients` | 1:N | Central FK; recipient set is materialized at event creation. |
-| `alerts.AlertRecipients` | `alerts.AlertDeliveries` | 1:N | Central FK; delivery attempts are append-only. |
-| `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:0..N | Central FK; acknowledgement is idempotent and unique per alert recipient. |
+| `alerts.AlertRecipients` | `alerts.AlertDeliveries` | 1:N | Central FK; each row is one append-only attempt, unique by recipient/channel/attempt number. |
+| `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:0..1 | Central FK; UNIQUE AlertRecipientId; repeated acknowledgement command is idempotent. |
 | `audit.AuditEntries` | `audit.AuditChangeDetails` | 1:N | Central/Branch local FK within each database; secrets and sensitive credentials are excluded/redacted. |
 
 Cross-database relationships in this addendum are correlation GUIDs only. In particular, Central Orders and Branch StockReservations/Fulfillment execution rows are not connected by SQL foreign keys. TD-12 Outbox/Inbox/ProcessedOperations/BranchCommands remains the sole durable messaging model.
@@ -505,3 +506,13 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 | `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryBatches` | 1:0..1 logical | A new adjustment batch records unique SourceStocktakeVarianceDecisionAllocationId; existing-batch allocations do not create a new batch. |
 | `payments.Refunds` | `payments.RefundAttempts` | 1:0..N | Central FK only for the reserved provider-initiated reversal proposal; this table is excluded from the approved customer cash-refund workflow. |
 
+
+
+## 18. TD-23 / TD-32J Operations, Maintenance, Alerts and Reporting reconciliation — 2026-12-03
+
+- ExpenseRequests → ExpenseExecutions is 1:0..1, with UNIQUE ExpenseRequestId. Expense approvals remain one-to-many immutable decisions; request/execution synchronization uses stable Branch operation identity.
+- Maintenance work logs and costs originate in Central; operational-ready confirmation originates in Branch and is synchronized as evidence. Central alone closes the maintenance request.
+- AlertRecipients → AlertDeliveries is 1:N where each row is one append-only attempt, uniquely sequenced by recipient and channel. AlertRecipients → AlertAcknowledgements is 1:0..1.
+- AlertEvents are deduplicated by unique EventKey. ReportRunRecords are versioned execution records with correlation and protected output lifecycle metadata.
+
+Cross-database references remain GUID correlations only. No new table or cross-database FK is introduced.

@@ -23,11 +23,12 @@ Tables in the approved inventory:
 - `operations.PayrollTrackingRecords` is a reporting/tracking placeholder only; no salary computation, payslip, attendance-to-payroll calculation or salary payment workflow is authorized.
 
 Physical rules:
-- Expense request is created in the originating Branch and carries BranchId, RequestNumber, OperationId, amount/currency, category, description, requester and evidence references.
-- Central approval is required before an expense is executed. Approval decision stores approver, decision, reason, approved amount and timestamp; approved amount cannot exceed requested amount without a revised request.
-- Execution is recorded in Branch only after a valid Central approval command. A request cannot be executed twice; unique OperationId and approval correlation prevent duplicate cash movement.
-- If actual expense differs from approved amount, execution is blocked pending a new Central decision. Post-execution review is recorded separately and does not rewrite the approval or execution.
-- Expense documents are stored in managed object storage; SQL stores metadata, checksum, media type, size and protected object reference. Do not store file bytes in ordinary relational rows.
+- Expense request is created in the originating Branch and carries BranchId, RequestNumber, RequestRevisionNumber, OperationId, amount/currency, category, description, requester and evidence references. RequestNumber is unique with SourceBranchId; each submitted revision receives a new OperationId unique with SourceBranchId. Prior revision state is retained in the append-only audit trail.
+- Central approval is required before an expense is executed. Each immutable decision stores approver, decision, RequestRevisionNumber, reason, nullable ApprovedAmount (required for Approve) and timestamp; ApprovedAmount must be positive and no greater than the estimate for that exact request revision.
+- Every revised request increments RequestRevisionNumber; an approval is valid only for the revision it records. Execution references ApprovedExpenseApprovalId and is accepted only when it identifies the latest applicable approval for the current request revision.
+- Execution is recorded in Branch only after a valid Central approval command. A request can be executed at most once; enforce UNIQUE ExpenseRequestId and idempotent (SourceBranchId, OperationId) handling. The Central copy preserves Branch source GUIDs and cannot become an independent execution authority.
+- ActualAmount must equal the referenced ApprovedAmount; if the amount differs, execution is blocked until Branch submits a revised request and Central records a new decision. Post-execution review is recorded separately and does not rewrite the approval or execution.
+- Expense documents originate in Branch and are stored in managed object storage; SQL stores metadata, SHA-256 checksum, media type, positive SizeBytes and protected object reference. Central receives a synchronized metadata/reference copy under the same document GUID. Do not store file bytes in ordinary relational rows.
 - Cash deposits are recorded as a Central header plus allocation lines to Branch/shift cash evidence. Allocations must belong to one Branch and totals must equal the deposit amount; over-allocation is rejected transactionally.
 - Expense approval and execution must not be modeled as a general ledger or accounts-payable ledger.
 
@@ -38,10 +39,11 @@ Tables:
 - Branch authority: `maintenance.MaintenanceRequests`; Central keeps workflow/review copies.
 
 Physical rules:
-- Each asset has a stable Guid and belongs to one Branch; asset code is unique within Branch and immutable after activation.
-- A maintenance request originates in one Branch and references a local asset by GUID. Central review/assignment references the Branch request by correlation GUID, not FK.
-- Assignment/reassignment requires Central authority and records assignee, scope, priority, reason, effective time and actor.
-- Work logs are append-only and record work performed, materials/notes and actor/time; corrections are new entries.
+- Each asset has a stable Guid and belongs to one Branch; asset code is unique on (BranchId, AssetCode) and immutable after activation.
+- A maintenance request originates in one Branch and references a local asset by GUID when registered; MaintainableAssetId remains optional for unregistered equipment. Central review/assignment references the Branch request by correlation GUID, not FK.
+- Assignment/reassignment requires Central authority and records assignee, scope, PriorityCode, reason, effective time and actor. PriorityCode is an allowlisted Central policy code; no numeric code family is inferred here.
+- Technician work logs are Central-originated, append-only facts recording work performed, materials/notes, actual cost and actor/time; corrections are new entries.
+- Operational-ready confirmation is a Branch-originated fact carried in the Branch copy/projection of the work-log record, with confirming employee, event time, confirmation operation GUID and notes. Central synchronizes and preserves this evidence idempotently. It does not itself close the request; final review and closure remain Central-only.
 - Maintenance documents use object storage with metadata/checksum and controlled access.
 - Closing a request requires an explicit completion outcome and Central closure/approval where required by TD-23. A request cannot be silently deleted or reopened without a new audited event.
 
@@ -57,10 +59,10 @@ Central tables:
 
 Physical rules:
 - AlertDefinitions are centrally versioned, enabled/disabled by authorized Central users, and define severity, routing, deduplication window and permitted action types.
-- AlertEvents are immutable facts with stable EventKey/CorrelationId; a unique key prevents duplicate ingestion of the same source event.
+- AlertEvents are immutable facts with a required unique EventKey and CorrelationId; duplicate ingestion of the same source event returns the existing alert.
 - Recipients are materialized at alert creation so later role/assignment changes do not rewrite who was notified at the time.
-- Delivery attempts are append-only and independent from the underlying alert/business workflow. A failed notification never changes an expense, stock, order, payment or maintenance status.
-- Acknowledgement records actor/time and are unique per alert + recipient; repeated acknowledgements are idempotent.
+- Each channel delivery attempt is a separate append-only AlertDeliveries row inserted after the attempt completes, with positive AttemptNumber, AttemptedAtUtc, final Sent/Failed outcome and IsTerminalFailure. IsTerminalFailure is true only when a failed attempt exhausts the retry policy. Enforce UNIQUE (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row; prior outcomes are never overwritten. Queued work is tracked outside this immutable attempt ledger. Failed notification never changes an expense, stock, order, payment or maintenance status.
+- Acknowledgement records actor/time and are unique per alert recipient (one-to-zero-or-one); repeated acknowledgements are idempotent. Subsequent AlertActions remain append-only one-to-many history.
 - AlertActions must reference an allowlisted action type and a business correlation ID. They do not execute arbitrary SQL, code, URLs or free-form commands.
 - External notification provider secrets are held outside SQL and referenced through secure configuration.
 
@@ -76,7 +78,7 @@ Physical rules:
 - AuditEntries are append-only and include ActorId, ActorType, action, module/entity identifiers, UTC timestamp, correlation/operation IDs, source and outcome. ActorId is a generic identity GUID and is not universally FK-constrained to auth.Users.
 - AuditChangeDetails store only approved before/after values. Secrets, password hashes, OTP values, access tokens, payment credentials and sensitive provider payloads must be excluded or redacted before persistence.
 - SecurityEvents are immutable detection facts; SecurityEventReviews record reviewer, classification, decision, notes and reviewed time without modifying the original event.
-- Use indexes on EntityType + EntityId + OccurredAtUtc, ActorId + OccurredAtUtc, CorrelationId and SecurityEventType + OccurredAtUtc.
+- Use indexes on EntityType + EntityId + OccurredAtUtc, ActorId + OccurredAtUtc, CorrelationId and EventType + OccurredAtUtc.
 - Application roles and service identities receive insert-only permissions for audit/event tables where practical; ordinary application workflows cannot update/delete historical rows.
 - Audit retention and archival duration must be configurable only through an approved retention policy and must preserve statutory/business requirements. No hard-coded destructive purge is introduced by this document.
 
@@ -84,15 +86,15 @@ Physical rules:
 
 - `reporting.ReportRunRecords` is optional and may be included only if report execution history is needed.
 - Reporting read models are derived projections; they never become an authority for inventory, sales, payment, customer, procurement or accounting facts.
-- Every report run stores report key/version, requested filters (validated and non-secret), requester, start/end time, status, row count and correlation ID.
-- Long-running report generation must be asynchronous and idempotent; generated exports live in managed object storage with expiry/access metadata.
+- Every report run stores report key/version, requested filters (validated and non-secret), requester, requested/start/completion timestamps, status, row count and correlation ID.
+- Long-running report generation must be asynchronous and idempotent; generated exports live in managed object storage with protected access and expiry metadata. SQL stores only the protected output reference and expiry timestamp.
 - No reporting table may be used to update operational source records.
 
 ## 7. Concurrency, idempotency and retention
 
 - Mutable request/approval/assignment headers use rowversion.
 - Every cross-boundary request, execution acknowledgement and alert ingestion has a stable OperationId/EventKey and durable Inbox/Outbox handling under TD-12.
-- Unique constraints prevent duplicate execution, duplicate alert event ingestion and duplicate acknowledgement.
+- Unique constraints prevent duplicate expense execution, duplicate alert event ingestion, duplicate delivery-attempt sequence numbers and duplicate acknowledgement.
 - No physical deletion of financial, operational, audit or security history through ordinary user workflows.
 - Retention jobs must be bounded, observable, resumable and separately authorized. Deletion/archival must never remove rows still referenced by legal, financial, stock or dispute history.
 
@@ -155,3 +157,55 @@ The following named CHECK constraints are required for the TD-23 code columns. F
 5. AuditEntries are stored locally in both databases; apply the same code contracts to each local copy. SecurityEvents may originate in Branch and synchronize to Central; preserve the source values exactly.
 6. PayrollTrackingRecords has no status/code catalogue in this release. Do not invent payroll codes or a payroll workflow.
 7. CHECK allowlists do not replace Application workflow transition rules, authorization, actor validation or append-only history requirements.
+8. AlertDeliveryStatus retains the registry's Pending/Sent/Failed catalogue, but immutable attempt rows are inserted only after dispatch completes and therefore persist final Sent/Failed outcomes. Pending work is tracked outside AlertDeliveries.
+
+
+## 11. Approved Operations / Maintenance / Alerts / Reporting reconciliation — 2026-12-03
+
+This section records the owner's approval of the following physical mapping clarifications:
+
+- ExpenseRequests use unique (SourceBranchId, RequestNumber) and (SourceBranchId, OperationId) keys. ExpenseApprovals retain decision history tied to RequestRevisionNumber and require ApprovedAmount for approval; ExpenseExecutions reference the exact approved decision, have UNIQUE ExpenseRequestId and retain SourceBranchId plus idempotent operation identity.
+- Expense document metadata includes a positive SizeBytes value and SHA-256 of exact file bytes; object storage remains the file authority.
+- MaintainableAssets enforce UNIQUE (BranchId, AssetCode). MaintenanceAssignments preserve assignee, scope, priority, reason, effective time and actor.
+- Technician work/cost originates in Central. Branch operational-ready confirmation is Branch-originated, idempotently synchronized evidence; only Central may close the request.
+- AlertEvents enforce a unique EventKey. AlertDeliveries is an append-only attempt ledger inserted after each completed attempt, with final Sent/Failed outcome, IsTerminalFailure and UNIQUE (AlertRecipientId, Channel, AttemptNumber); retries append rows rather than updating earlier attempts. AlertAcknowledgements are unique per AlertRecipientId.
+- ReportRunRecords retain report version, lifecycle timestamps, row count, correlation ID and protected export expiry metadata.
+
+The physical constraints are design contracts only. SQL Server 2025 unique-index, idempotency, append-only and transaction tests remain required. No EF Core mapping, DbContext, DDL or migration is created by this document.
+
+
+## 12. Required unique indexes and idempotency keys
+
+The following named unique indexes are required by the TD-23 / TD-32J reconciliation. For Branch-originated tables with Central synchronized copies, apply the relevant source-identity constraint independently within each database:
+
+| Table | Required unique index | Key columns | Purpose |
+|---|---|---|---|
+| `operations.ExpenseRequests` | `UX_ExpenseRequests_SourceBranchId_RequestNumber` | `(SourceBranchId, RequestNumber)` | Stable Branch-scoped request number |
+| `operations.ExpenseRequests` | `UX_ExpenseRequests_SourceBranchId_OperationId` | `(SourceBranchId, OperationId)` | Request ingestion idempotency |
+| `operations.ExpenseExecutions` | `UX_ExpenseExecutions_ExpenseRequestId` | `(ExpenseRequestId)` | At most one execution per request |
+| `operations.ExpenseExecutions` | `UX_ExpenseExecutions_SourceBranchId_OperationId` | `(SourceBranchId, OperationId)` | Execution ingestion idempotency |
+| `maintenance.MaintainableAssets` | `UX_MaintainableAssets_BranchId_AssetCode` | `(BranchId, AssetCode)` | Asset code unique within Branch |
+| `alerts.AlertEvents` | `UX_AlertEvents_EventKey` | `(EventKey)` | Source-event deduplication |
+| `alerts.AlertDeliveries` | `UX_AlertDeliveries_Recipient_Channel_AttemptNumber` | `(AlertRecipientId, Channel, AttemptNumber)` | Unique append-only attempt sequence |
+| `alerts.AlertAcknowledgements` | `UX_AlertAcknowledgements_AlertRecipientId` | `(AlertRecipientId)` | At most one acknowledgement per recipient |
+
+`ExpenseApprovals.RequestRevisionNumber` identifies the exact request revision evaluated. The Branch execution stores `ApprovedExpenseApprovalId` as a GUID correlation; Central's synchronized execution projection may enforce a Central-local FK to the corresponding approval row. No cross-database FK is introduced.
+
+All listed indexes are design contracts, not deployed SQL evidence. They must be implemented and tested against SQL Server 2025 before physical approval.
+
+
+### 12.1 Supporting row-local CHECK constraints
+
+| Table | Required named CHECK | Predicate |
+|---|---|---|
+| `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
+| `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
+| `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
+
+`MaintenanceAssignments.EffectiveAtUtc` is enforced as NOT NULL, not by a CHECK constraint. Cross-row rules (approval revision matching, actual-versus-approved amount and Central closure authority) remain transactional Application/SQL workflow invariants, not row-local CHECK constraints.
