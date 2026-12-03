@@ -126,7 +126,7 @@ The Branch-authoritative inventory tables must enforce the same code contracts a
 - `inventory.InventoryQuarantines.QuarantineStatus`: `CK_InventoryQuarantines_QuarantineStatus_Code`, predicate `QuarantineStatus IN (1,2,3,4)`.
 - `inventory.InventoryDisposalRequests.RequestStatus`: `CK_InventoryDisposalRequests_RequestStatus_Code`, predicate `RequestStatus IN (1,2,3,4)`.
 - `inventory.StockIncreaseRequests.RequestStatus`: `CK_StockIncreaseRequests_RequestStatus_Code`, predicate `RequestStatus IN (1,2,3,4,5,6)`.
-- `inventory.StockTransferBranchEvents.EventType`: `CK_StockTransferBranchEvents_EventType_Code`, predicate `EventType IN (1,2,3)`.
+- `inventory.StockTransferBranchEvents.BranchEventType`: `CK_StockTransferBranchEvents_BranchEventType_Code`, predicate `BranchEventType IN (1,2,3)`.
 - Branch policy projection `inventory.ExpiryAlertPolicies.AlertImportance`: `CK_ExpiryAlertPolicies_AlertImportance_Code`, predicate `AlertImportance IN (1,2,3,4,5)`.
 
 The nullable ReleaseReason is a code only when a reservation has been released; it is not a required status value. MovementType=12 remains QuarantineRelease and must not be omitted from the CHECK allowlist.
