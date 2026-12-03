@@ -220,6 +220,8 @@ This section enumerates only same-database FKs explicitly supported by TD-23, TD
 
 | Dependent table / FK | Referenced table / key | Owning database / boundary | Delete behavior |
 |---|---|---|---|
+| `operations.ExpenseRequests.SourceBranchId` | `org.Branches.BranchId` | Central synchronized request copy only; Branch origin retains its local branch context without a cross-database FK | NO ACTION |
+| `operations.ExpenseRequests.ExpenseCategoryId` | `operations.ExpenseCategories.ExpenseCategoryId` | Central synchronized request copy only; Branch origin carries the Central category GUID as a correlation | NO ACTION |
 | `operations.ExpenseRequestDocuments.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Branch source and Central synchronized copy; local to each database | NO ACTION |
 | `operations.ExpenseApprovals.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Central-local approval to Central request copy | NO ACTION |
 | `operations.ExpenseExecutions.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Branch execution to Branch request; Central synchronized projection to Central request copy | NO ACTION |
@@ -227,13 +229,14 @@ This section enumerates only same-database FKs explicitly supported by TD-23, TD
 | `operations.CashDeposits.SourceBranchId` | `org.Branches.BranchId` | Central-local | NO ACTION |
 | `operations.CashDepositLines.CashDepositId` | `operations.CashDeposits.CashDepositId` | Central-local | NO ACTION |
 
-`ExpenseCategoryId` is a Central category identifier on Branch-originated requests; TD-23/TD-32J do not define a Branch-side cross-database FK. The Central synchronized request's category relationship must be verified against the exact physical category key in the final row-by-row pass and is not inferred here. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs.
+`ExpenseCategoryId` on Branch-originated requests is a Central category correlation GUID, not a Branch FK; the Central synchronized request copy has a local FK to ExpenseCategories. Likewise, SourceBranchId on the Branch request is local branch context, while the Central synchronized request copy has a local FK to org.Branches. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs.
 
 ### 13.2 Maintenance relationships
 
 | Dependent table / FK | Referenced table / key | Owning database / boundary | Delete behavior |
 |---|---|---|---|
 | `maintenance.MaintainableAssets.BranchId` | `org.Branches.BranchId` | Central-local asset master | NO ACTION |
+| `maintenance.MaintenanceRequests.BranchId` | `org.Branches.BranchId` | Central synchronized request copy only; Branch origin retains its local branch context | NO ACTION |
 | `maintenance.MaintenanceRequests.MaintainableAssetId` | `maintenance.MaintainableAssets.MaintainableAssetId` | Local FK only when the asset projection/master is persisted in the same database; optional for unregistered equipment | NO ACTION |
 | `maintenance.MaintenanceAssignments.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local | NO ACTION |
 | `maintenance.MaintenanceWorkLogs.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local work-log authority | NO ACTION |
