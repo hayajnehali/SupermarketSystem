@@ -187,6 +187,28 @@ public sealed class CashierShiftTests
     }
 
     [Fact]
+    public void CompleteClosing_ShouldRejectCloseBeforeLatestDrawerTransactionWithoutMutatingShift()
+    {
+        var shift = CreateOpenShift();
+        shift.RecordCashDrawerTransaction(
+            CashDrawerTransactionType.CashIn,
+            25m,
+            Guid.NewGuid(),
+            Now.AddHours(2),
+            Guid.NewGuid(),
+            reason: "Cash replenishment");
+        shift.BeginClosing();
+
+        Assert.Throws<ArgumentException>(() =>
+            shift.CompleteClosing(Guid.NewGuid(), Now.AddHours(1), 75m, 75m));
+
+        Assert.Equal(CashierShiftStatus.Closing, shift.Status);
+        Assert.Null(shift.Reconciliation);
+        Assert.Null(shift.ClosedAtUtc);
+        Assert.Null(shift.ClosedByEmployeeId);
+    }
+
+    [Fact]
     public void CompleteClosing_ShouldAllowExactReconciliationWithoutDifferenceReason()
     {
         var shift = CreateOpenShift();
