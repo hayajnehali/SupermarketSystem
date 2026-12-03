@@ -330,3 +330,56 @@ The owner approved the logical basket-discount allocation policy and the followi
 - SQL Server integration tests verify the composite keys/FKs, unique key, non-negative amounts, transaction atomicity and concurrent/idempotent sale completion.
 
 This approval authorizes the physical table mapping above for implementation planning. It does not authorize EF Core mappings, DDL or migrations until the separate schema activation gate is explicitly closed. The return-domain calculation must also be updated to consume these immutable allocations before basket-discount returns are considered complete.
+
+
+## 18. POS / Sales / Returns FK delete-behavior audit — 2026-12-03
+
+The following delete-action mapping reconciles the physical relationships explicitly defined by TD-20, TD-32G and the POS relationship rows in TD-14. Every enumerated same-database FK uses SQL Server `ON DELETE NO ACTION`; any future EF Core relationship configuration must explicitly use `DeleteBehavior.NoAction`. No POS FK uses cascade delete, set-null or set-default. Nullable relationships remain nullable; NO ACTION controls deletion only when a referenced row exists.
+
+### 18.1 Branch-authoritative POS relationships
+
+| Dependent table / FK | Referenced Branch table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `sales.SalesInvoices.CashierShiftId` | `sales.CashierShifts.CashierShiftId` | Required, single-column | NO ACTION |
+| `sales.CashDrawerTransactions.CashierShiftId` | `sales.CashierShifts.CashierShiftId` | Required, single-column | NO ACTION |
+| `sales.CashDrawerReconciliations.CashierShiftId` | `sales.CashierShifts.CashierShiftId` | Required, unique FK | NO ACTION |
+| `sales.SuspendedSales.CashierShiftId` | `sales.CashierShifts.CashierShiftId` | Required, single-column | NO ACTION |
+| `sales.SuspendedSaleLines.SuspendedSaleId` | `sales.SuspendedSales.SuspendedSaleId` | Required, single-column | NO ACTION |
+| `sales.SalesInvoiceLines.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
+| `sales.SalesInvoiceLines(ProductId, ProductUnitId)` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK to the approved alternate key | NO ACTION |
+| `sales.SalesInvoiceLineAttributeSnapshots.SalesInvoiceLineId` | `sales.SalesInvoiceLines.SalesInvoiceLineId` | Required, single-column | NO ACTION |
+| `sales.SalesInvoiceDiscounts.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
+| `sales.SalesInvoiceDiscounts.SalesInvoiceLineId` | `sales.SalesInvoiceLines.SalesInvoiceLineId` | Optional, single-column; NULL for basket-level discount | NO ACTION |
+| `sales.SalesInvoiceBatchIssues.SalesInvoiceLineId` | `sales.SalesInvoiceLines.SalesInvoiceLineId` | Required, single-column | NO ACTION |
+| `sales.SalesInvoiceBatchIssues.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required, Branch-local | NO ACTION |
+| `sales.CompositeSaleComponentIssues.SalesInvoiceLineId` | `sales.SalesInvoiceLines.SalesInvoiceLineId` | Required, single-column | NO ACTION |
+| `sales.CompositeSaleComponentIssues.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required, Branch-local | NO ACTION |
+| `sales.SalePaymentAllocations.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
+| `sales.InvoicePrintRecords.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
+| `sales.InvoiceCancellationRequests.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, Branch-local request | NO ACTION |
+| `sales.SalesReturns.OriginalSalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Optional only for the approved no-invoice exception | NO ACTION |
+| `sales.SalesReturnLines.SalesReturnId` | `sales.SalesReturns.SalesReturnId` | Required, single-column | NO ACTION |
+| `sales.SalesReturnLines.OriginalSalesInvoiceLineId` | `sales.SalesInvoiceLines.SalesInvoiceLineId` | Optional only for the approved no-invoice exception | NO ACTION |
+| `sales.SalesReturnBatchAllocations.SalesReturnLineId` | `sales.SalesReturnLines.SalesReturnLineId` | Required, single-column | NO ACTION |
+| `sales.SalesReturnBatchAllocations.SalesInvoiceBatchIssueId` | `sales.SalesInvoiceBatchIssues.SalesInvoiceBatchIssueId` | Required, single-column | NO ACTION |
+| `sales.SalesReturnInspections.SalesReturnLineId` | `sales.SalesReturnLines.SalesReturnLineId` | Required, single-column | NO ACTION |
+| `sales.SalesReturnDispositions.SalesReturnLineId` | `sales.SalesReturnLines.SalesReturnLineId` | Required, single-column | NO ACTION |
+| `sales.SalesReturnDispositions(SalesReturnInspectionId, SalesReturnLineId)` | `sales.SalesReturnInspections(SalesReturnInspectionId, SalesReturnLineId)` | Required composite FK to the matching inspection alternate key | NO ACTION |
+| `sales.ExchangeLinks.SalesReturnId` | `sales.SalesReturns.SalesReturnId` | Required, single-column | NO ACTION |
+| `sales.ExchangeLinks.ReplacementSalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
+| `payments.RefundExecutions.CashDrawerTransactionId` | `sales.CashDrawerTransactions.CashDrawerTransactionId` | Required, unique local FK | NO ACTION |
+| `payments.RefundExecutions.ExecutedByEmployeeId` | `org.Employees.EmployeeId` | Required, explicitly local employee FK | NO ACTION |
+
+### 18.2 Additional explicitly scoped relationships
+
+- `sales.SalesInvoiceDiscountLineAllocations` has two invoice-scoped composite local FKs: `(SalesInvoiceDiscountId, SalesInvoiceId)` to `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)`, and `(SalesInvoiceLineId, SalesInvoiceId)` to `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`. Both use NO ACTION.
+- In Central, `sales.InvoiceCancellationDecisions.InvoiceCancellationRequestId` references the Central-local review copy of `sales.InvoiceCancellationRequests` and remains UNIQUE; this FK uses NO ACTION.
+- Central POS history projections use local FKs only between projected rows where TD-20/TD-32G explicitly defines the parent-child relationship. The projected invoice-line attribute snapshots reference the Central projected invoice-line row with NO ACTION. Do not infer additional projection FKs or their composite tuples from source Branch relationships; the remaining Central projection tuple audit stays open.
+- `SalePaymentAllocations.PaymentMethodId`, `PaymentTransactionId`, actor IDs not explicitly listed above, and other GUID/string source references are not promoted to FKs by column naming alone. A local FK may be added only where the approved physical relationship matrix confirms that the referenced row is persisted in the same database and defines the exact key tuple. Central IDs, approval IDs, online-order IDs, external bank references and Branch-origin GUIDs remain correlations where the target is in another database.
+- The optional `InventoryDisposalRequestId` on a Branch return disposition is a Central decision/request correlation unless a same-database Branch target is explicitly defined; it is not a cross-database FK.
+
+### 18.3 Retention and implementation boundary
+
+POS invoices, invoice lines, payment allocations, drawer events, return records, inspections, dispositions, exchange links, cancellation decisions and refund execution evidence are retained as financial/operational history. Corrections use approved cancellation, refund, reversal or compensating events; they do not physically delete parent records. NO ACTION is the database safeguard and does not replace Application authorization, immutable-history rules, transaction boundaries or concurrency controls.
+
+This closes the documentation-level delete-action mapping for the enumerated POS / Sales / Returns relationships only. It does not prove generated SQL, deployed constraints, EF Core mappings, Central projection parity or SQL Server concurrency behavior. The final Central/Branch package audit and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
