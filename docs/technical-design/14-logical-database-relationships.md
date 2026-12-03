@@ -403,6 +403,7 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 |---|---|---|---|
 | payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. |
 | sales.CashDrawerTransactions | payments.RefundExecutions | 1:0..1 | Branch-local FK; the cash drawer event is the actual cash handover and cannot be reused by another refund execution. |
+| org.Employees | payments.RefundExecutions | 1:N logical correlation | ExecutedByEmployeeId is a Central Employee GUID validated against the authenticated BranchEmployeeSession and active BranchAccessSnapshotEmployees entry; no Branch org.Employees table or FK exists. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |
 | inventory.StocktakeVarianceCases | inventory.StocktakeVarianceDecisions | 1:N | Central FK; append-only decision sequence with at most one effective final decision. |
 
@@ -517,7 +518,7 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 
 Cross-database references remain GUID correlations only. No new table or cross-database FK is introduced.
 
-## 19. TD-32B / TD-32C / TD-32H physical relationship parity — 2026-12-03
+## 19. TD-32B / TD-32C / TD-32G / TD-32H physical relationship parity — 2026-12-03
 
 The following local relationships make the newly completed physical table mappings explicit. Branch-originated records use same-database FKs in each database copy; no cross-database FK is created.
 
@@ -534,6 +535,8 @@ The following local relationships make the newly completed physical table mappin
 | `catalog.ProductUnits` | `procurement.SupplierInvoiceLines` | 1:N | Local composite FK (ProductId, ProductUnitId) in Branch registration and Central approval copy. |
 | `procurement.PurchaseOrders` | `procurement.PurchaseOrderRevisions` | 1:N | Central FK; unique (PurchaseOrderId, RevisionNumber). PurchaseOrders.CurrentRevisionNumber uses composite FK (PurchaseOrderId, CurrentRevisionNumber) to the revision alternate key. |
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same database and authority as Refunds; SourceLineId is a polymorphic correlation GUID, not a universal FK. |
+| `sales.SalesInvoiceDiscounts` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Branch-local composite FK (SalesInvoiceDiscountId, SalesInvoiceId); Central projection uses the corresponding Central-local composite FK. |
+| `sales.SalesInvoiceLines` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Branch-local composite FK (SalesInvoiceLineId, SalesInvoiceId); Central projection uses the corresponding Central-local composite FK. Both FKs ensure the discount and allocated invoice line belong to the same invoice. |
 
 ### 19.1 Status of historical relationship risks in §13
 
