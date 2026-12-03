@@ -292,6 +292,31 @@ This table preserves only product attributes that have an actual value at the in
 - The allocation must reconcile exactly to the source basket-level discount amount. For values persisted at `decimal(18,3)`, use deterministic largest-remainder apportionment in units of `0.001` JOD: calculate each exact proportional share at full available precision, assign the whole `0.001` units below each share, then distribute the remaining units to lines in descending fractional-remainder order until the allocated total equals the source discount exactly. Ties are resolved by ascending `LineNumber`, then ascending `SalesInvoiceLineId` as a stable final tie-breaker. This is aggregate-preserving apportionment to the approved storage unit, not independent rounding of each component; do not round intermediate prices, discounts or calculation values. The approved physical representation is `sales.SalesInvoiceDiscountLineAllocations` in TD-32G §17, including the invoice-scoped composite foreign keys.
 - The logical policy and physical allocation-table mapping are separately owner-approved. This does not close the schema activation gate for EF Core mappings, DDL or migrations; those remain prohibited until explicit activation.
 
+### 5.5.1 `sales.SalesInvoiceDiscountLineAllocations` — Branch authoritative; Central immutable history
+
+This is the immutable line-level allocation snapshot for each basket-level invoice discount. It is created during the same invoice-completion transaction as the source discount and invoice lines.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SalesInvoiceDiscountLineAllocationId | uniqueidentifier | No | PK; Guid v4 |
+| SalesInvoiceId | uniqueidentifier | No | Owning invoice; participates in both composite local FKs |
+| SalesInvoiceDiscountId | uniqueidentifier | No | Local FK → SalesInvoiceDiscounts |
+| SalesInvoiceLineId | uniqueidentifier | No | Local FK → SalesInvoiceLines |
+| AllocationBasisAmount | decimal(18,3) | No | Eligible line net amount immediately before this specific basket discount; must be positive |
+| AllocatedAmount | decimal(18,3) | No | Non-negative share of this specific basket discount |
+
+**Keys, constraints and transaction rules**
+- Unique `(SalesInvoiceDiscountId, SalesInvoiceLineId)`; one invoice discount allocates at most one row to a given invoice line.
+- Add alternate keys on `SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`.
+- Composite local FKs `(SalesInvoiceDiscountId, SalesInvoiceId)` → `SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `(SalesInvoiceLineId, SalesInvoiceId)` → `SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)` prevent cross-invoice allocation.
+- Enforce `AllocationBasisAmount > 0` and `AllocatedAmount >= 0`. Zero allocation is valid for an eligible line whose exact proportional share is below the persisted precision unit.
+- Only eligible lines for the specific basket discount receive allocation rows. Each basket discount retains its own source identity and eligibility scope.
+- For each basket discount, the sum of AllocatedAmount must equal the source SalesInvoiceDiscounts.DiscountAmount exactly. Validate this aggregate invariant in the sale-completion transaction; it cannot be guaranteed by a row-local CHECK.
+- Use deterministic largest-remainder apportionment in units of 0.001 JOD, with ties by ascending invoice LineNumber then SalesInvoiceLineId. Do not round intermediate calculations or independently round each component.
+- Insert allocation rows in the same Branch transaction as the completed invoice, invoice discounts, payment allocations, inventory issues and Outbox record. Rows are immutable after completion.
+- Returns use the saved allocations for the original invoice line; never recalculate historical basket-discount shares from current promotion, price or catalogue state.
+- Central stores an immutable synchronized projection and does not recalculate or edit allocations.
+
 ### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
 
 **`SalesInvoiceBatchIssues`**
