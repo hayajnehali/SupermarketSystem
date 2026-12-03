@@ -637,3 +637,14 @@ TD-37 contained 218 source-reference rows and 202 distinct current constraint na
 A second pass across the complete TD-17 Procurement schema found four further physical table shapes that were defined in TD-17 but not explicitly mapped in TD-32C: `procurement.SupplierContacts`, `procurement.SupplierProductTerms`, `procurement.PurchaseOrderLines` and `procurement.SupplierInvoiceDueDates`. Their physical column lists, ownership, keys/indexes, effective-period and immutable-snapshot rules have now been added to TD-32C §15.6–§15.9. `PurchaseOrderRevisions` remains covered by TD-32C §10.3.
 
 Six named typed-value CHECK contracts were added for the new mappings and indexed in TD-36 §5.1 and TD-37. TD-37 now contains 224 source-reference rows and 208 distinct current constraint names; TD-38/39/40 remain 208/179/208 rows. These additions do not create new numeric code families. The Procurement table-shape coverage is now complete against TD-17's table inventory at the documentation-mapping level; the remaining global physical row-by-row audit across all modules is still open.
+
+
+## 14.17 Product Catalog and Refund physical mapping closure — 2026-12-03
+
+The full TD-13 table-name scan against TD-12 and TD-32A–TD-32M initially left two Product Catalog tables and one payment table without explicit physical table shapes:
+- `catalog.ProductUnitConversions` and `catalog.CompositeProductComponents` are now mapped in TD-32B §13, including their composite ProductUnit FKs, effective-dated uniqueness, precision, rowversion, positive/different-product checks and cycle-prevention responsibility.
+- `payments.RefundLines` is now mapped in TD-32H §15.1, including its local Refund FK, optional source-line correlation, quantity/amount checks and parent/child financial reconciliation.
+
+TD-21 §5.3 explicitly reserves `payments.RefundAttempts` for a future provider-initiated reversal use case and excludes it from the approved cash-only customer refund workflow. TD-32H §15.2 now makes this exclusion explicit: no initial physical table, EF entity or migration is to be created without a separately approved provider-refund use case. It is therefore an intentional scope exclusion, not an unaddressed physical table.
+
+Eight new named CHECK constraints were added to TD-32B/TD-32H, indexed in TD-36 §5.2 and TD-37. TD-37 now contains 232 source-reference rows and 216 distinct current constraint names; TD-38/39/40 remain 208/179/208 rows. The TD-13-to-TD-32 table-name scan now has explicit physical mappings for every in-scope table name; RefundAttempts is the documented reserved exception. This is a name/shape coverage checkpoint only, not the final row-by-row verification of all fields, keys, FK tuples, indexes, delete rules, precision, rowversion and transaction boundaries. Whole-package sign-off and implementation evidence remain open.
