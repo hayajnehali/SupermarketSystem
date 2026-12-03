@@ -383,7 +383,7 @@ No distributed transaction is used. Each local transaction is atomic and cross-s
 
 ## 10. Approval boundary and next step
 
-TD-21 specifies Payments & Refunds only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Online Orders and Customer/Loyalty/Fulfillment, followed by Expenses/Maintenance, Alerts, Audit and Reporting.
+TD-21 specifies Payments & Refunds only. It does not create SQL tables, EF Core entities, DDL or migrations. Payments/Refunds and Online Orders/Customer/Loyalty/Fulfillment have since been reconciled with Operations and Inventory physical supplements. The remaining design task is the final package-level Central/Branch schema audit and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
