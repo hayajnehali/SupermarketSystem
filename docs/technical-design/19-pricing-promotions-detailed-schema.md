@@ -324,6 +324,6 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 ## 9. Approval boundary and next step
 
-TD-19 specifies Pricing & Promotions only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is POS, Sales, Invoices, Returns and Exchanges, followed by Payments, Online/CRM/Fulfillment, Operations, Alerts, Audit and Reporting.
+TD-19 specifies Pricing & Promotions only. It does not create SQL tables, EF Core entities, DDL or migrations. Pricing/Promotions has since been reconciled with POS/Sales/Returns, Payments/Refunds, Online/CRM/Fulfillment, Operations and Inventory physical mappings. The remaining design task is the final package-level Central/Branch schema audit and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
