@@ -274,7 +274,7 @@ This is documentation/design closure only. No EF Core configuration, DbContext, 
 
 The owner-approved TD-23 / TD-32J reconciliation has been incorporated into TD-13, TD-14, TD-23 and TD-32J:
 
-- Expense request identity is unique by Branch/request number and Branch/operation ID; Central approvals retain ApprovedAmount and immutable decision history; one execution maximum per request is enforced by a unique request key and idempotent Branch operation identity.
+- Expense request identity is unique by Branch/request number and Branch/operation ID; RequestRevisionNumber binds each immutable Central approval to the exact requested revision and ApprovedAmount; each execution references ApprovedExpenseApprovalId, preserves SourceBranchId/OperationId and is unique per request.
 - Expense document metadata includes positive SizeBytes, exact-byte SHA-256 and protected object-storage references.
 - Maintainable asset codes are unique within Branch. Technician work/cost is Central-originated; operational-ready confirmation is Branch-originated synchronized evidence; Central retains final closure authority.
 - Alert source events use a unique EventKey. Each delivery attempt is a separate append-only row with recipient/channel/attempt uniqueness; acknowledgements are unique per recipient.
