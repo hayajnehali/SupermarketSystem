@@ -508,8 +508,8 @@ Each approved variance decision has one or more immutable batch/location allocat
 | CentralSourceInventoryBatchId | uniqueidentifier | No | Local composite FK to Central InventoryBatches; must belong to SourceBranchId and match ProductId/ProductUnitId |
 | RequestedQuantity | decimal(18,3) | No | Positive requested quantity in inventory base unit |
 | ApprovedQuantity | decimal(18,3) | No | Central-approved dispatch quantity in inventory base unit |
-| DispatchedQuantity | decimal(18,3) | Yes | Actual dispatch quantity; cannot exceed ApprovedQuantity |
-| UnitCostSnapshot | decimal(18,3) | No | Immutable source-batch cost snapshot |
+| DispatchedQuantity | decimal(18,3) | Yes | Actual dispatch quantity in inventory base unit; cannot exceed ApprovedQuantity |
+| UnitCostSnapshot | decimal(18,3) | No | Immutable source-batch cost per inventory base unit snapshot |
 | RowVersion | rowversion | No | Concurrency token |
 
 ReceivedQuantity, remaining quantity, destination batch identity and DifferenceQuantity are derived from the accepted StockTransferReceiptLines set; they are not authoritative columns on StockTransferLines.
