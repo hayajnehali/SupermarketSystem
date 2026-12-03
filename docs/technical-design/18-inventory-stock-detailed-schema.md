@@ -267,7 +267,7 @@
 | ProductId | uniqueidentifier | No | Product GUID |
 | WarehouseLocationId | uniqueidentifier | Yes | Location GUID; null only when the approved scope means all locations for the product |
 | ProductUnitId | uniqueidentifier | No | Product inventory base unit; all expected/count/variance quantities use this unit |
-| ExpectedQuantitySnapshot | decimal(18,3) | Yes | NULL until Branch confirms durable freeze; populated before session enters Counting and never shown to the counter |
+| ExpectedQuantitySnapshot | decimal(18,3) | Yes | Inventory base-unit quantity; NULL until Branch confirms durable freeze; populated before session enters Counting and never shown to the counter |
 | ScopeSequence | int | No | Positive deterministic scope order; unique within Stocktake |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
@@ -337,9 +337,9 @@
 | StocktakeVarianceCaseId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes; same-session composite integrity |
 | StocktakeScopeLineId | uniqueidentifier | No | FK → StocktakeScopeLines |
-| FinalCountQuantity | decimal(18,3) | No | Count result submitted for investigation |
-| SystemQuantitySnapshot | decimal(18,3) | No | Expected quantity snapshot |
-| VarianceQuantity | decimal(18,3) | No | Final count minus system quantity |
+| FinalCountQuantity | decimal(18,3) | No | Count result submitted for investigation in inventory base unit |
+| SystemQuantitySnapshot | decimal(18,3) | No | Expected quantity snapshot in inventory base unit |
+| VarianceQuantity | decimal(18,3) | No | Final count minus system quantity in inventory base unit |
 | VarianceReasonCode | tinyint | Yes | Damage=1 / Expiry=2 / TheftOrLoss=3 / ReceivingError=4 / SaleError=5 / TransferError=6 / Other=7 |
 | OtherReasonDescription | nvarchar(1000) | Yes | Required for Other |
 | InvestigationNotes | nvarchar(2000) | Yes | Central investigation |
@@ -356,7 +356,7 @@
 | StocktakeVarianceCaseId | uniqueidentifier | No | FK → StocktakeVarianceCases |
 | DecisionSequence | int | No | Positive immutable sequence within the variance case |
 | Decision | tinyint | No | ApproveAdjustment=1 / RejectAdjustment=2 |
-| ApprovedAdjustmentQuantity | decimal(18,3) | Yes | Required only when approved |
+| ApprovedAdjustmentQuantity | decimal(18,3) | Yes | Absolute approved quantity in inventory base unit; required only when approved |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
@@ -431,7 +431,7 @@
 
 ### 7.6 `inventory.StocktakeScopeLineBatchSnapshots` — Central immutable freeze evidence
 
-TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot (Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5), ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
+TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot and OtherUnavailableQuantitySnapshot (all decimal(18,3) in inventory base unit), UnitCostSnapshot (decimal(18,3) per inventory base unit), BatchStatusSnapshot (Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5), ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
 
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together. Alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) supports exact variance-allocation FKs.
 - OnHandQuantitySnapshot is total physically held quantity and includes reserved, quarantined and other unavailable goods; the unavailable buckets remain separately visible only to authorized reconciliation users.
