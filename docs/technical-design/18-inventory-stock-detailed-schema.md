@@ -477,15 +477,18 @@ Each approved variance decision has one or more immutable batch/location allocat
 | TransferNumber | nvarchar(50) | No | Unique Central reference |
 | SourceBranchId | uniqueidentifier | No | FK → Central org.Branches |
 | DestinationBranchId | uniqueidentifier | No | FK → Central org.Branches |
-| RequestedByEmployeeId | uniqueidentifier | No | Branch employee GUID |
+| RequestedByEmployeeId | uniqueidentifier | No | Central org.Employees FK; requester must have an effective assignment to SourceBranchId |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | TransferStatus | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / Dispatched=4 / PartiallyReceived=5 / Received=6 / DifferenceReview=7 / Closed=8 |
-| ApprovedByUserId | uniqueidentifier | Yes | Central approver |
+| ApprovedByUserId | uniqueidentifier | Yes | Central auth.Users FK; approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
-| DispatchedByUserId | uniqueidentifier | Yes | Central employee executing dispatch |
-| DispatchedAtUtc | datetime2(3) | Yes | UTC |
-| ReceivedByUserId | uniqueidentifier | Yes | Central employee executing physical receipt |
-| ReceivedAtUtc | datetime2(3) | Yes | UTC |
+| RejectedByUserId | uniqueidentifier | Yes | Central auth.Users FK; rejection actor |
+| RejectedAtUtc | datetime2(3) | Yes | UTC |
+| DispatchedByUserId | uniqueidentifier | Yes | Central auth.Users FK; authorizes/executes physical dispatch |
+| DispatchedAtUtc | datetime2(3) | Yes | UTC Branch event |
+| ReceivedByUserId | uniqueidentifier | Yes | Central auth.Users FK; authorizes/executes physical receipt |
+| ReceivedAtUtc | datetime2(3) | Yes | UTC Branch event |
+| Reason | nvarchar(1000) | No | Required business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
 **`StockTransferLines`**
@@ -513,7 +516,7 @@ ReceivedQuantity, remaining quantity, destination batch identity and DifferenceQ
 | StockTransferEventId | uniqueidentifier | No | PK; UUID v4 |
 | StockTransferId | uniqueidentifier | No | FK → StockTransfers |
 | EventType | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / DispatchAuthorized=4 / Dispatched=5 / ReceiptAuthorized=6 / Received=7 / DifferenceRecorded=8 / Closed=9 |
-| ActorUserId | uniqueidentifier | No | Central employee |
+| ActorUserId | uniqueidentifier | No | Central auth.Users FK |
 | OccurredAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | Yes | Reason/evidence |
 | OperationId | uniqueidentifier | No | Stable event idempotency identity |
