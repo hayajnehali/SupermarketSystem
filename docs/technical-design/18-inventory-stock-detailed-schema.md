@@ -752,9 +752,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 
 **Constraints and rules**
 - Product/unit must be valid and compatible; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
-- StockIncreaseRequestDecisions are append-only and unique by (CentralStockIncreaseRequestId, DecisionSequence) and OperationId; DecisionSequence is allocated transactionally. Approve/Adjust requires ApprovedQuantity > 0 and Reject requires NULL; ApprovedQuantity cannot exceed RequestedQuantity.
-- Central decisions are append-only; enforce unique (CentralStockIncreaseRequestId, DecisionSequence) and unique OperationId. DecisionSequence is allocated transactionally; the latest effective decision is the highest sequence.
-- Decision=Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
+- StockIncreaseRequestDecisions are append-only and unique by (CentralStockIncreaseRequestId, DecisionSequence) and OperationId; DecisionSequence is allocated transactionally and the latest effective decision is the highest sequence. Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
 - A decision does not create stock or a purchase order by itself.
 - Stock changes only through approved procurement receiving or transfer workflows.
 
