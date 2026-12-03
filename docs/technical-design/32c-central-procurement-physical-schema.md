@@ -335,3 +335,63 @@ Enforce `CK_SupplierInvoiceLines_InvoicedQuantity_Positive` (`InvoicedQuantity >
 - All child FKs are local to the owning database. Central copies never create cross-database FKs to Branch rows.
 - The PurchaseOrderRevisions mapping is already fully specified in §10.3 above; it is intentionally not duplicated here.
 - This mapping closes documentation coverage only. It does not authorize EF Core configuration, DbContext creation, DDL, migrations or deployment. Final Central/Branch package sign-off and SQL Server 2025 integration evidence remain separate gates.
+
+### 15.6 `procurement.SupplierContacts` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierContactId | uniqueidentifier | No | PK; Guid |
+| SupplierId | uniqueidentifier | No | FK → procurement.Suppliers |
+| ContactName | nvarchar(150) | No | Contact person |
+| Position | nvarchar(100) | Yes | Optional position |
+| Phone | nvarchar(32) | Yes | Contact phone |
+| Email | nvarchar(254) | Yes | Contact email |
+| IsPrimary | bit | No | Primary contact marker |
+| IsActive | bit | No | Deactivation only |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| RowVersion | rowversion | No | Concurrency token |
+
+Restrict deletion of referenced Suppliers. Add index (SupplierId, IsActive) and a filtered unique index on SupplierId WHERE IsActive=1 AND IsPrimary=1, enforcing at most one active primary contact per supplier.
+
+### 15.7 `procurement.SupplierProductTerms` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierProductTermId | uniqueidentifier | No | PK; Guid |
+| SupplierId | uniqueidentifier | No | FK → procurement.Suppliers |
+| ProductId | uniqueidentifier | No | FK → catalog.Products |
+| EffectiveFromUtc | datetime2(3) | No | UTC |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
+| TermsPayload | nvarchar(max) | Yes | Structured supplier/product supply terms |
+| IsActive | bit | No | Current record |
+| RowVersion | rowversion | No | Concurrency token |
+
+Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`). The Application Layer validates the payload against the approved schema. Keep supplier/product terms distinct from supplier-level return terms; preserve prior effective versions and never rewrite a term snapshot already used by an approved transaction. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
+
+### 15.8 `procurement.PurchaseOrderLines` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseOrderLineId | uniqueidentifier | No | PK; Guid |
+| PurchaseOrderId | uniqueidentifier | No | FK → procurement.PurchaseOrders |
+| ProductId | uniqueidentifier | No | FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Composite FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| SupplierProductCodeSnapshot | nvarchar(80) | Yes | Supplier code at order time |
+| OrderedQuantity | decimal(18,3) | No | Positive quantity |
+| UnitPurchasePrice | decimal(18,3) | No | Approved price snapshot |
+| LineTotal | decimal(18,3) | No | Approved line total snapshot |
+| RowVersion | rowversion | No | Concurrency token |
+
+Enforce `CK_PurchaseOrderLines_OrderedQuantity_Positive` (`OrderedQuantity > 0`), `CK_PurchaseOrderLines_UnitPurchasePrice_Positive` (`UnitPurchasePrice > 0`) and `CK_PurchaseOrderLines_LineTotal_NonNegative` (`LineTotal >= 0`). Add an index on (PurchaseOrderId, ProductId, ProductUnitId). PurchaseOrder → PurchaseOrderLines is 1:N. Product/unit FKs are local to Central and must use the ProductId/ProductUnitId alternate key. Approved line snapshots are immutable except through the controlled amendment/revision workflow already specified in §10.3.
+
+### 15.9 `procurement.SupplierInvoiceDueDates` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierInvoiceDueDateId | uniqueidentifier | No | PK; Guid |
+| SupplierInvoiceId | uniqueidentifier | No | FK → procurement.SupplierInvoices |
+| DueDate | date | No | Contractual due date |
+| DueAmount | decimal(18,3) | No | Positive amount due on this date |
+| RowVersion | rowversion | No | Concurrency token |
+
+Enforce `CK_SupplierInvoiceDueDates_DueAmount_Positive` (`DueAmount > 0`). Add an index on (SupplierInvoiceId, DueDate). The due-date schedule is Central-owned and is not copied as an editable Branch record; payment allocations remain linked to SupplierInvoices and must not be inferred from due-date rows.
