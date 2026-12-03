@@ -264,7 +264,7 @@ Provider accounts are deactivated rather than deleted after dependent configurat
 | `payments.RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` | Central review copy of `payments.RefundMethodExceptionRequests.RefundMethodExceptionRequestId` | Required, single-column and UNIQUE; exactly one final decision | NO ACTION |
 | `payments.RefundExecutions.RefundId` | Branch-local `payments.Refunds.RefundId` | Branch-local FK only for POS refunds whose Refunds aggregate is local; Online Central RefundId remains a correlation GUID | NO ACTION |
 
-The Branch-local `RefundExecutions.CashDrawerTransactionId` and `ExecutedByEmployeeId` FKs are already enumerated in TD-32G §18.1; they remain unique/local and use NO ACTION. No cross-database FK is introduced for Central approval commands, synchronized POS refund copies, online order/source IDs, or Branch-origin GUIDs.
+Only Branch-local `RefundExecutions.CashDrawerTransactionId` is a local FK and uses NO ACTION. `ExecutedByEmployeeId` is a Central Employee GUID correlation validated against the authenticated BranchEmployeeSession and active `org.BranchAccessSnapshotEmployees` snapshot entry; it is not a FK because Branch has no `org.Employees` master/projection table. No cross-database FK is introduced for Central approval commands, synchronized POS refund copies, online order/source IDs, or Branch-origin GUIDs.
 
 ### 16.3 Explicit non-FK boundaries
 
