@@ -18,8 +18,8 @@
 ## 2. Operations and expenses
 
 Tables in the approved inventory:
-- Central: `operations.ExpenseCategories`, `operations.ExpenseApprovals`, `operations.ExpenseRequestDocuments`, `operations.CashDeposits`, `operations.CashDepositLines`.
-- Branch authority: `operations.ExpenseRequests`, `operations.ExpenseExecutions`; Central keeps synchronized review projections.
+- Central: `operations.ExpenseCategories`, `operations.ExpenseApprovals`, `operations.CashDeposits`, `operations.CashDepositLines`, and the synchronized metadata/reference projection of `operations.ExpenseRequestDocuments`.
+- Branch source facts: `operations.ExpenseRequests`, `operations.ExpenseRequestDocuments` metadata and `operations.ExpenseExecutions`; Central keeps synchronized request/execution review copies and the protected document-reference/checksum copy under the same document GUID.
 - `operations.PayrollTrackingRecords` is a reporting/tracking placeholder only; no salary computation, payslip, attendance-to-payroll calculation or salary payment workflow is authorized.
 
 Physical rules:
@@ -35,15 +35,15 @@ Physical rules:
 ## 3. Maintenance
 
 Tables:
-- Central: `maintenance.MaintainableAssets`, `maintenance.MaintenanceAssignments`, `maintenance.MaintenanceWorkLogs`, `maintenance.MaintenanceDocuments`, `maintenance.MaintenanceRequestEvents`.
-- Branch authority: `maintenance.MaintenanceRequests`; Central keeps workflow/review copies.
+- Central: `maintenance.MaintainableAssets`, `maintenance.MaintenanceAssignments`, `maintenance.MaintenanceWorkLogs` (technician work/report/cost authority), `maintenance.MaintenanceDocuments`, `maintenance.MaintenanceRequestEvents`.
+- Branch source facts: `maintenance.MaintenanceRequests` and the Branch confirmation copy/projection of `maintenance.MaintenanceWorkLogs`; Central keeps workflow/review copies of requests and synchronized confirmation evidence.
 
 Physical rules:
 - Each asset has a stable Guid and belongs to one Branch; asset code is unique on (BranchId, AssetCode) and immutable after activation.
 - A maintenance request originates in one Branch and references a local asset by GUID when registered; MaintainableAssetId remains optional for unregistered equipment. Central review/assignment references the Branch request by correlation GUID, not FK.
 - Assignment/reassignment requires Central authority and records assignee, scope, PriorityCode, reason, effective time and actor. PriorityCode is an allowlisted Central policy code; no numeric code family is inferred here.
 - Technician work logs are Central-originated, append-only facts recording work performed, materials/notes, actual cost and actor/time; corrections are new entries.
-- Operational-ready confirmation is a Branch-originated fact carried in the Branch copy/projection of the work-log record, with confirming employee, event time, confirmation operation GUID and notes. Central synchronizes and preserves this evidence idempotently. It does not itself close the request; final review and closure remain Central-only.
+- Operational-ready confirmation is a Branch-originated fact carried in the Branch copy/projection of the same work-log record GUID. The Branch-side projection carries `BranchOperationalConfirmation`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc`, `ConfirmationOperationId` and `ConfirmationNotes`; Central-owned technician work description, report reference and cost remain Central authority and are not Branch-editable. Central synchronizes and preserves this evidence idempotently. It does not itself close the request; final review and closure remain Central-only. The exact Branch-side physical column subset is frozen with the final Central/Branch package audit; no separate business table is introduced.
 - Maintenance documents use object storage with metadata/checksum and controlled access.
 - Closing a request requires an explicit completion outcome and Central closure/approval where required by TD-23. A request cannot be silently deleted or reopened without a new audited event.
 
