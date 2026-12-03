@@ -709,3 +709,13 @@ TD-32G §18 now enumerates the POS / Sales / Returns same-database FKs explicitl
 The review distinguishes local constraints from cross-database GUID correlations and does not infer actor, payment-method, payment-transaction or Central-projection FKs solely from column names. Central cancellation decisions reference the Central-local request review copy; Central projection FKs are limited to explicitly defined local parent-child relationships, with remaining projection tuple parity still subject to the final row-by-row audit. Historical POS/return/refund evidence remains retained; corrections use compensating workflows.
 
 This closes only the documentation-level POS / Sales / Returns delete-action slice. It does not verify generated SQL, deployed constraints, EF Core mappings, full Central projection parity or SQL Server concurrency tests, and it does not authorize DbContexts, DDL or migrations. The global 226-entry reconciliation and explicit final Central/Branch owner sign-off remain open.
+
+
+
+## 14.24 Payments & Refunds FK delete-behavior audit — 2026-12-03
+
+TD-32H §16 now enumerates the same-database Payments & Refunds foreign keys explicitly supported by TD-21, TD-32H and TD-14. The listed provider/account, payment-attempt, reconciliation, refund-line, same-database original-payment, refund-exception decision and Branch refund-execution relationships use SQL Server `ON DELETE NO ACTION` and require explicit EF Core `DeleteBehavior.NoAction`. Optional FKs remain nullable and retain NO ACTION when populated; provider accounts are deactivated rather than deleted after dependent history exists.
+
+The audit preserves channel ownership and database boundaries: Branch POS transactions/refunds remain Branch-authoritative; Central online transactions, provider events and reconciliation remain Central-authoritative; Central POS copies are immutable projections. Online RefundId/command references, Branch-to-Central account IDs, external provider references, polymorphic source-line IDs and other cross-database identifiers remain correlation values, never cross-database FKs. The Branch refund-execution links to the cash drawer and employee remain covered by TD-32G §18.1. RefundAttempts remains an intentional initial-schema exclusion.
+
+This closes only the documentation-level Payments & Refunds delete-action slice. It does not close the global 226-entry row-by-row audit, verify generated SQL/deployed constraints/provider integration/SQL Server concurrency, or authorize EF Core mappings, DbContexts, DDL or migrations. Final Central/Branch projection reconciliation and explicit owner sign-off remain open.
