@@ -257,7 +257,7 @@ The Branch receipt/batch relationship is one-to-zero-or-one:
 - Distinct physical supplier batches received against the same PO line are represented by distinct receipt lines; each line preserves its own received/accepted quantity, unit cost and expiry date.
 - `inventory.InventoryBatches.SourcePurchaseReceiptLineId` is the authoritative Branch-local relationship. It references the alternate key `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` through the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`.
 - A filtered unique index on non-null `SourcePurchaseReceiptLineId` enforces at most one batch per receipt line. The FK and unique index exist only in the Branch database where both authoritative rows reside.
-- The Central synchronized receipt projection preserves `PurchaseReceiptLineId` as a correlation GUID; it must not create a cross-database FK to a Branch batch.
+- The Central synchronized receipt projection preserves `PurchaseReceiptLineId` as source identity/correlation; it must not create a cross-database FK to a Branch batch. Separately, TD-32L §§3.1/10.5 specify a Central-local composite FK from the Central `InventoryBatches` projection to the Central receipt-line copy. Its matching composite alternate key on the Central receipt copy and dependent filtered unique index remain physical-parity items in TD-24 §14.32.
 - The redundant `PurchaseReceiptLines.InventoryBatchId` column is not part of the approved design. This one-way batch-to-receipt-line FK avoids a circular FK and makes the inventory batch the dependent record.
 - This relationship decision does not change the existing Central exceptional/excess approval workflow, Branch inventory transaction boundary, immutable batch-cost policy or Outbox synchronization rules.
 
@@ -439,6 +439,7 @@ This section makes the delete action explicit for every physical local FK relati
 | `procurement.SupplierPayments` | Composite `SupplierPaymentAllocations(SupplierPaymentId, SupplierId)` FK | NO ACTION | Preserve payment allocation history and same-supplier integrity. |
 | `procurement.SupplierInvoices` | Composite `SupplierPaymentAllocations(SupplierInvoiceId, SupplierId)` FK | NO ACTION | Preserve invoice settlement history and same-supplier integrity. |
 | `procurement.SupplierReturns` | `SupplierReturnLines.SupplierReturnId`, `SupplierReturnEvents.SupplierReturnId`, `SupplierReturnSettlements.SupplierReturnId` | NO ACTION | Preserve return lines, physical handover events and compensation history. |
+| Central `procurement.PurchaseReceiptLines` projection | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve source receipt provenance in the Central batch projection. The Central receipt copy needs the matching composite alternate key; Central batch dependent uniqueness remains open in TD-24 §14.32. |
 | Branch-local `procurement.PurchaseReceiptLines` | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve the source receipt evidence for each created batch. |
 | Branch-local `inventory.InventoryBatches` | `procurement.SupplierReturnLines.InventoryBatchId` FK | NO ACTION | Preserve stock batch provenance and return traceability. |
 
