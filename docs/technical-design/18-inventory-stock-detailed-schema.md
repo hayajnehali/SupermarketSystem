@@ -11,7 +11,7 @@
 ## 1. Shared inventory conventions
 
 1. Every table PK is application-generated UUID v4 (`Guid` / SQL Server `uniqueidentifier`); no integer identity PK.
-2. Quantities use `decimal(18,3)`; no float/double. Unit conversions are applied using the approved product-unit conversion rules.
+2. All stock-bearing quantities use the Product's configured inventory base unit and `decimal(18,3)`; no float/double. When an order/counter enters a commercial or alternate unit, retain the entered unit and quantity plus immutable `BaseUnitConversionFactorSnapshot decimal(18,6)` and `ConversionEffectiveFromUtc`; normalize to base quantity with the approved three-decimal AwayFromZero midpoint rule. Never recalculate historical quantities from a later conversion definition.
 3. Batch cost and historical COGS use `decimal(18,3)` for JOD and are retained per batch/issue; no weighted-average costing.
 4. UTC event times use `datetime2(3)`; expiry dates use `date`.
 5. Branch is authoritative for its physical stock ledger, batches, balances, reservations, quarantine and actual movement execution. Central has synchronized projections and owns the approved control workflows.
@@ -88,7 +88,7 @@
 |---|---|---:|---|
 | InventoryBatchId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | Central product GUID; local FK only if local Catalog projection exists |
-| ProductUnitId | uniqueidentifier | No | Central unit GUID; local FK only if local Catalog projection exists |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID; local FK only if local Catalog projection exists |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
 | SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Branch-local source receipt-line GUID; part of the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the authoritative `procurement.PurchaseReceiptLines` alternate key; Central synchronized projections retain GUID correlation only and have no FK to Branch inventory |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
@@ -119,7 +119,7 @@
 |---|---|---:|---|
 | InventoryBalanceId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Unit GUID |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
 | WarehouseLocationId | uniqueidentifier | No | FK → local WarehouseLocations |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | OnHandQuantity | decimal(18,3) | No | Physically held quantity |
@@ -166,7 +166,7 @@
 | InventoryMovementLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryMovementId | uniqueidentifier | No | FK → InventoryMovements |
 | ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Unit GUID |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | SourceLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
 | DestinationLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
@@ -223,7 +223,7 @@
 | StockReservationId | uniqueidentifier | No | FK → StockReservations |
 | InventoryBatchId | uniqueidentifier | No | FK → InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → WarehouseLocations |
-| AllocatedQuantity | decimal(18,3) | No | Positive batch/location allocation |
+| AllocatedQuantity | decimal(18,3) | No | Positive batch/location allocation in inventory base unit |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
@@ -549,7 +549,7 @@ Central stores a read-only projection with CentralStockTransferBranchEventId Gui
 
 A StockTransferLine may have multiple independently authorized receipt installments. Each accepted installment is one immutable Branch receipt fact and creates exactly one destination InventoryBatch and one BranchTransferIn InventoryMovementLine.
 
-**Branch source row:** StockTransferReceiptLineId Guid PK; StockTransferId and StockTransferLineId Central correlation GUIDs; ReceiptAuthorizationId Guid; ReceivedQuantity decimal(18,3); InventoryBatchId local FK; InventoryMovementId local FK; InventoryMovementLineId local FK to the exact BranchTransferIn line; ReceivedByEmployeeId Guid; ReceivedAtUtc datetime2(3); OperationId Guid. Enforce unique ReceiptAuthorizationId, OperationId, InventoryBatchId and InventoryMovementLineId. Receipt, destination batch, movement/line, balance, Inbox/ProcessedOperations and Outbox commit atomically. Batch OriginalQuantity equals this installment's ReceivedQuantity and remains immutable; UnitCost is copied from the authorized source batch cost snapshot.
+**Branch source row:** StockTransferReceiptLineId Guid PK; StockTransferId and StockTransferLineId Central correlation GUIDs; ReceiptAuthorizationId Guid; ReceivedQuantity decimal(18,3) in inventory base unit; InventoryBatchId local FK; InventoryMovementId local FK; InventoryMovementLineId local FK to the exact BranchTransferIn line; ReceivedByEmployeeId Guid; ReceivedAtUtc datetime2(3); OperationId Guid. Enforce unique ReceiptAuthorizationId, OperationId, InventoryBatchId and InventoryMovementLineId. Receipt, destination batch, movement/line, balance, Inbox/ProcessedOperations and Outbox commit atomically. Batch OriginalQuantity equals this installment's ReceivedQuantity and remains immutable; UnitCost is copied from the authorized source batch cost snapshot.
 
 **Central projection:** CentralStockTransferReceiptLineId Guid PK; StockTransferId FK; StockTransferLineId FK; DestinationBranchId FK; SourceRecordId (Branch StockTransferReceiptLineId); ReceiptAuthorizationId; ReceivedQuantity; CentralDestinationInventoryBatchId; CentralInventoryMovementId; CentralInventoryMovementLineId; SourceOperationId; ReceivedAtUtc; SynchronizedAtUtc; SourceVersion binary(8); RowVersion. Enforce unique (DestinationBranchId, SourceRecordId), (DestinationBranchId, SourceOperationId), ReceiptAuthorizationId, CentralInventoryMovementLineId and (StockTransferLineId, ReceiptAuthorizationId). The projection is read-only and advances only from a newer Branch source version.
 
@@ -611,7 +611,7 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | InventoryDisposalRequestId | uniqueidentifier | No | FK to local request |
 | InventoryQuarantineId | uniqueidentifier | No | FK to local quarantine |
 | InventoryBatchId | uniqueidentifier | No | FK to local batch |
-| RequestedQuantity | decimal(18,3) | No | Positive; cannot exceed quarantined available quantity |
+| RequestedQuantity | decimal(18,3) | No | Positive requested quantity in inventory base unit; cannot exceed quarantined available quantity |
 
 ### 9.3 `inventory.InventoryDisposalDecisions` and `InventoryDisposalDecisionLines` — Central
 
@@ -637,7 +637,7 @@ Decision rows are append-only; enforce UNIQUE InventoryDisposalRequestId and UNI
 | InventoryDisposalDecisionId | uniqueidentifier | No | FK → InventoryDisposalDecisions |
 | InventoryDisposalRequestId | uniqueidentifier | No | Central request GUID; composite FK to decision |
 | InventoryDisposalRequestLineId | uniqueidentifier | No | Central request-line GUID; composite FK to request lines |
-| ApprovedQuantity | decimal(18,3) | No | Approved quantity; zero when rejected |
+| ApprovedQuantity | decimal(18,3) | No | Approved quantity in inventory base unit; zero when rejected |
 | Reason | nvarchar(500) | Yes | Optional line-specific reason |
 
 Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite FKs prove each decision line belongs to the same request and exact request line. A final decision includes one line for every request line.
@@ -666,7 +666,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | InventoryDisposalDecisionLineId | uniqueidentifier | No | Central approval decision-line GUID; no cross-database FK |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | InventoryQuarantineId | uniqueidentifier | No | FK → local InventoryQuarantines |
-| DisposedQuantity | decimal(18,3) | No | Positive and not greater than approved quantity |
+| DisposedQuantity | decimal(18,3) | No | Positive actual quantity in inventory base unit and not greater than approved quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Batch cost snapshot |
 
 **Constraints and indexes**
@@ -755,7 +755,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | StockIncreaseRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | CentralStockIncreaseRequestId | uniqueidentifier | No | FK → Central StockIncreaseRequests |
 | Decision | tinyint | No | Approve=1 / Reject=2 / Adjust=3 |
-| ApprovedQuantity | decimal(18,3) | Yes | Required when approved/adjusted; null when rejected |
+| ApprovedQuantity | decimal(18,3) | Yes | Required in inventory base unit when approved/adjusted; NULL when rejected |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
