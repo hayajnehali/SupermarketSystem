@@ -418,6 +418,43 @@
 - Only Central may cancel or close a session. Freeze release occurs only after all counts/recounts, variance investigations and approve/reject decisions are complete; even a no-variance session requires Central closure.
 - An approved adjustment is sent to Branch as a command; Branch posts the actual compensating InventoryMovement and returns its durable acknowledgement. Central never updates Branch stock directly.
 
+### 7.6 `inventory.StocktakeScopeLineBatchSnapshots` — Central immutable freeze evidence
+
+TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot, ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
+
+- Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together.
+- All quantity buckets are non-negative; Reserved + Quarantined + OtherUnavailable cannot exceed OnHand. The sum of OnHandQuantitySnapshot rows for a scope line must equal its ExpectedQuantitySnapshot exactly.
+- Snapshot rows are immutable after freeze acknowledgement. Central validates the exact batch/location snapshot before moving the session to Counting. Blind counters never receive expected quantities or snapshot rows.
+
+### 7.7 `inventory.StocktakeVarianceDecisionAllocations` — Central
+
+Each approved variance decision has one or more immutable batch/location allocation rows; this is the authoritative allocation of a variance to exact stock and cost.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| StocktakeVarianceDecisionAllocationId | uniqueidentifier | No | PK; UUID v4 |
+| StocktakeVarianceDecisionId | uniqueidentifier | No | FK → StocktakeVarianceDecisions |
+| StocktakeVarianceCaseId | uniqueidentifier | No | FK → StocktakeVarianceCases |
+| StocktakeScopeLineId | uniqueidentifier | No | Same scope line as the variance case |
+| StocktakeScopeLineBatchSnapshotId | uniqueidentifier | Yes | Required for existing-batch allocation; NULL for a new adjustment batch |
+| AllocationSequence | int | No | Positive order within the decision |
+| AllocationType | tinyint | No | DecreaseExistingBatch=1 / IncreaseExistingBatch=2 / IncreaseNewAdjustmentBatch=3 |
+| CentralInventoryBatchId | uniqueidentifier | Yes | Required for types 1/2; NULL only for type 3 |
+| CentralWarehouseLocationId | uniqueidentifier | No | Target location in the stocktake Branch |
+| AllocatedQuantity | decimal(18,3) | No | Positive quantity in inventory base unit |
+| UnitCostSnapshot | decimal(18,3) | No | Existing-batch frozen cost or explicitly approved new-batch cost |
+| CostBasisCode | tinyint | Yes | SupplierEvidence=1 / TransferEvidence=2 / CentralApprovedValuation=3; required for type 3 |
+| CostBasisReference | nvarchar(300) | Yes | Supporting evidence reference |
+| NewBatchExpiryDate | date | Yes | Required for expiry-tracked Product when type 3 |
+| Reason | nvarchar(500) | Yes | Allocation-specific explanation |
+
+- Composite FKs bind the decision to its variance case/scope and, for existing batches, to the exact frozen snapshot row.
+- Unique (StocktakeVarianceDecisionId, AllocationSequence); unique (StocktakeVarianceDecisionId, CentralInventoryBatchId, CentralWarehouseLocationId) when CentralInventoryBatchId is not NULL.
+- DecreaseExistingBatch applies only to negative variance; increase allocations apply only to positive variance. Decreases cannot reduce OnHand below Reserved + Quarantined + OtherUnavailable.
+- IncreaseExistingBatch retains immutable batch cost. IncreaseNewAdjustmentBatch creates a new Branch batch with OriginalQuantity equal to AllocatedQuantity and the explicitly approved UnitCostSnapshot; it carries unique SourceStocktakeVarianceDecisionAllocationId provenance.
+- Allocation totals equal ApprovedAdjustmentQuantity. Cumulative posted quantity across decisions cannot exceed ABS(VarianceQuantity). Partial approval leaves the unapproved remainder open; the case resolves only after the full variance is posted or the remainder is explicitly rejected.
+- Branch posts all allocation effects, batches, movements, balances, ProcessedOperations and Outbox records atomically. Central approval alone never changes stock.
+
 ## 8. Inter-branch stock transfers
 
 ### 8.1 `inventory.StockTransfers`, `StockTransferLines` and `StockTransferEvents` — Central
