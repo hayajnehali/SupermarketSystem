@@ -60,7 +60,7 @@
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
 | RequestNumber | nvarchar(50) | No | Stable request number; unique within SourceBranchId |
 | RequestRevisionNumber | int | No | Positive revision; starts at 1 and increments for each revised request |
-| OperationId | uniqueidentifier | No | Stable Branch operation/idempotency GUID; unique with SourceBranchId |
+| OperationId | uniqueidentifier | No | Branch idempotency GUID for this submitted request revision; unique with SourceBranchId; each revision submission receives a new OperationId |
 | ExpenseCategoryId | uniqueidentifier | No | Central category GUID |
 | EstimatedAmount | decimal(18,3) | No | Positive estimated amount |
 | CurrencyCode | char(3) | No | JOD |
