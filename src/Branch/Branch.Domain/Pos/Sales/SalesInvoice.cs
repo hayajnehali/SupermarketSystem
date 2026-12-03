@@ -96,7 +96,7 @@ public sealed class SalesInvoice : AggregateRoot
     {
         EnsureDraft();
         if (_discounts.Count != 0)
-            throw new InvalidOperationException("All invoice lines must be added before basket discounts are applied.");
+            throw new InvalidOperationException("All invoice lines must be added before invoice discount snapshots are recorded.");
         var line = SalesInvoiceLine.Create(
             _lines.Count + 1, productId, productUnitId, sku, productNameAr, productNameEn,
             unitNameAr, unitNameEn, unitCode, quantity, baseQuantity, conversionFactorSnapshot,
