@@ -589,3 +589,16 @@ TD-20 §2 defines immutable Central history for Branch-owned POS facts, but the 
 The synchronized history contract preserves SourceBranchId and SourceRecordId with a unique source-identity key. Any FK between projected parent/child rows is local to Central; no cross-database FK or second editable authority is introduced. TD-32G now states that exact per-table projection columns, alternate keys and local FK tuples remain part of the final row-by-row Central/Branch physical package audit; this update does not claim that every such projection shape has already been fully specified or tested.
 
 This is an ownership/register reconciliation only. It adds no business table, Domain enum, numeric code or application behavior and does not authorize EF Core, DbContexts, DDL or migrations.
+
+
+
+## 14.12 Identity device/session projection naming clarification — 2026-12-03
+
+The Central/Branch ownership is unchanged; the inventory labels now name the actual Branch projection tables to avoid implying same-named mirrors:
+
+- Central `org.RegisteredDevices` remains authoritative. Branch stores only the approved snapshot-scoped device fields in the separate `org.BranchAccessSnapshotDevices` table.
+- Central `org.EmployeeSessions` remains authoritative for Central session/revocation records. Branch stores its minimal Offline session state in the separate `org.BranchEmployeeSessions` table.
+- No Branch copy of Central device master/session rows is created under the same table name. Branch tables retain only approved GUID correlations and minimal validation/session fields; no Central password hash, security stamp, reusable token or full employee directory is copied.
+- TD-32D defines the Branch table shapes and TD-14 the local snapshot relationships. Central authority remains with TD-32A/TD-15.
+
+This is a naming/ownership clarification only. It introduces no new table or credential design; the offline verifier cryptography/key-custody security gate remains open. It does not authorize EF mappings, DbContexts, DDL or migrations.
