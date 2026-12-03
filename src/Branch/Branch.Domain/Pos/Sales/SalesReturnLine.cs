@@ -31,10 +31,14 @@ public sealed class SalesReturnLine : EntityBase
     /// </summary>
     internal static SalesReturnLine Create(
         SalesInvoiceLine originalLine,
+        IReadOnlyCollection<SalesInvoiceDiscountLineAllocation> basketDiscountAllocations,
         decimal returnedQuantity,
         decimal previouslyReturnedQuantity)
     {
         ArgumentNullException.ThrowIfNull(originalLine);
+        ArgumentNullException.ThrowIfNull(basketDiscountAllocations);
+        if (basketDiscountAllocations.Any(x => x.SalesInvoiceLineId != originalLine.Id))
+            throw new ArgumentException("Basket discount allocations must belong to the original invoice line.", nameof(basketDiscountAllocations));
         if (returnedQuantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(returnedQuantity), "Returned quantity must be positive.");
         if (previouslyReturnedQuantity < 0)
@@ -42,21 +46,19 @@ public sealed class SalesReturnLine : EntityBase
         if (previouslyReturnedQuantity + returnedQuantity > originalLine.Quantity)
             throw new ArgumentOutOfRangeException(nameof(returnedQuantity), "Cumulative returned quantity cannot exceed the original sold quantity.");
 
-        // Allocate discount by cumulative returned quantity so partial returns reconcile exactly.
+        // Use the original line discount plus immutable basket allocations; never recalculate promotions.
+        var totalOriginalDiscount = originalLine.DiscountAmount + basketDiscountAllocations.Sum(x => x.AllocatedAmount);
         var previousCumulativeDiscount = Math.Round(
-            originalLine.DiscountAmount * previouslyReturnedQuantity / originalLine.Quantity,
+            totalOriginalDiscount * previouslyReturnedQuantity / originalLine.Quantity,
             3,
             MidpointRounding.AwayFromZero);
         var currentCumulativeDiscount = Math.Round(
-            originalLine.DiscountAmount * (previouslyReturnedQuantity + returnedQuantity) / originalLine.Quantity,
+            totalOriginalDiscount * (previouslyReturnedQuantity + returnedQuantity) / originalLine.Quantity,
             3,
             MidpointRounding.AwayFromZero);
         var discountSnapshot = currentCumulativeDiscount - previousCumulativeDiscount;
         var grossReturnedAmount = originalLine.UnitPrice * returnedQuantity;
-        var eligibleRefundAmount = Math.Round(
-            grossReturnedAmount - discountSnapshot,
-            3,
-            MidpointRounding.AwayFromZero);
+        var eligibleRefundAmount = grossReturnedAmount - discountSnapshot;
 
         return new SalesReturnLine
         {
