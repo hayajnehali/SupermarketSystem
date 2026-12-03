@@ -241,8 +241,8 @@
 | StocktakeId | uniqueidentifier | No | PK; UUID v4 |
 | BranchId | uniqueidentifier | No | FK → Central org.Branches |
 | StocktakeCode | nvarchar(50) | No | Unique Central reference |
-| StocktakeType | tinyint | No | Full / Partial / Surprise |
-| StocktakeStatus | tinyint | No | Draft / Freezing / Counting / Recount / Investigation / AwaitingClosure / Closed / Cancelled |
+| StocktakeType | tinyint | No | Full=1 / Partial=2 / Surprise=3 |
+| StocktakeStatus | tinyint | No | Draft=1 / Freezing=2 / Counting=3 / Recount=4 / Investigation=5 / AwaitingClosure=6 / Closed=7 / Cancelled=8 |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor |
 | StartedAtUtc | datetime2(3) | Yes | UTC |
@@ -366,7 +366,7 @@
 |---|---|---:|---|
 | StocktakeSessionEventId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
-| EventType | tinyint | No | Started / Cancelled / Closed / FreezeRequested / FreezeReleased |
+| EventType | tinyint | No | Started=1 / Cancelled=2 / Closed=3 / FreezeRequested=4 / FreezeReleased=5 |
 | ActorUserId | uniqueidentifier | No | Central actor |
 | OccurredAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | Yes | Required for cancellation and exception events |
@@ -424,7 +424,7 @@
 
 ### 7.6 `inventory.StocktakeScopeLineBatchSnapshots` — Central immutable freeze evidence
 
-TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot, ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
+TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot (Active=1 / Depleted=2 / Quarantined=3 / Expired=4 / Closed=5), ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
 
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together. Alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) supports exact variance-allocation FKs.
 - OnHandQuantitySnapshot is total physically held quantity and includes reserved, quarantined and other unavailable goods; the unavailable buckets remain separately visible only to authorized reconciliation users.
@@ -475,7 +475,7 @@ Each approved variance decision has one or more immutable batch/location allocat
 | DestinationBranchId | uniqueidentifier | No | FK → Central org.Branches |
 | RequestedByEmployeeId | uniqueidentifier | No | Branch employee GUID |
 | RequestedAtUtc | datetime2(3) | No | UTC |
-| TransferStatus | tinyint | No | Requested / Approved / Rejected / Dispatched / PartiallyReceived / Received / DifferenceReview / Closed |
+| TransferStatus | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / Dispatched=4 / PartiallyReceived=5 / Received=6 / DifferenceReview=7 / Closed=8 |
 | ApprovedByUserId | uniqueidentifier | Yes | Central approver |
 | ApprovedAtUtc | datetime2(3) | Yes | UTC |
 | DispatchedByUserId | uniqueidentifier | Yes | Central employee executing dispatch |
@@ -508,7 +508,7 @@ ReceivedQuantity, remaining quantity, destination batch identity and DifferenceQ
 |---|---|---:|---|
 | StockTransferEventId | uniqueidentifier | No | PK; UUID v4 |
 | StockTransferId | uniqueidentifier | No | FK → StockTransfers |
-| EventType | tinyint | No | Requested / Approved / Rejected / DispatchAuthorized / Dispatched / ReceiptAuthorized / Received / DifferenceRecorded / Closed |
+| EventType | tinyint | No | Requested=1 / Approved=2 / Rejected=3 / DispatchAuthorized=4 / Dispatched=5 / ReceiptAuthorized=6 / Received=7 / DifferenceRecorded=8 / Closed=9 |
 | ActorUserId | uniqueidentifier | No | Central employee |
 | OccurredAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | Yes | Reason/evidence |
@@ -534,7 +534,7 @@ ReceivedQuantity, remaining quantity, destination batch identity and DifferenceQ
 
 **Central synchronized projection**
 
-Central stores a read-only projection with CentralStockTransferBranchEventId Guid PK, StockTransferId FK, StockTransferLineId FK, SourceBranchId FK, SourceRecordId (Branch StockTransferBranchEventId), BranchRole, EventType, nullable CentralStockTransferReceiptLineId local FK to Central StockTransferReceiptLines (required for ReceiptApplied, NULL otherwise), CentralInventoryMovementId local composite FK to InventoryMovements (CentralInventoryMovementId, SourceBranchId), OccurredAtUtc, SourceOperationId, SourceVersion binary(8), SynchronizedAtUtc and RowVersion. Enforce unique (SourceBranchId, SourceRecordId), unique (SourceBranchId, SourceOperationId, StockTransferLineId, EventType), and filtered unique (SourceBranchId, StockTransferLineId) WHERE EventType=DispatchApplied. Multiple ReceiptApplied events are allowed for one transfer line but are unique per receipt authorization/operation. BranchRole must match the source/destination Branch on the Central StockTransfers header; no cross-database FK is introduced.
+Central stores a read-only projection with CentralStockTransferBranchEventId Guid PK, StockTransferId FK, StockTransferLineId FK, SourceBranchId FK, SourceRecordId (Branch StockTransferBranchEventId), BranchRole (Source=1 / Destination=2), EventType, nullable CentralStockTransferReceiptLineId local FK to Central StockTransferReceiptLines (required for ReceiptApplied, NULL otherwise), CentralInventoryMovementId local composite FK to InventoryMovements (CentralInventoryMovementId, SourceBranchId), OccurredAtUtc, SourceOperationId, SourceVersion binary(8), SynchronizedAtUtc and RowVersion. Enforce unique (SourceBranchId, SourceRecordId), unique (SourceBranchId, SourceOperationId, StockTransferLineId, EventType), and filtered unique (SourceBranchId, StockTransferLineId) WHERE EventType=DispatchApplied. Multiple ReceiptApplied events are allowed for one transfer line but are unique per receipt authorization/operation. BranchRole must match the source/destination Branch on the Central StockTransfers header; no cross-database FK is introduced.
 
 ### 8.3 `inventory.StockTransferReceiptLines` — Branch authoritative fact; Central synchronized projection
 
