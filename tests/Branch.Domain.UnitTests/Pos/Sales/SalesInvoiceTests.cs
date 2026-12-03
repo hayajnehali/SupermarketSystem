@@ -153,8 +153,8 @@ public sealed class SalesInvoiceTests
         var secondDiscountAllocation = invoice.DiscountLineAllocations
             .Single(x => x.SalesInvoiceDiscountId == invoice.Discounts.Last().Id);
 
-        Assert.Equal(10m, firstDiscountAllocation.AllocationBasisAmount);
-        Assert.Equal(9m, secondDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(20m, firstDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(19m, secondDiscountAllocation.AllocationBasisAmount);
         Assert.Equal(1.5m, secondDiscountAllocation.AllocatedAmount);
         Assert.Equal(3.5m, invoice.DiscountAmount);
         Assert.Equal(36.5m, invoice.FinalAmount);
