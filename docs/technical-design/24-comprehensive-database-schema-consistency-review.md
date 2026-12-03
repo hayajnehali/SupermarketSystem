@@ -829,3 +829,35 @@ The Inventory package comparison found a second Central batch-projection referen
 The final physical package must decide whether the Central batch projection's SourceStockTransferLineId is an actual same-database FK or only a correlation GUID. If it is a FK, retain the exact composite key and add the destination-batch provenance relationship explicitly to TD-14 and the final FK matrix. If it is correlation-only, revise the TD-32L wording and state the Application-level validation boundary. Do not infer a Branch-local FK from the Central transfer authority; the Branch source value remains governed by TD-18/TD-32E unless separately approved.
 
 This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.34 TD-32M StockTransferReceiptLine FK boundary corrected — 2026-12-03
+
+A cross-check of TD-14 §17 against the owner-approved TD-32M §§5.1–5.2 found that the relationship row for `StockTransferLines` → `StockTransferReceiptLines` incorrectly labeled the FK as Branch-local. TD-32M explicitly defines `StockTransferId` and `StockTransferLineId` on the Branch source receipt row as Central GUID correlations with no cross-database FK; the Central synchronized receipt projection has the local FKs to Central `StockTransfers` and `StockTransferLines`.
+
+TD-14 has been corrected to distinguish the two database copies:
+- Central `StockTransferLines` → Central `StockTransferReceiptLines` projection: Central-local FK.
+- Branch `StockTransferReceiptLines` → Branch `InventoryBatches` and `InventoryMovementLines`: Branch-local FKs.
+- Central `StockTransferReceiptLines` projection → Central `InventoryBatches` and `InventoryMovementLines` projections: Central-local FKs preserving same-database projection integrity.
+- Branch source `StockTransferId` and `StockTransferLineId` remain GUID correlations only; no Branch FK to Central transfer tables is created.
+
+This correction aligns TD-14 with TD-32M and does not change the approved table shapes or add any cross-database FK. It is documentation-only; final whole-package reconciliation and owner sign-off remain open.
+
+## 14.35 Central StockTransferLine source-batch FK references an undeclared alternate-key tuple — 2026-12-03
+
+TD-32L §5.2 specifies `StockTransferLines.CentralSourceInventoryBatchId` as a Central-local composite FK to `inventory.InventoryBatches(CentralInventoryBatchId, ProductId, ProductUnitId)`. However, TD-32L §3.1 declares the Central batch projection alternate keys as `(CentralInventoryBatchId, SourceBranchId)` and `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`; it does not declare the exact three-column referenced tuple used by §5.2. A SQL Server composite FK must reference a declared candidate key/unique key with the exact referenced column set.
+
+The transfer-line definition also does not list a duplicated SourceBranchId column; the branch identity is available through its parent `StockTransfers.SourceBranchId`. The package must therefore settle one exact enforceable tuple and make the key support explicit. Possible design directions include adding the exact alternate key required by the existing FK (if valid under the intended identity rules), or changing the FK shape to include the Branch identity in a way that is supported by the child table's columns/keys. Do not silently assume that a primary key on CentralInventoryBatchId makes every larger tuple a candidate key.
+
+TD-14 now labels the relationship as a Central-local FK as TD-32L intends, while linking the missing alternate-key detail to this open item. No alternate key or FK tuple has been changed or invented. Resolve this before final Central package sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+
+## 14.36 Supplier return quantity, cost and settlement physical checks — unresolved — 2026-12-03
+
+A focused comparison of TD-17 §§8.1–8.3, TD-32C §§7, 14 and 16, TD-26 §7 and TD-36 found that the Supplier Return model describes several row-local and aggregate invariants without a complete physical enforcement contract:
+
+- TD-17 §8.1 describes `SupplierReturnLines.ReturnQuantity` as positive and `UnitCostSnapshot` as the original batch cost. TD-26 §7 requires positive-quantity and non-negative-cost CHECK constraints where the invariant is row-local, but TD-32C's named CHECK inventory and TD-36 source index currently list only the return-reason code/detail constraints for SupplierReturnLines. The exact named predicates for `ReturnQuantity > 0` and `UnitCostSnapshot >= 0` are not specified.
+- TD-17 §8.3 says `SupplierReturnSettlements.SettlementAmount` is required when the compensation method has a monetary amount. The package does not define exactly which `SupplierReturnCompensationMethod` values require an amount, nor a named non-negative amount CHECK and its NULL/required predicate.
+- TD-32C §7 says return quantity cannot exceed the returnable quantity after prior returns, sales/stock issues and other dispositions. This is an aggregate/concurrent invariant, not a row-local CHECK. TD-26 §7 requires such caps to be enforced transactionally, but the Supplier Return package does not yet identify the exact Branch transaction/locking boundary that prevents concurrent returns or stock issues from consuming the same available quantity.
+- `SupplierReturnLines.PurchaseReceiptLineId` and `InventoryBatchId` both identify source receiving/batch provenance, but the current FK matrix treats the receipt-line GUID as a correlation unless separately approved and does not specify a composite integrity tuple proving that the selected batch originated from that exact receipt line. This must be reconciled with the already-open batch/product/unit and Central projection questions in §§14.29–14.30.
+
+Before final package sign-off, specify the row-local CHECK predicates and names, decide the compensation-method-to-amount rule, and define the transactionally protected returnable-quantity calculation and source receipt/batch identity rule. Do not infer new constraints, alternate keys or transaction semantics from descriptive column text alone. No schema shape, FK, CHECK name, DDL or migration is approved by this review.
