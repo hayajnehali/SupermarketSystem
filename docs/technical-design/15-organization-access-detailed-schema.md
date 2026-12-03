@@ -392,7 +392,7 @@ No Identity entities, DDL or migrations are created by this document.
 
 ## 7. Approval boundary and next step
 
-TD-15 specifies the first table group only. It does not create database tables or authorize migrations. After owner review, the next detailed group is Product Catalog, followed by Procurement, Inventory, Pricing, POS/Returns, Payments, Online/CRM/Fulfillment, Operations and Reporting.
+TD-15 specifies the first table group only. It does not create database tables or authorize migrations. Organization/Access and all subsequent module groups have since been reconciled with TD-13/TD-14 and TD-32A–TD-32M. The remaining design task is the final exhaustive Central/Branch package-level audit, closure of outstanding security/retention/provider/report evidence gates and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
