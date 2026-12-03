@@ -131,6 +131,9 @@ public sealed class SalesInvoice : AggregateRoot
             eligibleSalesInvoiceLineIds.Any(x => x == Guid.Empty) ||
             eligibleSalesInvoiceLineIds.Distinct().Count() != eligibleSalesInvoiceLineIds.Count)
             throw new ArgumentException("Eligible invoice line identities must be non-empty and unique.", nameof(eligibleSalesInvoiceLineIds));
+        if (sourceDefinitionId.HasValue && _discounts.Any(x =>
+            x.SourceType == sourceType && x.SourceDefinitionId == sourceDefinitionId))
+            throw new InvalidOperationException("The same discount definition cannot be applied twice to one invoice.");
 
         var eligibleLines = eligibleSalesInvoiceLineIds
             .Select(id => _lines.SingleOrDefault(x => x.Id == id)
