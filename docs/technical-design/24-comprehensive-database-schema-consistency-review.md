@@ -746,11 +746,12 @@ This pass is a focused cross-document consistency review, not proof of generated
 
 ## 14.27 Detailed-schema / physical-contract parity checkpoint — 2026-12-03
 
-Following the inventory-name coverage checkpoint in §14.25, targeted documentation reconciliation was completed and merged through PRs #187–#196. These changes bring canonical detailed schemas and relationship/physical supplements into closer parity with already approved decisions; they do not create new business scope or authorize persistence implementation.
+Following the inventory-name coverage checkpoint in §14.25, targeted documentation reconciliation was completed and merged through PRs #187–#198. These changes bring canonical detailed schemas and relationship/physical supplements into closer parity with already approved decisions; they do not create new business scope or authorize persistence implementation.
 
 Merged reconciliation outcomes:
 
 1. **Identity and Branch access (PR #187):** TD-15 now carries the approved role Identity fields and normalized-name uniqueness, employee-session activity timestamp and independent idle/offline boundaries, registered-device/active-Branch composite key, and Branch access-snapshot Central-verification timestamp/24-hour ceiling.
+   PR #198 also marks the obsolete TD-15 §4.4 database-enforced Employee/Customer XOR proposal as superseded by the approved unified Identity/profile-exclusivity contract, and clarifies TD-32D authority for Branch access-device snapshots and Branch-local employee sessions.
 2. **Product Catalog (PR #188):** TD-16 explicitly carries the approved effective-period CHECK predicates for product-unit conversions and composite-product components.
 3. **Procurement (PR #189):** TD-17 now states the exact supplier term/price/identifier checks and indexes, positive request/order/invoice quantities, non-negative monetary amounts, product/unit composite FKs and positive supplier-invoice due amounts.
 4. **Pricing and Promotions (PR #190):** TD-19 includes the full PromotionUsageQuotas and CouponUsageQuotas table contracts and PromotionVersions effective-period validation. TD-32F now consistently defines quota uniqueness by scope plus ValidFromUtc regardless of status, preserving revoked/exhausted history.
