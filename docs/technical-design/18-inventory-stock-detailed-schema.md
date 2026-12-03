@@ -97,8 +97,8 @@
 | BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
 | ExpiryDate | date | Yes | Required only if Product.RequiresExpiryTracking |
-| OriginalQuantity | decimal(18,3) | No | Accepted quantity initially posted |
-| UnitCost | decimal(18,3) | No | Immutable cost per inventory unit |
+| OriginalQuantity | decimal(18,3) | No | Accepted quantity initially posted in inventory base unit |
+| UnitCost | decimal(18,3) | No | Immutable cost per inventory base unit |
 | BatchStatus | tinyint | No | Active=1 / Quarantined=2 / Expired=3 / Depleted=4 / Closed=5; CHECK BatchStatus IN (1,2,3,4,5) |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -122,10 +122,10 @@
 | ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
 | WarehouseLocationId | uniqueidentifier | No | FK → local WarehouseLocations |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
-| OnHandQuantity | decimal(18,3) | No | Physically held quantity |
-| ReservedQuantity | decimal(18,3) | No | Quantity reserved for approved orders |
-| QuarantinedQuantity | decimal(18,3) | No | Quantity excluded due to quarantine |
-| OtherUnavailableQuantity | decimal(18,3) | No | Other approved non-sellable quantity |
+| OnHandQuantity | decimal(18,3) | No | Physically held quantity in inventory base unit |
+| ReservedQuantity | decimal(18,3) | No | Quantity reserved for approved orders in inventory base unit |
+| QuarantinedQuantity | decimal(18,3) | No | Quantity excluded due to quarantine in inventory base unit |
+| OtherUnavailableQuantity | decimal(18,3) | No | Other approved non-sellable quantity in inventory base unit |
 | UpdatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -170,7 +170,7 @@
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | SourceLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
 | DestinationLocationId | uniqueidentifier | Yes | FK → local WarehouseLocations |
-| Quantity | decimal(18,3) | No | Positive movement quantity |
+| Quantity | decimal(18,3) | No | Positive movement quantity in inventory base unit |
 | UnitCostSnapshot | decimal(18,3) | No | Batch cost snapshot |
 | LineValue | decimal(18,3) | No | Quantity × cost under approved precision rules |
 | SourceStocktakeVarianceDecisionAllocationId | uniqueidentifier | Yes | Required and unique for StocktakeAdjustment lines; NULL for other movement types |
