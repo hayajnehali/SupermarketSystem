@@ -304,6 +304,8 @@ A branch database does not contain the full Central employee directory. It conta
 - No FK to Central EmployeeId, RoleId, PermissionId or BranchId.
 - Do not put password hashes, OTPs, access tokens or reusable credentials in these tables. The secure Offline authentication verifier is not designed in TD-15.
 
+**Branch physical extension authority:** TD-32D extends this original TD-15 snapshot model with `org.BranchAccessSnapshotDevices` and the separate Branch-local `org.BranchEmployeeSessions` table, and supplies their complete physical columns, local relationships, constraints and lifecycle rules. Use TD-32D §§2–3 for the complete Branch package; the absence of these later-approved tables from the original TD-15 table list is not an inventory omission.
+
 ### 3.11 `org.RuntimePolicies` — Central
 
 | Column | SQL Server type | Null | Rule |
@@ -371,13 +373,16 @@ TD-29 selects one ASP.NET Core Identity user store for Employee and Customer acc
 - Branch databases never store Central password hashes, Identity security stamps, refresh-token secrets or reusable Central credentials.
 - Branch Offline employee authentication uses a separately designed, protected and time-bounded verifier artifact; its cryptographic construction remains deferred to a focused threat review.
 
-### 4.4 Database enforcement gate
+### 4.4 Database enforcement boundary — superseded historical wording
 
-- SQL Server CHECK constraints cannot inspect another table. Unique FKs on each profile prevent duplicate profiles of the same type but do not alone prevent one user from having both profile types.
-- Before physical schema approval, select and test a database-enforced cross-profile XOR mechanism (for example a shared account-subtype registry or an equivalent transactionally enforced constraint strategy). Application validation alone is not sufficient.
-- The exact physical Identity columns and optional relationship tables must be reconciled with TD-13, TD-14, TD-22 and TD-29 before implementation.
+**The earlier database-enforced cross-profile XOR proposal below is superseded by the owner-approved TD-29 decision and TD-32A §2. Do not treat it as an open design requirement.**
 
-No Identity entities, DDL or migrations are created by this document.
+- The approved Employee/Customer profile-exclusivity rule is enforced by Application Layer use cases: validate `auth.Users.AccountType`, reject creation/linking of the opposite profile, and create the Identity account plus its matching profile atomically in one Central database transaction.
+- No cross-table XOR CHECK, trigger, shared account-subtype registry or equivalent database enforcement mechanism is required or approved.
+- Unique required `UserId` FKs on `org.Employees` and `crm.Customers` enforce at most one profile of each type; the application workflow enforces that a user has only the profile matching AccountType. Direct writes that bypass the approved application use cases can violate this invariant; that limitation is explicitly accepted by TD-29.
+- TD-32A is authoritative for the Central Identity physical mapping. TD-32D is authoritative for Branch-local access snapshot extensions, device snapshots and offline employee-session persistence. The optional Identity relationship tables remain limited to the features approved in TD-32A §5.
+
+This subsection is retained for decision traceability only. It does not create Identity entities, DDL or migrations.
 
 ## 5. Requirement traceability
 
