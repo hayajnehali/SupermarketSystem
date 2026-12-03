@@ -400,15 +400,14 @@ These are technical modeling tasks, not requests to reopen approved business pol
 6. Define retention, archival, privacy classification and file-storage references before implementation.
 7. Resolve any discrepancy between the BRS index's historical review status and the owner-approved decision records by using the latest explicit owner-approved decisions; do not treat a document's old index label as a new business decision.
 
-## 8. Next design sequence
+## 8. Current design sequence and completion boundary
 
-1. Review and approve/correct this inventory and its Central/Branch ownership labels.
-2. Produce the ER model and relationship/cardinality map for all modules.
-3. Validate the full model against BRS requirement IDs and approved decision records.
-4. Review PK/FK types, unique constraints, check constraints, delete behavior, indexes and concurrency boundaries.
-5. Split the approved schema into dependency-ordered table groups for detailed design.
-6. Produce EF Core entities/configurations only after the logical relationships and table ownership are approved.
-7. Generate SQL migrations only after the physical schema and deployment topology are approved.
+1. TD-13 table inventory and Central/Branch ownership labels are the approved logical baseline; the current inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder.
+2. TD-14 supplies the logical relationship/cardinality map. It has been reconciled with the detailed module specifications TD-15–TD-23 and physical supplements TD-32A–TD-32M.
+3. The module-level cross-document reconciliation is recorded in TD-24 and TD-32. The latest merged group closures are PR #164 (Online/CRM/Fulfillment), PR #165 (Operations/Maintenance/Alerts/Audit/Reporting) and PR #166 (Inventory/Stocktake/Transfers/Quarantine/Disposal).
+4. The next design task is one exhaustive Central and Branch package-level audit of every PK/FK/alternate key, unique/filtered index, CHECK, delete behavior, concurrency boundary, projection/source GUID, Outbox/Inbox command and synchronization contract.
+5. Close outstanding security, retention/privacy, provider-compatibility, report-formula and SQL Server evidence gates, then obtain explicit owner approval of both frozen physical packages.
+6. Produce EF Core entities/configurations and DbContexts only after the complete Central and Branch physical packages are reconciled and approved; generate separate SQL migrations only after that approval.
 
 **No database table has been created by this document. No EF Core code, DDL, or migration is authorized by this inventory.**
 
@@ -445,6 +444,13 @@ Add Branch-owned `payments.RefundExecutions` as the immutable cash handover reco
 TD-32L also defines Branch-originated `inventory.StockIncreaseRequests` with a Central review projection and Central-owned `inventory.StockIncreaseRequestDecisions`; the request source remains Branch and approval authority remains Central.
 
 
-## 10. TD-32M inventory table reconciliation — 2026-11-29
+## 10. TD-32M inventory table reconciliation — 2026-12-03
 
 TD-32M adds the Central `StocktakeScopeLineBatchSnapshots` and `StocktakeVarianceDecisionAllocations` tables and the Branch-authoritative `StockTransferReceiptLines` table with a synchronized Central projection. Stock quantities and stocktake scopes use the Product inventory base unit; reservations retain the commercial order unit and immutable conversion evidence. The complete column/FK/index definitions are in TD-32M and supersede the earlier one-receipt-per-transfer-line inventory listing.
+
+
+## 11. Final inventory reconciliation checkpoint — 2026-12-03
+
+The current 226-entry inventory has been cross-checked against TD-14 relationships, TD-15–TD-23 detailed module schemas, TD-32A–TD-32M physical mappings and TD-34 stable numeric codes. The module-level reconciliation is complete, including the Online/CRM, Operations and Inventory closures merged in PRs #164–#166. No new table is introduced by this checkpoint.
+
+The remaining task is package-level validation: prove every inventory entry has exactly one approved authority/placement and a complete physical definition; every physical table appears in TD-13; every relationship is represented in TD-14 or explicitly documented as a cross-database GUID correlation; and every persisted status/type/reason code maps to a named physical CHECK contract. Final owner approval of both physical packages remains required before EF Core, DDL or migrations.
