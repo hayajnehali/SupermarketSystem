@@ -889,7 +889,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 ## 15. Approval boundary and next step
 
-TD-22 specifies Online Orders, Customer, Loyalty and Fulfillment only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Expenses, Payroll Tracking, Maintenance, Alerts, Audit and Reporting, followed by a full schema consistency review.
+TD-22 specifies Online Orders, Customer, Loyalty and Fulfillment only. It does not create SQL tables, EF Core entities, DDL or migrations. Online/CRM/Fulfillment and Operations/Maintenance/Alerts/Audit/Reporting have since been reconciled with the Inventory/Stocktake/Transfers/Quarantine/Disposal physical contracts. The remaining design task is the final package-level Central/Branch schema audit and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
