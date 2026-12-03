@@ -750,3 +750,9 @@ A targeted comparison of TD-17 and TD-32C against the TD-13 module inventory and
 TD-14 already contains the PurchaseOrderRevisions relationship in §15 and the SupplierPaymentAllocations relationships in §15. The three SupplierProductIdentifiers relationships were not explicit and have now been added: Supplier → SupplierProductIdentifiers, Product → SupplierProductIdentifiers, and the optional composite ProductUnit relationship `(ProductId, ProductUnitId)` which ensures the unit belongs to the same product. The physical mapping and key semantics remain those already approved in TD-17 and TD-32C §15.1.
 
 This is an inventory placement and relationship-documentation correction only. It does not add a table, change the 226-entry inventory count, change approved table shapes or business rules, or authorize EF Core mappings, DbContexts, DDL, migrations or deployment. The global row-by-row Central/Branch reconciliation and final owner sign-off remain open.
+
+## 14.28 Procurement FK matrix Markdown correction — 2026-12-03
+
+A focused format scan of TD-32C §16.2 found one literal backslash-n sequence between two table rows. It prevented the `auth.Users` → `PurchaseOrderRevisions` actor-FK row from rendering as a separate Markdown table row. The literal sequence has been replaced with a real line break; the row content and approved FK/delete-action semantics are unchanged. No schema, key, delete action, actor boundary or implementation decision changed.
+
+This is a documentation formatting correction only. It does not create EF Core mappings, DbContexts, DDL, migrations or deployed SQL constraints. The Procurement row-by-row review and final whole-package Central/Branch reconciliation remain open.
