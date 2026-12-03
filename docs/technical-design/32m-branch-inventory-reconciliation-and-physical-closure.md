@@ -82,7 +82,7 @@ A variance decision must identify exactly which batch/location balance is change
 | CentralInventoryBatchId | uniqueidentifier | Yes | Required for types 1 and 2; NULL only for type 3 |
 | CentralWarehouseLocationId | uniqueidentifier | No | Target location in the stocktake Branch |
 | AllocatedQuantity | decimal(18,3) | No | Positive quantity in inventory base unit |
-| UnitCostSnapshot | decimal(18,3) | No | Required for type 3; for types 1/2 must equal frozen batch cost |
+| UnitCostSnapshot | decimal(18,3) | No | Cost per inventory base unit; required for type 3; for types 1/2 must equal frozen batch cost |
 | CostBasisCode | tinyint | Yes | Required for type 3; SupplierEvidence=1 / TransferEvidence=2 / CentralApprovedValuation=3 |
 | CostBasisReference | nvarchar(300) | Yes | Supporting source/evidence reference |
 | NewBatchExpiryDate | date | Yes | Required for expiry-tracked Product when type 3 |
@@ -130,7 +130,7 @@ Constraints:
 - Unique ReceiptAuthorizationId and unique OperationId; one Branch receipt fact can be committed for an authorization only once.
 - Unique InventoryBatchId and InventoryMovementLineId, plus alternate key (StockTransferReceiptLineId, InventoryBatchId).
 - Receipt row, destination InventoryBatch, immutable InventoryMovement/lines, InventoryBalances, Inbox/ProcessedOperations and Outbox event commit atomically. The movement header uses SourceTransactionType=StockTransferReceiptLine, SourceTransactionId=StockTransferReceiptLineId and the same OperationId/OccurredAtUtc/ActorEmployeeId as the receipt row.
-- The destination batch OriginalQuantity equals this installment's ReceivedQuantity and never changes. Its UnitCost is copied from the authorized source batch cost snapshot.
+- The destination batch OriginalQuantity in inventory base unit equals this installment's ReceivedQuantity and never changes. Its UnitCost is copied from the authorized source batch cost snapshot.
 - InventoryBatches.SourceStockTransferLineId remains a non-unique lineage correlation. Add nullable SourceStockTransferReceiptLineId with a unique filtered index; it identifies exactly one installment and is the authoritative one-batch-per-receipt link. Preserve original supplier-receipt lineage where it exists.
 - A receipt installment cannot exceed the remaining authorized/dispatched quantity unless a separate Central over-receipt exception explicitly authorizes it.
 
