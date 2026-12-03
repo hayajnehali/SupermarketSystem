@@ -58,6 +58,8 @@
 |---|---|---:|---|
 | ExpenseRequestId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
+| RequestNumber | nvarchar(50) | No | Stable request number; unique within SourceBranchId |
+| OperationId | uniqueidentifier | No | Stable Branch operation/idempotency GUID; unique with SourceBranchId |
 | ExpenseCategoryId | uniqueidentifier | No | Central category GUID |
 | EstimatedAmount | decimal(18,3) | No | Positive estimated amount |
 | CurrencyCode | char(3) | No | JOD |
@@ -80,7 +82,8 @@
 | ContentType | nvarchar(100) | No | Validated media type |
 | UploadedByEmployeeId | uniqueidentifier | No | Actor |
 | UploadedAtUtc | datetime2(3) | No | UTC |
-| DocumentHash | binary(32) | No | SHA-256 |
+| DocumentHash | binary(32) | No | SHA-256 of exact uploaded bytes |
+| SizeBytes | bigint | No | Positive file size; validate against shared upload policy |
 
 ### 3.4 `operations.ExpenseApprovals` — Central
 
@@ -89,6 +92,7 @@
 | ExpenseApprovalId | uniqueidentifier | No | PK; UUID v4 |
 | ExpenseRequestId | uniqueidentifier | No | FK → Central ExpenseRequests |
 | Decision | tinyint | No | Approve / Reject / ReturnForCorrection |
+| ApprovedAmount | decimal(18,3) | Yes | Required for Approve; positive and no greater than the current requested estimate |
 | DecisionReason | nvarchar(1000) | No | Required reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
@@ -99,7 +103,8 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | ExpenseExecutionId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
-| ExpenseRequestId | uniqueidentifier | No | Request GUID |
+| ExpenseRequestId | uniqueidentifier | No | Request GUID; UNIQUE so one request can be executed at most once |
+| OperationId | uniqueidentifier | No | Stable execution operation/idempotency GUID; unique with SourceBranchId |
 | ActualAmount | decimal(18,3) | No | Actual executed amount |
 | CurrencyCode | char(3) | No | JOD |
 | ExecutedByEmployeeId | uniqueidentifier | No | Branch employee |
@@ -112,10 +117,14 @@
 
 **Constraints and rules**
 - ExpenseCategory → ExpenseRequests is 1:N.
-- ExpenseRequest → Documents and Approvals is 1:N.
-- An expense cannot be purchased or paid before a Central Approve decision exists.
+- ExpenseRequest → Documents and Approvals is 1:N; approvals are immutable decision history.
+- ExpenseRequest → ExpenseExecutions is 1:0..1; enforce UNIQUE ExpenseRequestId in each Branch database and its Central projection.
+- An expense cannot be purchased or paid before a Central Approve decision exists. ApprovedAmount is mandatory for an Approve decision and cannot exceed the current requested estimate.
+- If the expected amount changes, the Branch must submit a revised request for a new Central decision; previous decisions remain historical and are not overwritten.
+- Execution is blocked if the actual amount differs from the currently approved amount until Central records a new decision against the revised request.
+- Stable (SourceBranchId, OperationId) keys make request and execution synchronization idempotent; duplicate delivery returns the existing outcome.
 - After approval and execution, Branch records actual amount and uploads final invoice/payment proof; Central reviews the completed record.
-- ExpenseRequests and ExpenseExecutions preserve Branch origin GUIDs when synchronized.
+- ExpenseRequests and ExpenseExecutions preserve Branch origin GUIDs when synchronized. Expense document bytes remain in protected object storage; Central receives metadata and access-controlled references.
 - An expense is not financially approved/completed until Central review is recorded.
 - No general ledger or accounts-payable module is implied.
 
@@ -176,7 +185,7 @@ Before columns or supporting tables are designed, the project owner must approve
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | MaintainableAssetId | uniqueidentifier | No | PK; UUID v4 |
-| AssetCode | nvarchar(50) | No | Unique stable asset code |
+| AssetCode | nvarchar(50) | No | Stable asset code; UNIQUE (BranchId, AssetCode), immutable after activation |
 | BranchId | uniqueidentifier | No | FK → org.Branches |
 | AssetType | tinyint | No | POSDevice / Printer / Scale / NetworkDevice / Refrigerator / Other |
 | Name | nvarchar(150) | No | Asset display name |
@@ -214,6 +223,10 @@ Before columns or supporting tables are designed, the project owner must approve
 | AssignedByUserId | uniqueidentifier | No | Central actor |
 | AssignedAtUtc | datetime2(3) | No | UTC |
 | AssignmentStatus | tinyint | No | Assigned / Reassigned / Completed / Cancelled |
+| AssignmentScope | nvarchar(1000) | No | Required scope of work |
+| Priority | tinyint | No | Required assignment priority |
+| AssignmentReason | nvarchar(1000) | No | Required reason for assignment/reassignment |
+| EffectiveAtUtc | datetime2(3) | No | UTC effective time |
 | Notes | nvarchar(1000) | Yes | Assignment notes |
 
 ### 6.4 `maintenance.MaintenanceWorkLogs` — Central workflow; technician report and Branch confirmation
@@ -228,9 +241,11 @@ Before columns or supporting tables are designed, the project owner must approve
 | CurrencyCode | char(3) | No | JOD |
 | TechnicianReportedAtUtc | datetime2(3) | No | UTC |
 | TechnicianReportReference | nvarchar(500) | Yes | Protected report reference |
-| BranchOperationalConfirmation | bit | Yes | Branch confirms device returned to service |
+| BranchOperationalConfirmation | bit | Yes | Branch-originated confirmation that device is operational again; synchronized to Central |
 | ConfirmedByEmployeeId | uniqueidentifier | Yes | Branch employee |
-| ConfirmedAtUtc | datetime2(3) | Yes | UTC |
+| ConfirmedAtUtc | datetime2(3) | Yes | UTC; Branch event time |
+| ConfirmationOperationId | uniqueidentifier | Yes | Stable Branch idempotency GUID |
+| ConfirmationNotes | nvarchar(1000) | Yes | Branch confirmation details |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 6.5 `maintenance.MaintenanceDocuments` and `MaintenanceRequestEvents`
@@ -263,10 +278,12 @@ Before columns or supporting tables are designed, the project owner must approve
 **Constraints and rules**
 - MaintainableAsset → MaintenanceRequests is 1:N where an asset record exists.
 - MaintenanceRequest → Assignments, WorkLogs, Documents and Events is 1:N.
-- Branch submits device/asset, location, fault description, urgency and photo/video evidence.
-- Central reviews, assigns technician/provider and follows the request through completion.
-- Technician reports work and cost; Branch confirms the device is operational again; Central reviews and closes.
-- The complete chronological history is preserved.
+- AssetCode is unique only within its owning Branch.
+- Branch submits device/asset, location, fault description, urgency and photo/video evidence. MaintainableAssetId remains optional for unregistered equipment.
+- Central reviews, assigns technician/provider and follows the request through completion. Each assignment/reassignment preserves scope, priority, reason, effective time and actor.
+- Technician work descriptions, reports and costs are Central-originated facts. Operational-ready confirmation is a separate Branch-originated fact carried in the Branch copy/projection of the work-log record and synchronized idempotently to Central.
+- Branch confirmation does not close the request. Only Central may perform final review and closure after considering the technician report and Branch confirmation.
+- The complete chronological history is preserved; confirmation corrections are new audited events, not destructive rewrites.
 
 ## 7. Central alert definitions, events and recipient actions
 
@@ -291,6 +308,7 @@ Before columns or supporting tables are designed, the project owner must approve
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | AlertEventId | uniqueidentifier | No | PK; UUID v4 |
+| EventKey | uniqueidentifier | No | Stable source-event idempotency key; UNIQUE |
 | AlertDefinitionId | uniqueidentifier | No | FK → AlertDefinitions |
 | SourceEntityType | nvarchar(80) | No | Stable source module/entity type |
 | SourceEntityId | uniqueidentifier | Yes | Source entity GUID |
@@ -318,15 +336,15 @@ Before columns or supporting tables are designed, the project owner must approve
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| AlertDeliveryId | uniqueidentifier | No | PK; UUID v4 |
+| AlertDeliveryId | uniqueidentifier | No | PK; UUID v4; one immutable delivery-attempt record |
 | AlertRecipientId | uniqueidentifier | No | FK → AlertRecipients |
 | Channel | tinyint | No | InApp / Email / MobilePush |
-| DeliveryStatus | tinyint | No | Pending / Sent / Failed |
-| AttemptCount | int | No | Non-negative |
-| LastAttemptAtUtc | datetime2(3) | Yes | UTC |
-| DeliveredAtUtc | datetime2(3) | Yes | UTC |
-| ProviderReference | nvarchar(150) | Yes | Provider reference |
-| FailureReason | nvarchar(500) | Yes | Sanitized reason |
+| AttemptNumber | int | No | Positive attempt sequence; UNIQUE with (AlertRecipientId, Channel) |
+| AttemptedAtUtc | datetime2(3) | No | UTC; time this attempt was dispatched |
+| DeliveryStatus | tinyint | No | Pending / Sent / Failed for this attempt |
+| DeliveredAtUtc | datetime2(3) | Yes | UTC when this attempt succeeded |
+| ProviderReference | nvarchar(150) | Yes | Provider reference for this attempt |
+| FailureReason | nvarchar(500) | Yes | Sanitized failure reason for this attempt |
 
 ### 7.5 `alerts.AlertAcknowledgements` and `AlertActions` — Central
 
@@ -352,8 +370,10 @@ Before columns or supporting tables are designed, the project owner must approve
 | RecordedAtUtc | datetime2(3) | No | UTC |
 
 **Constraints and rules**
-- AlertDefinition → Events → Recipients → Deliveries is 1:N.
-- Recipient has at most one acknowledgement; acknowledgement may have multiple actions/notes.
+- AlertDefinition → Events → Recipients → DeliveryAttempts is 1:N at each parent-child boundary.
+- Each AlertEvent has a unique EventKey; duplicate source-event ingestion resolves to the existing event.
+- Each AlertRecipient may have multiple delivery-attempt rows per channel. Every attempt is append-only and unique by (AlertRecipientId, Channel, AttemptNumber); a retry inserts a new row and never overwrites an earlier attempt.
+- Recipient has at most one acknowledgement (1:0..1); acknowledgement may have multiple actions/notes.
 - Reading/acknowledging an alert never deletes it or its delivery history.
 - Central configures alert types, importance, channels and recipients.
 - Internal alerts support InApp, Email and MobilePush as approved; this is separate from customer order notifications (Website/Email only).
@@ -441,6 +461,7 @@ Before columns or supporting tables are designed, the project owner must approve
 |---|---|---:|---|
 | ReportRunRecordId | uniqueidentifier | No | PK; UUID v4 |
 | ReportCode | nvarchar(80) | No | Stable report identifier |
+| ReportVersion | int | No | Positive immutable calculation/contract version |
 | RequestedByUserId | uniqueidentifier | No | Central user |
 | BranchFilterId | uniqueidentifier | Yes | Optional Central Branch FK |
 | ProductFilterId | uniqueidentifier | Yes | Optional central Product GUID |
@@ -449,12 +470,18 @@ Before columns or supporting tables are designed, the project owner must approve
 | FilterPayload | nvarchar(max) | Yes | Validated additional filters |
 | RunStatus | tinyint | No | Queued / Running / Completed / Failed |
 | RequestedAtUtc | datetime2(3) | No | UTC |
+| StartedAtUtc | datetime2(3) | Yes | UTC |
 | CompletedAtUtc | datetime2(3) | Yes | UTC |
-| OutputReference | nvarchar(500) | Yes | Protected export reference |
+| RowCount | bigint | Yes | Non-negative result row count |
+| CorrelationId | uniqueidentifier | No | End-to-end report execution trace |
+| OutputReference | nvarchar(500) | Yes | Protected object-storage reference |
+| OutputExpiresAtUtc | datetime2(3) | Yes | UTC export expiry; access/retention policy remains centrally governed |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and rules**
-- ReportRunRecords is optional and records execution/filter history only; it is not a reporting fact table.
+- ReportRunRecords is optional and records versioned execution/filter history only; it is not a reporting fact table.
+- Long-running reports run asynchronously and idempotently. Output files remain in protected object storage; SQL stores only the protected reference and expiry metadata.
+- Each report's formula, rounding, filters, treatment of returns/discounts/costs and source-data lineage must be defined and validated before implementation; this schema does not invent report formulas.
 - Central Administration alone can access sales, profit and inventory management reports.
 - Reports support company-wide and per-branch views, with Central-selected period and filters for branch, period and product.
 - Profit reporting uses actual batch cost/issue history from Inventory; do not introduce weighted-average costing.
@@ -527,3 +554,15 @@ Use `ActorId uniqueidentifier NULL` consistently in `audit.AuditEntries` in Cent
 - ActorId is the identifier in that namespace; nullable only for an unauthenticated/system event that has no stable actor identity.
 - Do not add a universal FK from ActorId to auth.Users. Where an actor is guaranteed to be a Central user, the Application Layer validates the identity; service/system identities use their own registered identity namespace.
 - TD-32J and the audit index use the same column name `ActorId`; index (ActorId, OccurredAtUtc).
+
+
+## 15. Operations / Maintenance / Alerts / Reporting physical reconciliation — OWNER APPROVED (2026-12-03)
+
+The owner approved the following physical-contract reconciliation, reflected across TD-23, TD-32J, TD-13, TD-14 and TD-24:
+
+1. **Expenses:** Expense requests carry stable request and operation identifiers. Central approval records the approved amount. A request may be executed at most once; Branch execution and its Central projection preserve source identity and are idempotent. A changed amount requires a revised request and a new Central decision before execution proceeds.
+2. **Maintenance:** Asset codes are unique within a Branch. Technician work logs/costs are Central-originated facts; operational-ready confirmation is Branch-originated evidence synchronized to Central. Branch confirmation is not final closure; Central retains closure authority.
+3. **Alerts:** Each source event has a stable unique EventKey. Every channel delivery attempt is a separate append-only row, with attempt number, timestamp and outcome; retries insert new rows. A recipient may acknowledge an alert at most once, while subsequent actions remain a one-to-many history.
+4. **Reporting:** Report execution records carry report version, start/completion timestamps, row count, correlation ID and protected export reference/expiry metadata. Reports remain Central-only relational read models, with formulas and source lineage specified per report before implementation.
+
+These changes reconcile existing table contracts; they do not introduce a new business module or payroll scope. No EF Core entities, DbContexts, DDL or migrations are authorized by this documentation approval. SQL Server uniqueness, idempotency, append-only and concurrency behavior remain implementation evidence gates.
