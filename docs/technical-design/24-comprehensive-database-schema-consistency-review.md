@@ -12,11 +12,10 @@ The logical database design is now organized into a complete inventory, a relati
 
 | Review item | Result |
 |---|---|
-| TD-13 inventory rows | 228 unique table entries (current corrected count; final global reconciliation remains open) |
+| TD-13 inventory rows | 226 unique table entries |
 | Synchronization infrastructure tables | 5, specified physically in TD-12 |
-| Domain table candidates (including the PayrollTrackingRecords placeholder) | 223 |
-| Fully specified domain tables | 222 |
-| Domain tables with detailed schema in TD-15–TD-23 | 205 PK declarations audited directly; additional physical supplements remain separately reconciled |
+| Domain table candidates (including the PayrollTrackingRecords placeholder) | 221 |
+| Domain tables with detailed schema in TD-15–TD-23 | 205 |
 | Payroll tracking | 1 Central placeholder; intentionally not column-designed until the approved FIN-03 scope is mapped |
 | Relationship references in TD-14 | All referenced domain tables exist in TD-13 |
 | Primary-key declarations in TD-15–TD-23 | 205 checked; all `uniqueidentifier` |
@@ -24,14 +23,14 @@ The logical database design is now organized into a complete inventory, a relati
 | Malformed Markdown table rows in reviewed schemas | None found in this review |
 | Cross-database SQL foreign keys | Prohibited; cross-site references are GUID correlations/contracts |
 
-**Conclusion:** The corrected TD-13 inventory contains 228 unique entries: 222 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The count was increased after the Procurement reconciliation identified two already-designed tables omitted from the inventory: `procurement.SupplierProductIdentifiers` and `procurement.SupplierPaymentAllocations`. The 205 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema. The 228 count is the current corrected inventory count, not a declaration that the whole-package row-by-row audit is complete.
+**Conclusion:** The current TD-13 inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The 205 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema.
 
 ## 2. Documents covered
 
 | Document | Purpose | Review result |
 |---|---|---|
 | TD-12 | Physical SQL Server schema for durable synchronization | Five infrastructure tables; Guid PK convention |
-| TD-13 | Complete candidate table inventory | 228 unique entries after adding the two previously omitted Procurement tables; includes the five approved addendum tables, three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots; no generic reporting-read-model pseudo-table |
+| TD-13 | Complete candidate table inventory | 226 unique entries; includes the five approved addendum tables, three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots; no generic reporting-read-model pseudo-table |
 | TD-14 | Logical relationships/cardinalities and local FK boundaries | All referenced domain tables resolve to TD-13 |
 | TD-15 | Organization, employee, identity integration and access snapshots | Detailed |
 | TD-16 | Product catalog | Detailed |
@@ -744,12 +743,10 @@ The review found one stale authority statement in TD-15 §4.4 and one missing cr
 
 This pass is a focused cross-document consistency review, not proof of generated SQL or deployed constraints. The offline credential-verifier cryptographic design/threat review remains open, as do the exact customer token format/claims and access/refresh lifetimes. No EF Core mappings, DbContexts, DDL, migrations, runtime behavior or implementation authorization are created by this review. The whole-package row-by-row audit and final Central/Branch owner sign-off remain mandatory.
 
-## 14.27 Procurement inventory and relationship omissions corrected — 2026-12-03
+## 14.27 Procurement inventory placement and relationship reconciliation — 2026-12-03
 
-A cross-check of the already-approved TD-17 and TD-32C Procurement designs against TD-13 and TD-14 found two tables present in the detailed/physical design but absent from the TD-13 inventory: `procurement.SupplierProductIdentifiers` and `procurement.SupplierPaymentAllocations`. Both tables already had approved definitions and physical mappings; this correction does not introduce new business scope or alter their approved shapes. TD-13 now lists both tables with their Central ownership and purposes.
+A targeted comparison of TD-17 and TD-32C against the TD-13 module inventory and TD-14 relationship map found that `procurement.SupplierProductIdentifiers` was already present in TD-13, but had been placed under the Product Catalog subsection rather than Suppliers and Procurement. Its inventory row has been moved to TD-13 §3.3 without changing the 226-entry inventory count. `procurement.SupplierPaymentAllocations` was already recorded in the TD-13 TD-32 reconciliation addendum (§6); its absence from the main §3.3 list is therefore not a missing inventory entry, and no duplicate row has been added.
 
-The same check found that TD-14 did not explicitly list the three already-defined `SupplierProductIdentifiers` relationships. TD-14 now records the Central FK from Suppliers, the Central FK from Products, and the optional composite ProductUnit relationship `(ProductId, ProductUnitId)` so the selected unit must belong to the same product. The PurchaseOrderRevisions relationship was checked separately and is already present in TD-14 §15; no duplicate row was added. `SupplierPaymentAllocations` relationships were already present in TD-14 §15.
+TD-14 already contains the PurchaseOrderRevisions relationship in §15 and the SupplierPaymentAllocations relationships in §15. The three SupplierProductIdentifiers relationships were not explicit and have now been added: Supplier → SupplierProductIdentifiers, Product → SupplierProductIdentifiers, and the optional composite ProductUnit relationship `(ProductId, ProductUnitId)` which ensures the unit belongs to the same product. The physical mapping and key semantics remain those already approved in TD-17 and TD-32C §15.1.
 
-The corrected TD-13 inventory now contains 228 entries: 222 fully specified domain tables, five TD-12 synchronization tables and one intentionally deferred PayrollTrackingRecords placeholder. This supersedes the prior 226-entry count for current inventory reporting; earlier dated checkpoints remain historical records. The count must still be treated as provisional until the remaining whole-package reconciliation checks every module's table set, columns, keys, indexes, CHECK predicates, precision, projection identity, synchronization and transaction boundaries.
-
-Documentation only. No table shape, business rule, ownership, EF Core mapping, DbContext, DDL, migration, SQL deployment or runtime behavior changed. Final Central/Branch package reconciliation and explicit owner sign-off remain mandatory.
+This is an inventory placement and relationship-documentation correction only. It does not add a table, change the 226-entry inventory count, change approved table shapes or business rules, or authorize EF Core mappings, DbContexts, DDL, migrations or deployment. The global row-by-row Central/Branch reconciliation and final owner sign-off remain open.
