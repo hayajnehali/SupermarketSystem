@@ -185,6 +185,10 @@
 - Returns, disposal and stocktake/manual adjustments post new movements; posted movement rows are not edited or deleted.
 - For StocktakeAdjustment, each movement line carries one unique SourceStocktakeVarianceDecisionAllocationId; every allocation maps to exactly one adjustment movement line and, for a new-batch allocation, one new batch.
 - A unique operation/source-purpose key prevents duplicate posting for the same business effect; OperationId remains stable across retries.
+- Quarantine and QuarantineRelease require SourceLocationId and DestinationLocationId to identify the same physical location; OnHand does not change, only the available/quarantined buckets. QuarantineRelease=12 requires an authorized release outcome and cannot make expired, closed or otherwise ineligible stock sellable.
+- StocktakeAdjustment requires exactly one of SourceLocationId/DestinationLocationId; the source means decrease and destination means increase. Every StocktakeAdjustment line requires its unique SourceStocktakeVarianceDecisionAllocationId.
+- Reversal is a full exact reversal of one original movement, with inverse location semantics and equal quantity/cost for every line; ReversesInventoryMovementId is required and unique. Partial corrections use a reasoned ManualAdjustment, not partial Reversal.
+- Every movement line must match its batch ProductId, inventory base ProductUnitId, warehouse and location. Every movement posts the corresponding OnHand/reserved/quarantined/other-unavailable delta in the same Branch transaction; never update only the ledger or only the balance projection.
 
 ## 6. Website stock reservations
 
@@ -577,6 +581,8 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | RecordedAtUtc | datetime2(3) | No | UTC |
 | QuarantineStatus | tinyint | No | Active=1 / ReleasedToSellable=2 / DisposalRequested=3 / Disposed=4 |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Batch lifecycle rules (TD-32M):** BatchStatus describes the batch lifecycle, not an individual balance row. A partial quarantine does not change the whole batch status; Quarantined is set only when all remaining physical quantity across locations is quarantined. Expired is determined using the Branch local business date and blocks new issue from the day after ExpiryDate. Depleted requires total OnHand across all locations to be zero and Reserved/Quarantined/OtherUnavailable to be zero. Closed is explicit and terminal only after zero balances and all reservation, quarantine, disposal, return, transfer-receipt and stocktake workflows are reconciled. A later return/receipt creates a new batch with provenance to the original.
 
 ### 9.2 `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines` — Branch origin; Central approval
 
