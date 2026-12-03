@@ -540,3 +540,21 @@ The owner-approved TD-32E/TD-32L/TD-32M contracts have been reconciled into TD-1
 8. **Numeric code parity:** Inventory status/type/reason values and named CHECK contracts are already represented in TD-34, including movement QuarantineRelease=12, StocktakeFreezeAcknowledgementStatus, TransferStatus, StockTransferBranchRole/EventType, AllocationType, CostBasisCode, quarantine/disposal and stock-increase request/decision codes. No new numeric code family is introduced by this reconciliation.
 
 The documentation-level logical/physical reconciliation is closed for this group. Remaining evidence gates include SQL Server 2025 tests for exact-scope freeze, scope overlap, count/recount idempotency, variance allocation atomicity/partial remainder, transfer partial receipt and duplicate replay, quarantine/disposal concurrency, source-projection ordering, and balance/ledger reconciliation. Branch/Central EF mappings, DDL and migrations remain prohibited until all schema groups are reconciled and both complete physical packages receive final explicit approval.
+
+
+
+## 14.9 Global inventory, relationship and numeric-code audit refresh — 2026-12-03
+
+A static cross-document audit was rerun after the Operations/Payments/Online/Inventory reconciliations and PRs #163–#166. The current audit results are:
+
+1. **Table inventory to relationship-name coverage:** TD-13 contains 226 unique table names. Every one of those 226 names is referenced in TD-14; no inventory table name is missing from the relationship catalogue. This verifies name coverage only; it does not by itself prove every cardinality, FK column tuple, ownership boundary or index is correct.
+2. **Domain enum inventory:** TD-35 maps the 19 existing persisted Domain enum declarations. No additional Domain enum declaration or numeric assignment change is introduced by this refresh.
+3. **Physical constraint source manifest:** TD-37 contains 212 data rows. This manifest includes numeric-code candidates and non-code/compound physical constraints that require separate classification.
+4. **Numeric physical mapping:** TD-38 contains 208 physical numeric-code mapping rows across the Central and Branch schemas.
+5. **Registry family coverage:** TD-39 contains 179 registry families; every family is matched by exact name or an explicitly recorded alias. No unmatched family was found.
+6. **Numeric predicate comparison:** TD-40 contains 208 comparisons; all 208/208 match the numeric values in TD-34. No numeric-set mismatch was found. This remains a static documentation comparison, not proof that a SQL Server CHECK constraint exists, is enabled/trusted or rejects invalid inserts.
+7. **Branch transfer-event projection:** TD-32M distinguishes Branch source `BranchEventType` from Central projection `EventType`. Both preserve the same `StockTransferBranchEventType` values while retaining their own physical column names and database-local CHECK constraints.
+
+The current CSV counts and interpretation are also reflected in TD-32 §11 and TD-34 §19.8. TD-35's older wording that described some Product/POS/Payment CHECK names as merely proposed or not yet specified has been corrected to reference the current TD-32/TD-34 design contracts.
+
+**Scope boundary:** This audit does not close the full physical schema approval gate. The next review must still verify, table by table, that the Central and Branch physical definitions agree with TD-13/TD-14 and with each other for ownership, source/projection identity, exact PK/alternate-key/FK column tuples, nullable semantics, filtered and unique indexes, rowversion, numeric CHECK predicates, transaction/idempotency boundaries and delete behavior. It does not establish EF mappings, executable DDL, deployed SQL constraints, SQL Server 2025 integration evidence or final owner approval of either complete physical package. No DbContext, EF configuration, DDL or migration is authorized by this audit refresh.
