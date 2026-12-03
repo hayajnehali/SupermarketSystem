@@ -298,7 +298,7 @@ No reusable customer address-book table is proposed. Branch employees receive on
 | `operations.ExpenseCategories` | C | Centrally managed expense types. |
 | `operations.ExpenseRequests` | B request origin; C approval authority | Prospective branch expense request before purchase/payment. |
 | `operations.ExpenseRequestDocuments` | C; branch upload origin | Quotation/pro-forma and supporting document references. |
-| `operations.ExpenseApprovals` | C | Approve/reject/return decision, reason and actor. |
+| `operations.ExpenseApprovals` | C | Immutable approve/reject/return decision history including ApprovedAmount when approved. |
 | `operations.ExpenseExecutions` | B execution evidence; C reviewed record | Actual amount, final invoice/payment proof and completion review. |
 | `operations.PayrollTrackingRecords` | C | Placeholder for the centrally managed payroll-tracking scope only; exact fields and supporting entities remain deferred until the approved FIN-03 scope is mapped. No statutory calculation or payroll accounting is implied. |
 | `operations.CashDeposits` | C | Central management of cash collected from branches and deposited/received centrally. |
@@ -306,7 +306,7 @@ No reusable customer address-book table is proposed. Branch employees receive on
 | `maintenance.MaintainableAssets` | C master; B local reference | Devices/assets and branch locations subject to maintenance. |
 | `maintenance.MaintenanceRequests` | B request origin; C workflow authority | Fault, urgency, asset, status and unique reference. |
 | `maintenance.MaintenanceAssignments` | C | Assigned technician/service provider and assignment history. |
-| `maintenance.MaintenanceWorkLogs` | C; B confirmation evidence | Technician report, work performed, cost and branch operational confirmation. |
+| `maintenance.MaintenanceWorkLogs` | C technician-work authority; B confirmation origin with C synchronized evidence | Central-originated technician report/work/cost plus Branch-originated operational-ready confirmation; no separate table is introduced. |
 | `maintenance.MaintenanceDocuments` | C references; upload may originate at B | Photo/video/report/document metadata and storage references. |
 | `maintenance.MaintenanceRequestEvents` | C | Chronological maintenance status, assignment, branch confirmation and Central closure history. |
 
@@ -319,7 +319,7 @@ Payroll remains limited to the approved central tracking scope. It does not impl
 | `alerts.AlertDefinitions` | C | Centrally selected alert types, thresholds, channels and recipients policy. |
 | `alerts.AlertEvents` | C authoritative; branch source event may originate at B | Actual alert instances and severity/context. |
 | `alerts.AlertRecipients` | C | Recipients for each alert type/event. |
-| `alerts.AlertDeliveries` | C | In-app/email/push delivery results. |
+| `alerts.AlertDeliveries` | C | Append-only per-channel delivery-attempt ledger; each retry is a new row with attempt sequence and outcome. |
 | `alerts.AlertAcknowledgements` | C | Recipient acknowledgement; does not delete alert history. |
 | `alerts.AlertActions` | C | One or more recipient notes/actions associated with an alert acknowledgement. |
 | `audit.AuditEntries` | C and B local | Append-only actor/action/time/target/correlation records within each database boundary. |
