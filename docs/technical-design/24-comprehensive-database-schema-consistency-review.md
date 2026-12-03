@@ -891,3 +891,37 @@ The prior statement in §14.16 that Procurement table-shape coverage was complet
 Next reconciliation work must create a per-table physical parity matrix against TD-17, TD-14, TD-12 and TD-31, then close the missing column-level mappings and exact Central/Branch projection boundaries. For every table, verify columns/types/nullability, PKs, local FKs and exact alternate-key tuples, unique/filtered indexes, CHECK predicates, decimal precision, rowversion, delete actions, source identity, transaction/locking boundaries and idempotency. Do not invent schema fields, keys or constraints while closing this gap.
 
 This is an audit-status correction only. It does not add or approve any table shape, business rule, FK, alternate key, index, CHECK, DDL, EF Core mapping, DbContext or migration. The whole-package audit and explicit final owner sign-off of both Central and Branch physical packages remain mandatory before implementation.
+
+## 14.39 Procurement 17-table physical mapping gap matrix — 2026-12-03
+
+Following the correction in §14.38, this matrix separates existing logical/business evidence from the missing column-level physical table definitions in TD-32C. A code CHECK row, FK/delete-behavior row, business workflow, or related child-table mapping does not count as a complete table shape. The eight table mappings added in TD-32C §§15.1–15.4 and §§15.6–15.9 remain valid; SupplierPayments, SupplierPaymentAllocations and PurchaseOrderRevisions also retain their existing mappings in §§6.1, 6.2 and 10.3 respectively.
+
+| Table | TD-17 source | Authority / copies | Existing TD-32C evidence | Missing physical mapping work |
+|---|---|---|---|---|
+| `procurement.Suppliers` | §3.1 | Central | §2 supplier lifecycle rules; §14 status CHECK; §16 FK/delete references | Full columns, PK/unique keys, supplier-code indexes, actor FKs, rowversion and row-local constraints |
+| `procurement.SupplierReturnTerms` | §3.4 | Central | §2 return-term rules; §14 compensation/transport code CHECKs; §16 supplier FK reference | Full columns, supplier/version uniqueness, effective-period keys/indexes, immutability and nullable-term predicates |
+| `procurement.PurchaseRequests` | §4.1 | Branch request origin; Central workflow copy | §3.1 workflow rules; §14 status CHECK; §16 FK references | Branch and Central copy shapes, source identity, actor/reference FKs, status timestamps, idempotency and indexes |
+| `procurement.PurchaseRequestDecisions` | §4.2 | Central | §3.1 decision workflow; §14 decision CHECK; §16 parent FK reference | Full decision header columns, actor/time/rowversion, append-only identity, operation uniqueness and decision-state constraints |
+| `procurement.PurchaseRequestDecisionLines` | §4.2 | Central | §3.1 line outcomes; §14 line-decision CHECK | Full line columns, same-request composite FK, decision/line uniqueness and quantity/adjustment constraints |
+| `procurement.PurchaseOrders` | §5.1 | Central | §3.2 order workflow; §14 status CHECK; §10.3 PurchaseOrderRevisions; §16 FK references | Full header columns, supplier/request FK tuples, current-revision pointer support, rowversion and indexes |
+| `procurement.PurchaseReceipts` | §6.1 | Branch execution; Central synchronized projection | §4 receiving rules; §14 receipt-status CHECK; §16 FK references | Branch/Central copy columns, source identity, local header relationships, receipt numbering/status indexes and rowversion |
+| `procurement.PurchaseReceiptLines` | §6.2 | Branch execution; Central synchronized projection | §4 receiving rules; §13 Branch batch provenance; §16.2 local-FK rows; TD-24 §14.32 | Full copy shapes, exact Central receipt-copy alternate key, Central dependent filtered-unique index, quantity/cost/expiry CHECKs and composite product/unit FKs |
+| `procurement.PurchaseReceiptDecisions` | §6.3 | Central | §4 decision workflow; §14 decision/type CHECKs; §16 FK reference | Full decision header, actor/time/rowversion, idempotency, decision-state constraints and indexes |
+| `procurement.PurchaseReceiptDecisionLines` | §6.3 | Central | §4 line-decision rules; §14 decision CHECK; §16 parent FK reference | Full line columns, receipt/decision composite FKs, line uniqueness, quantity predicates and indexes |
+| `procurement.SupplierInvoices` | §7.1 | Branch registration; Central match review/approval copy | §5 invoice/match workflow; §14 invoice-status CHECK; §16 FK references | Branch/Central copy columns, source identity, normalized supplier-invoice key, amount/status predicates and indexes |
+| `procurement.SupplierInvoiceMatchLines` | §7.2 | Central | §5 three-way match rules; §14 match-status CHECK; §16 FK references | Full columns, invoice/PO/receipt composite FKs, deterministic match identity, aggregate quantity/amount caps and indexes |
+| `procurement.SupplierInvoiceDiscrepancies` | §7.3 | Central | §5 discrepancy workflow; §14 discrepancy/resolution CHECKs; §16 FK references | Full columns, resolution actor/time consistency, line/header FKs, operation/uniqueness keys and indexes |
+| `procurement.SupplierReturns` | §8.1 | Branch request origin; Central approval/synchronized copy | §7 return workflow; §14 return-status CHECK; §16 FK references | Branch/Central header shapes, source identity, approval actor/timestamp predicates, return-number and lifecycle indexes |
+| `procurement.SupplierReturnLines` | §8.1 | Branch origin; Central synchronized copy | §7 return rules; §14 reason/detail CHECKs; §16 batch FK row; TD-24 §§14.29–14.32 and 14.37 | Full copy shapes, batch/product/unit/receipt identity tuple, Central projection target/index support, positive quantity/non-negative cost CHECKs and returnable-quantity transaction boundary |
+| `procurement.SupplierReturnEvents` | §8.2 | Branch facts; Central synchronized history | §7 event semantics; §14 event-type CHECK; §16 FK reference | Full event columns, source identity, operation/idempotency uniqueness, actor/time and projection indexes |
+| `procurement.SupplierReturnSettlements` | §8.3 | Central | §7 settlement rules; §14 compensation/status CHECKs; §16 FK reference; TD-24 §14.37 | Full settlement columns, compensation-method-to-amount rule, non-negative amount CHECK, supplier-reference uniqueness/idempotency and actor/status timestamp predicates |
+
+### Mapping sequence for subsequent review
+
+1. **Supplier master and terms:** Suppliers; SupplierReturnTerms.
+2. **Purchase request, order and receiving:** PurchaseRequests; PurchaseRequestDecisions; PurchaseRequestDecisionLines; PurchaseOrders; PurchaseReceipts; PurchaseReceiptLines; PurchaseReceiptDecisions; PurchaseReceiptDecisionLines.
+3. **Supplier invoice and three-way match:** SupplierInvoices; SupplierInvoiceMatchLines; SupplierInvoiceDiscrepancies.
+4. **Supplier returns and compensation:** SupplierReturns; SupplierReturnLines; SupplierReturnEvents; SupplierReturnSettlements.
+
+This matrix is an audit/navigation aid, not approval of any proposed physical column, key, index, CHECK predicate, copy shape or transaction contract. Each mapping batch must be reconciled against TD-17, TD-14, TD-12 and TD-31 and reviewed before its physical table definitions are treated as approved. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
+
