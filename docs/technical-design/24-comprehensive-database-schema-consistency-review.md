@@ -830,14 +830,13 @@ The final physical package must decide whether the Central batch projection's So
 
 This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
 
-## 14.34 Central StockTransferLine source-batch FK references an undeclared alternate-key tuple — 2026-12-03
+## 14.34 TD-32L InventoryBatch alternate-key declaration aligned across sections — 2026-12-03
 
-TD-32L §5.2 specifies `StockTransferLines.CentralSourceInventoryBatchId` as a Central-local composite FK to `inventory.InventoryBatches(CentralInventoryBatchId, ProductId, ProductUnitId)`. However, TD-32L §3.1 declares the Central batch projection alternate keys as `(CentralInventoryBatchId, SourceBranchId)` and `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`; it does not declare the exact three-column referenced tuple used by §5.2. A SQL Server composite FK must reference a declared candidate key/unique key with the exact referenced column set.
+A targeted follow-up verified that the exact alternate key `(CentralInventoryBatchId, ProductId, ProductUnitId)` used by the Central `StockTransferLines.CentralSourceInventoryBatchId` composite FK is already explicitly declared in TD-32L §10.5. The earlier review had compared §5.2 with §3.1 only and missed the later comprehensive key-parity declaration; therefore, the key is not absent from the approved physical package.
 
-The transfer-line definition also does not list a duplicated SourceBranchId column; the branch identity is available through its parent `StockTransfers.SourceBranchId`. The package must therefore settle one exact enforceable tuple and make the key support explicit. Possible design directions include adding the exact alternate key required by the existing FK (if valid under the intended identity rules), or changing the FK shape to include the Branch identity in a way that is supported by the child table's columns/keys. Do not silently assume that a primary key on CentralInventoryBatchId makes every larger tuple a candidate key.
+TD-32L §3.1 has now been aligned to list all three alternate keys together: `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`, and `(CentralInventoryBatchId, ProductId, ProductUnitId)`. TD-14 now points to the existing approved three-column key and retains the Application validation that the source batch belongs to the transfer header's SourceBranchId.
 
-TD-14 now labels the relationship as a Central-local FK as TD-32L intends, while linking the missing alternate-key detail to this open item. No alternate key or FK tuple has been changed or invented. Resolve this before final Central package sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
-
+This is a cross-section documentation-parity correction only. No new alternate key, FK, schema shape or business rule is introduced; the existing TD-32L §10.5 contract remains authoritative.
 ## 14.35 TD-13 Product Catalog inventory table formatting corrected — 2026-12-03
 
 Moving the existing `procurement.SupplierProductIdentifiers` row to the Suppliers/Procurement subsection in PR #204 left an empty line inside the TD-13 §3.2 Product Catalog Markdown table. That blank line prematurely terminated the table before the remaining `catalog.*` rows. The empty line has been removed so all Product Catalog candidate rows remain in one table. No inventory entry, placement, schema design, ownership or business rule changed.
