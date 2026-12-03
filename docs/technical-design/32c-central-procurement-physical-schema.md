@@ -278,6 +278,7 @@ This section closes the table-shape gap identified by the whole-package source a
 | SupplierProductCode | nvarchar(80) | Yes | Supplier's own product code; preserve submitted value |
 | SupplierBarcode | nvarchar(64) | Yes | Supplier-provided barcode; preserve submitted value |
 | IsActive | bit | No | Deactivation only |
+| RowVersion | rowversion | No | Concurrency token |
 
 Require at least one of SupplierProductCode or SupplierBarcode. Enforce this with `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`SupplierProductCode IS NOT NULL OR SupplierBarcode IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each applying only when its respective value is NOT NULL. Supplier identifiers are unique within a supplier, not globally. ProductId has a local FK to catalog.Products; the optional unit uses the ProductId/ProductUnitId alternate key so a unit from another product cannot be paired with this identifier.
 
@@ -296,7 +297,7 @@ Require at least one of SupplierProductCode or SupplierBarcode. Enforce this wit
 | IsActive | bit | No | Current quote status |
 | RowVersion | rowversion | No | Concurrency token |
 
-Require `CK_SupplierProductPrices_UnitPurchasePrice_Positive` (`UnitPurchasePrice > 0`) and `CK_SupplierProductPrices_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (SupplierId, ProductId, ProductUnitId, EffectiveFromUtc). Overlapping active effective periods for the same Supplier/Product/Unit are rejected transactionally; the unique start-time index alone is not treated as an overlap detector. A PO retains its own approved price/code snapshot and is not rewritten when a supplier quote changes.
+Require `CK_SupplierProductPrices_UnitPurchasePrice_NonNegative` (`UnitPurchasePrice >= 0`) and `CK_SupplierProductPrices_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (SupplierId, ProductId, ProductUnitId, EffectiveFromUtc). Overlapping active effective periods for the same Supplier/Product/Unit are rejected transactionally; the unique start-time index alone is not treated as an overlap detector. A PO retains its own approved price/code snapshot and is not rewritten when a supplier quote changes.
 
 ### 15.3 `procurement.PurchaseRequestLines` — Branch origin; Central workflow copy
 
@@ -382,7 +383,7 @@ Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL
 | LineTotal | decimal(18,3) | No | Approved line total snapshot |
 | RowVersion | rowversion | No | Concurrency token |
 
-Enforce `CK_PurchaseOrderLines_OrderedQuantity_Positive` (`OrderedQuantity > 0`), `CK_PurchaseOrderLines_UnitPurchasePrice_Positive` (`UnitPurchasePrice > 0`) and `CK_PurchaseOrderLines_LineTotal_NonNegative` (`LineTotal >= 0`). Add an index on (PurchaseOrderId, ProductId, ProductUnitId). PurchaseOrder → PurchaseOrderLines is 1:N. Product/unit FKs are local to Central and must use the ProductId/ProductUnitId alternate key. Approved line snapshots are immutable except through the controlled amendment/revision workflow already specified in §10.3.
+Enforce `CK_PurchaseOrderLines_OrderedQuantity_Positive` (`OrderedQuantity > 0`), `CK_PurchaseOrderLines_UnitPurchasePrice_NonNegative` (`UnitPurchasePrice >= 0`) and `CK_PurchaseOrderLines_LineTotal_NonNegative` (`LineTotal >= 0`). Add an index on (PurchaseOrderId, ProductId, ProductUnitId). PurchaseOrder → PurchaseOrderLines is 1:N. Product/unit FKs are local to Central and must use the ProductId/ProductUnitId alternate key. Approved line snapshots are immutable except through the controlled amendment/revision workflow already specified in §10.3.
 
 ### 15.9 `procurement.SupplierInvoiceDueDates` — Central authority
 
