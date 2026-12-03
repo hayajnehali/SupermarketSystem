@@ -132,6 +132,15 @@ public sealed class CashierShift : AggregateRoot
 
         if (closedAtUtc < OpenedAtUtc)
             throw new ArgumentException("Shift close time cannot be earlier than its opening time.", nameof(closedAtUtc));
+
+        if (_cashDrawerTransactions.Count > 0
+            && closedAtUtc < _cashDrawerTransactions.Max(x => x.RecordedAtUtc))
+        {
+            throw new ArgumentException(
+                "Shift close time cannot be earlier than the latest cash drawer transaction.",
+                nameof(closedAtUtc));
+        }
+
         if (expectedCashAmount < 0)
             throw new ArgumentOutOfRangeException(nameof(expectedCashAmount));
         if (countedCashAmount < 0)

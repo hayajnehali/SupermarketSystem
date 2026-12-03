@@ -69,6 +69,38 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddLine_ShouldPreserveExactLocalizedNameSnapshots()
+    {
+        var invoice = CreateDraft();
+
+        invoice.AddLine(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            " SKU-01 ",
+            " منتج ",
+            " Product ",
+            " قطعة ",
+            " Piece ",
+            " PCS ",
+            1m,
+            1m,
+            1m,
+            10m,
+            10m,
+            0m);
+
+        var line = Assert.Single(invoice.Lines);
+
+        Assert.Equal("منتج", line.ProductNameAr.Trim());
+        Assert.Equal(" منتج ", line.ProductNameAr);
+        Assert.Equal(" Product ", line.ProductNameEn);
+        Assert.Equal(" قطعة ", line.UnitNameAr);
+        Assert.Equal(" Piece ", line.UnitNameEn);
+        Assert.Equal("SKU-01", line.Sku);
+        Assert.Equal("PCS", line.UnitCode);
+    }
+
+    [Fact]
     public void AddLine_ShouldRejectInvalidQuantityAndDiscount()
     {
         var invoice = CreateDraft();
