@@ -15,8 +15,13 @@ public sealed class SalesInvoiceTests
         => SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
 
     private static void AddLine(SalesInvoice invoice, decimal gross = 20m, decimal discount = 0m)
-        => invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
+    {
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
             "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, gross, discount);
+        if (discount > 0)
+            invoice.AddLineDiscount(invoice.Lines.Last().Id, DiscountSourceType.ProductPromotion,
+                Guid.NewGuid(), 1, "Product promotion", discount, Now.AddSeconds(invoice.Lines.Count));
+    }
 
     private static PaymentTransaction CreateConfirmedPayment(
         SalesInvoice invoice,
@@ -112,7 +117,7 @@ public sealed class SalesInvoiceTests
 
         var eligibleLineIds = invoice.Lines.Take(3).Select(x => x.Id).ToArray();
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion,
+            DiscountSourceType.BasketPromotion,
             Guid.NewGuid(),
             1,
             "Basket promotion",
@@ -141,10 +146,10 @@ public sealed class SalesInvoiceTests
 
         var lineIds = invoice.Lines.Select(x => x.Id).ToArray();
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
             "First promotion", 2m, Now.AddMinutes(1), lineIds);
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.Coupon, Guid.NewGuid(), 1,
+            DiscountSourceType.Coupon, Guid.NewGuid(), 1,
             "Second coupon", 1.5m, Now.AddMinutes(2), new[] { lineIds[0] });
 
         var firstDiscountAllocation = invoice.DiscountLineAllocations
@@ -170,7 +175,7 @@ public sealed class SalesInvoiceTests
             "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
 
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
             "Tiny promotion", 0.001m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
 
         var allocations = invoice.DiscountLineAllocations.OrderBy(x =>
@@ -187,11 +192,11 @@ public sealed class SalesInvoiceTests
         AddLine(invoice);
 
         Assert.Throws<ArgumentException>(() => invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
             "Promotion", 1m, Now.AddMinutes(1), new[] { Guid.NewGuid() }));
 
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
             "Promotion", 1m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
 
         Assert.Throws<InvalidOperationException>(() => AddLine(invoice));
