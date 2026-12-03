@@ -927,3 +927,26 @@ The following catalogues are complete and stable. Numeric values are local to ea
 - `PickupNonCollectionDecisions.Decision`: ApproveRefund=1, NoRefund=2, ReturnForReview=3. This decision does not itself change inventory; `ProductDisposition` remains a separate approved field and physical inspection remains mandatory before stock disposition.
 
 `Other` categories require explanatory text. These assignments do not authorize substitutions, automatic refunds, automatic stock restoration, or changes to the separate OrderStatus, PaymentStatus, RefundStatus or ProductDisposition state machines.
+
+
+## 16. Approved Central and Branch physical index reconciliation — 2026-12-03
+
+The following indexes and concurrency protections implement the approved TD-32I §4 contracts. They are database-local and do not introduce cross-database foreign keys.
+
+| Table/group | Required physical enforcement |
+|---|---|
+| `crm.Customers` | Unique NormalizedPhone, CustomerNumber and UserId (already specified in §2.1) |
+| `online.Carts` | Filtered unique index on CustomerId WHERE CartStatus = 1 (Active); at most one active cart per customer |
+| `online.CartLines` | Unique (CartId, ProductId, ProductUnitId) |
+| `online.Orders` | Unique OrderNumber (already specified in §3.2); indexes (CustomerId, CreatedAtUtc) and (BranchId, OrderStatus, CreatedAtUtc) |
+| `online.OrderReservations` | Unique OrderId and OperationId (already specified in §4.1); index (ReservationStatus, ExpiresAtUtc) |
+| `online.OrderStatusHistory` | Index (OrderId, ChangedAtUtc); append-only history |
+| `online.DeliveryFeeRules` | Index (AreaId, EffectiveFromUtc, EffectiveToUtc); Application transaction rejects overlapping active periods |
+| `crm.LoyaltyPointTransactions` | Unique OperationId within the owning database authority; immutable ledger |
+| `crm.LoyaltyPointLots` | Index (LoyaltyAccountId, ExpiresAtUtc, EarnedAtUtc); EarnedAtUtc is the existing lot timestamp column |
+| `crm.LoyaltyPointLotAllocations` | Unique (LoyaltyPointTransactionId, LoyaltyPointLotId, AllocationType) |
+| `fulfillment.FulfillmentTasks` | Unique (OrderId, TaskType) (already specified in §5.2); index (BranchId, TaskStatus, AssignedAtUtc) |
+| `fulfillment.DeliveryAssignments` | Index (DeliveryShiftCoordinatorId, AssignmentStatus); enforce at most one active assignment per task with concurrency-safe Central transaction logic |
+| Customer complaints and delivery disputes | Index customer/order reference with CreatedAtUtc; decisions/actions remain append-only |
+
+The LoyaltyPointLots index uses `EarnedAtUtc`, the timestamp actually defined by TD-22 §7.4; no new `CreatedAtUtc` column is introduced. LoyaltyPointLotAllocations uniqueness includes `AllocationType`, matching the detailed table definition and allowing distinct allocation lifecycle types to remain separately represented. This section records physical index contracts only and does not authorize implementation or migrations.
