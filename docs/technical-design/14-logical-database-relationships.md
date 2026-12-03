@@ -74,6 +74,9 @@
 
 | Parent | Child / relationship | Cardinality | Boundary and notes |
 |---|---|---|---|
+| `procurement.Suppliers` | `procurement.SupplierProductIdentifiers` | 1:N | Central FK; supplier product codes/barcodes are unique within the supplier. |
+| `catalog.Products` | `procurement.SupplierProductIdentifiers` | 1:N | Central FK; identifies a supplier's representation of a centrally managed product. |
+| `catalog.ProductUnits` | `procurement.SupplierProductIdentifiers` | 1:0..N | Optional Central composite FK `(ProductId, ProductUnitId)`; a selected unit must belong to the same product. |
 | `procurement.Suppliers` | `procurement.SupplierContacts` | 1:N | Central FK. |
 | `procurement.Suppliers` | `procurement.SupplierProductTerms` | 1:N | Central FK. |
 | `procurement.Suppliers` | `procurement.SupplierReturnTerms` | 1:N | Versioned central supplier-specific return terms. |
