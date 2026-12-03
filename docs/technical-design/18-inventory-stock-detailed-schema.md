@@ -319,8 +319,6 @@
 | RecountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
 | RecountedAtUtc | datetime2(3) | No | UTC |
 | RecountSequence | tinyint | No | Starts at 2 |
-| RecountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
-| RecountedAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(500) | Yes | Required when further recount is authorized |
 | OperationId | uniqueidentifier | No | Stable recount submission idempotency key |
 | RowVersion | rowversion | No | Concurrency token |
@@ -330,6 +328,7 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | StocktakeVarianceCaseId | uniqueidentifier | No | PK; UUID v4 |
+| StocktakeId | uniqueidentifier | No | FK → Stocktakes; same-session composite integrity |
 | StocktakeScopeLineId | uniqueidentifier | No | FK → StocktakeScopeLines |
 | FinalCountQuantity | decimal(18,3) | No | Count result submitted for investigation |
 | SystemQuantitySnapshot | decimal(18,3) | No | Expected quantity snapshot |
@@ -337,7 +336,10 @@
 | VarianceReasonCode | tinyint | Yes | Damage / Expiry / TheftOrLoss / ReceivingError / SaleError / TransferError / Other |
 | OtherReasonDescription | nvarchar(1000) | Yes | Required for Other |
 | InvestigationNotes | nvarchar(2000) | Yes | Central investigation |
-| CaseStatus | tinyint | No | Open / UnderInvestigation / AwaitingDecision / Resolved |
+| CaseStatus | tinyint | No | Open=1 / UnderInvestigation=2 / AwaitingDecision=3 / Resolved=4 |
+| CurrentDecisionSequence | int | Yes | Latest effective append-only decision sequence |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| RowVersion | rowversion | No | Concurrency token |
 
 **`StocktakeVarianceDecisions`**
 
@@ -345,11 +347,16 @@
 |---|---|---:|---|
 | StocktakeVarianceDecisionId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeVarianceCaseId | uniqueidentifier | No | FK → StocktakeVarianceCases |
-| Decision | tinyint | No | ApproveAdjustment / RejectAdjustment |
+| DecisionSequence | int | No | Positive immutable sequence within the variance case |
+| Decision | tinyint | No | ApproveAdjustment=1 / RejectAdjustment=2 |
 | ApprovedAdjustmentQuantity | decimal(18,3) | Yes | Required only when approved |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
+| OperationId | uniqueidentifier | No | Stable idempotency identity for this decision |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Decision history constraints:** UNIQUE (StocktakeVarianceCaseId, DecisionSequence) and UNIQUE OperationId; decision rows are append-only. `StocktakeVarianceCases.CurrentDecisionSequence` identifies the effective decision and is advanced in the same Central transaction as inserting the new decision.
 
 ### 7.5 `inventory.StocktakeSessionEvents`, `StocktakeFreezeAcknowledgements` — Central; `StocktakeLocks` — Branch
 
@@ -364,6 +371,8 @@
 | OccurredAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(1000) | Yes | Required for cancellation and exception events |
 | CorrelationId | uniqueidentifier | No | Workflow trace |
+| OperationId | uniqueidentifier | No | Stable idempotent session-event identity |
+| EventPayload | nvarchar(2000) | Yes | Validated JSON payload; no secrets |
 
 **`StocktakeFreezeAcknowledgements`**
 
@@ -372,9 +381,15 @@
 | StocktakeFreezeAcknowledgementId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | Central session GUID |
 | BranchId | uniqueidentifier | No | Central Branch FK |
-| AcknowledgedAtUtc | datetime2(3) | No | UTC |
-| AcknowledgementStatus | tinyint | No | Frozen / Failed / Released |
+| RequestedAtUtc | datetime2(3) | No | UTC |
+| AcknowledgedAtUtc | datetime2(3) | Yes | UTC; NULL while Pending |
+| ReleasedAtUtc | datetime2(3) | Yes | UTC; set only after durable Branch release acknowledgement |
+| AcknowledgementStatus | tinyint | No | Pending=1 / Frozen=2 / Failed=3 / Released=4 |
 | BranchOperationId | uniqueidentifier | No | Branch operation correlation |
+| ScopeHash | binary(32) | No | Hash of exact requested stocktake scope |
+| InventorySnapshotHash | binary(32) | Yes | SHA-256 of exact Branch freeze snapshot; required for Frozen/Released |
+| RejectionCode | nvarchar(80) | Yes | Required for Failed acknowledgement |
+| RowVersion | rowversion | No | Concurrency token |
 
 **`StocktakeLocks`** — Branch local enforcement
 
@@ -390,8 +405,11 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Stocktake → ScopeLines, Assignments, Lines, Events and FreezeAcknowledgements are 1:N.
-- Each scope line receives one first count; recount attempts are separate rows.
+- Stocktake → ScopeLines, Assignments, Lines, Events and FreezeAcknowledgements are 1:N; the current freeze acknowledgement is unique per (StocktakeId, BranchId).
+- StocktakeScopeLines are immutable after freeze acknowledgement; ExpectedQuantitySnapshot is NULL until the exact Branch freeze is durably confirmed and must be populated for every scope line before Counting.
+- ScopeSequence is positive and unique within Stocktake; scope identity is unique by (StocktakeId, ProductId, ProductUnitId, WarehouseLocationId), with SQL Server NULL uniqueness semantics intentionally defining one all-location row per product/base unit.
+- Each scope line receives one first count; recount attempts are separate rows. Count and recount rows carry immutable entered-unit and conversion evidence and store normalized quantities in the inventory base unit.
+- Assignments may be session-wide or scope-line-specific; a count/recount must match an active assignment in the same Stocktake and Branch.
 - Expected quantity is captured before counting and hidden from assigned counters.
 - When first count differs from expected, second count is required. Matching first/second results proceed to Central review; differing counts require investigation and are not automatically resolved.
 - Each variance is a separate case. The reason list includes damage, expiry, theft/loss, receiving error, sale error, transfer error and Other with description.
