@@ -575,10 +575,10 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | InventoryDisposalRequestId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
-| SourceBranchId | uniqueidentifier | No | Branch identity |
+| SourceBranchId | uniqueidentifier | No | Branch identity; Central FK in synchronized copy |
 | RequestedByEmployeeId | uniqueidentifier | No | Branch employee |
 | RequestedAtUtc | datetime2(3) | No | UTC |
-| RequestStatus | tinyint | No | Submitted / UnderReview / Approved / Rejected |
+| RequestStatus | tinyint | No | Submitted=1 / UnderReview=2 / Approved=3 / Rejected=4 |
 | Reason | nvarchar(1000) | No | Request reason |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -599,11 +599,14 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | InventoryDisposalDecisionId | uniqueidentifier | No | PK; UUID v4 |
-| InventoryDisposalRequestId | uniqueidentifier | No | Central request GUID |
-| Decision | tinyint | No | Approve / Reject |
+| InventoryDisposalRequestId | uniqueidentifier | No | Central request GUID; UNIQUE so one final decision per request |
+| Decision | tinyint | No | Approve=1 / Reject=2 |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
+| OperationId | uniqueidentifier | No | Stable decision idempotency identity |
+
+Decision rows are append-only; enforce UNIQUE InventoryDisposalRequestId and UNIQUE OperationId. A rejected request requires a new request for resubmission.
 
 **`InventoryDisposalDecisionLines`**
 
@@ -611,9 +614,12 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 |---|---|---:|---|
 | InventoryDisposalDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalDecisionId | uniqueidentifier | No | FK → InventoryDisposalDecisions |
-| InventoryDisposalRequestLineId | uniqueidentifier | No | Central request-line GUID |
+| InventoryDisposalRequestId | uniqueidentifier | No | Central request GUID; composite FK to decision |
+| InventoryDisposalRequestLineId | uniqueidentifier | No | Central request-line GUID; composite FK to request lines |
 | ApprovedQuantity | decimal(18,3) | No | Approved quantity; zero when rejected |
 | Reason | nvarchar(500) | Yes | Optional line-specific reason |
+
+Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite FKs prove each decision line belongs to the same request and exact request line. A final decision includes one line for every request line.
 
 ### 9.4 `inventory.InventoryDisposals` and `InventoryDisposalLines` — Branch execution; Central synchronized evidence
 
@@ -635,6 +641,8 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 |---|---|---:|---|
 | InventoryDisposalLineId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalId | uniqueidentifier | No | FK → InventoryDisposals |
+| InventoryDisposalRequestLineId | uniqueidentifier | No | FK → local InventoryDisposalRequestLines; exact requested quarantine/batch line |
+| InventoryDisposalDecisionLineId | uniqueidentifier | No | Central approval decision-line GUID; no cross-database FK |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | InventoryQuarantineId | uniqueidentifier | No | FK → local InventoryQuarantines |
 | DisposedQuantity | decimal(18,3) | No | Positive and not greater than approved quantity |
@@ -642,7 +650,8 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 
 **Constraints and indexes**
 - Quarantine reduces sellable availability immediately; it does not remove physical quantity from the stock ledger.
-- Disposal request → lines is 1:N; Central decision is required before physical destruction.
+- Disposal request → lines is 1:N; exactly one final Central decision (approve/reject) is allowed per request, with one decision line per request line.
+- Each physical InventoryDisposalLine references the exact request line and Central decision line; cumulative execution quantity across partial disposal runs cannot exceed that decision-line ApprovedQuantity.
 - Branch records actual destruction after approval, including product, quantity, batch, reason, executor, timestamp and evidence.
 - Disposal posts an immutable inventory movement and reduces on-hand quantity only after physical execution is recorded.
 - No Branch may self-approve or post an unapproved disposal.
@@ -654,13 +663,20 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | ReorderPolicyId | uniqueidentifier | No | PK; UUID v4 |
-| BranchId | uniqueidentifier | No | Central FK → org.Branches |
+| BranchId | uniqueidentifier | Yes | Central Branch FK; NULL means company default |
 | ProductId | uniqueidentifier | No | Central product GUID |
-| ThresholdQuantity | decimal(18,3) | No | Non-negative threshold |
+| ProductUnitId | uniqueidentifier | No | Product unit; composite FK with ProductId |
+| CentralWarehouseId | uniqueidentifier | Yes | Optional Central warehouse scope; NULL only when BranchId is NULL |
+| MinimumQuantity | decimal(18,3) | No | Non-negative minimum threshold |
+| TargetQuantity | decimal(18,3) | No | Must be >= MinimumQuantity |
+| ReorderQuantity | decimal(18,3) | No | Positive replenishment quantity |
+| IsActive | bit | No | Active policy version |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
-| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
-| IsActive | bit | No | Active policy |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end; if supplied must be after EffectiveFromUtc |
+| CreatedByUserId | uniqueidentifier | No | Central actor |
+| CreatedAtUtc | datetime2(3) | No | UTC |
 | UpdatedByUserId | uniqueidentifier | No | Central actor |
+| UpdatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
 **`ExpiryAlertPolicies`**
@@ -668,12 +684,19 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | ExpiryAlertPolicyId | uniqueidentifier | No | PK; UUID v4 |
-| ProductId | uniqueidentifier | Yes | Null for default policy; otherwise product-specific |
-| DaysBeforeExpiry | int | No | Non-negative threshold |
-| AlertImportance | tinyint | No | Central alert importance |
+| BranchId | uniqueidentifier | Yes | Central Branch FK; NULL means company default |
+| ProductCategoryId | uniqueidentifier | Yes | Optional category scope |
+| ProductId | uniqueidentifier | Yes | Optional product scope; cannot be combined with ProductCategoryId |
+| AlertDaysBeforeExpiry | int | No | Non-negative alert threshold |
+| MinimumRemainingQuantity | decimal(18,3) | No | Non-negative remaining-quantity threshold |
+| AlertImportance | tinyint | No | Info=1 / Low=2 / Medium=3 / High=4 / Critical=5 |
+| IsActive | bit | No | Current policy version |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
-| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
-| IsActive | bit | No | Current policy |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end; if supplied must be after EffectiveFromUtc |
+| CreatedByUserId | uniqueidentifier | No | Central actor |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| UpdatedByUserId | uniqueidentifier | No | Central actor |
+| UpdatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
@@ -690,7 +713,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
-| StockIncreaseRequestId | uniqueidentifier | No | PK; generated at Branch and preserved centrally |
+| StockIncreaseRequestId | uniqueidentifier | No | Branch source PK; Central copy uses CentralStockIncreaseRequestId and SourceRecordId |
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Product unit GUID |
@@ -698,7 +721,8 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | Reason | nvarchar(1000) | No | Required reason |
 | RequestedByEmployeeId | uniqueidentifier | No | Branch employee |
 | RequestedAtUtc | datetime2(3) | No | UTC |
-| RequestStatus | tinyint | No | Submitted / UnderReview / Approved / Rejected |
+| RequestStatus | tinyint | No | Submitted=1 / UnderReview=2 / Approved=3 / Rejected=4 / Cancelled=5 / Closed=6 |
+| OperationId | uniqueidentifier | No | Stable Branch request operation identity; unique with SourceBranchId |
 | ReceivedAtCentralUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -707,15 +731,20 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | StockIncreaseRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
-| StockIncreaseRequestId | uniqueidentifier | No | FK → Central StockIncreaseRequests |
-| Decision | tinyint | No | Approve / Reject / Adjust |
+| CentralStockIncreaseRequestId | uniqueidentifier | No | FK → Central StockIncreaseRequests |
+| Decision | tinyint | No | Approve=1 / Reject=2 / Adjust=3 |
 | ApprovedQuantity | decimal(18,3) | Yes | Required when approved/adjusted; null when rejected |
 | Reason | nvarchar(1000) | No | Central decision reason |
 | DecidedByUserId | uniqueidentifier | No | Central actor |
 | DecidedAtUtc | datetime2(3) | No | UTC |
+| DecisionSequence | int | No | Positive immutable sequence within the request |
+| OperationId | uniqueidentifier | No | Stable decision idempotency identity |
+| RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and rules**
-- Product/unit must be valid and compatible; RequestedQuantity > 0.
+- Product/unit must be valid and compatible; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
+- Central decisions are append-only; enforce unique (CentralStockIncreaseRequestId, DecisionSequence) and unique OperationId. DecisionSequence is allocated transactionally; the latest effective decision is the highest sequence.
+- Decision=Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
 - A decision does not create stock or a purchase order by itself.
 - Stock changes only through approved procurement receiving or transfer workflows.
 
