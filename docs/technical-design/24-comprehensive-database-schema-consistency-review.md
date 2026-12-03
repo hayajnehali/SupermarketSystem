@@ -742,3 +742,25 @@ A targeted design-consistency pass compared the Identity/Organization inventory 
 The review found one stale authority statement in TD-15 §4.4 and one missing cross-reference for the later Branch table extensions. TD-15 has now been corrected to mark the former XOR proposal as superseded and to identify TD-32D as the authoritative source for the Branch device/session extensions. These are documentation traceability corrections; they do not change the approved schema design.
 
 This pass is a focused cross-document consistency review, not proof of generated SQL or deployed constraints. The offline credential-verifier cryptographic design/threat review remains open, as do the exact customer token format/claims and access/refresh lifetimes. No EF Core mappings, DbContexts, DDL, migrations, runtime behavior or implementation authorization are created by this review. The whole-package row-by-row audit and final Central/Branch owner sign-off remain mandatory.
+
+
+## 14.27 Detailed-schema / physical-contract parity checkpoint — 2026-12-03
+
+Following the inventory-name coverage checkpoint in §14.25, targeted documentation reconciliation was completed and merged through PRs #187–#196. These changes bring canonical detailed schemas and relationship/physical supplements into closer parity with already approved decisions; they do not create new business scope or authorize persistence implementation.
+
+Merged reconciliation outcomes:
+
+1. **Identity and Branch access (PR #187):** TD-15 now carries the approved role Identity fields and normalized-name uniqueness, employee-session activity timestamp and independent idle/offline boundaries, registered-device/active-Branch composite key, and Branch access-snapshot Central-verification timestamp/24-hour ceiling.
+2. **Product Catalog (PR #188):** TD-16 explicitly carries the approved effective-period CHECK predicates for product-unit conversions and composite-product components.
+3. **Procurement (PR #189):** TD-17 now states the exact supplier term/price/identifier checks and indexes, positive request/order/invoice quantities, non-negative monetary amounts, product/unit composite FKs and positive supplier-invoice due amounts.
+4. **Pricing and Promotions (PR #190):** TD-19 includes the full PromotionUsageQuotas and CouponUsageQuotas table contracts and PromotionVersions effective-period validation. TD-32F now consistently defines quota uniqueness by scope plus ValidFromUtc regardless of status, preserving revoked/exhausted history.
+5. **POS / Sales / Returns (PR #191):** TD-20 includes the full invoice-scoped SalesInvoiceDiscountLineAllocations table, composite FKs, deterministic allocation, exact aggregate reconciliation and immutable return-use contract.
+6. **Payments and Refunds (PR #192):** TD-21 includes PaymentProviderAccounts and Branch RefundExecutions table definitions, provider-account/environment integrity and refund-line checks.
+7. **Online / CRM / Fulfillment (PR #193):** TD-22 now records the Branch picking, scan, failed-return, inspection and pickup-handover indexes/uniqueness from TD-32I.
+8. **Operations / Maintenance / Alerts / Reporting (PR #194):** TD-23 now records the approved unique/idempotency indexes and row-local CHECK constraints from TD-32J.
+9. **Online and Loyalty index parity (PR #195):** TD-22 records the approved Central/Branch index matrix. TD-32I now references the actual LoyaltyPointLots.EarnedAtUtc column and the full LoyaltyPointLotAllocations unique key including AllocationType.
+10. **Refund employee identity boundary (PR #196):** TD-21, TD-32G, TD-32H and this review now consistently treat Branch RefundExecutions.ExecutedByEmployeeId as a Central Employee GUID correlation validated against the authenticated Branch session and active access snapshot. It is not an FK because Branch has no org.Employees master/projection table. CashDrawerTransactionId remains the local FK. Central consumes the Branch acknowledgement through the Refund workflow; there is no separate Central RefundExecutions table.
+
+PR #197 has also merged, adding the basket-discount allocation and refund-employee correlation rows to TD-14. The relationship map now explicitly reflects both invoice-scoped composite FKs for SalesInvoiceDiscountLineAllocations and the Branch EmployeeId correlation/no-FK boundary.
+
+This checkpoint records documentation parity only. It does not prove generated SQL, deployed constraints, EF Core mappings, DbContexts, migrations, runtime behavior, or SQL Server 2025 concurrency/integration evidence. The global row-by-row reconciliation across all 226 inventory entries, exact Central projection parity, local FK/index/CHECK/precision/rowversion verification, cross-database transaction boundaries and explicit final owner sign-off of both complete physical packages remain mandatory before implementation.
