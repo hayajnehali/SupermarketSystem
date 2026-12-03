@@ -141,3 +141,45 @@ This section restates the owner-approved TD-32M physical mapping details that mu
 8. **Batch lifecycle and movements:** Depleted is derived from all location balances; expiry uses Branch local business date; Closed is terminal only after zero balances and completed workflows. The TD-32M movement matrix is authoritative, including QuarantineRelease=12 and full-original-movement linkage for Reversal.
 
 These are documentation and mapping reconciliations only. Branch SQL Server 2025 concurrency, filtered-unique-index, projection, idempotency and recovery tests remain mandatory before implementation sign-off. No DbContext, EF configuration, DDL or migration is created by this addendum.
+
+
+
+## 12. Branch Inventory FK delete-behavior audit — 2026-12-03
+
+The following matrix records only Branch-local FKs explicitly defined by TD-18, TD-32E and TD-32M. Every enumerated relationship uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Branch databases do not reference Central tables through SQL FKs.
+
+| Dependent Branch table / FK | Referenced Branch table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `inventory.WarehouseLocations.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
+| `inventory.InventoryBatches.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
+| `inventory.InventoryBatches.SourcePurchaseReceiptLineId, ProductId, ProductUnitId` | `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` | Optional composite FK; filtered unique SourcePurchaseReceiptLineId | NO ACTION |
+| `inventory.InventoryBalances.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
+| `inventory.InventoryBalances.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryMovements.ReversesInventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional self-FK; required only for full Reversal | NO ACTION |
+| `inventory.InventoryMovementLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
+| `inventory.InventoryMovementLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryMovementLines.SourceLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
+| `inventory.InventoryMovementLines.DestinationLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
+| `inventory.StockReservationAllocations.StockReservationId` | `inventory.StockReservations.StockReservationId` | Required | NO ACTION |
+| `inventory.StockReservationAllocations.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.StockReservationAllocations.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required, UNIQUE per receipt installment | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryMovementLineId` | `inventory.InventoryMovementLines.InventoryMovementLineId` | Required; exact BranchTransferIn line | NO ACTION |
+| `inventory.InventoryQuarantines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryQuarantines.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
+| `inventory.InventoryDisposalRequestLines.InventoryDisposalRequestId` | `inventory.InventoryDisposalRequests.InventoryDisposalRequestId` | Required | NO ACTION |
+| `inventory.InventoryDisposalRequestLines.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Required | NO ACTION |
+| `inventory.InventoryDisposalRequestLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryDisposalLines.InventoryDisposalId` | `inventory.InventoryDisposals.InventoryDisposalId` | Required | NO ACTION |
+| `inventory.InventoryDisposalLines.InventoryDisposalRequestLineId` | `inventory.InventoryDisposalRequestLines.InventoryDisposalRequestLineId` | Required | NO ACTION |
+| `inventory.InventoryDisposalLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryDisposalLines.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Required | NO ACTION |
+
+ProductId/ProductUnitId references to catalogue projections are local FKs only when those projection tables are physically present in the same Branch database, as TD-32E §7 states. Their exact per-table presence and composite alternate-key parity remain part of the final package audit. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
+
+### 12.1 Retention boundary
+
+Batches, balances, movement ledger rows, reservation allocations, quarantine/disposal evidence and transfer receipt evidence are not physically deleted through ordinary workflows. Corrections use compensating movements, state transitions or new execution records. NO ACTION protects referenced history; it does not replace stock quantity caps, concurrency predicates, stocktake locks or transactional atomicity.
+
+This closes only the documentation-level delete-action mapping for the explicitly enumerated Branch inventory FKs. It does not verify generated SQL, deployed constraints, EF Core mappings or SQL Server concurrency tests, and does not authorize DbContexts, DDL or migrations.

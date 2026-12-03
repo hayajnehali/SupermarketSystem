@@ -434,3 +434,53 @@ The following named CHECK constraints complete the numeric code allowlists for t
 5. InventoryDisposalRequestStatus and InventoryDisposalDecision are separate; a Central decision does not mean Branch physical disposal has been executed.
 6. AlertImportance reuses the approved shared TD-18/TD-23 family and must not be mapped to SecuritySeverity.
 7. StockIncreaseRequestStatus and StockIncreaseRequestDecision are separate. A decision does not itself create stock, a purchase order or a receipt.
+
+
+
+## 13. Central Inventory FK delete-behavior audit — 2026-12-03
+
+This matrix enumerates the Central-local relationships explicitly specified by TD-32L and TD-32M. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Central projection rows are retained as historical evidence and never FK to Branch source databases.
+
+| Central dependent table / FK group | Central referenced table / key | Delete behavior |
+|---|---|---|
+| `inventory.InventoryBatches`: SourceBranchId; ProductId; ProductUnitId; CentralWarehouseId; SourcePurchaseReceiptLineId + ProductId + ProductUnitId; SourceStockTransferLineId + ProductId + ProductUnitId; SourceStockTransferReceiptLineId | `org.Branches`; `catalog.Products`; `catalog.ProductUnits`; `inventory.Warehouses(CentralWarehouseId, SourceBranchId)`; `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)`; `inventory.StockTransferLines(StockTransferLineId, ProductId, ProductUnitId)`; Central StockTransferReceiptLines projection | NO ACTION |
+| `inventory.InventoryMovements`: ActorEmployeeId; ReversesInventoryMovementId | `org.Employees`; same-table original InventoryMovements row | NO ACTION |
+| `inventory.InventoryMovementLines`: (CentralInventoryMovementId, SourceBranchId); ProductId; (ProductId, ProductUnitId); (CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId); optional source/destination location + SourceBranchId | Central InventoryMovements; `catalog.Products`; `catalog.ProductUnits`; Central InventoryBatches; Central WarehouseLocations | NO ACTION |
+| `inventory.InventoryBalances`: SourceBranchId; ProductId; ProductUnitId; CentralWarehouseLocationId + SourceBranchId; CentralInventoryBatchId + SourceBranchId + ProductId + ProductUnitId | `org.Branches`; `catalog.Products`; `catalog.ProductUnits`; Central WarehouseLocations; Central InventoryBatches | NO ACTION |
+| `inventory.StockReservations`: SourceBranchId; ProductId; ProductUnitId; (OnlineOrderId, SourceBranchId); (OnlineOrderReservationId, OnlineOrderId); (OnlineOrderId, OnlineOrderLineId, ProductId, RequestedProductUnitId); (ProductId, ProductUnitId) | `org.Branches`; `catalog.Products`; `catalog.ProductUnits`; Central `online.Orders`; `online.OrderReservations`; `online.OrderLines`; ProductUnits alternate key | NO ACTION |
+| `inventory.InventoryQuarantines`: SourceBranchId; batch + SourceBranchId; location + SourceBranchId; RecordedByEmployeeId | `org.Branches`; Central InventoryBatches; Central WarehouseLocations; `org.Employees` | NO ACTION |
+| `inventory.InventoryDisposalRequests`: SourceBranchId; RequestedByEmployeeId | `org.Branches`; `org.Employees` | NO ACTION |
+| `inventory.InventoryDisposalRequestLines`: (CentralInventoryDisposalRequestId, SourceBranchId); (CentralInventoryQuarantineId, SourceBranchId, CentralInventoryBatchId) | Central InventoryDisposalRequests; Central InventoryQuarantines | NO ACTION |
+| `inventory.InventoryDisposalDecisions`: CentralInventoryDisposalRequestId; DecidedByUserId | Central InventoryDisposalRequests; `auth.Users` | NO ACTION |
+| `inventory.InventoryDisposalDecisionLines`: (InventoryDisposalDecisionId, CentralInventoryDisposalRequestId); (CentralInventoryDisposalRequestId, CentralInventoryDisposalRequestLineId) | Central InventoryDisposalDecisions; Central InventoryDisposalRequestLines | NO ACTION |
+| `inventory.InventoryDisposals`: (CentralInventoryDisposalRequestId, SourceBranchId); (InventoryDisposalDecisionId, CentralInventoryDisposalRequestId); ExecutedByEmployeeId; SourceBranchId | Central InventoryDisposalRequests; Central InventoryDisposalDecisions; `org.Employees`; `org.Branches` | NO ACTION |
+| `inventory.InventoryDisposalLines`: disposal + SourceBranchId; disposal + request; disposal + decision; request + request-line; decision + request-line; batch + SourceBranchId; quarantine + SourceBranchId + batch | Central InventoryDisposals; Central InventoryDisposalRequestLines; Central InventoryDisposalDecisionLines; Central InventoryBatches; Central InventoryQuarantines | NO ACTION |
+| `inventory.Warehouses`: SourceBranchId | `org.Branches` | NO ACTION |
+| `inventory.WarehouseLocations`: SourceBranchId; (CentralWarehouseId, SourceBranchId); optional self-parent (CentralParentLocationId, SourceBranchId, CentralWarehouseId) | `org.Branches`; Central Warehouses; same-table parent WarehouseLocations | NO ACTION |
+| `inventory.Stocktakes`: BranchId; CreatedByUserId | `org.Branches`; `auth.Users` | NO ACTION |
+| `inventory.StocktakeScopeLines`: (StocktakeId, BranchId); ProductId; (ProductId, ProductUnitId); optional CentralWarehouseLocationId + BranchId | Central Stocktakes; `catalog.Products`; `catalog.ProductUnits`; Central WarehouseLocations | NO ACTION |
+| `inventory.StocktakeFreezeAcknowledgements`: (StocktakeId, BranchId) | Central Stocktakes alternate key | NO ACTION |
+| `inventory.StocktakeAssignments`: StocktakeId; AssignedEmployeeId; optional (StocktakeId, StocktakeScopeLineId); AssignedByUserId | Central Stocktakes; `org.Employees`; Central StocktakeScopeLines; `auth.Users` | NO ACTION |
+| `inventory.StocktakeLines`: StocktakeId; (StocktakeId, StocktakeScopeLineId); (StocktakeId, StocktakeAssignmentId); CountedByEmployeeId | Central Stocktakes; Central StocktakeScopeLines; Central StocktakeAssignments; `org.Employees` | NO ACTION |
+| `inventory.StocktakeRecounts`: StocktakeId; (StocktakeId, StocktakeLineId); (StocktakeId, StocktakeAssignmentId); RecountedByEmployeeId | Central Stocktakes; Central StocktakeLines; Central StocktakeAssignments; `org.Employees` | NO ACTION |
+| `inventory.StocktakeScopeLineBatchSnapshots`: StocktakeId; StocktakeScopeLineId; BranchId; CentralInventoryBatchId; CentralWarehouseLocationId | Central Stocktakes; Central StocktakeScopeLines; `org.Branches`; Central InventoryBatches; Central WarehouseLocations | NO ACTION |
+| `inventory.StocktakeVarianceCases`: (StocktakeId, StocktakeScopeLineId); optional (StocktakeVarianceCaseId, CurrentDecisionSequence) | Central StocktakeScopeLines; same-case StocktakeVarianceDecisions | NO ACTION |
+| `inventory.StocktakeVarianceDecisions`: StocktakeVarianceCaseId; DecidedByUserId | Central StocktakeVarianceCases; `auth.Users` | NO ACTION |
+| `inventory.StocktakeVarianceDecisionAllocations`: (StocktakeVarianceDecisionId, StocktakeVarianceCaseId); (StocktakeVarianceCaseId, StocktakeScopeLineId); optional snapshot composite FK; batch/location targets where present | Central StocktakeVarianceDecisions; Central StocktakeVarianceCases; Central StocktakeScopeLineBatchSnapshots; Central InventoryBatches/WarehouseLocations | NO ACTION |
+| `inventory.StocktakeSessionEvents`: StocktakeId; ActorUserId | Central Stocktakes; `auth.Users` | NO ACTION |
+| `inventory.StockTransfers`: SourceBranchId; DestinationBranchId; RequestedByEmployeeId; optional ApprovedByUserId, RejectedByUserId, DispatchedByUserId, ReceivedByUserId | `org.Branches`; `org.Employees`; `auth.Users` | NO ACTION |
+| `inventory.StockTransferLines`: StockTransferId; ProductId; (ProductId, ProductUnitId); CentralSourceInventoryBatchId + ProductId + ProductUnitId | Central StockTransfers; `catalog.Products`; `catalog.ProductUnits`; Central InventoryBatches | NO ACTION |
+| `inventory.StockTransferEvents`: StockTransferId; ActorUserId | Central StockTransfers; `auth.Users` | NO ACTION |
+| `inventory.StockTransferBranchEvents`: StockTransferId; StockTransferLineId; SourceBranchId; optional CentralStockTransferReceiptLineId; (CentralInventoryMovementId, SourceBranchId); (StockTransferId, StockTransferLineId) | Central StockTransfers; Central StockTransferLines; `org.Branches`; Central StockTransferReceiptLines; Central InventoryMovements; StockTransferLines alternate key | NO ACTION |
+| `inventory.ReorderPolicies`: optional BranchId; ProductId; (ProductId, ProductUnitId); optional (CentralWarehouseId, BranchId); CreatedByUserId; optional UpdatedByUserId | `org.Branches`; `catalog.Products`; `catalog.ProductUnits`; Central Warehouses; `auth.Users` | NO ACTION |
+| `inventory.ExpiryAlertPolicies`: optional BranchId, ProductCategoryId, ProductId; CreatedByUserId; optional UpdatedByUserId | `org.Branches`; `catalog.ProductCategories`; `catalog.Products`; `auth.Users` | NO ACTION |
+| `inventory.StockIncreaseRequests`: SourceBranchId; ProductId; (ProductId, ProductUnitId); RequestedByEmployeeId | `org.Branches`; `catalog.Products`; `catalog.ProductUnits`; `org.Employees` | NO ACTION |
+| `inventory.StockIncreaseRequestDecisions`: CentralStockIncreaseRequestId; DecidedByUserId | Central StockIncreaseRequests; `auth.Users` | NO ACTION |
+
+Central Branch-origin projection IDs and Branch source GUIDs remain distinct. All SourceRecordId, Branch-origin movement/reservation/quarantine/disposal identifiers, and transfer receipt identities are synchronization correlations; they are not cross-database FKs. The table above lists local Central targets only. For optional relationships, null remains permitted when the business scenario does not populate the reference.
+
+### 13.1 Inventory retention and implementation boundary
+
+Inventory batches, stock movements/lines, balances, reservation/quarantine/disposal projections, stocktake snapshots/counts/decisions/allocations, transfer events/receipt installments and replenishment decisions are retained. Corrections use compensating movements, append-only decisions or a new synchronized version; they do not physically delete posted stock history. NO ACTION is a relational safeguard and does not replace transaction-level quantity caps, same-Branch composite-key validation, concurrency controls or source-version ordering.
+
+This closes only the documentation-level delete-action mapping for the enumerated Central inventory relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronization projection parity or SQL Server integration behavior. Final Central/Branch package reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.

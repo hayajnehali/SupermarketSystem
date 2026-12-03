@@ -272,3 +272,18 @@ Central `inventory.StocktakeVarianceDecisionAllocations` must enforce the two TD
 Add the separate conditional constraint `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_RequiredForNewAdjustmentBatch` with predicate `AllocationType <> 3 OR CostBasisCode IS NOT NULL`. The code allowlist and the AllocationType-dependent requirement are separate invariants.
 
 `AllocationType` means DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3. `CostBasisCode` means SupplierEvidence=1, TransferEvidence=2, CentralApprovedValuation=3. These codes do not determine a stock movement by themselves; the approved Central decision and Branch execution rules remain mandatory.
+
+
+
+## 16. Inventory reconciliation FK delete-behavior notes — 2026-12-03
+
+TD-32M's stocktake snapshot/variance allocation, transfer receipt installment and disposal execution relationships are split across Central governance projections and Branch physical execution. The approved delete behavior for the same-database relationships in these flows is SQL Server `ON DELETE NO ACTION`, with explicit EF Core `DeleteBehavior.NoAction`; the detailed Central FK matrix is in TD-32L §13 and the Branch-local inventory FK matrix is in TD-32E §12.
+
+The following boundary rules are essential:
+- StocktakeScopeLineBatchSnapshots and StocktakeVarianceDecisionAllocations are Central-owned; their composite FKs bind one Stocktake/ScopeLine/VarianceCase/Decision to the exact Branch batch/location projection. Branch stocktake count facts and lock IDs are not cross-database FKs.
+- Branch StockTransferReceiptLines link only to the local destination InventoryBatch, InventoryMovement and exact InventoryMovementLine. Central StockTransferBranchEvents reference Central StockTransferReceiptLines and Central InventoryMovements through local Central FKs; Branch source event/movement GUIDs remain correlation values.
+- Central InventoryDisposalRequestLines, InventoryDisposalDecisionLines and InventoryDisposalLines enforce their exact same-Branch/request/quarantine/batch/decision composite relationships. Branch InventoryDisposalRequestLines and InventoryDisposalLines reference their local request/disposal/quarantine/batch rows; the Central decision GUID is a correlation in Branch.
+- InventoryMovements.ReversesInventoryMovementId is a local self-FK in each database copy only where that movement row exists locally. A Branch movement never references a Central movement by SQL, and vice versa.
+- Central projection child rows use Central-generated parent projection keys, not Branch source GUIDs. Parent-before-child synchronization and source identity uniqueness remain required.
+
+This supplement records relationship boundaries only. It does not change inventory ownership, quantity semantics, synchronization, or transaction behavior; it does not verify generated SQL or authorize EF Core, DbContexts, DDL or migrations. The complete Central/Branch physical package remains subject to final row-by-row reconciliation and explicit owner sign-off.
