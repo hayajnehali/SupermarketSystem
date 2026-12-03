@@ -223,7 +223,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 **Constraints and indexes**
 - Composite FKs ensure both FromProductUnitId and ToProductUnitId belong to ProductId through the ProductUnits alternate key (ProductId, ProductUnitId).
-- Check ConversionFactor > 0 and FromProductUnitId <> ToProductUnitId.
+- Enforce named CHECK `CK_ProductUnitConversions_ConversionFactor_Positive` (`ConversionFactor > 0`), `CK_ProductUnitConversions_DifferentUnits` (`FromProductUnitId <> ToProductUnitId`) and `CK_ProductUnitConversions_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), matching TD-32B §13.1.
 - Unique ProductId + FromProductUnitId + ToProductUnitId + EffectiveFromUtc.
 - Conversion direction is explicit; do not silently assume the inverse factor is always stored.
 - Effective-date overlap for the same ProductId/FromProductUnitId/ToProductUnitId is rejected transactionally by the Application layer; a row-local CHECK is insufficient.
@@ -246,7 +246,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 **Constraints and indexes**
 - CompositeProductId must differ from ComponentProductId.
 - Composite FK (ComponentProductId, ComponentProductUnitId) ensures the unit belongs to the component product.
-- Check ComponentQuantity > 0.
+- Enforce named CHECK `CK_CompositeProductComponents_DifferentProducts` (`CompositeProductId <> ComponentProductId`), `CK_CompositeProductComponents_ComponentQuantity_Positive` (`ComponentQuantity > 0`) and `CK_CompositeProductComponents_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), matching TD-32B §13.2.
 - Unique CompositeProductId + ComponentProductId + ComponentProductUnitId + EffectiveFromUtc.
 - Application validation prevents direct and indirect component cycles. No business maximum nesting depth is imposed in this release; the implementation must apply a conservative traversal guard against pathological depth, as required by TD-32B §2.7.
 - The composite product has one total selling price through Pricing; component costs are calculated from the actual component batches issued during sale and stored with the sale.
