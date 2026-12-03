@@ -346,6 +346,7 @@ Before columns or supporting tables are designed, the project owner must approve
 | AttemptNumber | int | No | Positive attempt sequence; UNIQUE with (AlertRecipientId, Channel) |
 | AttemptedAtUtc | datetime2(3) | No | UTC; time this attempt was dispatched |
 | DeliveryStatus | tinyint | No | Final outcome for this immutable attempt (Sent / Failed); queued work is tracked outside the attempt ledger |
+| IsTerminalFailure | bit | No | True only when this failed attempt exhausts the configured retry policy |
 | DeliveredAtUtc | datetime2(3) | Yes | UTC when this attempt succeeded |
 | ProviderReference | nvarchar(150) | Yes | Provider reference for this attempt |
 | FailureReason | nvarchar(500) | Yes | Sanitized failure reason for this attempt |
@@ -376,7 +377,7 @@ Before columns or supporting tables are designed, the project owner must approve
 **Constraints and rules**
 - AlertDefinition → Events → Recipients → DeliveryAttempts is 1:N at each parent-child boundary.
 - Each AlertEvent has a unique EventKey; duplicate source-event ingestion resolves to the existing event.
-- Each AlertRecipient may have multiple delivery-attempt rows per channel. Each row is inserted after the attempt completes with its final Sent/Failed outcome; it is immutable and unique by (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row and never overwrites an earlier attempt. Queued work is not represented as a mutable attempt row.
+- Each AlertRecipient may have multiple delivery-attempt rows per channel. Each row is inserted after the attempt completes with its final Sent/Failed outcome; it is immutable and unique by (AlertRecipientId, Channel, AttemptNumber). A retry inserts a new row and never overwrites an earlier attempt. IsTerminalFailure is true only on the final failed attempt after the retry policy is exhausted. Queued work is not represented as a mutable attempt row.
 - Recipient has at most one acknowledgement (1:0..1); acknowledgement may have multiple actions/notes.
 - Reading/acknowledging an alert never deletes it or its delivery history.
 - Central configures alert types, importance, channels and recipients.
