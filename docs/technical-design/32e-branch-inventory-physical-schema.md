@@ -122,14 +122,9 @@ The Branch-authoritative inventory tables must enforce the same code contracts a
 - `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, predicate `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
 - `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, predicate `ReservationStatus IN (1,2,3,4,5,6)`.
 - Nullable `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, predicate `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
-- `inventory.InventoryQuarantines.QuarantineReason`: `CK_InventoryQuarantines_QuarantineReason_Code`, predicate `QuarantineReason IN (1,2,3,4)`.
-- `inventory.InventoryQuarantines.QuarantineStatus`: `CK_InventoryQuarantines_QuarantineStatus_Code`, predicate `QuarantineStatus IN (1,2,3,4)`.
-- `inventory.InventoryDisposalRequests.RequestStatus`: `CK_InventoryDisposalRequests_RequestStatus_Code`, predicate `RequestStatus IN (1,2,3,4)`.
-- `inventory.StockIncreaseRequests.RequestStatus`: `CK_StockIncreaseRequests_RequestStatus_Code`, predicate `RequestStatus IN (1,2,3,4,5,6)`.
 - `inventory.StockTransferBranchEvents.BranchEventType`: `CK_StockTransferBranchEvents_BranchEventType_Code`, predicate `BranchEventType IN (1,2,3)`.
-- Branch policy projection `inventory.ExpiryAlertPolicies.AlertImportance`: `CK_ExpiryAlertPolicies_AlertImportance_Code`, predicate `AlertImportance IN (1,2,3,4,5)`.
 
-The nullable ReleaseReason is a code only when a reservation has been released; it is not a required status value. MovementType=12 remains QuarantineRelease and must not be omitted from the CHECK allowlist.
+The nullable ReleaseReason is a code only when a reservation has been released; it is not a required status value. MovementType=12 remains QuarantineRelease and must not be omitted from the CHECK allowlist. Quarantine, disposal-request, stock-increase-request and ExpiryAlertPolicy AlertImportance CHECKs are specified once in TD-32L §18 with their Branch/Central ownership scopes; do not duplicate those named constraints in this supplement.
 
 
 ## 13. TD-32M exact inventory evidence and provenance mapping — 2026-12-03
