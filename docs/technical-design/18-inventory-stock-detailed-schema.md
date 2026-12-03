@@ -426,7 +426,8 @@
 
 TD-32M adds one immutable batch/location snapshot row for every physical batch/location included in a frozen StocktakeScopeLine. The row stores StocktakeId, StocktakeScopeLineId, BranchId, CentralInventoryBatchId, CentralWarehouseLocationId, OnHandQuantitySnapshot, ReservedQuantitySnapshot, QuarantinedQuantitySnapshot, OtherUnavailableQuantitySnapshot, UnitCostSnapshot, BatchStatusSnapshot, ExpiryDateSnapshot, SourceBalanceVersion and CapturedAtUtc.
 
-- Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together.
+- Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together. Alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) supports exact variance-allocation FKs.
+- OnHandQuantitySnapshot is total physically held quantity and includes reserved, quarantined and other unavailable goods; the unavailable buckets remain separately visible only to authorized reconciliation users.
 - All quantity buckets are non-negative; Reserved + Quarantined + OtherUnavailable cannot exceed OnHand. The sum of OnHandQuantitySnapshot rows for a scope line must equal its ExpectedQuantitySnapshot exactly.
 - Snapshot rows are immutable after freeze acknowledgement. Central validates the exact batch/location snapshot before moving the session to Counting. Blind counters never receive expected quantities or snapshot rows.
 
@@ -452,10 +453,11 @@ Each approved variance decision has one or more immutable batch/location allocat
 | NewBatchExpiryDate | date | Yes | Required for expiry-tracked Product when type 3 |
 | Reason | nvarchar(500) | Yes | Allocation-specific explanation |
 
-- Composite FKs bind the decision to its variance case/scope and, for existing batches, to the exact frozen snapshot row.
+- StocktakeVarianceCases exposes alternate key (StocktakeVarianceCaseId, StocktakeScopeLineId); StocktakeVarianceDecisions exposes alternate key (StocktakeVarianceDecisionId, StocktakeVarianceCaseId). Composite FKs bind each allocation to the same decision/case/scope and, for existing batches, to the exact frozen snapshot row.
 - Unique (StocktakeVarianceDecisionId, AllocationSequence); unique (StocktakeVarianceDecisionId, CentralInventoryBatchId, CentralWarehouseLocationId) when CentralInventoryBatchId is not NULL.
 - DecreaseExistingBatch applies only to negative variance; increase allocations apply only to positive variance. Decreases cannot reduce OnHand below Reserved + Quarantined + OtherUnavailable.
 - IncreaseExistingBatch retains immutable batch cost. IncreaseNewAdjustmentBatch creates a new Branch batch with OriginalQuantity equal to AllocatedQuantity and the explicitly approved UnitCostSnapshot; it carries unique SourceStocktakeVarianceDecisionAllocationId provenance.
+- CostBasisCode and CostBasisReference are mandatory for a new adjustment batch; CHECK CostBasisCode IN (1,2,3). The cost basis must be approved in the Central decision. If expiry tracking applies, NewBatchExpiryDate is mandatory and cannot be bypassed.
 - Allocation totals equal ApprovedAdjustmentQuantity. Cumulative posted quantity across decisions cannot exceed ABS(VarianceQuantity). Partial approval leaves the unapproved remainder open; the case resolves only after the full variance is posted or the remainder is explicitly rejected.
 - Branch posts all allocation effects, batches, movements, balances, ProcessedOperations and Outbox records atomically. Central approval alone never changes stock.
 
