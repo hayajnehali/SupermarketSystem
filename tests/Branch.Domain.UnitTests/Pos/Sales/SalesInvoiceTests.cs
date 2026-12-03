@@ -101,6 +101,55 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddBasketDiscount_ShouldAllocateExactAmountByLargestRemainder()
+    {
+        var invoice = CreateDraft();
+        for (var index = 0; index < 4; index++)
+        {
+            invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), $"SKU-{index}", "منتج", "Product",
+                "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 0m);
+        }
+
+        var eligibleLineIds = invoice.Lines.Take(3).Select(x => x.Id).ToArray();
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion,
+            Guid.NewGuid(),
+            1,
+            "Basket promotion",
+            1.001m,
+            Now.AddMinutes(1),
+            eligibleLineIds);
+
+        var allocations = invoice.DiscountLineAllocations.OrderBy(x =>
+            invoice.Lines.Single(line => line.Id == x.SalesInvoiceLineId).LineNumber).ToArray();
+
+        Assert.Equal(3, allocations.Length);
+        Assert.Equal(new[] { 0.334m, 0.334m, 0.333m }, allocations.Select(x => x.AllocatedAmount));
+        Assert.All(allocations, x => Assert.Equal(10m, x.AllocationBasisAmount));
+        Assert.Equal(1.001m, allocations.Sum(x => x.AllocatedAmount));
+        Assert.Equal(1.001m, invoice.DiscountAmount);
+        Assert.Equal(38.999m, invoice.FinalAmount);
+        Assert.Single(invoice.Discounts);
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldRejectUnknownLinesAndAddingLinesAfterDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+
+        Assert.Throws<ArgumentException>(() => invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Promotion", 1m, Now.AddMinutes(1), new[] { Guid.NewGuid() }));
+
+        invoice.AddBasketDiscount(
+            SalesInvoiceDiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Promotion", 1m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
+
+        Assert.Throws<InvalidOperationException>(() => AddLine(invoice));
+    }
+
+    [Fact]
     public void AddLine_ShouldRejectInvalidQuantityAndDiscount()
     {
         var invoice = CreateDraft();
