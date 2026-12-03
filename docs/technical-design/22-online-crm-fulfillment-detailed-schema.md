@@ -620,6 +620,10 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | SessionStatus | tinyint | No | Started / InProgress / Blocked / Completed |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints and indexes**
+- UNIQUE `FulfillmentTaskId`; one PickingSession per Picking task.
+- Index (OrderId, StartedAtUtc).
+
 **`PickingLines`**
 
 | Column | SQL Server type | Null | Rule |
@@ -634,6 +638,10 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | LineStatus | tinyint | No | Pending / Matched / Mismatch / Unavailable / Completed |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints and indexes**
+- UNIQUE (PickingSessionId, OrderLineId); local FK to PickingSessions.
+- OrderLineId is a Central order-line correlation GUID, not a cross-database FK.
+
 ### 9.2 `fulfillment.PickingLineScans` — Branch
 
 | Column | SQL Server type | Null | Rule |
@@ -647,6 +655,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | ScannedAtUtc | datetime2(3) | No | UTC |
 
 **Constraints**
+- Local FK to PickingLines; index (PickingLineId, ScannedAtUtc); retain every scan attempt.
 - PickingSession → Lines → Scans is 1:N.
 - A mismatch or unknown barcode is rejected and cannot be recorded as the ordered product.
 - Ordered and actual picked product/quantity remain visible for Central review.
@@ -731,6 +740,9 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | HandoverStatus | tinyint | No | Completed / Rejected |
 | Notes | nvarchar(500) | Yes | Optional |
 
+**Constraints and indexes**
+- UNIQUE FulfillmentTaskId and UNIQUE OrderId; one final handover per Pickup task/order.
+
 ### 11.2 `fulfillment.FailedDeliveryReturns`, `FailedDeliveryReturnLines` and `DeliveryReturnInspections` — Branch
 
 **`FailedDeliveryReturns`**
@@ -745,6 +757,9 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | ReturnStatus | tinyint | No | Expected / Received / InspectionPending / Inspected / Closed |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints and indexes**
+- UNIQUE DeliveryAttemptId; local FK to DeliveryAttempts. One failed delivery attempt can create at most one failed-delivery return header.
+
 **`FailedDeliveryReturnLines`**
 
 | Column | SQL Server type | Null | Rule |
@@ -755,6 +770,9 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
 | ReturnedQuantity | decimal(18,3) | No | Actual quantity returned to branch |
+
+**Constraints and indexes**
+- UNIQUE (FailedDeliveryReturnId, OrderLineId); local FK to FailedDeliveryReturns. OrderLineId remains a Central order-line correlation GUID.
 
 **`DeliveryReturnInspections`**
 
@@ -768,6 +786,9 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | Notes | nvarchar(1000) | Yes | Inspection details |
 | InventoryMovementId | uniqueidentifier | Yes | Local stock movement when returned to sellable stock |
 | InventoryQuarantineId | uniqueidentifier | Yes | Local quarantine when isolated |
+
+**Constraints and indexes**
+- Local FK to FailedDeliveryReturnLines; index (FailedDeliveryReturnLineId, InspectedAtUtc).
 
 **Rules**
 - Exactly one failed delivery attempt is permitted.
