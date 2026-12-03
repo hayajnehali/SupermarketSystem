@@ -131,9 +131,9 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Unique SupplierId + ProductId + EffectiveFromUtc for terms/prices as applicable.
-- Unit price must be non-negative; currency code is validated.
-- At least one of SupplierProductCode or SupplierBarcode is required. Supplier product identifiers are unique within the supplier for each non-null code/barcode.
+- `SupplierProductTerms`: enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`). Add an index on (SupplierId, ProductId, EffectiveFromUtc); the Application Layer validates TermsPayload against the approved schema.
+- `SupplierProductPrices`: enforce `CK_SupplierProductPrices_UnitPurchasePrice_NonNegative` (`UnitPurchasePrice >= 0`) and `CK_SupplierProductPrices_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (SupplierId, ProductId, ProductUnitId, EffectiveFromUtc); overlapping active periods for the same Supplier/Product/Unit are rejected transactionally.
+- `SupplierProductIdentifiers`: enforce `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each where its respective value is NOT NULL. Application validation rejects whitespace-only values without rewriting submitted text.
 - A product may have multiple suppliers; each supplier may provide multiple products.
 - Supplier price is a supplier quote, not actual inventory cost. Actual received batch cost is captured in Branch InventoryBatches and never averaged.
 
@@ -193,6 +193,10 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | RequestedQuantity | decimal(18,3) | No | Positive quantity |
 | LineReason | nvarchar(500) | Yes | Optional reason |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and indexes**
+- Enforce `CK_PurchaseRequestLines_RequestedQuantity_Positive` (`RequestedQuantity > 0`).
+- Each line's (ProductId, ProductUnitId) uses a composite local FK to `catalog.ProductUnits(ProductId, ProductUnitId)` in both Branch origin and Central workflow copy; separate single-column FKs do not prove that the unit belongs to the same product.
 
 ### 4.2 `procurement.PurchaseRequestDecisions` and `PurchaseRequestDecisionLines` — Central
 
@@ -263,6 +267,8 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Enforce `CK_PurchaseOrderLines_OrderedQuantity_Positive` (`OrderedQuantity > 0`), `CK_PurchaseOrderLines_UnitPurchasePrice_NonNegative` (`UnitPurchasePrice >= 0`) and `CK_PurchaseOrderLines_LineTotal_NonNegative` (`LineTotal >= 0`).
+- Product/unit uses a composite FK (ProductId, ProductUnitId) to `catalog.ProductUnits(ProductId, ProductUnitId)`.
 - Unique PurchaseOrderNumber.
 - PurchaseOrder → PurchaseOrderLines is 1:N.
 - FKs to Supplier and PurchaseRequest (optional); product/unit GUIDs reference Central catalogue.
@@ -388,6 +394,10 @@ Branch registers the invoice; Central owns the match review and approval.
 | LineAmount | decimal(18,3) | No | Invoice line amount |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints and indexes**
+- Enforce `CK_SupplierInvoiceLines_InvoicedQuantity_Positive` (`InvoicedQuantity > 0`), `CK_SupplierInvoiceLines_UnitPrice_NonNegative` (`UnitPrice >= 0`) and `CK_SupplierInvoiceLines_LineAmount_NonNegative` (`LineAmount >= 0`).
+- Product/unit uses a composite local FK (ProductId, ProductUnitId) to `catalog.ProductUnits(ProductId, ProductUnitId)` in both Branch origin and Central approval copy.
+
 ### 7.2 `procurement.SupplierInvoiceMatchLines` — Central
 
 | Column | SQL Server type | Null | Rule |
@@ -428,6 +438,10 @@ Branch registers the invoice; Central owns the match review and approval.
 | DueDate | date | No | Contractual due date |
 | DueAmount | decimal(18,3) | No | Amount due at this date |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and indexes**
+- Enforce `CK_SupplierInvoiceDueDates_DueAmount_Positive` (`DueAmount > 0`).
+- Index (SupplierInvoiceId, DueDate).
 
 **`SupplierPayments`**
 
