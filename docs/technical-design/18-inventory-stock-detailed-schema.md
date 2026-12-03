@@ -491,6 +491,8 @@ Each approved variance decision has one or more immutable batch/location allocat
 | Reason | nvarchar(1000) | No | Required business reason |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Header constraints:** UNIQUE TransferNumber; CHECK SourceBranchId <> DestinationBranchId and TransferStatus IN (1,2,3,4,5,6,7,8). Requested has no approval/rejection/dispatch/receipt actor or timestamp; Approved requires ApprovedByUserId/ApprovedAtUtc and excludes rejection fields; Rejected requires RejectedByUserId/RejectedAtUtc and excludes approval fields; dispatched/partially received/received/difference review/closed require approval and dispatch actor/time; PartiallyReceived/Received/DifferenceReview/Closed also require receipt actor/time. Index (SourceBranchId, TransferStatus) and (DestinationBranchId, TransferStatus). RequestedByEmployeeId must be a Central Employee effectively assigned to SourceBranchId; Central actors are auth.Users identities.
+
 **`StockTransferLines`**
 
 | Column | SQL Server type | Null | Rule |
