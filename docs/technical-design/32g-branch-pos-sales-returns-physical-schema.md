@@ -298,6 +298,7 @@ The owner approved the logical basket-discount allocation policy and the followi
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | `SalesInvoiceDiscountLineAllocationId` | uniqueidentifier | No | PK; Guid v4 |
+| `SalesInvoiceId` | uniqueidentifier | No | Owning invoice; participates in both composite local FKs |
 | `SalesInvoiceDiscountId` | uniqueidentifier | No | Local FK to `sales.SalesInvoiceDiscounts` |
 | `SalesInvoiceLineId` | uniqueidentifier | No | Local FK to `sales.SalesInvoiceLines` |
 | `AllocationBasisAmount` | decimal(18,3) | No | Eligible line net amount immediately before this specific basket discount; must be positive |
@@ -306,7 +307,8 @@ The owner approved the logical basket-discount allocation policy and the followi
 ### 17.2 Keys, constraints and allocation rules
 
 - Enforce UNIQUE `(SalesInvoiceDiscountId, SalesInvoiceLineId)`; each invoice discount can allocate at most one row to a given invoice line.
-- Enforce a composite local FK from `(SalesInvoiceDiscountId, SalesInvoiceId)` to the matching invoice discount and from `(SalesInvoiceLineId, SalesInvoiceId)` to the matching invoice line, using invoice-scoped alternate keys where required. This prevents cross-invoice allocation.
+- Add invoice-scoped alternate keys on `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`.
+- Enforce composite local FKs `(SalesInvoiceDiscountId, SalesInvoiceId)` → `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `(SalesInvoiceLineId, SalesInvoiceId)` → `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`. This makes the invoice ownership explicit on each allocation row and prevents a discount from one invoice being paired with a line from another.
 - `AllocationBasisAmount > 0`; `AllocatedAmount >= 0`. A zero allocation is valid when the exact proportional share is below the persisted precision unit.
 - Only lines eligible for that particular basket discount receive allocation rows. The basis is the line gross amount less line-level discounts and any earlier discounts in the approved promotion order, immediately before this basket discount is applied.
 - Each basket discount retains its own source identity and eligibility scope. Multiple basket discounts may allocate to the same line only when the approved stacking/coupon rules permit it.
