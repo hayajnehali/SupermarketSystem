@@ -164,7 +164,7 @@ This workflow applies only to cancellation cases whose approved policy requires 
 - Positive invoice/return quantities, non-negative amounts and discount caps; stable status/type codes with named CHECK constraints.
 - RowVersion on mutable shift, invoice workflow, return workflow and refund-control rows; immutable ledger/event rows do not require update-oriented rowversion.
 - Local FKs only. Central approval IDs, online order IDs and external bank references are GUID/string correlations, not cross-database FKs.
-- Central maintains read-only synchronized history projections for all TD-20 rows marked as Central history: `sales.CashierShifts`, `sales.CashDrawerTransactions`, `sales.CashDrawerReconciliations`, `sales.SalesInvoices`, `sales.SalesInvoiceLines`, `sales.SalesInvoiceDiscounts`, `sales.SalesInvoiceLineAttributeSnapshots`, `sales.SalesInvoiceBatchIssues`, `sales.CompositeSaleComponentIssues`, `sales.SalePaymentAllocations`, `sales.SalesReturns`, `sales.SalesReturnLines`, `sales.SalesReturnBatchAllocations`, `sales.SalesReturnInspections`, `sales.SalesReturnDispositions` and `sales.ExchangeLinks`.
+- Central maintains read-only synchronized history projections for all TD-20 rows marked as Central history: `sales.CashierShifts`, `sales.CashDrawerTransactions`, `sales.CashDrawerReconciliations`, `sales.SalesInvoices`, `sales.SalesInvoiceLines`, `sales.SalesInvoiceDiscounts`, `sales.SalesInvoiceDiscountLineAllocations`, `sales.SalesInvoiceLineAttributeSnapshots`, `sales.SalesInvoiceBatchIssues`, `sales.CompositeSaleComponentIssues`, `sales.SalePaymentAllocations`, `sales.SalesReturns`, `sales.SalesReturnLines`, `sales.SalesReturnBatchAllocations`, `sales.SalesReturnInspections`, `sales.SalesReturnDispositions` and `sales.ExchangeLinks`.
 - Central also keeps a review copy of Branch-originated `sales.InvoiceCancellationRequests`. `sales.InvoiceCancellationDecisions` and `sales.SalesReturnExceptionDecisions` are Central-authoritative decision tables, not synchronized Branch facts.
 - `sales.SuspendedSales`, `sales.SuspendedSaleLines`, `sales.InvoiceSequences` and `sales.InvoicePrintRecords` remain Branch-only as specified by TD-20.
 - Every synchronized row stores `SourceBranchId` and `SourceRecordId` (the original Branch record GUID), with a unique `(SourceBranchId, SourceRecordId)` key. Parent-child relationships use local FKs between Central projection rows where defined; source Branch identifiers are correlation data, never cross-database FKs. Central projections are immutable and cannot be edited as a second authority. The exact per-table projection columns, alternate keys and local FK tuples remain subject to the final row-by-row Central/Branch package audit.
@@ -287,3 +287,46 @@ The following TD-20 code families must have separate named allowlists. Branch is
 - `Applied=5` is written only in the Branch transaction that commits invoice cancellation and every required compensating effect. A Central approval alone leaves the invoice unchanged.
 
 These constraints refine the approved TD-20 logical model. They do not authorize EF Core or DDL before final schema approval.
+
+
+## 17. Basket-discount line-allocation snapshot physical mapping (owner-approved 2026-12-03)
+
+The owner approved the logical basket-discount allocation policy and the following Branch physical representation. This table is part of the immutable completed-sale snapshot and is synchronized to Central as read-only financial history.
+
+### 17.1 Branch table `sales.SalesInvoiceDiscountLineAllocations`
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| `SalesInvoiceDiscountLineAllocationId` | uniqueidentifier | No | PK; Guid v4 |
+| `SalesInvoiceId` | uniqueidentifier | No | Owning invoice; participates in both composite local FKs |
+| `SalesInvoiceDiscountId` | uniqueidentifier | No | Local FK to `sales.SalesInvoiceDiscounts` |
+| `SalesInvoiceLineId` | uniqueidentifier | No | Local FK to `sales.SalesInvoiceLines` |
+| `AllocationBasisAmount` | decimal(18,3) | No | Eligible line net amount immediately before this specific basket discount; must be positive |
+| `AllocatedAmount` | decimal(18,3) | No | Non-negative share of this specific basket discount |
+
+### 17.2 Keys, constraints and allocation rules
+
+- Enforce UNIQUE `(SalesInvoiceDiscountId, SalesInvoiceLineId)`; each invoice discount can allocate at most one row to a given invoice line.
+- Add invoice-scoped alternate keys on `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`.
+- Enforce composite local FKs `(SalesInvoiceDiscountId, SalesInvoiceId)` → `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)` and `(SalesInvoiceLineId, SalesInvoiceId)` → `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`. This makes the invoice ownership explicit on each allocation row and prevents a discount from one invoice being paired with a line from another.
+- `AllocationBasisAmount > 0`; `AllocatedAmount >= 0`. A zero allocation is valid when the exact proportional share is below the persisted precision unit.
+- Only lines eligible for that particular basket discount receive allocation rows. The basis is the line gross amount less line-level discounts and any earlier discounts in the approved promotion order, immediately before this basket discount is applied.
+- Each basket discount retains its own source identity and eligibility scope. Multiple basket discounts may allocate to the same line only when the approved stacking/coupon rules permit it.
+- For each basket discount, the sum of its allocation rows must equal its source discount amount exactly. Enforce this aggregate invariant in the sale-completion transaction/application validation; it cannot be guaranteed by a row-local CHECK.
+- Use deterministic largest-remainder apportionment in units of 0.001 JOD: calculate proportional shares at full available precision, assign whole 0.001 units below each exact share, then distribute remaining units by descending fractional remainder. Ties resolve by ascending invoice LineNumber, then SalesInvoiceLineId. Do not round intermediate calculations or independently round each component.
+- The allocation rows are inserted in the same Branch transaction as the completed invoice, invoice discounts, payment allocations, inventory issues and Outbox record. They are immutable after sale completion.
+- Return calculations use the saved allocation rows associated with the original invoice line and discount; they never recompute historical basket-discount shares from current promotions, prices or catalogue state.
+- Central stores an immutable synchronized projection with the same source Branch identity and idempotency rules as other POS invoice history. Central does not recalculate or edit allocations.
+
+### 17.3 Required verification
+
+- Eligible and ineligible lines receive only the correct allocation rows for each discount.
+- Multiple basket discounts preserve their independent source identity and obey stacking eligibility.
+- Sum of allocated amounts equals each source basket discount exactly, including tie cases and residual distribution.
+- Zero-share rows are handled consistently when a line is eligible but its exact share is below 0.001.
+- Duplicate sale completion/replay cannot duplicate allocation rows.
+- Allocation rows cannot reference a discount and line belonging to different invoices.
+- Return calculations use the stored original allocations after promotion definitions, prices and product data change.
+- SQL Server integration tests verify the composite keys/FKs, unique key, non-negative amounts, transaction atomicity and concurrent/idempotent sale completion.
+
+This approval authorizes the physical table mapping above for implementation planning. It does not authorize EF Core mappings, DDL or migrations until the separate schema activation gate is explicitly closed. The return-domain calculation must also be updated to consume these immutable allocations before basket-discount returns are considered complete.

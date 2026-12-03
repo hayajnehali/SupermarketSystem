@@ -28,7 +28,7 @@
 |---|---|---|
 | CashierShifts, CashDrawerTransactions, CashDrawerReconciliations | Immutable synchronized history | Authoritative |
 | SuspendedSales, SuspendedSaleLines | No | Authoritative local draft |
-| SalesInvoices, SalesInvoiceLines, SalesInvoiceDiscounts | Immutable synchronized history | Authoritative |
+| SalesInvoices, SalesInvoiceLines, SalesInvoiceDiscounts, SalesInvoiceDiscountLineAllocations | Immutable synchronized history | Authoritative |
 | SalesInvoiceBatchIssues, CompositeSaleComponentIssues | Immutable synchronized history | Authoritative |
 | InvoiceSequences, InvoicePrintRecords | No | Authoritative |
 | SalePaymentAllocations | Financial history projection | Authoritative POS allocation record |
@@ -274,9 +274,23 @@ This table preserves only product attributes that have an actual value at the in
 
 **Constraints**
 - FK to invoice and optional invoice line.
-- SourceDefinitionId is a GUID reference to central promotion/coupon definition; Branch has local approved projection when applied Offline.
-- Sum of discount components must reconcile to invoice/line discount totals.
-- Duplicate application of the same discount to the same transaction scope is prohibited.
+- SourceDefinitionId is a GUID reference to central promotion/coupon definition; Branch has local approved projection when applied Offline. SourceVersion remains nullable where the applied source has no separately published version reference.
+- `DiscountSourceType` uses the stable TD-34 codes: `ProductPromotion=1`, `BasketPromotion=2` and `Coupon=3`.
+- A row with SalesInvoiceLineId set records a line-scoped discount component. Product-promotion and line-scoped coupon components must sum exactly to the corresponding SalesInvoiceLines.DiscountAmount before invoice completion; these rows document the already snapshotted line discount and must not be added to invoice totals a second time.
+- A row with SalesInvoiceLineId NULL records a basket-level discount component. Its amount is included once in the invoice discount total and must reconcile exactly to the sum of its immutable SalesInvoiceDiscountLineAllocations rows.
+- Across line-scoped and basket-level discount rows, the sum of DiscountAmount must equal SalesInvoices.DiscountAmount exactly before completion.
+- Duplicate application of the same discount identity to the same transaction scope is prohibited. A product promotion may apply to multiple different eligible invoice lines where the approved promotion rules permit it; the same promotion cannot be applied twice to the same line.
+- The Branch Domain records the calculated, already-approved discount snapshots; it does not decide promotion eligibility, precedence, stacking or reward calculation. Those belong to the approved versioned Pricing/Promotions application contract.
+
+ 
+**Owner-approved basket-discount allocation policy (2026-12-03)**
+
+- Each basket-level discount is allocated only across the invoice lines eligible for that specific discount, using each eligible line's net amount immediately before that basket-level discount as the proportional basis. The basis is the line gross amount less the line-level discount and all earlier basket discounts in the approved promotion order; ineligible lines receive no share.
+- Each line's allocated share of every applicable basket-level discount is captured as an immutable sale-time snapshot. Returns use the original line-level discount plus the line's saved basket-discount allocations; they must not recalculate an old allocation from current promotion rules, prices or catalogue data.
+- For a partial return, `SalesReturnLines.OriginalDiscountSnapshot` stores the incremental portion of the original line-level discount plus all saved basket allocations attributable to the returned quantity. Calculate it as the difference between the cumulative discount attributable to the quantity returned so far and the cumulative discount attributable before this return; calculate from the combined saved discount total at the original line and persist at `decimal(18,3)` precision. This aggregate cumulative method prevents independent component rounding and ensures all partial returns reconcile to the original line plus basket discounts. Never reconstruct basket allocations from current promotion data.
+- Separate basket-level discounts retain separate source identity and eligibility scope. A line may receive allocations from multiple basket-level discounts only when the approved promotion/coupon rules permit those discounts to combine.
+- The allocation must reconcile exactly to the source basket-level discount amount. For values persisted at `decimal(18,3)`, use deterministic largest-remainder apportionment in units of `0.001` JOD: calculate each exact proportional share at full available precision, assign the whole `0.001` units below each share, then distribute the remaining units to lines in descending fractional-remainder order until the allocated total equals the source discount exactly. Ties are resolved by ascending `LineNumber`, then ascending `SalesInvoiceLineId` as a stable final tie-breaker. This is aggregate-preserving apportionment to the approved storage unit, not independent rounding of each component; do not round intermediate prices, discounts or calculation values. The approved physical representation is `sales.SalesInvoiceDiscountLineAllocations` in TD-32G §17, including the invoice-scoped composite foreign keys.
+- The logical policy and physical allocation-table mapping are separately owner-approved. This does not close the schema activation gate for EF Core mappings, DDL or migrations; those remain prohibited until explicit activation.
 
 ### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
 
@@ -405,7 +419,7 @@ This table preserves only product attributes that have an actual value at the in
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
 | ReturnedQuantity | decimal(18,3) | No | Positive returned quantity/weight |
 | OriginalUnitPriceSnapshot | decimal(18,3) | No | Original sale price |
-| OriginalDiscountSnapshot | decimal(18,3) | No | Original applied discount |
+| OriginalDiscountSnapshot | decimal(18,3) | No | Incremental discount amount attributed to this returned quantity, including the original line discount and saved basket-discount allocations |
 | EligibleRefundAmount | decimal(18,3) | No | Amount attributable to returned portion |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -418,6 +432,14 @@ This table preserves only product attributes that have an actual value at the in
 - Keep three concepts distinct: the returned/eligible return value, the amount actually refunded (which may be partial or pending), and the inventory value/quantity restored after inspection and disposition. They must not be treated as interchangeable.
 - Sales reporting derives net sales from completed sales and their associated return records; it must not achieve the return by editing the original invoice. Refund cash-drawer entries are reported separately as cash movements.
 - This decision does not create a new table: it confirms the use of the already-defined `SalesReturns` and `SalesReturnLines` records.
+
+**Owner-approved concurrent-return protection (2026-12-03)**
+
+- All normal returns against an original invoice must serialize on that invoice's Branch-local `SalesInvoices` row. At the start of the return-creation transaction, acquire an update lock with SQL Server `UPDLOCK, HOLDLOCK` by selecting the original invoice using its primary key. The lock must remain held until the transaction commits or rolls back.
+- Only after acquiring that lock, calculate the cumulative quantity/weight already returned for each affected original invoice line from persisted `SalesReturns` / `SalesReturnLines` records, then validate the requested quantities against the remaining eligible sold quantities. Do not calculate the prior-return totals before acquiring the invoice lock.
+- Persist the return header and all return lines in that same transaction. The invoice lock must not be released between the cumulative-return check and persistence of the new return. Any validation or persistence failure rolls back the entire return operation.
+- Every Branch Application use case that creates a normal return must follow this same protocol; no alternate write path may insert return lines while bypassing the original-invoice lock. The protocol serializes returns for one invoice while allowing returns for different invoices to proceed independently.
+- This is a transaction/concurrency contract, not permission to add EF Core mappings, DDL or migrations. The SQL Server query/transaction implementation, supporting query indexes, rollback behavior and concurrent-request proof remain implementation and acceptance-test gates. Central remains a synchronized projection and does not execute Branch return transactions.
 
 ### 7.2 `sales.SalesReturnBatchAllocations` — Branch authoritative; Central synchronized history
 
@@ -436,6 +458,7 @@ This table preserves only product attributes that have an actual value at the in
 - An inspected sellable returned quantity is restored through a new Branch batch at the accepted destination, using its actual historical batch cost and preserving provenance to the original sale and contributing batch issues; never reopen or increase a depleted, transferred or closed original batch. Batch creation, disposition and inventory movement/balance update commit atomically.
 - Cumulative returned quantity/weight cannot exceed the eligible original sold quantity after prior returns.
 - Original price, discount and batch cost are preserved; no current price or average cost is substituted.
+- `OriginalDiscountSnapshot` includes the original line-level discount plus the sale-time basket-discount allocation(s) saved for that invoice line; partial-return calculations apportion this complete original line discount across cumulative returned quantity without consulting current promotion definitions.
 
 ### 7.3 `sales.SalesReturnInspections` — Branch execution; Central synchronized history
 
@@ -542,6 +565,7 @@ A return without an original invoice is an exception and must be referred to Cen
 6. Complete local persistence/replay for Central cancellation and exception decisions when a Branch is offline; sensitive actions remain blocked until Central authorization is available.
 7. **Resolved design direction:** use versioned rendered invoice artifacts with SHA-256 metadata; reprint uses the retained invoice snapshot/document version and never creates a new invoice, sequence number, payment or stock movement. Print/reprint actor, device, time, version and result are audited. Retention duration remains subject to the legally validated retention matrix; implement storage, integrity and print-audit tests.
 8. Enforce one active shift per cashier per Branch regardless of POS device; prove concurrent-start uniqueness and cross-device rejection with SQL Server integration tests.
+9. Enforce the owner-approved original-invoice locking protocol for returns: acquire `UPDLOCK, HOLDLOCK` on the original `SalesInvoices` row before reading cumulative prior return quantities, then persist the return header/lines in the same transaction. Prove with SQL Server integration tests that two concurrent returns against the same invoice cannot exceed the eligible sold quantity, that separate invoices remain independent, and that failures roll back without partial return records.
 
 ## 11. Approval boundary and next step
 

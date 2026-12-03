@@ -15,6 +15,9 @@ public sealed class SalesReturnTests
         var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now, Guid.NewGuid());
         invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
             "قطعة", "Piece", "PCS", quantity, quantity, 1m, unitPrice, quantity * unitPrice, discount);
+        if (discount > 0)
+            invoice.AddLineDiscount(invoice.Lines.Single().Id, DiscountSourceType.ProductPromotion,
+                Guid.NewGuid(), 1, "Product promotion", discount, Now.AddSeconds(1));
 
         var paymentAmount = Math.Round(invoice.FinalAmount, 2, MidpointRounding.AwayFromZero);
         var payment = Branch.Domain.Pos.Payments.PaymentTransaction.InitiatePos(
@@ -89,6 +92,82 @@ public sealed class SalesReturnTests
         Assert.Equal(10m, line.OriginalUnitPriceSnapshot);
         Assert.Equal(2m, line.OriginalDiscountSnapshot);
         Assert.Equal(18m, line.EligibleRefundAmount);
+    }
+
+    [Fact]
+    public void AddLine_ShouldAllocateDiscountCumulativelyAcrossPartialReturns()
+    {
+        var invoice = CreateCompletedInvoice(quantity: 3m, unitPrice: 10m, discount: 1m);
+        var originalLine = Assert.Single(invoice.Lines);
+        var previousReturnedQuantity = 0m;
+        var totalAllocatedDiscount = 0m;
+        var totalReturnAmount = 0m;
+        var expectedDiscounts = new[] { 0.333m, 0.334m, 0.333m };
+
+        for (var index = 0; index < expectedDiscounts.Length; index++)
+        {
+            var salesReturn = SalesReturn.Create(
+                $"RET-BR01-00000{index + 1}",
+                invoice,
+                Guid.NewGuid(),
+                Now.AddMinutes(4 + index),
+                "Partial return");
+
+            var line = salesReturn.AddLine(
+                invoice,
+                originalLine.Id,
+                returnedQuantity: 1m,
+                previouslyReturnedQuantity: previousReturnedQuantity);
+
+            Assert.Equal(expectedDiscounts[index], line.OriginalDiscountSnapshot);
+            totalAllocatedDiscount += line.OriginalDiscountSnapshot;
+            totalReturnAmount += line.EligibleRefundAmount;
+            previousReturnedQuantity += 1m;
+        }
+
+        Assert.Equal(originalLine.DiscountAmount, totalAllocatedDiscount);
+        Assert.Equal(originalLine.NetLineAmount, totalReturnAmount);
+        Assert.Equal(3m, previousReturnedQuantity);
+    }
+
+    [Fact]
+    public void AddLine_ShouldIncludeSavedBasketDiscountAllocationsAcrossPartialReturns()
+    {
+        var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-BASKET", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 4m, 4m, 1m, 10m, 40m, 4m);
+        var originalLine = Assert.Single(invoice.Lines);
+        invoice.AddLineDiscount(originalLine.Id, DiscountSourceType.ProductPromotion,
+            Guid.NewGuid(), 1, "Product promotion", 4m, Now.AddSeconds(1));
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion,
+            Guid.NewGuid(),
+            1,
+            "Basket promotion",
+            2m,
+            Now.AddMinutes(1),
+            new[] { originalLine.Id });
+
+        var payableAmount = Math.Round(invoice.FinalAmount, 2, MidpointRounding.AwayFromZero);
+        var payment = Branch.Domain.Pos.Payments.PaymentTransaction.InitiatePos(
+            Guid.NewGuid(), invoice.CashierShiftId, invoice.PosDeviceId, Guid.NewGuid(),
+            invoice.Id, payableAmount, "JOD", Guid.NewGuid(), Now);
+        payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(2));
+        invoice.AddConfirmedPaymentAllocation(payment, payableAmount, Now.AddMinutes(2), Guid.NewGuid());
+        invoice.Complete("BR01-2026-000099", 2026, 99, Now.AddMinutes(3));
+
+        var firstReturn = SalesReturn.Create("RET-BR01-000099-A", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Partial return");
+        var secondReturn = SalesReturn.Create("RET-BR01-000099-B", invoice, Guid.NewGuid(), Now.AddMinutes(5), "Partial return");
+
+        var firstLine = firstReturn.AddLine(invoice, originalLine.Id, 2m, 0m);
+        var secondLine = secondReturn.AddLine(invoice, originalLine.Id, 2m, 2m);
+
+        Assert.Equal(3m, firstLine.OriginalDiscountSnapshot);
+        Assert.Equal(3m, secondLine.OriginalDiscountSnapshot);
+        Assert.Equal(17m, firstLine.EligibleRefundAmount);
+        Assert.Equal(17m, secondLine.EligibleRefundAmount);
+        Assert.Equal(invoice.DiscountAmount, firstLine.OriginalDiscountSnapshot + secondLine.OriginalDiscountSnapshot);
+        Assert.Equal(invoice.FinalAmount, firstLine.EligibleRefundAmount + secondLine.EligibleRefundAmount);
     }
 
     [Fact]

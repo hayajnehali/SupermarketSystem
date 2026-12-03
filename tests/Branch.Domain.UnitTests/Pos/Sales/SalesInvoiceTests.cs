@@ -15,8 +15,13 @@ public sealed class SalesInvoiceTests
         => SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
 
     private static void AddLine(SalesInvoice invoice, decimal gross = 20m, decimal discount = 0m)
-        => invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
+    {
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
             "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, gross, discount);
+        if (discount > 0)
+            invoice.AddLineDiscount(invoice.Lines.Last().Id, DiscountSourceType.ProductPromotion,
+                Guid.NewGuid(), 1, "Product promotion", discount, Now.AddSeconds(invoice.Lines.Count));
+    }
 
     private static PaymentTransaction CreateConfirmedPayment(
         SalesInvoice invoice,
@@ -69,6 +74,207 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddLine_ShouldPreserveExactLocalizedNameSnapshots()
+    {
+        var invoice = CreateDraft();
+
+        invoice.AddLine(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            " SKU-01 ",
+            " منتج ",
+            " Product ",
+            " قطعة ",
+            " Piece ",
+            " PCS ",
+            1m,
+            1m,
+            1m,
+            10m,
+            10m,
+            0m);
+
+        var line = Assert.Single(invoice.Lines);
+
+        Assert.Equal("منتج", line.ProductNameAr.Trim());
+        Assert.Equal(" منتج ", line.ProductNameAr);
+        Assert.Equal(" Product ", line.ProductNameEn);
+        Assert.Equal(" قطعة ", line.UnitNameAr);
+        Assert.Equal(" Piece ", line.UnitNameEn);
+        Assert.Equal("SKU-01", line.Sku);
+        Assert.Equal("PCS", line.UnitCode);
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldSnapshotProductPromotionAndReconcileLineDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m, 3m);
+        var line = Assert.Single(invoice.Lines);
+
+        var productPromotion = Assert.Single(invoice.Discounts);
+        Assert.Equal(line.Id, productPromotion.SalesInvoiceLineId);
+        Assert.Equal(DiscountSourceType.ProductPromotion, productPromotion.DiscountSourceType);
+        Assert.Equal(3m, productPromotion.DiscountAmount);
+        Assert.Equal(3m, invoice.Discounts.Sum(x => x.DiscountAmount));
+
+        Assert.Throws<InvalidOperationException>(() => invoice.AddLineDiscount(
+            line.Id, DiscountSourceType.ProductPromotion, productPromotion.SourceDefinitionId,
+            1, "Duplicate promotion", 1m, Now.AddMinutes(2)));
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldAllowOnePromotionAcrossDifferentLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج 1", "Product 1",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج 2", "Product 2",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        var lines = invoice.Lines.ToArray();
+        var promotionId = Guid.NewGuid();
+
+        invoice.AddLineDiscount(lines[0].Id, DiscountSourceType.ProductPromotion,
+            promotionId, 1, "Multi-line promotion", 1m, Now.AddMinutes(1));
+        invoice.AddLineDiscount(lines[1].Id, DiscountSourceType.ProductPromotion,
+            promotionId, 1, "Multi-line promotion", 1m, Now.AddMinutes(1));
+
+        Assert.Equal(2, invoice.Discounts.Count);
+        Assert.All(invoice.Discounts, x => Assert.Equal(promotionId, x.SourceDefinitionId));
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldPreventCouponReuseAcrossInvoiceLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج 1", "Product 1",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج 2", "Product 2",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 1m);
+        var lines = invoice.Lines.ToArray();
+        var couponId = Guid.NewGuid();
+
+        invoice.AddLineDiscount(lines[0].Id, DiscountSourceType.Coupon,
+            couponId, 1, "Coupon", 1m, Now.AddMinutes(1));
+
+        Assert.Throws<InvalidOperationException>(() => invoice.AddLineDiscount(
+            lines[1].Id, DiscountSourceType.Coupon, couponId,
+            1, "Coupon", 1m, Now.AddMinutes(1)));
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldRejectUnknownLineAndAmountAboveLineDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m, 2m);
+        var line = Assert.Single(invoice.Lines);
+
+        Assert.Throws<ArgumentException>(() => invoice.AddLineDiscount(
+            Guid.NewGuid(), DiscountSourceType.ProductPromotion, Guid.NewGuid(),
+            1, "Promotion", 1m, Now.AddMinutes(1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => invoice.AddLineDiscount(
+            line.Id, DiscountSourceType.ProductPromotion, Guid.NewGuid(),
+            1, "Promotion", 3m, Now.AddMinutes(1)));
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldAllocateExactAmountByLargestRemainder()
+    {
+        var invoice = CreateDraft();
+        for (var index = 0; index < 4; index++)
+        {
+            invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), $"SKU-{index}", "منتج", "Product",
+                "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 0m);
+        }
+
+        var eligibleLineIds = invoice.Lines.Take(3).Select(x => x.Id).ToArray();
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion,
+            Guid.NewGuid(),
+            1,
+            "Basket promotion",
+            1.001m,
+            Now.AddMinutes(1),
+            eligibleLineIds);
+
+        var allocations = invoice.DiscountLineAllocations.OrderBy(x =>
+            invoice.Lines.Single(line => line.Id == x.SalesInvoiceLineId).LineNumber).ToArray();
+
+        Assert.Equal(3, allocations.Length);
+        Assert.Equal(new[] { 0.334m, 0.334m, 0.333m }, allocations.Select(x => x.AllocatedAmount));
+        Assert.All(allocations, x => Assert.Equal(10m, x.AllocationBasisAmount));
+        Assert.Equal(1.001m, allocations.Sum(x => x.AllocatedAmount));
+        Assert.Equal(1.001m, invoice.DiscountAmount);
+        Assert.Equal(38.999m, invoice.FinalAmount);
+        Assert.Single(invoice.Discounts);
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldUseRemainingLineBasisForLaterDiscounts()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+        AddLine(invoice);
+
+        var lineIds = invoice.Lines.Select(x => x.Id).ToArray();
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "First promotion", 2m, Now.AddMinutes(1), lineIds);
+        invoice.AddBasketDiscount(
+            DiscountSourceType.Coupon, Guid.NewGuid(), 1,
+            "Second coupon", 1.5m, Now.AddMinutes(2), new[] { lineIds[0] });
+
+        var firstDiscountAllocation = invoice.DiscountLineAllocations
+            .Single(x => x.SalesInvoiceDiscountId == invoice.Discounts.First().Id &&
+                         x.SalesInvoiceLineId == lineIds[0]);
+        var secondDiscountAllocation = invoice.DiscountLineAllocations
+            .Single(x => x.SalesInvoiceDiscountId == invoice.Discounts.Last().Id);
+
+        Assert.Equal(20m, firstDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(19m, secondDiscountAllocation.AllocationBasisAmount);
+        Assert.Equal(1.5m, secondDiscountAllocation.AllocatedAmount);
+        Assert.Equal(3.5m, invoice.DiscountAmount);
+        Assert.Equal(36.5m, invoice.FinalAmount);
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldRetainZeroShareForEligibleLines()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-1", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-2", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
+
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Tiny promotion", 0.001m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
+
+        var allocations = invoice.DiscountLineAllocations.OrderBy(x =>
+            invoice.Lines.Single(line => line.Id == x.SalesInvoiceLineId).LineNumber).ToArray();
+
+        Assert.Equal(new[] { 0.001m, 0m }, allocations.Select(x => x.AllocatedAmount));
+        Assert.Equal(0.001m, allocations.Sum(x => x.AllocatedAmount));
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldRejectUnknownLinesAndAddingLinesAfterDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+
+        Assert.Throws<ArgumentException>(() => invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Promotion", 1m, Now.AddMinutes(1), new[] { Guid.NewGuid() }));
+
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1,
+            "Promotion", 1m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
+
+        Assert.Throws<InvalidOperationException>(() => AddLine(invoice));
+    }
+
+    [Fact]
     public void AddLine_ShouldRejectInvalidQuantityAndDiscount()
     {
         var invoice = CreateDraft();
@@ -87,6 +293,21 @@ public sealed class SalesInvoiceTests
         Assert.Throws<ArgumentException>(() =>
             invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU", "اسم", "Name", "قطعة", "Piece", "PCS",
                 1m, 1m, 1m, 1m, 1m, 0m, 2, null));
+    }
+
+    [Fact]
+    public void Complete_ShouldRejectLineDiscountWithoutMatchingSourceSnapshot()
+    {
+        var invoice = CreateDraft();
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 2m, 2m, 1m, 10m, 20m, 2m);
+
+        var payment = CreateConfirmedPayment(invoice, 18m);
+        invoice.AddConfirmedPaymentAllocation(payment, 18m, Now.AddMinutes(2), Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() =>
+            invoice.Complete("BR01-2026-000010", 2026, 10, Now.AddMinutes(3)));
+        Assert.Equal(SalesInvoiceStatus.Draft, invoice.Status);
     }
 
     [Fact]

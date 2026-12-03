@@ -504,7 +504,7 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 | `inventory.StockTransferReceiptLines` | `inventory.InventoryMovementLines` | 1:1 | Branch-local FK; the accepted installment and its stock movement commit atomically. Central copies are synchronized projections, not cross-database FKs. |
 | `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryMovementLines` | 1:1 logical | Central decision allocation maps to one Branch adjustment movement line by stable source-allocation GUID; no cross-database FK. |
 | `inventory.StocktakeVarianceDecisionAllocations` | `inventory.InventoryBatches` | 1:0..1 logical | A new adjustment batch records unique SourceStocktakeVarianceDecisionAllocationId; existing-batch allocations do not create a new batch. |
-| `payments.Refunds` | `payments.RefundAttempts` | 1:0..N | Central FK only for the reserved provider-initiated reversal proposal; this table is excluded from the approved customer cash-refund workflow. |
+| `payments.Refunds` | `payments.RefundAttempts` | Reserved proposal only | No initial physical table or FK. TD-21 §5.3 / TD-32H §15.2 explicitly exclude it from the approved cash-only customer refund workflow until a separate provider-initiated reversal use case is approved. |
 
 
 
@@ -516,3 +516,45 @@ The following rows make the TD-32M parent/child constraints explicit. Central pr
 - AlertEvents are deduplicated by unique EventKey. ReportRunRecords are versioned execution records with correlation and protected output lifecycle metadata.
 
 Cross-database references remain GUID correlations only. No new table or cross-database FK is introduced.
+
+## 19. TD-32B / TD-32C / TD-32H physical relationship parity — 2026-12-03
+
+The following local relationships make the newly completed physical table mappings explicit. Branch-originated records use same-database FKs in each database copy; no cross-database FK is created.
+
+| Parent | Child | Cardinality | Boundary and enforcement |
+|---|---|---|---|
+| `catalog.Products` | `procurement.SupplierProductTerms` | 1:N | Central FK through ProductId; supplier/product terms remain separate from supplier-level return terms. |
+| `catalog.ProductUnits` | `procurement.SupplierProductPrices` | 1:N | Central composite FK (ProductId, ProductUnitId); price quote must reference a unit belonging to the same product. |
+| `catalog.ProductUnits` | `procurement.SupplierProductIdentifiers` | 1:0..N | Optional Central composite FK (ProductId, ProductUnitId); identifiers may be product-wide or specific to a selling/package unit. |
+| `catalog.Products` | `procurement.PurchaseRequestLines` | 1:N | Local FK in Branch origin and Central copy. |
+| `catalog.ProductUnits` | `procurement.PurchaseRequestLines` | 1:N | Local composite FK (ProductId, ProductUnitId) in Branch origin and Central copy. |
+| `catalog.Products` | `procurement.PurchaseOrderLines` | 1:N | Central FK through ProductId. |
+| `catalog.ProductUnits` | `procurement.PurchaseOrderLines` | 1:N | Central composite FK (ProductId, ProductUnitId). |
+| `catalog.Products` | `procurement.SupplierInvoiceLines` | 1:N | Local FK in Branch registration and Central approval copy. |
+| `catalog.ProductUnits` | `procurement.SupplierInvoiceLines` | 1:N | Local composite FK (ProductId, ProductUnitId) in Branch registration and Central approval copy. |
+| `procurement.PurchaseOrders` | `procurement.PurchaseOrderRevisions` | 1:N | Central FK; unique (PurchaseOrderId, RevisionNumber). PurchaseOrders.CurrentRevisionNumber uses composite FK (PurchaseOrderId, CurrentRevisionNumber) to the revision alternate key. |
+| `payments.Refunds` | `payments.RefundLines` | 1:N | Same database and authority as Refunds; SourceLineId is a polymorphic correlation GUID, not a universal FK. |
+
+### 19.1 Status of historical relationship risks in §13
+
+The older §13 list is retained as historical context. Its current disposition is:
+
+1. **Product units/conversions — resolved:** TD-16 §3.7 and TD-32B §13.1 define one inventory base unit, effective-dated directed conversions, decimal(18,6) factors and composite From/To unit FKs. No inverse row is inferred.
+2. **Inventory balance grain — resolved:** TD-18 and TD-32E §2 define Product + ProductUnit + WarehouseLocation + InventoryBatch as the operational grain, including non-expiry products.
+3. **Reservation allocation — resolved:** TD-18 and TD-32E §4 require accepted reservations to allocate to exact Branch batch/location rows and serialize against POS stock issues.
+4. **Excess receipt — resolved:** TD-17 and TD-32C define quarantine and Central approval before excess quantity can enter sellable Branch inventory.
+5. **Invoice match tolerances — still open:** no numeric tolerance has been approved. Do not invent an automatic tolerance; discrepancies require the explicit Central resolution workflow in TD-17/TD-32C.
+6. **Supplier payment allocations — resolved:** TD-17 and TD-32C §6 define same-supplier multi-invoice allocation, exact payment reconciliation and transactional outstanding-payable caps.
+7. **Return inspection/disposition — resolved at design level:** TD-18, TD-20 and TD-32G define return inspection, disposition, batch cost lineage and cumulative quantity controls; SQL Server concurrency tests remain required.
+8. **Stocktake freeze/recovery — resolved at design level:** TD-18 and TD-32E/32L/32M define scoped durable Branch locks, Central acknowledgements and recovery without timeout-based release.
+9. **Projection identity — defined, final audit open:** TD-12 and TD-32A–TD-32M define source GUID identity, Central projection keys and local child FKs. The exact row-by-row verification of every projection field/key/version remains open.
+10. **EF Core delete behavior — final audit open:** every FK must be checked for explicit restrict/no-action/cascade behavior. Financial, stock, audit, return, payment, synchronization and approval history must never be silently cascade-deleted.
+
+### 19.2 Current next design sequence
+
+1. Complete the row-by-row physical audit across all in-scope Central and Branch tables: columns/nullability, PK/alternate keys, local FK tuples, unique/filtered indexes, CHECK predicates, precision, rowversion, delete behavior, projection identity and transaction boundaries.
+2. Reconcile all findings into TD-24 and the implementation register.
+3. Obtain explicit final approval of the complete Central and Branch physical packages.
+4. Only then implement the isolated persistence contexts/configurations, separate initial migrations and SQL Server 2025 integration tests.
+
+The reserved `RefundAttempts` proposal remains excluded from the initial physical schema. None of these relationship reconciliations authorizes EF Core mappings, DbContexts, DDL or migrations.

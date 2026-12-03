@@ -211,3 +211,24 @@ Required constraints:
 - `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` requires a UNIQUE constraint/index, enforcing the already-approved one-final-decision-per-request rule. Reconsideration after rejection requires a new request.
 
 This is a physical documentation reconciliation only. It does not authorize EF mappings, DbContexts, DDL or migrations. Provider-specific settlement formats, signature/reference guarantees, retention/legal policy and SQL Server integration evidence remain separate gates.
+
+## 15. Refund line physical mapping and reserved provider-attempt boundary — 2026-12-03
+
+### 15.1 `payments.RefundLines` — Same database authority as its Refunds parent
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| RefundLineId | uniqueidentifier | No | PK; Guid |
+| RefundId | uniqueidentifier | No | Local FK → payments.Refunds |
+| SourceLineId | uniqueidentifier | Yes | Correlation GUID for the original invoice/order/return line; no cross-database FK |
+| RefundedQuantity | decimal(18,3) | Yes | Optional line-based refunded quantity |
+| LineRefundAmount | decimal(18,3) | No | Positive allocated refund amount |
+| RowVersion | rowversion | No | Local concurrency token |
+
+Enforce `CK_RefundLines_RefundedQuantity_Positive_WhenPresent` (`RefundedQuantity IS NULL OR RefundedQuantity > 0`) and `CK_RefundLines_LineRefundAmount_Positive` (`LineRefundAmount > 0`). Refund → RefundLines is 1:N when line allocation applies. Add an index on (RefundId). The sum of line refund amounts must equal the parent RefundAmount within the same refund transaction; when a refund is not tied to a source line, use one explicit adjustment line with its reason retained by the owning refund workflow. SourceLineId remains a correlation GUID unless a source line is in the same database and a specific local FK is explicitly approved.
+
+The table exists only in the database that owns the corresponding Refunds row: Branch for POS refund authority and Central for Central-owned online refund approval records where the refund header/lines are persisted. Central approval does not create a second editable Branch payout record; Branch cash-drawer payout remains a separate local transaction and durable acknowledgement.
+
+### 15.2 `payments.RefundAttempts` — explicitly excluded from the initial physical schema
+
+TD-21 §5.3 reserves RefundAttempts only as a proposal for a future provider-initiated financial reversal use case. The approved customer refund workflow is cash-only and does not call a provider refund API/SDK. Therefore RefundAttempts is not created in either database's initial physical schema, has no EF entity/configuration, and is not included in the initial migrations. Reconsider it only after a separately approved external refund-attempt use case, provider contract and idempotency/reconciliation design exist.

@@ -550,7 +550,7 @@ This checkpoint supersedes earlier historical readiness wording in §§7–14 th
 - TD-13 contains 226 unique table entries: 220 fully specified domain tables, five TD-12 synchronization tables and one intentionally deferred PayrollTrackingRecords placeholder.
 - TD-32A–TD-32M contain the module physical mappings and Central/Branch ownership/projection contracts. TD-14 records the logical relationship map; TD-26 defines the SQL Server/EF Core standards; TD-31 records owner-approved implementation contracts.
 - TD-14 covers all 221 domain-table entries through relationship rows or explicit deferred-scope notes; the five TD-12 synchronization infrastructure tables remain governed by TD-12 rather than ordinary business FK relationships. The confirmed-order relationship is Orders → OrderReservations 1:1, with source-specific 15-minute/5-hour expiry; StockIncreaseRequests → StockIncreaseRequestDecisions is 1:0..N.
-- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 212/208/179/208 data rows. All 179 registry families have at least one physical mapping row and none is unmatched; TD-40 reports 208/208 numeric predicate-set matches. TD-35's stale wording that described already specified Product/POS/Payment CHECK names as merely proposed or unspecified has been corrected.
+- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 211/208/179/208 data rows. All 179 registry families have at least one physical mapping row and none is unmatched; TD-40 reports 208/208 numeric predicate-set matches. TD-35's stale wording that described already specified Product/POS/Payment CHECK names as merely proposed or unspecified has been corrected.
 - These counts and comparisons describe documentation only. They do not establish that EF configurations, deployed SQL constraints, trusted CHECK constraints, indexes or migrations exist or have passed SQL Server tests.
 
 ### Remaining gates before EF Core and migrations
@@ -602,3 +602,66 @@ The Central/Branch ownership is unchanged; the inventory labels now name the act
 - TD-32D defines the Branch table shapes and TD-14 the local snapshot relationships. Central authority remains with TD-32A/TD-15.
 
 This is a naming/ownership clarification only. It introduces no new table or credential design; the offline verifier cryptography/key-custody security gate remains open. It does not authorize EF mappings, DbContexts, DDL or migrations.
+
+
+## 14.13 Physical CHECK source-manifest audit correction — 2026-12-03
+
+A source-level audit compared every TD-37 manifest constraint name against its current TD-32 source document. One stale manifest row was found in the Procurement source: it retained the superseded name `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`, although TD-32C §12 and §14.1 define the canonical conditional constraint as `CK_SupplierPayments_OtherApproved_ExternalReference_Required`. The canonical constraint was already represented by its current source row; the stale historical alias was therefore removed from TD-37 rather than counted as a second current constraint occurrence.
+
+The corrected static manifest contained 211 source-reference rows and 195 distinct current constraint names before the Procurement physical-mapping additions in §14.15. TD-38 remains at 208 physical code-family mappings, TD-39 at 179 covered registry families, and TD-40 at 208 predicate comparisons. All 211 remaining TD-37 constraint names were found in their respective current source documents during this audit. This is a documentation-index correction only; it does not alter any physical predicate, business rule, SQL object or migration, and it does not replace the final whole-package Central/Branch audit or owner sign-off.
+
+
+## 14.14 Inventory and relationship source-coverage audit — 2026-12-03
+
+A static source-coverage pass was performed against the current branch:
+
+1. TD-13 contains 226 unique schema-qualified table names. Each of the 226 names is present in TD-14's logical relationship document; no inventory table name was absent from the relationship source.
+2. The table-name cross-check covered TD-12, TD-15–TD-23 and TD-32A–TD-32M. A supplement-only scan initially surfaced names whose detailed definitions are intentionally carried by the original module schemas rather than repeated in every physical supplement. The follow-up located the procurement definitions in TD-17 (including SupplierProductIdentifiers, SupplierProductPrices, PurchaseRequestLines, SupplierInvoiceLines and PurchaseOrderRevisions) and the disposal definitions in TD-18 (request, decision and execution line tables). These are not missing-table findings.
+3. TD-37 was checked against its 12 current TD-32 source documents. After removal of the superseded Procurement constraint alias recorded in §14.13, all 211 current manifest constraint names were found in their respective source documents.
+4. The current static code-design crosswalk remains TD-38 = 208 physical mappings, TD-39 = 179 registry families and TD-40 = 208 numeric predicate comparisons. These counts establish document coverage/value-set parity only.
+
+**Scope limitation:** This pass verifies inventory-name coverage and source-reference presence. It does not yet constitute the required exact row-by-row audit of every physical column, nullability, PK/alternate key, local FK tuple, unique/filtered index, CHECK predicate, precision, rowversion, delete behavior, synchronized projection key, or transaction boundary. The final Central/Branch owner sign-off and all implementation/security evidence gates remain open. No EF mapping, DbContext, DDL or migration is authorized by this audit.
+
+
+## 14.15 Procurement physical table-mapping closure — 2026-12-03
+
+The whole-package table-name pass was corrected to include all Central inventory physical supplements TD-32A–TD-32M, including TD-32L. The three disposal child tables (`InventoryDisposalRequestLines`, `InventoryDisposalDecisionLines` and `InventoryDisposalLines`) were already physically mapped in TD-32L §3.4 and its disposal workflow subsections; they were false positives from the earlier subset scan. `PurchaseOrderRevisions` was already mapped in TD-32C §10.3.
+
+The remaining four actual physical-shape gaps were `procurement.SupplierProductIdentifiers`, `procurement.SupplierProductPrices`, `procurement.PurchaseRequestLines` and `procurement.SupplierInvoiceLines`. Their physical column lists, local key/FK rules, uniqueness/effective-period behavior, ownership and transaction boundaries have now been added to TD-32C §15 from the approved TD-17 source definitions. Seven corresponding named typed-value/quantity CHECK contracts were added to TD-32C §15, indexed in TD-36 §5 and added to TD-37 with exact source lines. These checks are not numeric code families and do not change TD-34.
+
+TD-37 contained 218 source-reference rows and 202 distinct current constraint names before the additional Procurement mappings in §14.16; TD-38/39/40 remain 208/179/208 rows. The Procurement table-shape omissions identified in this pass are closed at the documentation level. This does not close the exact row-by-row audit of every column/key/FK/index/precision/projection/transaction boundary across all 226 tables, and does not authorize EF Core, DbContexts, DDL or migrations.
+
+
+## 14.16 Remaining Procurement table mappings — 2026-12-03
+
+A second pass across the complete TD-17 Procurement schema found four further physical table shapes that were defined in TD-17 but not explicitly mapped in TD-32C: `procurement.SupplierContacts`, `procurement.SupplierProductTerms`, `procurement.PurchaseOrderLines` and `procurement.SupplierInvoiceDueDates`. Their physical column lists, ownership, keys/indexes, effective-period and immutable-snapshot rules have now been added to TD-32C §15.6–§15.9. `PurchaseOrderRevisions` remains covered by TD-32C §10.3.
+
+Six named typed-value CHECK contracts were added for the new mappings and indexed in TD-36 §5.1 and TD-37. TD-37 now contains 224 source-reference rows and 208 distinct current constraint names; TD-38/39/40 remain 208/179/208 rows. These additions do not create new numeric code families. The Procurement table-shape coverage is now complete against TD-17's table inventory at the documentation-mapping level; the remaining global physical row-by-row audit across all modules is still open.
+
+
+## 14.17 Product Catalog and Refund physical mapping closure — 2026-12-03
+
+The full TD-13 table-name scan against TD-12 and TD-32A–TD-32M initially left two Product Catalog tables and one payment table without explicit physical table shapes:
+- `catalog.ProductUnitConversions` and `catalog.CompositeProductComponents` are now mapped in TD-32B §13, including their composite ProductUnit FKs, effective-dated uniqueness, precision, rowversion, positive/different-product checks and cycle-prevention responsibility.
+- `payments.RefundLines` is now mapped in TD-32H §15.1, including its local Refund FK, optional source-line correlation, quantity/amount checks and parent/child financial reconciliation.
+
+TD-21 §5.3 explicitly reserves `payments.RefundAttempts` for a future provider-initiated reversal use case and excludes it from the approved cash-only customer refund workflow. TD-32H §15.2 now makes this exclusion explicit: no initial physical table, EF entity or migration is to be created without a separately approved provider-refund use case. It is therefore an intentional scope exclusion, not an unaddressed physical table.
+
+Eight new named CHECK constraints were added to TD-32B/TD-32H, indexed in TD-36 §5.2 and TD-37. TD-37 now contains 232 source-reference rows and 216 distinct current constraint names; TD-38/39/40 remain 208/179/208 rows. The TD-13-to-TD-32 table-name scan now has explicit physical mappings for every in-scope table name; RefundAttempts is the documented reserved exception. This is a name/shape coverage checkpoint only, not the final row-by-row verification of all fields, keys, FK tuples, indexes, delete rules, precision, rowversion and transaction boundaries. Whole-package sign-off and implementation evidence remain open.
+
+## 14.18 Source-column parity check for newly completed mappings — 2026-12-03
+
+A field/type parity comparison was run between the detailed source definitions and the physical supplements for eleven newly completed table mappings:
+- TD-17 → TD-32C: SupplierContacts, SupplierProductTerms, SupplierProductPrices, SupplierProductIdentifiers, PurchaseRequestLines, PurchaseOrderLines, SupplierInvoiceLines and SupplierInvoiceDueDates.
+- TD-16 → TD-32B: ProductUnitConversions and CompositeProductComponents.
+- TD-21 → TD-32H: RefundLines.
+
+All 11 tables have matching source/physical column counts, no missing or extra columns, and no SQL type mismatches in the compared column lists. The pass also caught and corrected two price predicates that had been made stricter than the detailed source contract: SupplierProductPrices.UnitPurchasePrice and PurchaseOrderLines.UnitPurchasePrice are non-negative (`>= 0`), not strictly positive. SupplierProductIdentifiers.RowVersion was added to match TD-17. TD-36 and TD-37 were updated to use the corrected named constraints and exact current TD-32C source-line numbers.
+
+The corrected Procurement manifest rows now match their physical source lines; all 21 newly introduced CHECK names are present in both TD-36 and TD-37. TD-37 remains at 232 source-reference rows / 216 distinct constraint names. This parity pass covers the eleven newly mapped tables only; it is not a substitute for the remaining full-package relationship/index/projection/transaction review.
+
+## 14.19 TD-14 relationship reconciliation — 2026-12-03
+
+TD-14 §19 now explicitly records the physical relationships added in TD-32B/TD-32C/TD-32H: Product-to-SupplierProductTerms; composite ProductUnit links for SupplierProductPrices and optional SupplierProductIdentifiers; Product/ProductUnit links for PurchaseRequestLines, PurchaseOrderLines and SupplierInvoiceLines; PurchaseOrderRevisions and its current-revision composite pointer; and Refunds-to-RefundLines. The previously open directed ProductUnitConversion question is marked resolved against TD-16/TD-32B. TD-14 also distinguishes RefundAttempts as a reserved proposal with no initial physical table/FK.
+
+The remaining relationship risks are now explicit: invoice-match tolerance values remain unapproved and must not be inferred; exact per-row projection/key/version verification and complete FK delete-behavior verification remain part of the final physical audit. TD-14 §19.2 records the current sequence through full package approval before persistence implementation.

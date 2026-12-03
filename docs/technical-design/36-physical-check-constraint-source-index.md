@@ -40,8 +40,7 @@ L130: | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_
 
 ```text
 L186: - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
-L187: - `CK_SupplierPayments_PaymentMethod_OtherRequiresReference`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
-L188: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
+L187: L188: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
 L190: `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 8.4 for the added nullable line detail field and exact expression.
 L199: | Central | `procurement.Suppliers.SupplierStatus` | SupplierStatus | `CK_Suppliers_SupplierStatus_Code` | `SupplierStatus IN (1,2,3)` |
 L200: | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | SupplierReturnTransportCostResponsibility | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `TransportCostResponsibility IS NULL OR TransportCostResponsibility IN (1,2,3)` |
@@ -304,3 +303,42 @@ L272: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAlloc
 - TD-23 AssetType is not TD-15 RegisteredDeviceType.
 - Non-enum sequence/count constraints such as DeliveryAttempts.AttemptNumber, Stocktake CountSequence and RecountSequence must not be added to the numeric code registry.
 
+## 5. Procurement typed-value and quantity constraints added by TD-32C §15
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central | `procurement.SupplierProductIdentifiers.SupplierProductCode`, `SupplierBarcode` | `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` | `NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL` |
+| Central | `procurement.SupplierProductPrices.UnitPurchasePrice` | `CK_SupplierProductPrices_UnitPurchasePrice_NonNegative` | `UnitPurchasePrice >= 0` |
+| Central | `procurement.SupplierProductPrices.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Branch and Central copy | `procurement.PurchaseRequestLines.RequestedQuantity` | `CK_PurchaseRequestLines_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.InvoicedQuantity` | `CK_SupplierInvoiceLines_InvoicedQuantity_Positive` | `InvoicedQuantity > 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.UnitPrice` | `CK_SupplierInvoiceLines_UnitPrice_NonNegative` | `UnitPrice >= 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.LineAmount` | `CK_SupplierInvoiceLines_LineAmount_NonNegative` | `LineAmount >= 0` |
+
+These are typed-value/quantity invariants, not numeric enum catalogues; they must not be added to TD-34. Branch and Central copies enforce their own local constraints independently. No cross-database FK is introduced.
+
+## 5.1 Additional Procurement constraints added by TD-32C §15.7–§15.9
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central | `procurement.SupplierProductTerms.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductTerms_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central | `procurement.SupplierProductTerms.TermsPayload` | `CK_SupplierProductTerms_TermsPayload_Json` | `TermsPayload IS NULL OR ISJSON(TermsPayload)=1` |
+| Central | `procurement.PurchaseOrderLines.OrderedQuantity` | `CK_PurchaseOrderLines_OrderedQuantity_Positive` | `OrderedQuantity > 0` |
+| Central | `procurement.PurchaseOrderLines.UnitPurchasePrice` | `CK_PurchaseOrderLines_UnitPurchasePrice_NonNegative` | `UnitPurchasePrice >= 0` |
+| Central | `procurement.PurchaseOrderLines.LineTotal` | `CK_PurchaseOrderLines_LineTotal_NonNegative` | `LineTotal >= 0` |
+| Central | `procurement.SupplierInvoiceDueDates.DueAmount` | `CK_SupplierInvoiceDueDates_DueAmount_Positive` | `DueAmount > 0` |
+
+## 5.2 Product Catalog and Refund line typed-value constraints
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central and Branch projection | `catalog.ProductUnitConversions.ConversionFactor` | `CK_ProductUnitConversions_ConversionFactor_Positive` | `ConversionFactor > 0` |
+| Central and Branch projection | `catalog.ProductUnitConversions.FromProductUnitId`, `ToProductUnitId` | `CK_ProductUnitConversions_DifferentUnits` | `FromProductUnitId <> ToProductUnitId` |
+| Central and Branch projection | `catalog.ProductUnitConversions.EffectiveFromUtc`, `EffectiveToUtc` | `CK_ProductUnitConversions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central and Branch projection | `catalog.CompositeProductComponents.CompositeProductId`, `ComponentProductId` | `CK_CompositeProductComponents_DifferentProducts` | `CompositeProductId <> ComponentProductId` |
+| Central and Branch projection | `catalog.CompositeProductComponents.ComponentQuantity` | `CK_CompositeProductComponents_ComponentQuantity_Positive` | `ComponentQuantity > 0` |
+| Central and Branch projection | `catalog.CompositeProductComponents.EffectiveFromUtc`, `EffectiveToUtc` | `CK_CompositeProductComponents_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Branch POS and Central online where RefundLines is persisted | `payments.RefundLines.RefundedQuantity` (nullable) | `CK_RefundLines_RefundedQuantity_Positive_WhenPresent` | `RefundedQuantity IS NULL OR RefundedQuantity > 0` |
+| Branch POS and Central online where RefundLines is persisted | `payments.RefundLines.LineRefundAmount` | `CK_RefundLines_LineRefundAmount_Positive` | `LineRefundAmount > 0` |
+
+These are typed-value/quantity invariants, not numeric enum catalogues. The Product Catalog constraints apply independently to Central authority and Branch read-only projection. Refund line constraints apply only in the database that persists the corresponding Refunds authority/copy.

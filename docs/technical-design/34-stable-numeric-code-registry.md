@@ -788,7 +788,7 @@ The current 19 persisted Domain enum declarations are mapped to their source fil
 
 ### 19.5 Structured physical CHECK source manifest
 
-[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 212 source references expanded to one row per named constraint occurrence (196 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
+[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 232 current source references expanded to one row per named constraint occurrence (216 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
 
 
 ### 19.6 Normalized code-family physical mapping
