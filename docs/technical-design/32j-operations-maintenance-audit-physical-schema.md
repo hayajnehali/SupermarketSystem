@@ -200,13 +200,12 @@ All listed indexes are design contracts, not deployed SQL evidence. They must be
 |---|---|---|
 | `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
 | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
-| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `ApprovedAmount > 0`; Reject/ReturnForCorrection requires `ApprovedAmount IS NULL` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
 | `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
-| `maintenance.MaintenanceAssignments` | `CK_MaintenanceAssignments_EffectiveAtUtc_Valid` | `EffectiveAtUtc` is a required UTC instant (non-null column rule; no additional date comparison) |
 | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
 | `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
-| `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = Failed` |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
 | `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
 | `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
 
-The `EffectiveAtUtc` required-column rule is enforced by NOT NULL, not a SQL CHECK; the named row above is therefore removed from the executable CHECK set and retained only as a NOT NULL mapping requirement. Cross-row rules (approval revision matching, actual-versus-approved amount and Central closure authority) remain transactional Application/SQL workflow invariants, not row-local CHECK constraints.
+`MaintenanceAssignments.EffectiveAtUtc` is enforced as NOT NULL, not by a CHECK constraint. Cross-row rules (approval revision matching, actual-versus-approved amount and Central closure authority) remain transactional Application/SQL workflow invariants, not row-local CHECK constraints.
