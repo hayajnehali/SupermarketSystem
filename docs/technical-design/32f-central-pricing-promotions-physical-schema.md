@@ -92,7 +92,7 @@ Required fields:
 - Central FK to Promotion and Branch; optional Customer FK.
 - A Branch-local projection uses the same quota ID and Central source identifiers but no cross-database FK.
 - Allocated/consumed counters are non-negative; consumed cannot exceed allocated.
-- Unique active quota scope per Promotion + Branch + nullable Customer using filtered indexes for customer-scoped and branch-wide rows.
+- Unique quota scope per Promotion + Branch + nullable Customer + ValidFromUtc using separate filtered indexes for branch-wide and customer-scoped rows. Uniqueness applies regardless of QuotaStatus; a new quota after revocation/exhaustion uses a new ValidFromUtc.
 - Central aggregate issuance is transactionally capped by the promotion's configured global/per-customer limits.
 
 ### 6.2 New Central table `pricing.CouponUsageQuotas`
@@ -104,7 +104,7 @@ Required fields:
 - Central FK to Coupon and Branch; optional Customer FK.
 - Branch-local projection uses the same quota ID and no cross-database FK.
 - Allocated/consumed counters are non-negative; consumed cannot exceed allocated.
-- Unique active quota scope per Coupon + Branch + nullable Customer using filtered indexes.
+- Unique quota scope per Coupon + Branch + nullable Customer + ValidFromUtc using separate filtered indexes for branch-wide and customer-scoped rows. Uniqueness applies regardless of QuotaStatus; a new quota after revocation/exhaustion uses a new ValidFromUtc.
 - Central ensures total quota allocation never exceeds MaximumTotalUses and customer-scoped allocation never exceeds MaximumUsesPerCustomer.
 
 ## 7. Redemption history and idempotency
