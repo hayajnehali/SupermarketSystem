@@ -106,6 +106,39 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void AddLineDiscount_ShouldSnapshotProductPromotionAndReconcileLineDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m, 3m);
+        var line = Assert.Single(invoice.Lines);
+
+        var productPromotion = Assert.Single(invoice.Discounts);
+        Assert.Equal(line.Id, productPromotion.SalesInvoiceLineId);
+        Assert.Equal(DiscountSourceType.ProductPromotion, productPromotion.DiscountSourceType);
+        Assert.Equal(3m, productPromotion.DiscountAmount);
+        Assert.Equal(3m, invoice.Discounts.Sum(x => x.DiscountAmount));
+
+        Assert.Throws<InvalidOperationException>(() => invoice.AddLineDiscount(
+            line.Id, DiscountSourceType.ProductPromotion, productPromotion.SourceDefinitionId,
+            1, "Duplicate promotion", 1m, Now.AddMinutes(2)));
+    }
+
+    [Fact]
+    public void AddLineDiscount_ShouldRejectUnknownLineAndAmountAboveLineDiscount()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice, 20m, 2m);
+        var line = Assert.Single(invoice.Lines);
+
+        Assert.Throws<ArgumentException>(() => invoice.AddLineDiscount(
+            Guid.NewGuid(), DiscountSourceType.ProductPromotion, Guid.NewGuid(),
+            1, "Promotion", 1m, Now.AddMinutes(1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => invoice.AddLineDiscount(
+            line.Id, DiscountSourceType.ProductPromotion, Guid.NewGuid(),
+            1, "Promotion", 3m, Now.AddMinutes(1)));
+    }
+
+    [Fact]
     public void AddBasketDiscount_ShouldAllocateExactAmountByLargestRemainder()
     {
         var invoice = CreateDraft();
