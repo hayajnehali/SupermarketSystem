@@ -34,7 +34,7 @@
 "TransferStatus","2","54","TransferStatus","ExactNameMatch","1","inventory.StockTransfers.TransferStatus","Central","CK_StockTransfers_TransferStatus_Code"
 "StockTransferEventType","2","55","StockTransferEventType","ExactNameMatch","1","inventory.StockTransferEvents.EventType","Central","CK_StockTransferEvents_EventType_Code"
 "StockTransferBranchRole","2","56","StockTransferBranchRole","ExactNameMatch","1","inventory.StockTransferBranchEvents.BranchRole","Central synchronized Branch facts","CK_StockTransferBranchEvents_BranchRole_Code"
-"StockTransferBranchEventType","2","57","StockTransferBranchEventType","ExactNameMatch","1","inventory.StockTransferBranchEvents.EventType","Central synchronized Branch facts","CK_StockTransferBranchEvents_EventType_Code"
+"StockTransferBranchEventType","2","57","StockTransferBranchEventType","ExactNameMatch","2","inventory.StockTransferBranchEvents.EventType; inventory.StockTransferBranchEvents.BranchEventType","Central synchronized Branch facts; Branch source fact","CK_StockTransferBranchEvents_EventType_Code; CK_StockTransferBranchEvents_BranchEventType_Code"
 "StockIncreaseRequestStatus","2","58","StockIncreaseRequestStatus","ExactNameMatch","1","inventory.StockIncreaseRequests.RequestStatus","Branch origin and Central copy","CK_StockIncreaseRequests_RequestStatus_Code"
 "StockIncreaseRequestDecision","2","59","StockIncreaseRequestDecision","ExactNameMatch","1","inventory.StockIncreaseRequestDecisions.Decision","Central","CK_StockIncreaseRequestDecisions_Decision_Code"
 "AllocationType","2","60","AllocationType","ExactNameMatch","1","inventory.StocktakeVarianceDecisionAllocations.AllocationType","Central","CK_StocktakeVarianceDecisionAllocations_AllocationType_Code"
