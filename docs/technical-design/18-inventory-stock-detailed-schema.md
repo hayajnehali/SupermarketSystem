@@ -582,6 +582,8 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | QuarantineStatus | tinyint | No | Active=1 / ReleasedToSellable=2 / DisposalRequested=3 / Disposed=4 |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Quarantine rules:** Quantity is positive and cannot exceed the currently available quantity in the exact batch/location under an atomic Branch transaction. Quarantine affects only that quantity; a partial quarantine does not change the whole InventoryBatch status. ReleasedToSellable requires an authorized inspection/release outcome and restores only eligible, unexpired quantity to available. DisposalRequested is set atomically when the quarantine is included in a disposal request; Disposed is recorded only after approved physical destruction. Quarantine reason Other requires ReasonDescription.
+
 **Batch lifecycle rules (TD-32M):** BatchStatus describes the batch lifecycle, not an individual balance row. A partial quarantine does not change the whole batch status; Quarantined is set only when all remaining physical quantity across locations is quarantined. Expired is determined using the Branch local business date and blocks new issue from the day after ExpiryDate. Depleted requires total OnHand across all locations to be zero and Reserved/Quarantined/OtherUnavailable to be zero. Closed is explicit and terminal only after zero balances and all reservation, quarantine, disposal, return, transfer-receipt and stocktake workflows are reconciled. A later return/receipt creates a new batch with provenance to the original.
 
 ### 9.2 `inventory.InventoryDisposalRequests`, `InventoryDisposalRequestLines` — Branch origin; Central approval
