@@ -277,7 +277,7 @@ The owner-approved TD-23 / TD-32J reconciliation has been incorporated into TD-1
 - Expense request identity is unique by Branch/request number and Branch/operation ID; RequestRevisionNumber binds each immutable Central approval to the exact requested revision and ApprovedAmount; each execution references ApprovedExpenseApprovalId, preserves SourceBranchId/OperationId and is unique per request.
 - Expense document metadata includes positive SizeBytes, exact-byte SHA-256 and protected object-storage references.
 - Maintainable asset codes are unique within Branch. Technician work/cost is Central-originated; operational-ready confirmation is Branch-originated synchronized evidence; Central retains final closure authority.
-- Alert source events use a unique EventKey. Each delivery attempt is a separate append-only row with recipient/channel/attempt uniqueness; acknowledgements are unique per recipient.
+- Alert source events use a unique EventKey. Each completed delivery attempt is a separate append-only row with final Sent/Failed outcome, terminal-failure marker and recipient/channel/attempt uniqueness; acknowledgements are unique per recipient.
 - Report run history includes report version, timestamps, row count, correlation and protected export expiry metadata.
 
 This closes the documentation-level cross-reference/cardinality reconciliation for TD-23 / TD-32J. It does not close SQL Server implementation evidence, shared storage/security policy, per-report formula acceptance, Worker retry configuration, audit retention/legal policy, or final full Central/Branch physical package approval. EF Core, DbContexts, DDL and migrations remain gated by the complete schema reconciliation and explicit final sign-off.
