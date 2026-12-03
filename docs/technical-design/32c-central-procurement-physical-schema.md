@@ -396,3 +396,64 @@ Enforce `CK_PurchaseOrderLines_OrderedQuantity_Positive` (`OrderedQuantity > 0`)
 | RowVersion | rowversion | No | Concurrency token |
 
 Enforce `CK_SupplierInvoiceDueDates_DueAmount_Positive` (`DueAmount > 0`). Add an index on (SupplierInvoiceId, DueDate). The due-date schedule is Central-owned and is not copied as an editable Branch record; payment allocations remain linked to SupplierInvoices and must not be inferred from due-date rows.
+
+
+## 16. Procurement FK delete behavior audit — 2026-12-03
+
+This section makes the delete action explicit for every physical local FK relationship defined by TD-17, TD-14 and the mappings in this document. It is a documentation-level design contract; it does not create EF Core configurations, SQL constraints or migrations.
+
+### 16.1 Required delete policy
+
+- Every physical local FK in the Procurement module uses SQL Server `ON DELETE NO ACTION`; EF Core must configure `DeleteBehavior.NoAction` explicitly. Do not rely on EF Core required-relationship cascade defaults.
+- No Procurement FK uses `CASCADE`, `SET NULL` or `SET DEFAULT`. This includes nullable/optional relationships: optionality controls whether the FK value may be NULL, not what happens when a referenced row is deleted.
+- Referenced suppliers, products, product units, purchase requests/orders, receipts, invoice records, payments, returns, decisions and history are retained. Business lifecycle changes use status/deactivation or compensating records, not physical deletion.
+- Branch-origin and Central synchronized copies each enforce only their own same-database FKs with the same NO ACTION policy. A GUID correlation to a row in the other database is not an FK and has no SQL delete action.
+
+### 16.2 Central-local FK inventory
+
+| Principal | Dependent / FK | Delete action | Reason |
+|---|---|---|---|
+| `procurement.Suppliers` | `SupplierContacts.SupplierId` | NO ACTION | Preserve supplier contact/history; supplier is suspended/deactivated, not deleted. |
+| `procurement.Suppliers` | `SupplierProductTerms.SupplierId` | NO ACTION | Preserve effective-dated supply terms. |
+| `procurement.Suppliers` | `SupplierReturnTerms.SupplierId` | NO ACTION | Preserve versioned return terms. |
+| `procurement.Suppliers` | `SupplierProductIdentifiers.SupplierId` | NO ACTION | Preserve supplier product identifiers and their provenance. |
+| `procurement.Suppliers` | `SupplierProductPrices.SupplierId` | NO ACTION | Preserve supplier quote history. |
+| `catalog.Products` | `SupplierProductTerms.ProductId`, `SupplierProductIdentifiers.ProductId`, `SupplierProductPrices.ProductId` | NO ACTION | Product master cannot be removed while referenced by supplier records. |
+| `catalog.ProductUnits` | Product-unit composite FKs from `SupplierProductIdentifiers` and `SupplierProductPrices` | NO ACTION | Preserve unit identity and prevent deleting a referenced unit. |
+| `procurement.PurchaseRequests` | `PurchaseRequestLines.PurchaseRequestId` and `PurchaseRequestDecisions.PurchaseRequestId` | NO ACTION | Preserve request contents and append-only decision history. |
+| `procurement.PurchaseRequestDecisions` | `PurchaseRequestDecisionLines.PurchaseRequestDecisionId` | NO ACTION | Preserve decision-line outcomes. |
+| `procurement.PurchaseRequestLines` | `PurchaseRequestDecisionLines.PurchaseRequestLineId` (Central copy) | NO ACTION | Preserve the request-line identity used by decisions. |
+| `catalog.Products` / `catalog.ProductUnits` | Product and composite product-unit FKs from Central `PurchaseRequestLines` | NO ACTION | A submitted request retains the product/unit identity it requested. |
+| `procurement.Suppliers` | `PurchaseOrders.SupplierId` | NO ACTION | Purchase orders are retained; supplier status controls future ordering. |
+| `procurement.PurchaseRequests` | Optional `PurchaseOrders.PurchaseRequestId` | NO ACTION | Preserve the source request when an order was created from one. NULL remains permitted for direct authorized orders. |
+| `procurement.PurchaseOrders` | `PurchaseOrderLines.PurchaseOrderId`, `PurchaseOrderRevisions.PurchaseOrderId` | NO ACTION | Preserve approved order lines and immutable revision history. |
+| `procurement.PurchaseOrders` | Composite current-revision FK to `PurchaseOrderRevisions(PurchaseOrderId, RevisionNumber)` | NO ACTION | Do not delete an approved revision referenced by the current pointer. |\n| `auth.Users` | `PurchaseOrderRevisions.ChangedByUserId` and `ApprovedByUserId` | NO ACTION | Preserve the actors recorded on immutable approved revision snapshots; these are the explicit actor FKs in TD-32C §10.3. |
+| `catalog.Products` / `catalog.ProductUnits` | Product and composite product-unit FKs from `PurchaseOrderLines` | NO ACTION | Preserve ordered product/unit snapshots and references. |
+| `procurement.PurchaseReceiptDecisions` | `PurchaseReceiptDecisionLines.PurchaseReceiptDecisionId` | NO ACTION | Preserve Central approval/rejection outcomes. |
+| `procurement.SupplierInvoices` | `SupplierInvoiceLines.SupplierInvoiceId`, `SupplierInvoiceDiscrepancies.SupplierInvoiceId`, `SupplierInvoiceDueDates.SupplierInvoiceId` | NO ACTION | Preserve invoice lines, discrepancy resolution and due-date schedule. |
+| `procurement.SupplierInvoiceLines` | `SupplierInvoiceMatchLines.SupplierInvoiceLineId`; optional `SupplierInvoiceDiscrepancies.SupplierInvoiceLineId` | NO ACTION | Preserve three-way match and discrepancy evidence. |
+| `procurement.PurchaseOrderLines` | `SupplierInvoiceMatchLines.PurchaseOrderLineId` | NO ACTION | Preserve the approved PO line used in invoice matching. |
+| Central `procurement.PurchaseReceiptLines` projection | `SupplierInvoiceMatchLines.PurchaseReceiptLineId` | NO ACTION | Preserve the synchronized receipt evidence used in three-way matching. |
+| `procurement.Suppliers` | `SupplierPayments.SupplierId` | NO ACTION | Preserve payment ownership and financial history. |
+| `procurement.SupplierPayments` | Composite `SupplierPaymentAllocations(SupplierPaymentId, SupplierId)` FK | NO ACTION | Preserve payment allocation history and same-supplier integrity. |
+| `procurement.SupplierInvoices` | Composite `SupplierPaymentAllocations(SupplierInvoiceId, SupplierId)` FK | NO ACTION | Preserve invoice settlement history and same-supplier integrity. |
+| `procurement.SupplierReturns` | `SupplierReturnLines.SupplierReturnId`, `SupplierReturnEvents.SupplierReturnId`, `SupplierReturnSettlements.SupplierReturnId` | NO ACTION | Preserve return lines, physical handover events and compensation history. |
+| Branch-local `procurement.PurchaseReceiptLines` | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve the source receipt evidence for each created batch. |
+| Branch-local `inventory.InventoryBatches` | `procurement.SupplierReturnLines.InventoryBatchId` FK | NO ACTION | Preserve stock batch provenance and return traceability. |
+
+### 16.3 Branch-local and synchronized-copy rules
+
+- `PurchaseRequestLines.PurchaseRequestId` references the local `PurchaseRequests` copy in Branch and independently in Central. Product and ProductUnit references are likewise local to each database where the corresponding catalogue rows exist.
+- `PurchaseReceiptLines.PurchaseReceiptId` references the local `PurchaseReceipts` row. The receipt-to-lines FK is NO ACTION in Branch and in the Central synchronized copy.
+- `SupplierInvoiceLines.SupplierInvoiceId` references the local `SupplierInvoices` row. The invoice-to-lines FK is NO ACTION in Branch and in the Central synchronized copy.
+- `SupplierReturnLines.SupplierReturnId` and `SupplierReturnEvents.SupplierReturnId` reference the local `SupplierReturns` copy where the relationship is physically present. Their local FKs use NO ACTION.
+- `SupplierReturnLines.PurchaseReceiptLineId` is retained as the original receipt-line GUID; do not treat it as a physical FK unless the final owning-module physical matrix explicitly defines that local constraint. The reference from Branch `SupplierReturnLines.InventoryBatchId` to `inventory.InventoryBatches` is Branch-local and uses NO ACTION. A Central inventory projection may be referenced only by a local FK if that projection is present in Central; it must never reference the Branch database.
+- Central receipt decisions retain the receipt GUID as a synchronized correlation unless a same-database FK is explicitly defined by the approved physical mapping. Do not infer a FK merely from a GUID column.
+
+### 16.4 Non-FK GUIDs and unresolved actor references
+
+The following remain GUID correlations/actor data, not new FKs under this audit: Branch `PurchaseReceipts.PurchaseOrderId`, `PurchaseOrderLineId` and `ExceptionalApprovalId`; Branch/source branch and employee identifiers unless an approved local employee projection FK is explicitly defined; Central decision actor IDs unless separately enumerated by the approved Identity actor-FK contract; supplier/branch/product references in synchronized records where the target is in the other database; and all source IDs used only for synchronization. Do not add FKs to `auth.Users`, `org.Employees`, `org.Branches` or other modules based only on a column name or actor semantics. Any future actor FK must be added to the owning module's approved physical relationship matrix first.
+
+### 16.5 Audit boundary
+
+The matrix above covers the Procurement FKs that are explicitly defined by TD-17/TD-14/TD-32C and the linked Branch inventory provenance contract. It does not claim the global 226-entry row-by-row audit is complete. In particular, the exact existence and tuple of each local FK must still be reconciled against all module physical sources during final whole-package review. No EF mapping, DbContext, DDL or migration is authorized by this section.
