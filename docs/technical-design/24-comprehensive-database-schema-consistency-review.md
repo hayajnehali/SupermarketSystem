@@ -665,3 +665,15 @@ The corrected Procurement manifest rows now match their physical source lines; a
 TD-14 §19 now explicitly records the physical relationships added in TD-32B/TD-32C/TD-32H: Product-to-SupplierProductTerms; composite ProductUnit links for SupplierProductPrices and optional SupplierProductIdentifiers; Product/ProductUnit links for PurchaseRequestLines, PurchaseOrderLines and SupplierInvoiceLines; PurchaseOrderRevisions and its current-revision composite pointer; and Refunds-to-RefundLines. The previously open directed ProductUnitConversion question is marked resolved against TD-16/TD-32B. TD-14 also distinguishes RefundAttempts as a reserved proposal with no initial physical table/FK.
 
 The remaining relationship risks are now explicit: invoice-match tolerance values remain unapproved and must not be inferred; exact per-row projection/key/version verification and complete FK delete-behavior verification remain part of the final physical audit. TD-14 §19.2 records the current sequence through full package approval before persistence implementation.
+
+
+## 14.20 Identity and Branch access FK delete-behavior audit — 2026-12-03
+
+A focused physical review of TD-15/TD-32A and TD-32D found that the shared TD-26 NO ACTION default governed several Identity and snapshot relationships, but the individual relationship matrix was not consistently explicit. The exact local FK delete actions are now enumerated in TD-32A §14.6 (Central Identity/Organization) and TD-32D §6 (Branch access snapshots).
+
+- All enumerated local FKs use SQL Server ON DELETE NO ACTION; future EF Core configurations must set DeleteBehavior.NoAction explicitly rather than inheriting cascade behavior from required relationships.
+- Central actor FKs retain their approved nullability and actor-kind rules; nullable UserId/DeviceId references remain nullable.
+- Branch snapshot employee, permission, device and session history is retained; Central GUIDs in Branch remain correlations, never cross-database FKs.
+- This closes only the documentation-level delete-action mapping for Identity/Organization and Branch access snapshots. It does not verify all other module FKs, generated SQL, deployed constraints or migration behavior.
+
+The global row-by-row audit remains open for the other Central/Branch modules, including composite FK tuple parity, unique/filtered indexes, CHECK predicates, precision, rowversion, projection keys/versions and transaction boundaries. No persistence implementation gate is changed.
