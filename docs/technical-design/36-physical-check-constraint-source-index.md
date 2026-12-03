@@ -328,3 +328,18 @@ These are typed-value/quantity invariants, not numeric enum catalogues; they mus
 | Central | `procurement.PurchaseOrderLines.UnitPurchasePrice` | `CK_PurchaseOrderLines_UnitPurchasePrice_Positive` | `UnitPurchasePrice > 0` |
 | Central | `procurement.PurchaseOrderLines.LineTotal` | `CK_PurchaseOrderLines_LineTotal_NonNegative` | `LineTotal >= 0` |
 | Central | `procurement.SupplierInvoiceDueDates.DueAmount` | `CK_SupplierInvoiceDueDates_DueAmount_Positive` | `DueAmount > 0` |
+
+## 5.2 Product Catalog and Refund line typed-value constraints
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central and Branch projection | `catalog.ProductUnitConversions.ConversionFactor` | `CK_ProductUnitConversions_ConversionFactor_Positive` | `ConversionFactor > 0` |
+| Central and Branch projection | `catalog.ProductUnitConversions.FromProductUnitId`, `ToProductUnitId` | `CK_ProductUnitConversions_DifferentUnits` | `FromProductUnitId <> ToProductUnitId` |
+| Central and Branch projection | `catalog.ProductUnitConversions.EffectiveFromUtc`, `EffectiveToUtc` | `CK_ProductUnitConversions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central and Branch projection | `catalog.CompositeProductComponents.CompositeProductId`, `ComponentProductId` | `CK_CompositeProductComponents_DifferentProducts` | `CompositeProductId <> ComponentProductId` |
+| Central and Branch projection | `catalog.CompositeProductComponents.ComponentQuantity` | `CK_CompositeProductComponents_ComponentQuantity_Positive` | `ComponentQuantity > 0` |
+| Central and Branch projection | `catalog.CompositeProductComponents.EffectiveFromUtc`, `EffectiveToUtc` | `CK_CompositeProductComponents_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Branch POS and Central online where RefundLines is persisted | `payments.RefundLines.RefundedQuantity` (nullable) | `CK_RefundLines_RefundedQuantity_Positive_WhenPresent` | `RefundedQuantity IS NULL OR RefundedQuantity > 0` |
+| Branch POS and Central online where RefundLines is persisted | `payments.RefundLines.LineRefundAmount` | `CK_RefundLines_LineRefundAmount_Positive` | `LineRefundAmount > 0` |
+
+These are typed-value/quantity invariants, not numeric enum catalogues. The Product Catalog constraints apply independently to Central authority and Branch read-only projection. Refund line constraints apply only in the database that persists the corresponding Refunds authority/copy.
