@@ -33,7 +33,7 @@
 | PaymentProviderEvents | Authoritative online webhook/callback inbox | No |
 | Refunds | Central authority for Online; read-only synchronized history for POS | Branch authority for POS refunds and cash execution; Online refunds are Central-approved and Branch-executed using the same RefundId |
 | RefundLines | Same authority as Refunds | Same |
-| RefundExecutions | Central command/acknowledgement history only | Branch cash handover execution authority |
+| RefundExecutions | No separate execution table; Central consumes the Branch acknowledgement in the Refund workflow | Branch cash handover execution authority |
 | RefundAttempts | Reserved schema proposal only; not used for customer cash refunds | No customer refund provider execution |
 | RefundMethodExceptionRequests | Central review copy | Branch request origin where initiated at POS |
 | RefundMethodExceptionDecisions | Authoritative | No |
@@ -329,7 +329,7 @@ This is the immutable record of the actual cash handover. It is not a provider r
 | RefundAmount | decimal(18,3) | No | Positive cash amount |
 | CurrencyCode | char(3) | No | JOD in first release |
 | CashDrawerTransactionId | uniqueidentifier | No | Local FK → sales.CashDrawerTransactions |
-| ExecutedByEmployeeId | uniqueidentifier | No | Local FK → org.Employees |
+| ExecutedByEmployeeId | uniqueidentifier | No | Central Employee GUID correlation; validated against the authenticated Branch employee session and active Branch access snapshot; no local FK because Branch has no org.Employees master table |
 | ExecutedAtUtc | datetime2(3) | No | UTC |
 | OperationId | uniqueidentifier | No | Stable idempotency identity |
 | CentralCommandId | uniqueidentifier | Yes | Required for OnlineOrderRefund and POSRefund with any original successful electronic tender; NULL only for cash-only POS refunds |
@@ -340,6 +340,7 @@ This is the immutable record of the actual cash handover. It is not a provider r
 - For POSRefund, CentralCommandId may be NULL only when all original successful tenders were cash. If any original successful tender was electronic, Application validation requires a valid Central approval command before payout.
 - RefundId/SourceType/SourceTransactionId must match the validated refund aggregate and source transaction before payout.
 - The CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
+- CashDrawerTransactionId is the local FK to sales.CashDrawerTransactions. ExecutedByEmployeeId is not a Branch FK; validate it against the authenticated active BranchEmployeeSession and its active org.BranchAccessSnapshotEmployees entry.
 - RefundExecution, CashDrawerTransaction, refund-control cap update, ProcessedOperations and Outbox effect commit in one Branch transaction. A successful execution row is immutable; reversal is a separate compensating cash-drawer/financial event.
 - Central receives the same RefundId, SourceBranchId and OperationId as an idempotent execution acknowledgement. No cross-database FK is created.
 
