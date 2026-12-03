@@ -12,6 +12,8 @@ public sealed class SalesInvoice : AggregateRoot
 {
     private readonly List<SalesInvoiceLine> _lines = [];
     private readonly List<SalePaymentAllocation> _paymentAllocations = [];
+    private readonly List<SalesInvoiceDiscount> _discounts = [];
+    private readonly List<SalesInvoiceDiscountLineAllocation> _discountLineAllocations = [];
 
     private SalesInvoice()
     {
@@ -37,6 +39,8 @@ public sealed class SalesInvoice : AggregateRoot
     public Guid OperationId { get; private set; }
     public IReadOnlyCollection<SalesInvoiceLine> Lines => new ReadOnlyCollection<SalesInvoiceLine>(_lines);
     public IReadOnlyCollection<SalePaymentAllocation> PaymentAllocations => new ReadOnlyCollection<SalePaymentAllocation>(_paymentAllocations);
+    public IReadOnlyCollection<SalesInvoiceDiscount> Discounts => new ReadOnlyCollection<SalesInvoiceDiscount>(_discounts);
+    public IReadOnlyCollection<SalesInvoiceDiscountLineAllocation> DiscountLineAllocations => new ReadOnlyCollection<SalesInvoiceDiscountLineAllocation>(_discountLineAllocations);
 
     /// <summary>
     /// ينشئ مسودة فاتورة مرتبطة بالوردية والكاشير والجهاز؛ لا يستهلك رقم فاتورة قبل إتمام البيع.
@@ -98,6 +102,91 @@ public sealed class SalesInvoice : AggregateRoot
         _lines.Add(line);
         SubtotalAmount += line.GrossLineAmount;
         DiscountAmount += line.DiscountAmount;
+        FinalAmount = SubtotalAmount - DiscountAmount;
+    }
+
+    /// <summary>
+    /// يطبق خصم سلة على البنود المؤهلة ويوزع قيمته بوحدات 0.001 وفق Largest Remainder.
+    /// يجب إنهاء الخصومات قبل إضافة تخصيصات الدفع؛ تحفظ الحصص كلقطات غير قابلة لإعادة الحساب.
+    /// </summary>
+    public void AddBasketDiscount(
+        SalesInvoiceDiscountSourceType sourceType,
+        Guid? sourceDefinitionId,
+        long? sourceVersion,
+        string description,
+        decimal discountAmount,
+        DateTime appliedAtUtc,
+        IReadOnlyCollection<Guid> eligibleSalesInvoiceLineIds)
+    {
+        EnsureDraft();
+        ArgumentNullException.ThrowIfNull(eligibleSalesInvoiceLineIds);
+        if (_paymentAllocations.Count != 0)
+            throw new InvalidOperationException("Basket discounts must be applied before payment allocations.");
+        if (appliedAtUtc < CreatedAtUtc)
+            throw new ArgumentException("Discount application cannot precede invoice creation.", nameof(appliedAtUtc));
+        if (eligibleSalesInvoiceLineIds.Count == 0 ||
+            eligibleSalesInvoiceLineIds.Any(x => x == Guid.Empty) ||
+            eligibleSalesInvoiceLineIds.Distinct().Count() != eligibleSalesInvoiceLineIds.Count)
+            throw new ArgumentException("Eligible invoice line identities must be non-empty and unique.", nameof(eligibleSalesInvoiceLineIds));
+
+        var eligibleLines = eligibleSalesInvoiceLineIds
+            .Select(id => _lines.SingleOrDefault(x => x.Id == id)
+                ?? throw new ArgumentException("An eligible line does not belong to this invoice.", nameof(eligibleSalesInvoiceLineIds)))
+            .Select(line => new
+            {
+                Line = line,
+                Basis = line.NetLineAmount - _discountLineAllocations
+                    .Where(x => x.SalesInvoiceLineId == line.Id)
+                    .Sum(x => x.AllocatedAmount)
+            })
+            .ToList();
+
+        if (eligibleLines.Any(x => x.Basis <= 0 || x.Basis * 1000m != decimal.Truncate(x.Basis * 1000m)))
+            throw new InvalidOperationException("Every eligible line must have a positive allocation basis fitting decimal(18,3).");
+
+        var totalBasis = eligibleLines.Sum(x => x.Basis);
+        if (discountAmount > totalBasis)
+            throw new ArgumentOutOfRangeException(nameof(discountAmount), "Basket discount cannot exceed the eligible lines' remaining net amount.");
+
+        var discount = SalesInvoiceDiscount.CreateBasket(
+            Id, sourceType, sourceDefinitionId, sourceVersion, description, discountAmount, appliedAtUtc);
+
+        var exactShares = eligibleLines.Select(x =>
+        {
+            var exactShare = discountAmount * x.Basis / totalBasis;
+            var wholeUnits = decimal.Floor(exactShare * 1000m);
+            return new
+            {
+                x.Line,
+                x.Basis,
+                WholeUnits = wholeUnits,
+                Remainder = exactShare * 1000m - wholeUnits
+            };
+        }).ToList();
+
+        var remainingUnits = checked((int)(discountAmount * 1000m - exactShares.Sum(x => x.WholeUnits)));
+        var residualRecipients = exactShares
+            .OrderByDescending(x => x.Remainder)
+            .ThenBy(x => x.Line.LineNumber)
+            .ThenBy(x => x.Line.Id)
+            .Take(remainingUnits)
+            .Select(x => x.Line.Id)
+            .ToHashSet();
+
+        _discounts.Add(discount);
+        foreach (var share in exactShares)
+        {
+            var allocatedUnits = share.WholeUnits + (residualRecipients.Contains(share.Line.Id) ? 1m : 0m);
+            _discountLineAllocations.Add(SalesInvoiceDiscountLineAllocation.Create(
+                Id, discount.Id, share.Line.Id, share.Basis, allocatedUnits / 1000m));
+        }
+
+        if (_discountLineAllocations
+            .Where(x => x.SalesInvoiceDiscountId == discount.Id)
+            .Sum(x => x.AllocatedAmount) != discount.DiscountAmount)
+            throw new InvalidOperationException("Basket discount allocations must reconcile exactly to the source discount.");
+
+        DiscountAmount += discount.DiscountAmount;
         FinalAmount = SubtotalAmount - DiscountAmount;
     }
 
