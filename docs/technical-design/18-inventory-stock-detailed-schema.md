@@ -544,6 +544,9 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 
 **Constraints and indexes**
 - Transfer → lines/events is 1:N.
+- StockTransferLines enforces unique (StockTransferId, LineNumber), alternate key (StockTransferId, StockTransferLineId) and alternate key (StockTransferLineId, ProductId, ProductUnitId). CentralSourceInventoryBatchId must belong to the transfer SourceBranchId and match ProductId/ProductUnitId.
+- StockTransferEvents enforces unique (StockTransferId, OperationId); event rows are append-only and optional EventPayload is valid JSON.
+- Central StockTransferBranchEvents enforces unique (SourceBranchId, SourceRecordId), unique (SourceBranchId, SourceOperationId, StockTransferLineId, EventType) and one DispatchApplied per (SourceBranchId, StockTransferLineId). ReceiptApplied may repeat for a transfer line but each receipt authorization/operation is unique and points to one receipt installment, destination batch and movement line.
 - Source and destination branches must differ.
 - Branch employees may submit a transfer request; only Central approves and executes the physical dispatch and physical receipt.
 - At Central-recorded dispatch, the source Branch receives an authorized command and deducts the dispatched quantity from its stock ledger.
@@ -629,7 +632,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 |---|---|---:|---|
 | InventoryDisposalId | uniqueidentifier | No | PK; UUID v4 |
 | InventoryDisposalRequestId | uniqueidentifier | No | Central approved request GUID |
-| ApprovalDecisionId | uniqueidentifier | No | Central approval GUID; no cross-db FK |
+| InventoryDisposalDecisionId | uniqueidentifier | No | Central approval GUID; no cross-db FK |
 | ExecutedByEmployeeId | uniqueidentifier | No | Branch executor |
 | ExecutedAtUtc | datetime2(3) | No | UTC |
 | EvidenceReference | nvarchar(500) | Yes | Protected photo/document reference |
@@ -650,8 +653,8 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 
 **Constraints and indexes**
 - Quarantine reduces sellable availability immediately; it does not remove physical quantity from the stock ledger.
-- Disposal request → lines is 1:N; exactly one final Central decision (approve/reject) is allowed per request, with one decision line per request line.
-- Each physical InventoryDisposalLine references the exact request line and Central decision line; cumulative execution quantity across partial disposal runs cannot exceed that decision-line ApprovedQuantity.
+- Disposal request → lines is 1:N; exactly one final Central decision (approve/reject) is allowed per request, with one decision line per request line. Enforce UNIQUE InventoryDisposalRequestId on InventoryDisposalDecisions and UNIQUE (InventoryDisposalDecisionId, InventoryDisposalRequestLineId) on decision lines.
+- Each physical InventoryDisposalLine references the exact local request line and Central decision line; cumulative execution quantity across partial disposal runs cannot exceed that decision-line ApprovedQuantity. The Branch changes each quarantine to DisposalRequested atomically when opening the request; Central rejection returns it to Active, and completed execution updates the quarantine lifecycle in the same Branch stock transaction.
 - Branch records actual destruction after approval, including product, quantity, batch, reason, executor, timestamp and evidence.
 - Disposal posts an immutable inventory movement and reduces on-hand quantity only after physical execution is recorded.
 - No Branch may self-approve or post an unapproved disposal.
