@@ -58,7 +58,7 @@ These are recorded from existing sources, not newly assigned here. `org.BranchAc
 | TransferStatus | Requested=1, Approved=2, Rejected=3, Dispatched=4, PartiallyReceived=5, Received=6, DifferenceReview=7, Closed=8 | TD-32L |
 | StockTransferEventType | Requested=1, Approved=2, Rejected=3, DispatchAuthorized=4, Dispatched=5, ReceiptAuthorized=6, Received=7, DifferenceRecorded=8, Closed=9 | TD-32L |
 | StockTransferBranchRole | Source=1, Destination=2 | TD-32L |
-| StockTransferBranchEventType | DispatchApplied=1, ReceiptApplied=2, DifferenceObserved=3 | TD-32L |
+| StockTransferBranchEventType | DispatchApplied=1, ReceiptApplied=2, DifferenceObserved=3 | TD-32E / TD-32L |
 | StockIncreaseRequestStatus | Submitted=1, UnderReview=2, Approved=3, Rejected=4, Cancelled=5, Closed=6 | TD-32L |
 | StockIncreaseRequestDecision | Approve=1, Reject=2, Adjust=3 | TD-32L |
 | AllocationType | DecreaseExistingBatch=1, IncreaseExistingBatch=2, IncreaseNewAdjustmentBatch=3 | TD-32M |
@@ -229,7 +229,8 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `inventory.StockTransfers.TransferStatus` | `CK_StockTransfers_TransferStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-18 / TD-32L |
 | Central | `inventory.StockTransferEvents.EventType` | `CK_StockTransferEvents_EventType_Code` | `IN (1,2,3,4,5,6,7,8,9)` | TD-18 / TD-32L |
 | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | `CK_StockTransferBranchEvents_BranchRole_Code` | `IN (1,2)` | TD-18 / TD-32L |
-| Branch source and Central synchronized facts | `inventory.StockTransferBranchEvents.EventType` | `CK_StockTransferBranchEvents_EventType_Code` | `IN (1,2,3)` | TD-18 / TD-32E / TD-32L |
+| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | `CK_StockTransferBranchEvents_EventType_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Branch source fact | `inventory.StockTransferBranchEvents.BranchEventType` | `CK_StockTransferBranchEvents_BranchEventType_Code` | `IN (1,2,3)` | TD-18 / TD-32E |
 | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | `CK_InventoryQuarantines_QuarantineReason_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
 | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | `CK_InventoryQuarantines_QuarantineStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
 | Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | `CK_InventoryDisposalRequests_RequestStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
