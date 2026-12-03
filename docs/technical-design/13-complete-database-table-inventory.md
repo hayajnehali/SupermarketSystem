@@ -297,7 +297,7 @@ No reusable customer address-book table is proposed. Branch employees receive on
 |---|---|---|
 | `operations.ExpenseCategories` | C | Centrally managed expense types. |
 | `operations.ExpenseRequests` | B request origin; C approval authority | Branch request with stable RequestNumber, RequestRevisionNumber and OperationId; Central owns immutable approval decisions. |
-| `operations.ExpenseRequestDocuments` | C; branch upload origin | Quotation/pro-forma and supporting document references. |
+| `operations.ExpenseRequestDocuments` | B source metadata; C synchronized reference projection | Branch-originated quotation/pro-forma and supporting document metadata; file bytes remain in managed object storage and Central receives the protected reference/checksum metadata copy under the same document GUID. |
 | `operations.ExpenseApprovals` | C | Immutable approve/reject/return decision history including ApprovedAmount when approved. |
 | `operations.ExpenseExecutions` | B execution evidence; C reviewed record | At most one execution per request, linked to the exact approved decision by GUID; source identity and idempotency are preserved. |
 | `operations.PayrollTrackingRecords` | C | Placeholder for the centrally managed payroll-tracking scope only; exact fields and supporting entities remain deferred until the approved FIN-03 scope is mapped. No statutory calculation or payroll accounting is implied. |
