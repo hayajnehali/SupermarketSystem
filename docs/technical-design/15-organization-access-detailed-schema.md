@@ -131,7 +131,9 @@ A branch database does not contain the full Central employee directory. It conta
 |---|---|---:|---|
 | RoleId | uniqueidentifier | No | PK; UUID v4 |
 | RoleCode | nvarchar(50) | No | Unique stable code, e.g. CENTRAL_ADMIN, BRANCH_MANAGER, CASHIER, INVENTORY_CLERK, PRICING_CLERK |
-| Name | nvarchar(120) | No | Display name |
+| Name | nvarchar(120) | No | Display name; IdentityRole.Name maps explicitly to this 120-character column |
+| NormalizedName | nvarchar(256) | No | ASP.NET Core Identity normalized role-name lookup key |
+| ConcurrencyStamp | nvarchar(64) | No | Identity optimistic-concurrency stamp |
 | Description | nvarchar(500) | Yes | Description |
 | IsSystemRole | bit | No | Protects seeded core roles from accidental deletion |
 | IsActive | bit | No | Deactivation only |
@@ -155,6 +157,8 @@ A branch database does not contain the full Central employee directory. It conta
 
 **Constraints and indexes**
 - Unique `RoleCode` and `PermissionCode`.
+- Unique `NormalizedName` on `org.Roles`, named `UX_Roles_NormalizedName`; Identity role management must maintain it consistently.
+- Explicitly map IdentityRole.Name as required with maximum length 120, NormalizedName as required with maximum length 256, and ConcurrencyStamp as required with maximum length 64; map RoleId to IdentityRole.Id. Do not widen the approved display-name column to 256 or create a second role catalogue.
 - Permission codes are immutable once referenced by authorization policy; changes require controlled migration.
 - Seed the five approved core roles; do not infer permission assignments from role names alone.
 - The physical integration between `org.Roles` and ASP.NET Core Identity's role store must use the same role identity; do not maintain a second competing role catalogue.
@@ -213,6 +217,7 @@ A branch database does not contain the full Central employee directory. It conta
 
 **Constraints and indexes**
 - Unique `BranchId, DeviceCode`.
+- Add an alternate unique key/index on `(DeviceId, BranchId)` to support the database-enforced device/active-branch composite FK from `org.EmployeeSessions`.
 - Unique filtered `CredentialThumbprint` when non-null.
 - FK Branch; restrict delete.
 - Device status transitions and credential rotation are audited.
@@ -225,10 +230,11 @@ A branch database does not contain the full Central employee directory. It conta
 | EmployeeSessionId | uniqueidentifier | No | PK; UUID v4 |
 | EmployeeId | uniqueidentifier | No | FK → `org.Employees.EmployeeId` |
 | IdentityUserId | uniqueidentifier | No | FK → `auth.Users.UserId`; must identify the same Employee account linked by EmployeeId |
-| DeviceId | uniqueidentifier | Yes | FK → `org.RegisteredDevices.DeviceId` when session is device-bound |
-| ActiveBranchId | uniqueidentifier | No | FK → `org.Branches.BranchId`; exactly one active branch context |
+| DeviceId | uniqueidentifier | Yes | Part of composite FK → `org.RegisteredDevices(DeviceId, BranchId)` when session is device-bound |
+| ActiveBranchId | uniqueidentifier | No | FK → `org.Branches.BranchId`; exactly one active branch context and paired with DeviceId for branch consistency |
 | IssuedAtUtc | datetime2(3) | No | UTC |
-| LastCentralVerifiedAtUtc | datetime2(3) | No | UTC; source for approved 24-hour local login validity |
+| LastActivityAtUtc | datetime2(3) | No | UTC; initialized to IssuedAtUtc and updated only after successful authenticated activity; 30-minute idle timeout |
+| LastCentralVerifiedAtUtc | datetime2(3) | No | UTC; source for the independent 24-hour Central-verification/offline validity boundary |
 | ExpiresAtUtc | datetime2(3) | No | Session expiry |
 | RevokedAtUtc | datetime2(3) | Yes | UTC |
 | RevokedByUserId | uniqueidentifier | Yes | Central actor identity reference |
@@ -238,7 +244,9 @@ A branch database does not contain the full Central employee directory. It conta
 **Constraints and indexes**
 - Index `EmployeeId, RevokedAtUtc, ExpiresAtUtc`.
 - Index `IdentityUserId`.
-- FK Employee, `auth.Users`, Branch and optional Device; enforce the EmployeeId/IdentityUserId pair with a composite FK to a unique `(EmployeeId, UserId)` key on `org.Employees`, so the session cannot point to a different Identity account; no cascade delete.
+- FK Employee, `auth.Users`, and Branch; enforce the EmployeeId/IdentityUserId pair with a composite FK to a unique `(EmployeeId, UserId)` key on `org.Employees`, so the session cannot point to a different Identity account.
+- Add a composite FK from `(DeviceId, ActiveBranchId)` to `org.RegisteredDevices(DeviceId, BranchId)`; DeviceId remains nullable for non-device-bound sessions. When populated, the FK guarantees that the registered device belongs to the session's active branch. Retain the individual Branch FK; no cascade delete.
+- Evaluate idle expiry from `LastActivityAtUtc` at 30 minutes. Activity must not extend the independent 24-hour Central-verification boundary or configured absolute expiry.
 - Multiple concurrent sessions per employee are allowed; each session has one active branch context.
 - Branch changes update ActiveBranchId and emit an audit event containing previous branch, new branch, employee and time.
 - Do not store bearer/refresh token plaintext in this table. Exact session/token persistence is part of TD-06.
