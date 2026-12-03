@@ -68,7 +68,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 |---|---|---|
 | `catalog.ProductCategories` | C; B read-only projection | Hierarchical categories/subcategories. |
 | `catalog.ProductBranchAvailability` | C; B read-only projection | Central selection of branches where a product is permitted for sale. |
-| `procurement.SupplierProductIdentifiers` | C | Supplier-specific product code/barcode for a product when supplied. |
+
 | `catalog.Brands` | C; B read-only projection | Centrally managed product brands displayed in the catalogue. |
 | `catalog.Countries` | C; B read-only projection | Country-of-origin reference values used by product details. |
 | `catalog.ProductRequests` | B request origin; C approval authority | Branch requests for a new product or product change; central approval precedes activation. |
@@ -92,6 +92,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierProductTerms` | C | Supplier/product-specific supply terms where recorded. |
 | `procurement.SupplierReturnTerms` | C | Versioned supplier-specific return conditions, deadlines, accepted reasons, packaging/condition, expiry, transport and compensation terms. |
 | `procurement.SupplierProductPrices` | C | Supplier-specific purchase price history/effective values; actual received batch cost remains on the inventory batch. |
+| `procurement.SupplierProductIdentifiers` | C | Supplier-specific product code/barcode identifiers; uniqueness is scoped to the supplier. |
 | `procurement.PurchaseRequests` | C authoritative workflow; B request origin/projection | Branch needs request and central review/decision. |
 | `procurement.PurchaseRequestLines` | Same as parent | Requested products and quantities. |
 | `procurement.PurchaseRequestDecisions` | C | Central approve/reject/adjust/return-for-correction decisions with actor, reason and time. |
