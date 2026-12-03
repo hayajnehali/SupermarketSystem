@@ -210,7 +210,7 @@ Additional owner-approved technical decisions from TD-30/TD-31 and physical clar
 | Module-level ERD baseline | Owner-approved logical baseline; TD-32A–TD-32M group-level additions and Central/Branch projections reconciled; final package-level audit/signoff remains |
 | Detailed domain schemas TD-15–TD-23 | Owner-approved logical baseline; module-level amendments reconciled against TD-13/TD-14 and TD-32A–TD-32M; final package-level audit/signoff remains |
 | Cross-document POS refund policy (TD-20/TD-21) | Reconciled in this revision |
-| Approved business and technical decisions through TD-32M (2026-12-03) | Carried into this consolidated list and subsequent group-level addenda |
+| Approved business and technical decisions through TD-32M and subsequent 2026-12-03 group-level addenda | Carried into this consolidated list and subsequent group-level addenda |
 | Remaining implementation-impacting decisions | Open policy/evidence/implementation gates are listed in §7.2; resolved decisions are explicitly marked and must not be reopened |
 | Stable tinyint code registry | Design catalogue and named CHECK mappings complete in TD-34/TD-36–TD-40; executable SQL CHECKs and SQL Server parity tests remain open |
 | SQL physical schema, indexes and concurrency proof | TD-32A–TD-32M group-level physical mappings reconciled; final package audit and SQL Server integration/concurrency proof not started |
