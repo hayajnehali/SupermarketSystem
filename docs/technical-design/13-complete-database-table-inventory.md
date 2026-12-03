@@ -92,6 +92,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierProductTerms` | C | Supplier/product-specific supply terms where recorded. |
 | `procurement.SupplierReturnTerms` | C | Versioned supplier-specific return conditions, deadlines, accepted reasons, packaging/condition, expiry, transport and compensation terms. |
 | `procurement.SupplierProductPrices` | C | Supplier-specific purchase price history/effective values; actual received batch cost remains on the inventory batch. |
+| `procurement.SupplierProductIdentifiers` | C | Supplier-specific product code/barcode identifiers; uniqueness is scoped to the supplier. |
 | `procurement.PurchaseRequests` | C authoritative workflow; B request origin/projection | Branch needs request and central review/decision. |
 | `procurement.PurchaseRequestLines` | Same as parent | Requested products and quantities. |
 | `procurement.PurchaseRequestDecisions` | C | Central approve/reject/adjust/return-for-correction decisions with actor, reason and time. |
@@ -108,6 +109,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierInvoiceDiscrepancies` | C | Quantity/price/terms mismatch requiring central review before invoice approval. |
 | `procurement.SupplierInvoiceDueDates` | C | Contractual due date/installment schedule used for central reminders. |
 | `procurement.SupplierPayments` | C | Central-approved payment header; multiple same-supplier invoices are settled through child SupplierPaymentAllocations. |
+| `procurement.SupplierPaymentAllocations` | C | Child allocations linking one supplier payment to invoices of the same supplier; totals and outstanding balances are validated transactionally. |
 | `procurement.PurchaseOrderRevisions` | C | Immutable revision history for approved PurchaseOrder amendments. |
 | `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Supplier return request, approval and outcome. |
 | `procurement.SupplierReturnLines` | Same as parent | Product, batch, quantity, reason and compensation linkage. |
