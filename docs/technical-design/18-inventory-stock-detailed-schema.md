@@ -532,6 +532,8 @@ ReceivedQuantity, remaining quantity, destination batch identity and DifferenceQ
 | OperationId | uniqueidentifier | No | Stable Branch idempotency key |
 | RowVersion | rowversion | No | Concurrency token |
 
+Branch source constraints: UNIQUE OperationId; filtered UNIQUE StockTransferReceiptLineId WHERE it IS NOT NULL; filtered UNIQUE (StockTransferId, StockTransferLineId) WHERE BranchEventType=DispatchApplied. One receipt event is linked to exactly one receipt installment; multiple installments remain allowed for one transfer line.
+
 **Central synchronized projection**
 
 Central stores a read-only projection with CentralStockTransferBranchEventId Guid PK, StockTransferId FK, StockTransferLineId FK, SourceBranchId FK, SourceRecordId (Branch StockTransferBranchEventId), BranchRole (Source=1 / Destination=2), EventType, nullable CentralStockTransferReceiptLineId local FK to Central StockTransferReceiptLines (required for ReceiptApplied, NULL otherwise), CentralInventoryMovementId local composite FK to InventoryMovements (CentralInventoryMovementId, SourceBranchId), OccurredAtUtc, SourceOperationId, SourceVersion binary(8), SynchronizedAtUtc and RowVersion. Enforce unique (SourceBranchId, SourceRecordId), unique (SourceBranchId, SourceOperationId, StockTransferLineId, EventType), and filtered unique (SourceBranchId, StockTransferLineId) WHERE EventType=DispatchApplied. Multiple ReceiptApplied events are allowed for one transfer line but are unique per receipt authorization/operation. BranchRole must match the source/destination Branch on the Central StockTransfers header; no cross-database FK is introduced.
