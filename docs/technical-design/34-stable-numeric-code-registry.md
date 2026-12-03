@@ -823,7 +823,7 @@ The owner approves recording the four complete code families already explicitly 
 
 ### 19.8 Registry-to-physical predicate value comparison
 
-[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 207 physical rows across 179 registry families: **207/207 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 209 physical rows across 179 registry families: **209/209 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
 
 ## 21. Branch access snapshot permission result catalogue — OWNER APPROVED (2026-12-02)
 
