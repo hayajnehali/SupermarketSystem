@@ -125,7 +125,7 @@
 | `inventory.StockReservations` | `inventory.StockReservationAllocations` | 1:N | Optional exact batch allocations when required; each allocation references one local batch. |
 | `inventory.ReorderPolicies` | `inventory.StockIncreaseRequests` | 1:N logical branch/product relationship | Central proactively monitors thresholds; branch requests are an additional input, not a prerequisite for replenishment. |
 | `inventory.ExpiryAlertPolicies` | `inventory.InventoryBatches` | 1:N logical policy application | Central defines thresholds; Branch applies approved policy to expiry-tracked batches and emits alert events. |
-| `inventory.StockIncreaseRequests` | `inventory.StockIncreaseRequestDecisions` | 1:N | Branch-originated request with Central decision history. |
+| `inventory.StockIncreaseRequests` | `inventory.StockIncreaseRequestDecisions` | 1:0..N | Branch-originated request may have no decision while awaiting Central review; Central decision history is append-only. |
 | `inventory.Stocktakes` | `inventory.StocktakeScopeLines` | 1:N | Central session and explicit full/partial scope. |
 | `inventory.Stocktakes` | `inventory.StocktakeAssignments` | 1:N | Central employees assigned to session/scope. |
 | `inventory.StocktakeScopeLines` | `inventory.StocktakeLines` | 1:0..1 | One immutable first-count row per frozen scope line; expected quantity is hidden from counters. |
@@ -210,7 +210,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `crm.Customers` | `online.Orders` | 1:N | Central FK. |
 | `online.Orders` | `online.OrderLines` | 1:N | Central FK; immutable confirmed snapshots. |
 | `online.Orders` | `online.OrderStatusHistory` | 1:N | Central append-only status transitions. |
-| `online.Orders` | `online.OrderReservations` | 1:1 | One 15-minute reservation per confirmed checkout; late-payment lifecycle is retained in status/payment events. |
+| `online.Orders` | `online.OrderReservations` | 1:1 | Exactly one Central reservation is created with each confirmed order; expiry is source-specific (15 minutes for OnlineStore, five hours for BranchCreatedUnpaidPickup). Late-payment lifecycle is retained against the original order/reservation. |
 
 | `online.Orders` | `online.OrderDeliveryDetails` | 1:0..1 | Central FK; unique OrderId. Delivery fields are required by Application validation only for Delivery orders; pickup may omit delivery address fields. |
 | `online.DeliveryCities` | `online.DeliveryAreas` | 1:N | Central FK. |
@@ -351,7 +351,7 @@ The following relationships are added/clarified by the later physical supplement
 | `org.BranchAccessSnapshots` | `org.BranchEmployeeSessions` | 1:N logical association | Branch-local session references the active snapshot/version and employee correlation; exact FK shape follows TD-32D. It stores no Central Identity secret material. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central FK; quotas are finite and versioned by promotion/Branch/period as defined in TD-32F. Branch copies are local quota projections with no cross-database FK. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central FK; finite quota allocation for Branch offline use. Branch copies are projections; central/customer/global cap reconciliation remains authoritative. |
-| `online.Orders` | `online.OrderReservations` | 1:0..1 | Central FK; unique OrderId. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK; the Central read projection uses Central-local composite FKs to the assigned order and reservation. |
+| `online.Orders` | `online.OrderReservations` | 1:1 | Central FK; unique OrderId. Every confirmed order is created with exactly one Central reservation; its expiry is 15 minutes for OnlineStore or five hours for BranchCreatedUnpaidPickup. Branch `inventory.StockReservations` is a separate authoritative local record correlated by GUID, not an FK; the Central read projection uses Central-local composite FKs to the assigned order and reservation. |
 | `online.Orders` | `fulfillment.FulfillmentTasks` | 1:2 after payment/stock acceptance | Exactly one Picking task and one terminal Delivery/Pickup task; UNIQUE `(OrderId, TaskType)`. Task creation is deferred until valid payment and accepted Branch reservation. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointTransactions` | 1:N | Central FK; immutable ledger. |
 | `crm.LoyaltyAccounts` | `crm.LoyaltyPointLots` | 1:N | Central FK; earning lots are consumed deterministically. |
@@ -392,7 +392,7 @@ Cross-database relationships in this addendum are correlation GUIDs only. In par
 | inventory.StockTransfers | inventory.StockTransferBranchEvents | 1:N logical | Cross-database correlation by stable GUID; no cross-database FK. |
 | payments.Refunds | Branch refund execution record | 1:0..1 logical per responsible Branch | POS refund is Branch-originated and synchronized; Online refund is Central-approved and Branch-executed with same RefundId/OperationId. No cross-database FK. |
 
-The first-release Online order cardinalities are normalized as follows: online.Orders to online.OrderReservations is 1:0..1 (unique OrderId); after valid payment and accepted Branch stock reservation, online.Orders to fulfillment.FulfillmentTasks is exactly 1:2 (one Picking plus one terminal Delivery/Pickup task), enforced by UNIQUE (OrderId, TaskType). Repeated command/task processing is idempotent and does not create duplicate tasks. This supersedes the earlier 1:0..1 active-task model.
+The first-release Online order cardinalities are normalized as follows: every confirmed online.Orders row has exactly one online.OrderReservations row (1:1, UNIQUE OrderId). The reservation is created with the order; its expiry is 15 minutes for OnlineStore or five hours for BranchCreatedUnpaidPickup. After valid payment and accepted Branch stock reservation, online.Orders to fulfillment.FulfillmentTasks is exactly 1:2 (one Picking plus one terminal Delivery/Pickup task), enforced by UNIQUE (OrderId, TaskType). Repeated command/task processing is idempotent and does not create duplicate tasks. This supersedes the earlier active-task cardinality wording.
 
 AuditEntries uses the generic ActorId column consistently; ActorType identifies Employee, Customer, Service or System. No universal FK to auth.Users is added. Cross-database inventory projection links use SourceBranchId + SourceRecordId, never cross-database SQL FKs.
 
