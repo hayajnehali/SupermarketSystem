@@ -206,3 +206,48 @@ The following named CHECK constraints are required for all persisted code column
 4. `Operator` permits the seven registry members at the row level. The narrower valid operator set for each ConditionType remains an additional Application/Domain validation; do not encode that cross-field rule as a misleading global allowlist.
 5. `ConditionType` and `RewardType` are the closed TD-32F catalogues recorded in TD-34 Section 11.1. Unknown values must be rejected at persistence boundaries.
 6. `QuotaStatus` has the same symbolic set for promotion and coupon quota rows, but each owning table has its own named constraint.
+
+
+
+## 13. Pricing and Promotions FK delete-behavior audit — 2026-12-03
+
+This section records delete actions only for local FK relationships explicitly identified by TD-19 and TD-14. Each enumerated physical FK uses SQL Server `ON DELETE NO ACTION`; EF Core must configure `DeleteBehavior.NoAction` explicitly. No Pricing/Promotions FK uses CASCADE, SET NULL or SET DEFAULT. Optionality remains a column-nullability rule and does not change the delete action.
+
+### 13.1 Central-local FK inventory
+
+| Principal | Dependent / FK | Delete action | Basis / reason |
+|---|---|---|---|
+| `pricing.PriceVersions` | `pricing.ProductPrices.PriceVersionId` | NO ACTION | TD-19 §3.2; preserve immutable versioned price rows. |
+| `catalog.Products` | `pricing.ProductPrices.ProductId` | NO ACTION | TD-19 §3.2; preserve product-price history. |
+| `catalog.ProductUnits` | `pricing.ProductPrices(ProductId, ProductUnitId)` | NO ACTION | TD-19 §3.2 and TD-14 §3; preserve same-product unit identity and price history. |
+| `pricing.PromotionVersions` | `pricing.Promotions.PromotionVersionId` | NO ACTION | TD-19 §4.2 explicitly says restrict delete; preserve published promotion definitions. |
+| `pricing.Promotions` | `pricing.PromotionConditions.PromotionId` | NO ACTION | TD-19 §4.3 explicitly says restrict delete; preserve condition rules. |
+| `pricing.Promotions` | `pricing.PromotionRewards.PromotionId` | NO ACTION | TD-19 §4.4 explicitly says restrict delete; preserve reward rules. |
+| `catalog.Products` | `pricing.PromotionConditions.ProductId` | NO ACTION | TD-19 §4.3 defines Central-local product references; preserve condition scope. |
+| `catalog.ProductCategories` | `pricing.PromotionConditions.ProductCategoryId` | NO ACTION | TD-19 §4.3 defines Central-local category references; preserve condition scope. |
+| `catalog.Products` | `pricing.PromotionRewards.TargetProductId` | NO ACTION | TD-19 §4.4 target-product consistency; preserve bonus/reward target identity. |
+| `catalog.ProductUnits` | `pricing.PromotionRewards(TargetProductId, TargetProductUnitId)` | NO ACTION | TD-19 §4.4 target product/unit consistency; preserve reward unit identity. |
+| `pricing.Promotions` | `pricing.Coupons.PromotionId` | NO ACTION | TD-19 §5.1; coupon validity and promotion-version relationship must remain auditable. |
+| `pricing.Promotions` | `pricing.PromotionRedemptions.PromotionId` | NO ACTION | TD-14 §3 and TD-19 §5.2; retain actual use and reversal history. |
+| `pricing.Coupons` | `pricing.CouponRedemptions.CouponId` | NO ACTION | TD-14 §3 and TD-19 §5.3; retain coupon redemption/reversal evidence. |
+| `pricing.PromotionRedemptions` | `pricing.CouponRedemptions.PromotionRedemptionId` | NO ACTION | TD-19 §5.3; local FK only when both records are colocated in the same database copy; otherwise the GUID is correlation data. |
+| `pricing.Promotions` | `pricing.PromotionUsageQuotas.PromotionId` | NO ACTION | TD-32F §6.1; preserve finite issued quota history. |
+| `org.Branches` | `pricing.PromotionUsageQuotas.BranchId` | NO ACTION | TD-32F §6.1; retain Branch quota allocation and reconciliation evidence. |
+| `crm.Customers` | `pricing.PromotionUsageQuotas.CustomerId` (nullable) | NO ACTION | TD-32F §6.1; retain customer-specific quota history; NULL remains Branch-wide scope. |
+| `auth.Users` | `pricing.PromotionUsageQuotas.IssuedByUserId` | NO ACTION | TD-32F §11; retain quota issuer identity. |
+| `pricing.Coupons` | `pricing.CouponUsageQuotas.CouponId` | NO ACTION | TD-32F §6.2; preserve finite coupon quota history. |
+| `org.Branches` | `pricing.CouponUsageQuotas.BranchId` | NO ACTION | TD-32F §6.2; retain Branch quota allocation and reconciliation evidence. |
+| `crm.Customers` | `pricing.CouponUsageQuotas.CustomerId` (nullable) | NO ACTION | TD-32F §6.2; retain customer-specific quota history; NULL remains Branch-wide scope. |
+| `auth.Users` | `pricing.CouponUsageQuotas.IssuedByUserId` | NO ACTION | TD-32F §11; retain quota issuer identity. |
+
+### 13.2 Branch-local copies and cross-database correlations
+
+- A Branch-local projection enforces only local FKs to corresponding Branch-local projected parents where those parent tables are actually persisted. Each such local FK uses NO ACTION. The same applies independently to Central synchronized copies; a Central copy must never reference a Branch database row.
+- `BranchPricingSnapshots` stores applied version numbers and payload hash as publication evidence; TD-14 explicitly classifies PriceVersions/PromotionVersions to snapshots as logical publication relationships, not cross-database FKs. Do not create FKs from the Branch snapshot to Central version rows.
+- Branch quota projections preserve the Central quota GUID, source version and payload hash; TD-32F §§6.1–6.2 explicitly prohibit cross-database FKs. Any FK from a Branch quota projection to a local Branch catalogue/customer row requires an explicit approved physical mapping; do not infer one from Central authority columns.
+- `PromotionRedemptions.PromotionId`, `CustomerId`, `TransactionId` and `BranchId`, and `CouponRedemptions.CouponId`, `CustomerId`, `TransactionId` and `BranchId`, are not automatically FKs in every copy. POS invoice vs Online order transaction identity and synchronized Central/Branch copies are source-specific correlations. Add a local FK only where the owning physical schema explicitly defines the same-database target and key tuple.
+- The TD-19/TD-14 logical Customer/Order usage relationships do not by themselves establish one polymorphic `TransactionId` FK. The exact Central customer/order key mapping and any local actor/Branch references remain in the final projection/relationship reconciliation; no new FK is inferred here.
+
+### 13.3 Retention rule and audit boundary
+
+Published price/promotion versions and their children are immutable. Redemptions are reversed through compensating status/event transitions, not deletion. Quotas are retained after exhaustion/revocation and replaced by a new validity period; they are not physically deleted. Consequently, all enumerated local FKs use NO ACTION. This is a focused documentation-level Pricing/Promotions delete-action slice, not the final whole-package FK audit. It does not authorize EF Core mappings, DbContexts, DDL or migrations.
