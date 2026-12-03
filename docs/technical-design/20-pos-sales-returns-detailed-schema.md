@@ -545,7 +545,7 @@ A return without an original invoice is an exception and must be referred to Cen
 
 ## 11. Approval boundary and next step
 
-TD-20 specifies POS, Sales, Returns and Exchanges only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Payments & Refunds, followed by Online Orders, Customer/Loyalty/Fulfillment, Expenses/Maintenance, Alerts/Audit and Reporting.
+TD-20 specifies POS, Sales, Returns and Exchanges only. It does not create SQL tables, EF Core entities, DDL or migrations. POS/Sales/Returns and Payments/Refunds have since been reconciled with Online/CRM/Fulfillment, Operations and Inventory physical supplements. The remaining design task is the final package-level Central/Branch schema audit and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
