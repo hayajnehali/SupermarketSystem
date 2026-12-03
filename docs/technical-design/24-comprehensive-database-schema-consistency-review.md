@@ -794,3 +794,15 @@ A cross-module comparison of TD-17 §6.2, TD-32C §13/§16.2–§16.3, TD-14 §4
 The final package must decide whether the Central batch projection is intended to reference the Central synchronized receipt-line copy locally. If yes, define the Central copy's source identity and exact unique/alternate key tuple, then list the local FK consistently in TD-14, TD-32C and TD-32L. If no, treat `SourcePurchaseReceiptLineId` on the Central batch projection as a GUID correlation and remove the Central-local FK wording from TD-32L. Do not confuse either option with a cross-database FK to the Branch source.
 
 This is an unresolved physical relationship/key-parity item. No Central alternate key or FK has been invented. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.32 Central InventoryBatch to StockTransferLine source-reference parity — unresolved — 2026-12-03
+
+The Inventory package comparison found a second Central batch-projection reference that needs reconciliation:
+
+- TD-18 §4.1 describes Branch `InventoryBatches.SourceStockTransferLineId` as a non-unique source transfer-line lineage correlation. TD-32E §7 likewise keeps `SourceStockTransferLineId` among Central order/reservation/command IDs as correlation GUIDs unless a separately approved local authoritative copy exists; the transfer-receipt batch provenance follows the distinct TD-32M contract.
+- TD-32L §3.1 describes Central projected `inventory.InventoryBatches.SourceStockTransferLineId` as a **non-unique Central-local composite FK** to Central `inventory.StockTransferLines(StockTransferLineId, ProductId, ProductUnitId)`.
+- TD-14 records the Central StockTransferLine → Branch/Central StockTransferReceiptLine relationship and the StockTransferReceiptLine → InventoryBatch installment relationship. It also records InventoryBatch → StockTransferLine for a batch selected as a future transfer source. It does not separately identify the opposite-direction Central-local FK from a destination batch projection back to the source StockTransferLine.
+
+The final physical package must decide whether the Central batch projection's SourceStockTransferLineId is an actual same-database FK or only a correlation GUID. If it is a FK, retain the exact composite key and add the destination-batch provenance relationship explicitly to TD-14 and the final FK matrix. If it is correlation-only, revise the TD-32L wording and state the Application-level validation boundary. Do not infer a Branch-local FK from the Central transfer authority; the Branch source value remains governed by TD-18/TD-32E unless separately approved.
+
+This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
