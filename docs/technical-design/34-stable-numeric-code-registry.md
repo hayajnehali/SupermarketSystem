@@ -229,7 +229,7 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `inventory.StockTransfers.TransferStatus` | `CK_StockTransfers_TransferStatus_Code` | `IN (1,2,3,4,5,6,7,8)` | TD-18 / TD-32L |
 | Central | `inventory.StockTransferEvents.EventType` | `CK_StockTransferEvents_EventType_Code` | `IN (1,2,3,4,5,6,7,8,9)` | TD-18 / TD-32L |
 | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | `CK_StockTransferBranchEvents_BranchRole_Code` | `IN (1,2)` | TD-18 / TD-32L |
-| Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | `CK_StockTransferBranchEvents_EventType_Code` | `IN (1,2,3)` | TD-18 / TD-32L |
+| Branch source and Central synchronized facts | `inventory.StockTransferBranchEvents.EventType` | `CK_StockTransferBranchEvents_EventType_Code` | `IN (1,2,3)` | TD-18 / TD-32E / TD-32L |
 | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | `CK_InventoryQuarantines_QuarantineReason_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
 | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | `CK_InventoryQuarantines_QuarantineStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
 | Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | `CK_InventoryDisposalRequests_RequestStatus_Code` | `IN (1,2,3,4)` | TD-18 / TD-32L |
