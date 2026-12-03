@@ -92,6 +92,42 @@ public sealed class SalesReturnTests
     }
 
     [Fact]
+    public void AddLine_ShouldAllocateDiscountCumulativelyAcrossPartialReturns()
+    {
+        var invoice = CreateCompletedInvoice(quantity: 3m, unitPrice: 10m, discount: 1m);
+        var originalLine = Assert.Single(invoice.Lines);
+        var previousReturnedQuantity = 0m;
+        var totalAllocatedDiscount = 0m;
+        var totalReturnAmount = 0m;
+        var expectedDiscounts = new[] { 0.333m, 0.334m, 0.333m };
+
+        for (var index = 0; index < expectedDiscounts.Length; index++)
+        {
+            var salesReturn = SalesReturn.Create(
+                $"RET-BR01-00000{index + 1}",
+                invoice,
+                Guid.NewGuid(),
+                Now.AddMinutes(4 + index),
+                "Partial return");
+
+            var line = salesReturn.AddLine(
+                invoice,
+                originalLine.Id,
+                returnedQuantity: 1m,
+                previouslyReturnedQuantity: previousReturnedQuantity);
+
+            Assert.Equal(expectedDiscounts[index], line.OriginalDiscountSnapshot);
+            totalAllocatedDiscount += line.OriginalDiscountSnapshot;
+            totalReturnAmount += line.EligibleRefundAmount;
+            previousReturnedQuantity += 1m;
+        }
+
+        Assert.Equal(originalLine.DiscountAmount, totalAllocatedDiscount);
+        Assert.Equal(originalLine.NetLineAmount, totalReturnAmount);
+        Assert.Equal(3m, previousReturnedQuantity);
+    }
+
+    [Fact]
     public void AddLine_ShouldRejectOtherInvoiceUnknownLineAndCumulativeOverReturn()
     {
         var invoice = CreateCompletedInvoice();
