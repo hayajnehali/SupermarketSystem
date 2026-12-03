@@ -562,7 +562,7 @@ The following items are reconciled against the owner-approved physical decisions
 
 ## 11. Approval boundary and next step
 
-TD-17 specifies Supplier & Procurement only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Inventory & Stock, including balances, movements, batch issue, reservations, stocktake freeze/close, transfers, quarantine, disposal and inventory reconciliation.
+TD-17 specifies Supplier & Procurement only. It does not create SQL tables, EF Core entities, DDL or migrations. Procurement has since been reconciled with TD-13/TD-14 and TD-32 physical mappings; Inventory/Stock was subsequently reconciled in PR #166. The remaining design task is the final package-level Central/Branch schema audit and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
