@@ -68,7 +68,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 |---|---|---|
 | `catalog.ProductCategories` | C; B read-only projection | Hierarchical categories/subcategories. |
 | `catalog.ProductBranchAvailability` | C; B read-only projection | Central selection of branches where a product is permitted for sale. |
-| `procurement.SupplierProductIdentifiers` | C | Supplier-specific product code/barcode for a product when supplied. |
+
 | `catalog.Brands` | C; B read-only projection | Centrally managed product brands displayed in the catalogue. |
 | `catalog.Countries` | C; B read-only projection | Country-of-origin reference values used by product details. |
 | `catalog.ProductRequests` | B request origin; C approval authority | Branch requests for a new product or product change; central approval precedes activation. |
@@ -109,7 +109,7 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `procurement.SupplierInvoiceDiscrepancies` | C | Quantity/price/terms mismatch requiring central review before invoice approval. |
 | `procurement.SupplierInvoiceDueDates` | C | Contractual due date/installment schedule used for central reminders. |
 | `procurement.SupplierPayments` | C | Central-approved payment header; multiple same-supplier invoices are settled through child SupplierPaymentAllocations. |
-| `procurement.SupplierPaymentAllocations` | C | Child allocations linking one supplier payment to invoices of the same supplier; totals and outstanding balances are validated transactionally. |
+
 | `procurement.PurchaseOrderRevisions` | C | Immutable revision history for approved PurchaseOrder amendments. |
 | `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Supplier return request, approval and outcome. |
 | `procurement.SupplierReturnLines` | Same as parent | Product, batch, quantity, reason and compensation linkage. |
