@@ -410,7 +410,7 @@ This addendum supersedes stale open-choice statements in earlier audit checkpoin
 4. Refund-method exception decisions require exactly one final decision per request, enforced by a unique request FK. StorePolicies approver is a restrictive Central FK to `auth.Users.UserId`, with Application validation for active Employee and permission.
 5. Branch `org.BranchAccessSnapshotPermissions.Effect` is owner-approved as `Granted=1`, `Denied=2`; absence from the active snapshot means denied. TD-34 §21 is authoritative.
 6. The current source inventory contains 19 persisted Domain enum declarations. Four declarations omitted from the former 15-entry baseline—`SalePaymentAllocationStatus`, `InventoryQuarantineReason`, `InventoryQuarantineStatus` and `InventoryDisposalRequestStatus`—are now included in TD-34 §18 and TD-35 §2. This is documentation reconciliation; no enum source code changed.
-7. The current TD-37/38/39/40 data-row counts are 211/198/174/198 respectively. TD-34 §19.8's 198/198 predicate comparison across 174 registry families is consistent with the CSVs. Static document parity is not SQL Server execution evidence.
+7. The current TD-37/38/39/40 data-row counts are 211/208/179/208 respectively. TD-34 §§19.7–19.8 record that all 179 registry families have at least one physical mapping row and that 208/208 numeric predicate comparisons match. Static document parity is not SQL Server execution evidence.
 
 The implementation gates remain: final Central/Branch physical-schema reconciliation and explicit approval, automated registry-to-Domain and registry-to-SQL checks, actual Branch persistence implementation, Branch SQL Server 2025 positive/negative constraint tests, and the outstanding security, retention, provider-compatibility and report-acceptance evidence. No DbContext, EF mapping, DDL or migration is authorized by this addendum.
 
@@ -540,3 +540,24 @@ The owner-approved TD-32E/TD-32L/TD-32M contracts have been reconciled into TD-1
 8. **Numeric code parity:** Inventory status/type/reason values and named CHECK contracts are already represented in TD-34, including movement QuarantineRelease=12, StocktakeFreezeAcknowledgementStatus, TransferStatus, StockTransferBranchRole/EventType, AllocationType, CostBasisCode, quarantine/disposal and stock-increase request/decision codes. No new numeric code family is introduced by this reconciliation.
 
 The documentation-level logical/physical reconciliation is closed for this group. Remaining evidence gates include SQL Server 2025 tests for exact-scope freeze, scope overlap, count/recount idempotency, variance allocation atomicity/partial remainder, transfer partial receipt and duplicate replay, quarantine/disposal concurrency, source-projection ordering, and balance/ledger reconciliation. Branch/Central EF mappings, DDL and migrations remain prohibited until all schema groups are reconciled and both complete physical packages receive final explicit approval.
+
+## 14.9 Whole-package schema readiness checkpoint — 2026-12-03
+
+This checkpoint supersedes earlier historical readiness wording in §§7–14 that still described individual module reconciliations as pending. The current owner-approved module-level design closures are recorded in the addenda for Product Catalog, Procurement, Pricing/Promotions, POS/Sales/Returns, Payments/Refunds, Online/CRM/Fulfillment, Operations/Maintenance/Alerts/Audit/Reporting and Inventory/Stocktake/Transfers/Quarantine/Disposal. Their logical/physical document reconciliation is complete at the module level; their implementation evidence remains separate.
+
+### Current document baseline
+
+- TD-13 contains 226 unique table entries: 220 fully specified domain tables, five TD-12 synchronization tables and one intentionally deferred PayrollTrackingRecords placeholder.
+- TD-32A–TD-32M contain the module physical mappings and Central/Branch ownership/projection contracts. TD-14 records the logical relationship map; TD-26 defines the SQL Server/EF Core standards; TD-31 records owner-approved implementation contracts.
+- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 211/208/179/208 data rows. All 179 registry families have at least one physical mapping row; TD-40 reports 208/208 numeric predicate-set matches.
+- These counts and comparisons describe documentation only. They do not establish that EF configurations, deployed SQL constraints, trusted CHECK constraints, indexes or migrations exist or have passed SQL Server tests.
+
+### Remaining gates before EF Core and migrations
+
+1. **Final whole-package reconciliation:** verify all 226 inventory entries against their physical owner and definitions; reconcile every TD-14 relationship, same-database FK, cross-database correlation, unique/filtered index, CHECK predicate, precision, rowversion, delete behavior, projection source identity, synchronization contract and transaction boundary across Central and Branch.
+2. **Explicit final owner sign-off:** approve the complete Central physical package and the complete Branch physical package together with the cross-database projection boundary. Approval of individual module groups does not silently substitute for this final package approval.
+3. **Automated code parity:** implement registry-to-Domain reflection tests and registry-to-SQL metadata checks; verify SQL CHECK constraints are enabled and trusted.
+4. **SQL Server 2025 evidence:** implement the required Branch persistence boundary and run positive/negative constraint, concurrency, idempotency, projection-ordering, replay, restart and durable-recovery tests against SQL Server 2025. EF Core InMemory is not a substitute.
+5. **Security and production evidence:** close offline credential-verifier cryptography/key custody/threat model; customer token lifetime/revocation/reuse detection; provider-specific callback and settlement compatibility; legally validated retention/privacy/archival matrix; object-storage validation/access controls; Worker retry/backoff configuration; and report-specific formulas, source lineage and acceptance examples.
+
+The documentation-level module reconciliation is complete, but the final whole-package approval and implementation/evidence gates are not. Until gates 1 and 2 are complete and explicitly approved, do not create/complete CentralDbContext or BranchDbContext, EF entity configurations, DDL or migrations. After that approval, implement the two isolated contexts and module configurations, then generate separate Central and Branch initial migrations and validate them against SQL Server 2025.
