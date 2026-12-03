@@ -28,7 +28,7 @@
 |---|---|---|
 | CashierShifts, CashDrawerTransactions, CashDrawerReconciliations | Immutable synchronized history | Authoritative |
 | SuspendedSales, SuspendedSaleLines | No | Authoritative local draft |
-| SalesInvoices, SalesInvoiceLines, SalesInvoiceDiscounts | Immutable synchronized history | Authoritative |
+| SalesInvoices, SalesInvoiceLines, SalesInvoiceDiscounts, SalesInvoiceDiscountLineAllocations | Immutable synchronized history | Authoritative |
 | SalesInvoiceBatchIssues, CompositeSaleComponentIssues | Immutable synchronized history | Authoritative |
 | InvoiceSequences, InvoicePrintRecords | No | Authoritative |
 | SalePaymentAllocations | Financial history projection | Authoritative POS allocation record |
