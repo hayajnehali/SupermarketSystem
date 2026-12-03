@@ -562,3 +562,15 @@ This checkpoint supersedes earlier historical readiness wording in §§7–14 th
 5. **Security and production evidence:** close offline credential-verifier cryptography/key custody/threat model; customer token lifetime/revocation/reuse detection; provider-specific callback and settlement compatibility; legally validated retention/privacy/archival matrix; object-storage validation/access controls; Worker retry/backoff configuration; and report-specific formulas, source lineage and acceptance examples.
 
 The documentation-level module reconciliation is complete, but the final whole-package approval and implementation/evidence gates are not. Until gates 1 and 2 are complete and explicitly approved, do not create/complete CentralDbContext or BranchDbContext, EF entity configurations, DDL or migrations. After that approval, implement the two isolated contexts and module configurations, then generate separate Central and Branch initial migrations and validate them against SQL Server 2025.
+
+
+
+## 14.10 Branch evidence-source ownership clarification — Expenses and Maintenance — 2026-12-03
+
+The table ownership labels are clarified to match the existing TD-23 source contracts and TD-32J physical mapping; no business table or workflow is added:
+
+1. **Expense documents:** `operations.ExpenseRequestDocuments` is Branch-originated metadata associated with the Branch-local `ExpenseRequests` row. File bytes remain in managed object storage. Central stores the synchronized metadata/reference copy under the same `ExpenseRequestDocumentId`, linked locally to the Central request projection. Both copies preserve the exact-byte SHA-256, positive SizeBytes, validated media type and protected storage reference.
+2. **Maintenance work logs:** Central remains authoritative for technician work descriptions, reports and costs. The Branch-side `maintenance.MaintenanceWorkLogs` copy/projection carries only Branch-originated operational-ready confirmation evidence under the same `MaintenanceWorkLogId`: `BranchOperationalConfirmation`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc`, `ConfirmationOperationId` and `ConfirmationNotes`. Central synchronizes this evidence idempotently and retains the complete technician-work authority. Branch confirmation does not close the request; Central alone performs final review and closure.
+3. **No new table or cross-database FK:** the existing `ExpenseRequestDocuments` and `MaintenanceWorkLogs` table identities are reused in their respective source/projection boundaries. Each database enforces only its local parent relationships; cross-database identity remains GUID correlation.
+
+TD-13 and the TD-32 Central/Branch implementation register now explicitly list the Branch source copies and Central synchronized projections. The final row-by-row package audit must still verify the exact local FK/alternate-key/index shape for these copies against TD-23/TD-32J. This clarification does not authorize EF mappings, DbContexts, DDL or migrations.
