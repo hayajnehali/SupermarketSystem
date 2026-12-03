@@ -52,8 +52,8 @@ The following is the complete first-pass inventory derived from the BRS units 01
 | `org.Permissions` | C | Permission catalogue. |
 | `org.RolePermissions` | C | Role-to-permission mapping. |
 | `org.EmployeePermissionGrants` | C | Additional employee grants/revocations independent of role. |
-| `org.RegisteredDevices` | C; B local validation projection | Device registration, status, ownership and revocation metadata. |
-| `org.EmployeeSessions` | C; B local offline-session state | Session/revocation records needed for centrally managed sessions and bounded local validation. |
+| `org.RegisteredDevices` | C authoritative; B approved snapshot via `org.BranchAccessSnapshotDevices` | Central device registration, status, ownership and revocation metadata; Branch stores only the minimal approved device-validation fields in its separately named snapshot table. |
+| `org.EmployeeSessions` | C authoritative; B local state via `org.BranchEmployeeSessions` | Central session/revocation record; Branch uses a separately named minimal Offline session table and never copies Central password hashes, security stamps or reusable tokens. |
 | `org.BranchAccessSnapshots` | B | Approved branch-local employee/role/permission snapshot required for Offline authorization; not an authority. |
 | `org.BranchAccessSnapshotEmployees` | B | Effective employee authorization entries within the active local snapshot. |
 | `org.BranchAccessSnapshotPermissions` | B | Permission rows attached to a snapshot employee entry; local snapshot data only. |

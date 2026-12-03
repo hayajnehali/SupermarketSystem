@@ -36,8 +36,8 @@ UUID v4 values are generated with `Guid.NewGuid()` at the owning application bou
 | `org.Permissions` | Authoritative | Snapshot only | Central permission catalogue. |
 | `org.RolePermissions` | Authoritative | Snapshot only | Central RBAC mapping. |
 | `org.EmployeePermissionGrants` | Authoritative | Snapshot only | Central additional grants/revocations. |
-| `org.RegisteredDevices` | Authoritative | Validated local snapshot | Branch checks its registered local devices against the last approved data. |
-| `org.EmployeeSessions` | Authoritative session/revocation record | Minimal secure local validation state only | Exact Offline verifier/storage remains in TD-06. |
+| `org.RegisteredDevices` | Authoritative | No same-named table; approved fields are projected into `org.BranchAccessSnapshotDevices` | Branch validates only the minimal device fields carried by its active approved access snapshot. |
+| `org.EmployeeSessions` | Authoritative session/revocation record | Separate local `org.BranchEmployeeSessions` state | Branch keeps only the approved local Offline session state; it does not mirror Central Identity secrets. Exact Offline verifier/storage remains in TD-06/TD-32D. |
 | `org.BranchAccessSnapshots` | Publication/version metadata may be recorded centrally | Active local snapshot header | Separate records; no cross-database FK. |
 | `org.BranchAccessSnapshotEmployees` | No | Local snapshot entries | Contains only the approved employee data needed for local authorization. |
 | `org.BranchAccessSnapshotPermissions` | No | Local snapshot permissions | Effective permission codes for the corresponding local snapshot employee. |
