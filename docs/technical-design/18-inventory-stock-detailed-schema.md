@@ -785,7 +785,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 
 ## 12. Approval boundary and next step
 
-TD-18 specifies Inventory & Stock only. It does not create SQL tables, EF Core entities, DDL or migrations. The next detailed group is Pricing & Promotions, followed by POS/Sales/Returns, Payments, Online/CRM/Fulfillment, Operations, Alerts, Audit and Reporting.
+TD-18 specifies Inventory & Stock only. It does not create SQL tables, EF Core entities, DDL or migrations. The historical group sequence above is superseded by the current TD-32 physical implementation register and the latest TD-24 reconciliation; use those documents to determine the next unclosed group.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
@@ -803,3 +803,20 @@ The owner approved TD-32M as the binding reconciliation for the inventory design
 - The detailed physical tables, indexes, transaction rules and SQL Server tests are defined in TD-32M. Where TD-32M conflicts with the earlier provisional transfer or movement mapping, TD-32M takes precedence.
 
 TD-32M closes the corresponding inventory design questions; it does not by itself authorize EF Core migrations or database deployment.
+
+
+## 14. TD-32E / TD-32L / TD-32M cross-document physical reconciliation — 2026-12-03
+
+The TD-18 logical schema has been aligned with the owner-approved Branch/Central physical supplements:
+
+- StockReservations preserve commercial order unit/quantity and the immutable decimal(18,6) conversion snapshot while all stock quantities use the Product inventory base unit.
+- Stocktake scope/count/recount, freeze acknowledgement, immutable batch/location snapshots, decision sequencing and batch-level variance allocations now match TD-32L/TD-32M. ExpectedQuantitySnapshot is populated only after verified durable Branch freeze; partial decisions retain their remainder.
+- StockTransferLines store only Central source-batch identity, line number and authorized/dispatched base-unit quantities. Accepted receipt installments are separate Branch StockTransferReceiptLines with one destination batch and one movement line each; received totals and differences are derived.
+- Inventory batch and movement-line provenance includes SourceStocktakeVarianceDecisionAllocationId for stocktake adjustment allocations; transfer receipt provenance remains distinct from the non-unique SourceStockTransferLineId lineage.
+- Disposal execution lines reference the exact request line and Central decision line; quarantine reservation and partial disposal caps are enforced transactionally.
+- ReorderPolicies and ExpiryAlertPolicies now match the Central versioned scope model, including the shared AlertImportance field. StockIncreaseRequests use the six registered status values and append-only sequenced Central decisions.
+- Numeric values and named CHECK contracts remain sourced from TD-34; no new code family or Domain enum is introduced.
+
+TD-13 table inventory, TD-14 logical relationships and TD-34 numeric mappings already include the TD-32M snapshot, allocation and receipt-installment entities and relationships. TD-24 §14.8 records the closure of this documentation-level reconciliation.
+
+SQL Server 2025 concurrency, unique-index, idempotency, snapshot integrity, projection ordering, transfer partial-receipt, quarantine/disposal and balance-ledger reconciliation tests remain implementation evidence gates. This section does not authorize EF Core entities, DbContexts, DDL or migrations.
