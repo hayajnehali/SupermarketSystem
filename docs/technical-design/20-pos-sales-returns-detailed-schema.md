@@ -433,6 +433,14 @@ This table preserves only product attributes that have an actual value at the in
 - Sales reporting derives net sales from completed sales and their associated return records; it must not achieve the return by editing the original invoice. Refund cash-drawer entries are reported separately as cash movements.
 - This decision does not create a new table: it confirms the use of the already-defined `SalesReturns` and `SalesReturnLines` records.
 
+**Owner-approved concurrent-return protection (2026-12-03)**
+
+- All normal returns against an original invoice must serialize on that invoice's Branch-local `SalesInvoices` row. At the start of the return-creation transaction, acquire an update lock with SQL Server `UPDLOCK, HOLDLOCK` by selecting the original invoice using its primary key. The lock must remain held until the transaction commits or rolls back.
+- Only after acquiring that lock, calculate the cumulative quantity/weight already returned for each affected original invoice line from persisted `SalesReturns` / `SalesReturnLines` records, then validate the requested quantities against the remaining eligible sold quantities. Do not calculate the prior-return totals before acquiring the invoice lock.
+- Persist the return header and all return lines in that same transaction. The invoice lock must not be released between the cumulative-return check and persistence of the new return. Any validation or persistence failure rolls back the entire return operation.
+- Every Branch Application use case that creates a normal return must follow this same protocol; no alternate write path may insert return lines while bypassing the original-invoice lock. The protocol serializes returns for one invoice while allowing returns for different invoices to proceed independently.
+- This is a transaction/concurrency contract, not permission to add EF Core mappings, DDL or migrations. The SQL Server query/transaction implementation, supporting query indexes, rollback behavior and concurrent-request proof remain implementation and acceptance-test gates. Central remains a synchronized projection and does not execute Branch return transactions.
+
 ### 7.2 `sales.SalesReturnBatchAllocations` — Branch authoritative; Central synchronized history
 
 | Column | SQL Server type | Null | Rule |
@@ -557,6 +565,7 @@ A return without an original invoice is an exception and must be referred to Cen
 6. Complete local persistence/replay for Central cancellation and exception decisions when a Branch is offline; sensitive actions remain blocked until Central authorization is available.
 7. **Resolved design direction:** use versioned rendered invoice artifacts with SHA-256 metadata; reprint uses the retained invoice snapshot/document version and never creates a new invoice, sequence number, payment or stock movement. Print/reprint actor, device, time, version and result are audited. Retention duration remains subject to the legally validated retention matrix; implement storage, integrity and print-audit tests.
 8. Enforce one active shift per cashier per Branch regardless of POS device; prove concurrent-start uniqueness and cross-device rejection with SQL Server integration tests.
+9. Enforce the owner-approved original-invoice locking protocol for returns: acquire `UPDLOCK, HOLDLOCK` on the original `SalesInvoices` row before reading cumulative prior return quantities, then persist the return header/lines in the same transaction. Prove with SQL Server integration tests that two concurrent returns against the same invoice cannot exceed the eligible sold quantity, that separate invoices remain independent, and that failures roll back without partial return records.
 
 ## 11. Approval boundary and next step
 
