@@ -187,7 +187,7 @@ The Central `procurement.SupplierPayments` table must enforce:
 - `CK_SupplierPayments_OtherApproved_ExternalReference_Required`: `(PaymentMethod <> 5 OR NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)`; the Application Layer also rejects other Unicode whitespace-only references.
 - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
 
-`procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 8.4 for the added nullable line detail field and exact expression.
+`procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 14 for the added nullable line detail field and exact expression.
 
 
 ## 14. Procurement numeric code CHECK constraints
@@ -245,7 +245,7 @@ This is separate from the PaymentMethod allowlist. The Application Layer must al
 3. SupplierInvoiceMatchStatus, SupplierInvoiceDiscrepancyType and SupplierInvoiceDiscrepancyResolutionStatus are separate code families.
 4. SupplierReturnStatus and SupplierReturnSettlementStatus are separate lifecycles. SupplierReturnEventType is an append-only event classification, not a status.
 5. SupplierReturnCompensationMethod is shared only by SupplierReturnTerms.CompensationMethod and SupplierReturnSettlements.CompensationMethod. It is distinct from SupplierPaymentMethod and customer PaymentMethodType.
-6. SupplierPaymentMethod.OtherApproved requires an explanatory ExternalReference. SupplierReturnReason.Other requires ReturnReasonDetails under the existing TD-17 Section 8.4 constraint.
+6. SupplierPaymentMethod.OtherApproved requires an explanatory ExternalReference. SupplierReturnReason.Other requires ReturnReasonDetails under the existing TD-17 Section 14 constraint.
 7. PaymentStatus, ReturnReason and their already approved constraints retain their existing values and names. No status is renumbered.
 
 
@@ -409,7 +409,7 @@ This section makes the delete action explicit for every physical local FK relati
 - Referenced suppliers, products, product units, purchase requests/orders, receipts, invoice records, payments, returns, decisions and history are retained. Business lifecycle changes use status/deactivation or compensating records, not physical deletion.
 - Branch-origin and Central synchronized copies each enforce only their own same-database FKs with the same NO ACTION policy. A GUID correlation to a row in the other database is not an FK and has no SQL delete action.
 
-### 16.2 Central-local FK inventory
+### 16.2 Local FK inventory — Central and Branch copies
 
 | Principal | Dependent / FK | Delete action | Reason |
 |---|---|---|---|
