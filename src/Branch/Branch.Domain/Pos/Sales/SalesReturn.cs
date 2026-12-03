@@ -88,7 +88,7 @@ public sealed class SalesReturn : AggregateRoot
         if (previouslyReturnedQuantity + returnedQuantity > originalLine.Quantity)
             throw new ArgumentOutOfRangeException(nameof(returnedQuantity), "Cumulative returned quantity cannot exceed the original sold quantity.");
 
-        var line = SalesReturnLine.Create(originalLine, returnedQuantity);
+        var line = SalesReturnLine.Create(originalLine, returnedQuantity, previouslyReturnedQuantity);
         _lines.Add(line);
         return line;
     }
