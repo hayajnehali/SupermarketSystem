@@ -428,6 +428,6 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 ## 7. Approval boundary and next step
 
-TD-16 specifies Product Catalog only. It does not create database tables or authorize EF Core implementation. After review, the next detailed group is Supplier & Procurement, followed by Inventory, Pricing, POS/Returns, Payments, Online/CRM/Fulfillment, Operations and Reporting.
+TD-16 specifies Product Catalog only. It does not create database tables or authorize EF Core implementation. Product Catalog has since been reconciled with TD-13/TD-14 and TD-32 physical mappings. The remaining design task is the final package-level Central/Branch schema audit, closure of outstanding evidence gates and explicit owner approval before EF Core or migrations.
 
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
