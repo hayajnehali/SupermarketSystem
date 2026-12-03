@@ -857,3 +857,35 @@ A focused comparison of TD-17 §§8.1–8.3, TD-32C §§7, 14 and 16, TD-26 §7 
 - `SupplierReturnLines.PurchaseReceiptLineId` and `InventoryBatchId` both identify source receiving/batch provenance, but the current FK matrix treats the receipt-line GUID as a correlation unless separately approved and does not specify a composite integrity tuple proving that the selected batch originated from that exact receipt line. This must be reconciled with the already-open batch/product/unit and Central projection questions in §§14.30–14.31.
 
 Before final package sign-off, specify the row-local CHECK predicates and names, decide the compensation-method-to-amount rule, and define the transactionally protected returnable-quantity calculation and source receipt/batch identity rule. Do not infer new constraints, alternate keys or transaction semantics from descriptive column text alone. No schema shape, FK, CHECK name, DDL or migration is approved by this review.
+
+## 14.38 Procurement physical table-shape coverage audit corrected — 2026-12-03
+
+A renewed source-level comparison of the complete TD-13 §3.3 Procurement inventory and every column-level table definition in TD-32C found that the previous closure statements in §§14.15–14.16 were too broad. Those passes correctly added eight missing mappings (four in §14.15 and four in §14.16), but they did **not** complete the physical table-shape mapping for the entire Procurement inventory. A table's presence in TD-13, TD-14, a code/CHECK registry, an FK delete-behavior matrix, or a business-rule section is not proof that its full physical column/key/index definition exists.
+
+The following 17 Procurement table shapes still have no complete column-level physical mapping identified in TD-32C:
+
+1. `procurement.Suppliers`
+2. `procurement.SupplierReturnTerms`
+3. `procurement.PurchaseRequests`
+4. `procurement.PurchaseRequestDecisions`
+5. `procurement.PurchaseRequestDecisionLines`
+6. `procurement.PurchaseOrders`
+7. `procurement.PurchaseReceipts`
+8. `procurement.PurchaseReceiptLines`
+9. `procurement.PurchaseReceiptDecisions`
+10. `procurement.PurchaseReceiptDecisionLines`
+11. `procurement.SupplierInvoices`
+12. `procurement.SupplierInvoiceMatchLines`
+13. `procurement.SupplierInvoiceDiscrepancies`
+14. `procurement.SupplierReturns`
+15. `procurement.SupplierReturnLines`
+16. `procurement.SupplierReturnEvents`
+17. `procurement.SupplierReturnSettlements`
+
+Some of these tables already have logical column definitions in TD-17, business/transaction rules in TD-32C §§2–7, numeric CHECK entries in TD-34/TD-36, or FK/delete references in TD-32C §16. Those partial references do not provide the complete physical mapping required for implementation. In particular, the existence of `SupplierInvoiceMatchLines` and `SupplierInvoiceDiscrepancies` in the inventory and numeric-code registry does not supply their physical columns, composite keys, match indexes, or transactional aggregate-cap enforcement. Likewise, the receipt and supplier-return tables need explicit Central/Branch physical copies and projection/source-identity rules where applicable.
+
+The prior statement in §14.16 that Procurement table-shape coverage was complete against TD-17 is superseded by this finding. The prior §14.15/§14.16 additions remain valid for the eight tables they actually mapped; they are not rolled back.
+
+Next reconciliation work must create a per-table physical parity matrix against TD-17, TD-14, TD-12 and TD-31, then close the missing column-level mappings and exact Central/Branch projection boundaries. For every table, verify columns/types/nullability, PKs, local FKs and exact alternate-key tuples, unique/filtered indexes, CHECK predicates, decimal precision, rowversion, delete actions, source identity, transaction/locking boundaries and idempotency. Do not invent schema fields, keys or constraints while closing this gap.
+
+This is an audit-status correction only. It does not add or approve any table shape, business rule, FK, alternate key, index, CHECK, DDL, EF Core mapping, DbContext or migration. The whole-package audit and explicit final owner sign-off of both Central and Branch physical packages remain mandatory before implementation.
