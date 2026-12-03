@@ -307,7 +307,7 @@ L272: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAlloc
 
 | Owning database | Physical field(s) | Required named CHECK | Exact predicate |
 |---|---|---|---|
-| Central | `procurement.SupplierProductIdentifiers.SupplierProductCode`, `SupplierBarcode` | `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` | `SupplierProductCode IS NOT NULL OR SupplierBarcode IS NOT NULL` |
+| Central | `procurement.SupplierProductIdentifiers.SupplierProductCode`, `SupplierBarcode` | `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` | `NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL` |
 | Central | `procurement.SupplierProductPrices.UnitPurchasePrice` | `CK_SupplierProductPrices_UnitPurchasePrice_NonNegative` | `UnitPurchasePrice >= 0` |
 | Central | `procurement.SupplierProductPrices.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
 | Branch and Central copy | `procurement.PurchaseRequestLines.RequestedQuantity` | `CK_PurchaseRequestLines_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
