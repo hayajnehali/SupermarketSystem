@@ -282,3 +282,105 @@ The following named CHECK constraints complete the TD-22 code allowlists. Each t
 7. OrderCancellationProductDisposition, PickupNonCollectionProductDisposition and ReturnInspectionOutcome remain separate code families.
 8. CustomerReturnStatus maps to FailedDeliveryReturns.ReturnStatus in this schema; it does not describe a supplier return or POS SalesReturn.
 9. These allowlists do not replace state-transition, authorization, stock-inspection, refund or Central-command validation.
+
+
+
+## 8. Online, CRM and Fulfillment FK delete-behavior audit — 2026-12-03
+
+This section enumerates only same-database FKs explicitly supported by TD-22, TD-14 and the approved physical ownership mapping in this document. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; future EF Core relationship configurations must explicitly use `DeleteBehavior.NoAction`. No enumerated relationship uses cascade, set-null or set-default. Optional FKs remain nullable and retain NO ACTION when populated.
+
+### 8.1 Central customer, cart and online order relationships
+
+| Dependent table / FK | Referenced Central table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `crm.Customers.UserId` | `auth.Users.UserId` | Required, UNIQUE | NO ACTION |
+| `crm.CustomerPhoneVerifications.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `crm.CustomerDuplicateResolutions.DuplicateCustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `crm.CustomerDuplicateResolutions.CanonicalCustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `online.Carts.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `online.Carts.SelectedBranchId` | `org.Branches.BranchId` | Optional | NO ACTION |
+| `online.CartLines.CartId` | `online.Carts.CartId` | Required | NO ACTION |
+| `online.Orders.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `online.Orders.BranchId` | `org.Branches.BranchId` | Required | NO ACTION |
+| `online.OrderLines.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `online.OrderStatusHistory.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `online.OrderReservations.OrderId` | `online.Orders.OrderId` | Required, UNIQUE (one reservation per order) | NO ACTION |
+| `online.OrderDeliveryDetails.OrderId` | `online.Orders.OrderId` | Required, UNIQUE | NO ACTION |
+| `online.OrderDeliveryDetails.DeliveryCityId` | `online.DeliveryCities.DeliveryCityId` | Optional; required by delivery workflow when applicable | NO ACTION |
+| `online.OrderDeliveryDetails.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Optional; required by delivery workflow when applicable | NO ACTION |
+| `online.DeliveryAreas.DeliveryCityId` | `online.DeliveryCities.DeliveryCityId` | Required | NO ACTION |
+| `online.DeliveryFeeRules.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Required | NO ACTION |
+| `online.FreeDeliveryRules.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Optional; NULL means all areas | NO ACTION |
+| `online.StorePolicies.ApprovedByUserId` | `auth.Users.UserId` | Required; approved Central actor | NO ACTION |
+
+### 8.2 Central cancellation, fulfillment and customer notification relationships
+
+| Dependent table / FK | Referenced Central table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `online.OrderCancellationRequests.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `online.OrderCancellationDecisions.OrderCancellationRequestId` | `online.OrderCancellationRequests.OrderCancellationRequestId` | Required | NO ACTION |
+| `online.OrderCancellationDecisionLines.OrderCancellationDecisionId` | `online.OrderCancellationDecisions.OrderCancellationDecisionId` | Required | NO ACTION |
+| `online.OrderCancellationDecisionLines.OrderLineId` | `online.OrderLines.OrderLineId` | Required | NO ACTION |
+| `fulfillment.FulfillmentTasks.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `fulfillment.FulfillmentTasks.BranchId` | `org.Branches.BranchId` | Required | NO ACTION |
+| `fulfillment.DeliveryShiftCoordinators.BranchId` | `org.Branches.BranchId` | Required | NO ACTION |
+| `fulfillment.DeliveryShiftCoordinators.CoordinatorEmployeeId` | `org.Employees.EmployeeId` | Required | NO ACTION |
+| `fulfillment.DeliveryAssignments.FulfillmentTaskId` | `fulfillment.FulfillmentTasks.FulfillmentTaskId` | Required | NO ACTION |
+| `fulfillment.DeliveryAssignments.DeliveryShiftCoordinatorId` | `fulfillment.DeliveryShiftCoordinators.DeliveryShiftCoordinatorId` | Required | NO ACTION |
+| `fulfillment.FulfillmentExceptionDecisionLines.FulfillmentExceptionDecisionId` | `fulfillment.FulfillmentExceptionDecisions.FulfillmentExceptionDecisionId` | Required | NO ACTION |
+| `fulfillment.FulfillmentExceptionDecisionLines.OrderLineId` | `online.OrderLines.OrderLineId` | Required | NO ACTION |
+| `online.OrderNotifications.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `online.OrderNotifications.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `online.NotificationDeliveryAttempts.OrderNotificationId` | `online.OrderNotifications.OrderNotificationId` | Required | NO ACTION |
+
+### 8.3 Central loyalty, complaints and exception relationships
+
+| Dependent table / FK | Referenced Central table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `crm.LoyaltyAccounts.CustomerId` | `crm.Customers.CustomerId` | Required, UNIQUE (one account per customer) | NO ACTION |
+| `crm.LoyaltyPointLots.EarnTransactionId` | `crm.LoyaltyPointTransactions.LoyaltyPointTransactionId` | Required, UNIQUE | NO ACTION |
+| `crm.LoyaltyPointLots.LoyaltyAccountId` | `crm.LoyaltyAccounts.LoyaltyAccountId` | Required | NO ACTION |
+| `crm.LoyaltyPointLotAllocations.LoyaltyPointLotId` | `crm.LoyaltyPointLots.LoyaltyPointLotId` | Required | NO ACTION |
+| `crm.LoyaltyPointLotAllocations.LoyaltyPointTransactionId` | `crm.LoyaltyPointTransactions.LoyaltyPointTransactionId` | Required | NO ACTION |
+| `crm.CustomerComplaints.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `crm.CustomerComplaints.RelatedOrderId` | `online.Orders.OrderId` | Optional | NO ACTION |
+| `crm.ComplaintAssignments.CustomerComplaintId` | `crm.CustomerComplaints.CustomerComplaintId` | Required | NO ACTION |
+| `crm.ComplaintActions.CustomerComplaintId` | `crm.CustomerComplaints.CustomerComplaintId` | Required | NO ACTION |
+| `crm.ComplaintActions.ComplaintAssignmentId` | `crm.ComplaintAssignments.ComplaintAssignmentId` | Optional | NO ACTION |
+| `fulfillment.DeliveryDisputes.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
+| `fulfillment.DeliveryDisputes.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `fulfillment.DeliveryDisputeDecisions.DeliveryDisputeId` | `fulfillment.DeliveryDisputes.DeliveryDisputeId` | Required | NO ACTION |
+| `fulfillment.PickupNonCollectionCases.OrderId` | `online.Orders.OrderId` | Required, UNIQUE | NO ACTION |
+| `fulfillment.PickupNonCollectionCases.PickupRetentionPolicyId` | `fulfillment.PickupRetentionPolicies.PickupRetentionPolicyId` | Required | NO ACTION |
+| `fulfillment.PickupNonCollectionDecisions.PickupNonCollectionCaseId` | `fulfillment.PickupNonCollectionCases.PickupNonCollectionCaseId` | Required | NO ACTION |
+
+### 8.4 Branch-local fulfillment execution relationships
+
+The Branch database stores operational facts only. Central task, order, order-line, employee, customer and assignment identifiers in Branch execution rows remain correlation GUIDs unless a local FK is explicitly specified below.
+
+| Dependent Branch table / FK | Referenced Branch table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `fulfillment.PickingLines.PickingSessionId` | `fulfillment.PickingSessions.PickingSessionId` | Required | NO ACTION |
+| `fulfillment.PickingLineScans.PickingLineId` | `fulfillment.PickingLines.PickingLineId` | Required | NO ACTION |
+| `fulfillment.FailedDeliveryReturns.DeliveryAttemptId` | `fulfillment.DeliveryAttempts.DeliveryAttemptId` | Required, UNIQUE | NO ACTION |
+| `fulfillment.FailedDeliveryReturnLines.FailedDeliveryReturnId` | `fulfillment.FailedDeliveryReturns.FailedDeliveryReturnId` | Required | NO ACTION |
+| `fulfillment.DeliveryReturnInspections.FailedDeliveryReturnLineId` | `fulfillment.FailedDeliveryReturnLines.FailedDeliveryReturnLineId` | Required | NO ACTION |
+
+The Central synchronized copies of Branch-origin facts use local FKs only for their explicitly persisted same-database parent/child relationships. They do not point back to Branch rows. The Branch `PickingSessions.FulfillmentTaskId/OrderId`, `PickingLines.OrderLineId`, `DeliveryAttempts.OrderId/DeliveryAssignmentId`, `PickupHandovers.FulfillmentTaskId/OrderId`, `FailedDeliveryReturnLines.OrderLineId`, and delivery dispute attempt identifiers are Central correlation GUIDs, not cross-database FKs.
+
+### 8.5 Explicitly unresolved or non-FK references
+
+The source specifications do not authorize inferring the following FKs from column names alone; they remain actor references, correlation GUIDs or logical invariants until the final row-by-row package audit establishes the exact local target and key:
+
+- Generic actor/employee/user identifiers such as CreatedByUserId, DecidedByUserId, AssignedByUserId, AssignedEmployeeId, PickedByEmployeeId, RecordedByEmployeeId, and other audit actor fields, except the explicit Central FK relationships separately listed in TD-14/TD-32A/TD-32D.
+- Branch-side Central OrderId, OrderLineId, FulfillmentTaskId, DeliveryAssignmentId, customer and product identifiers; these are projection/correlation values, never cross-database FKs.
+- Central `fulfillment.DeliveryDisputes.DeliveryAttemptId`, which identifies the Branch execution attempt.
+- `crm.LoyaltyPointTransactions.LoyaltyAccountId` and `SourceTransactionId` as currently described in TD-22: the account identifier on a Branch-origin pending event is a Central correlation GUID; the Central authoritative transaction must resolve it to its Central account. A same-database Central FK for the authoritative row requires explicit physical mapping in the final row-level pass.
+- `fulfillment.DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` pending confirmation of the exact local composite key/ownership contract in the Inventory physical documents.
+- Composite same-Branch / same-order / same-city-area tuple parity, including whether any single-column FK must be replaced by a composite FK, remains subject to the final row-by-row audit. This section does not invent composite constraints.
+
+### 8.6 Retention and implementation boundary
+
+Customer identity resolution, order/payment/fulfillment history, loyalty ledgers/lots/allocations, complaints, delivery disputes, pickup decisions, picking scans and failed-delivery inspection evidence are retained. Corrective actions use audited state transitions, compensating ledger entries, or explicit workflow decisions; they do not physically delete financial or operational history. NO ACTION is the database safeguard and does not replace authorization, idempotency, stock/refund invariants, concurrency control or transaction boundaries.
+
+This closes only the documentation-level delete-action mapping for the enumerated Online / CRM / Fulfillment relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
