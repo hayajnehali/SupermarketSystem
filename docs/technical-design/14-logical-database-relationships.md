@@ -277,8 +277,7 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Central-originated technician report/cost; Branch operational-ready confirmation is Branch-originated evidence synchronized into the corresponding Central work-log projection. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceDocuments` | 1:N | Photo/video/report metadata and protected storage reference. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceRequestEvents` | 1:N | Central chronological status, assignment, confirmation and closure history. |
-| `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances. |
-| `alerts.AlertEvents` | `alerts.AlertEvents` | Unique EventKey | Stable source-event key prevents duplicate ingestion; duplicate delivery resolves to the existing event. |
+| `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances; AlertEvents also enforce a unique EventKey for source-event deduplication. |
 | `alerts.AlertEvents` | `alerts.AlertRecipients` | 1:N | Recipients/responsible roles for each event. |
 | `alerts.AlertRecipients` | `alerts.AlertDeliveries` | 1:N | Each child row is one append-only channel delivery attempt; UNIQUE (AlertRecipientId, Channel, AttemptNumber). |
 | `alerts.AlertRecipients` | `alerts.AlertAcknowledgements` | 1:0..1 | At most one acknowledgement per recipient; UNIQUE AlertRecipientId; repeated command is idempotent. |
