@@ -307,3 +307,32 @@ This is a table-local actor representation, not a new global actor registry and 
 ### 14.5 Approval and implementation boundary
 
 These refinements supersede any less-specific wording in TD-15 or earlier TD-32A sections. They close the owner-approved mapping questions in this section, but do not approve the complete Central physical schema package. SQL Server integration tests must later verify the 30-minute idle boundary, composite device/branch FK positive and negative cases, Identity Name/NormalizedName length and uniqueness behavior, restrictive actor FK integrity, and all valid/invalid actor-kind/reference combinations. All implementation and migration work remains gated on approval of the complete Central and Branch schema packages.
+
+
+### 14.6 Explicit local FK delete behavior — Central Identity and Organization
+
+The TD-26 default is now made explicit for every local FK in this package: ON DELETE NO ACTION (EF Core: configure DeleteBehavior.NoAction; Restrict is acceptable only where provider semantics are verified to produce SQL Server NO ACTION). Do not rely on EF Core required-relationship cascade conventions.
+
+| Principal | Dependent | Dependent FK column(s) | Delete action |
+|---|---|---|---|
+| auth.Users | org.Employees | UserId | NO ACTION |
+| auth.Users | auth.UserRoles | UserId | NO ACTION |
+| auth.Users | auth.LoginAttempts | UserId (nullable) | NO ACTION |
+| auth.Users | auth.CustomerSessions | UserId | NO ACTION |
+| org.Roles | auth.UserRoles | RoleId | NO ACTION |
+| org.Employees | org.EmployeeBranchAssignments | EmployeeId | NO ACTION |
+| org.Branches | org.EmployeeBranchAssignments | BranchId | NO ACTION |
+| org.Roles | org.RolePermissions | RoleId | NO ACTION |
+| org.Permissions | org.RolePermissions | PermissionId | NO ACTION |
+| org.Employees | org.EmployeePermissionGrants | EmployeeId | NO ACTION |
+| org.Permissions | org.EmployeePermissionGrants | PermissionId | NO ACTION |
+| org.Branches | org.RegisteredDevices | BranchId | NO ACTION |
+| org.Employees | org.EmployeeSessions | EmployeeId and composite employee/user relationship | NO ACTION |
+| auth.Users | org.EmployeeSessions | IdentityUserId | NO ACTION |
+| org.Branches | org.EmployeeSessions | ActiveBranchId | NO ACTION |
+| org.RegisteredDevices | org.EmployeeSessions | (DeviceId, ActiveBranchId) to (DeviceId, BranchId) | NO ACTION |
+| org.RegisteredDevices | auth.LoginAttempts | DeviceId (nullable) | NO ACTION |
+
+The actor FKs listed in §14.4 also use NO ACTION: Branches/Employees creator and updater references, UserRoles.AssignedByUserId, EmployeeBranchAssignments.AssignedByUserId, RolePermissions.GrantedByUserId, EmployeePermissionGrants.GrantedByUserId, RegisteredDevices/EmployeeSessions.RevokedByUserId when populated, and RuntimePolicies.PublishedByUserId.
+
+This policy preserves Identity, employee, branch, device, session, login-attempt and authorization history. Deactivate accounts/branches/devices and revoke sessions instead of physically deleting referenced principals. Nullable actor/device/user FKs remain nullable; NO ACTION does not make them required. All relationships remain Central-local; no cross-database FK is introduced.
