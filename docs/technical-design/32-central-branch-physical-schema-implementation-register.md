@@ -1,7 +1,7 @@
 # TD-32 — Central and Branch Physical Schema Implementation Register
 
 **Version:** 0.1  
-**Status:** In progress — ownership baseline and all major module physical mappings documented; final inventory/relationship reconciliation remains.  
+**Status:** In progress — all TD-32A–TD-32M module-level physical mappings and TD-13/TD-14 cross-references reconciled; final exhaustive Central/Branch package audit and explicit owner approval remain.  
 **Date:** 2026-11-28  
 **Depends on:** TD-12 through TD-31.  
 **Purpose:** Establish the authoritative physical table boundary for the Central database and each Branch database before DbContext configuration and migrations are generated.
@@ -138,9 +138,9 @@ Promotion decisions: no stacking by default; explicit opt-in stacking only; prio
 - TD-32L: Central stocktake governance, transfer authority, replenishment/expiry policies and versioned read-only projections of Branch inventory state; movement/disposal facts remain append-only.
 - TD-32M: Branch inventory reconciliation, variance allocation, partial transfer receipt and Central inventory snapshot closure.
 
-These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. They must be reconciled back into TD-13/TD-14 and module specifications before migrations.
+These supplements refine or supersede earlier logical wording where explicitly stated. TD-32I and TD-32J translate existing TD-22/TD-23 definitions into physical ownership, constraints, idempotency and transaction boundaries; they do not replace their detailed column inventories. Their group-level reconciliation back into TD-13/TD-14 and the module specifications was completed in PRs #164 and #165. Future physical changes must continue to be back-propagated into those authoritative logical inventories before schema freeze.
 
-**Numeric-code design status (reconciled 2026-12-02):** TD-34 Sections 2–16 and 21 provide the owner-approved stable catalogues for assigned code families, including Branch `org.BranchAccessSnapshotPermissions.Effect` (`Granted=1`, `Denied=2`). TD-34 Section 6 maps persisted numeric columns to named CHECK design contracts. The repository audit now inventories 19 existing Domain enum declarations in TD-34 §18 and TD-35; all four additional declarations found in the source audit are included. These remain design contracts only, not executable DDL or proof of deployed constraints. Actual EF/SQL parity and SQL Server 2025 integration evidence remain open.
+**Numeric-code design status (reconciled 2026-12-03):** TD-34 contains the owner-approved stable catalogues and named CHECK predicates, including Branch `org.BranchAccessSnapshotPermissions.Effect` (`Granted=1`, `Denied=2`) and separate Branch-source/Central-projection mappings for `StockTransferBranchEventType`. TD-36–TD-40 provide source, mapping, family-coverage and value/predicate parity audits. The repository audit inventories 19 persisted Domain enum declarations; all four additional declarations found in the source audit are included. These are design contracts only, not executable DDL or proof of deployed constraints. EF/SQL parity and SQL Server 2025 integration evidence remain open.
 
 ## 6. EF Core implementation boundary
 
@@ -153,16 +153,17 @@ These supplements refine or supersede earlier logical wording where explicitly s
 
 ## 7. Implementation sequence
 
-1. Finalize Central detailed physical definitions in this order: Identity/Organization; Product Catalog; Suppliers/Procurement/Receiving/Invoices; Supplier Payments; Pricing/Promotions; Online Orders/Payments; Customers/Loyalty; approvals/operations/maintenance/alerts/audit/reporting; Central synchronization.
-2. Finalize Branch detailed physical definitions: Access/Offline; projections; Inventory/Batches/Reservations; POS/Sales/Returns; Shifts/Cash Drawer; Receiving/Fulfillment; Branch synchronization.
-3. Reconcile every FK, cross-database correlation GUID, index, numeric code/CHECK, snapshot, audit and transaction boundary against TD-13, TD-14, TD-24, TD-26, TD-31 and TD-34.
-4. Approve the completed Central and Branch schema packages.
-5. Add entities, configurations and the two DbContexts; create the initial migrations and validate them against SQL Server 2025.
-6. Implement the first vertical slice only after schema migration succeeds.
+1. The module-level Central and Branch physical mappings are documented in TD-32A–TD-32M and reconciled against the detailed module contracts.
+2. Perform one exhaustive Central package audit: every table/column/type/nullability/default/key/FK/alternate key/unique or filtered index/CHECK/rowversion/delete behavior and transaction boundary.
+3. Perform the corresponding exhaustive Branch package audit, including every source fact, Central projection, source GUID, idempotency key, offline snapshot, Outbox/Inbox command and synchronization checkpoint.
+4. Cross-check the two packages against TD-13, TD-14, TD-24, TD-26, TD-31 and TD-34; resolve every duplicate, orphan, missing physical mapping and cross-database FK assumption.
+5. Close the outstanding security, retention/privacy, provider-compatibility, report-formula and SQL Server evidence gates; obtain explicit owner approval of both frozen physical packages.
+6. Only after approval, add EF Core entities/configurations and the two DbContexts, create separate initial migrations and validate them against SQL Server 2025.
+7. Implement the first vertical slice only after both schema migrations succeed.
 
 ## 8. Known completion gates
 
-- TD-22 (`22-online-crm-fulfillment-detailed-schema.md`) and TD-23 (`23-operations-maintenance-alerts-audit-reporting-schema.md`) both exist and are detailed; TD-24's current inventory reconciliation records 220 fully specified domain tables, five synchronization tables and one payroll placeholder. TD-22/TD-23 and later TD-32 physical supplements must still be reconciled against later decisions, not copied mechanically.
+- TD-22 and TD-23 have been reconciled with TD-13/TD-14 and their TD-32 physical supplements through PRs #164 and #165. The current TD-13 inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. Future amendments must follow later approved decisions rather than copying historical wording mechanically.
 - TD-32A now defines `auth.LoginAttempts` and `auth.CustomerSessions`; custom Identity EF Core mappings still require integration validation before Identity migration.
 - Supplier payment header/allocation structure and immutable PurchaseOrderRevisions are physically specified in TD-32C; integration tests must validate same-supplier allocation and outstanding-payable concurrency.
 - Any Central projection of Branch facts must retain source BranchId and source record GUID and must not be treated as a second editable authority. POS invoice, line and attribute-snapshot projections use a unique `(SourceBranchId, SourceRecordId)` idempotency key and local parent-child FKs only.
@@ -296,3 +297,22 @@ The TD-18 logical schema and TD-32E/TD-32L/TD-32M physical supplements have been
 - TD-34 already contains the corresponding status/type/reason/allocation/cost-basis values and named CHECK predicates; no new numeric code family or Domain enum was introduced.
 
 This closes documentation-level cross-reference, field ownership and cardinality reconciliation for TD-18/TD-32E/TD-32L/TD-32M. It does not close SQL Server 2025 concurrency/idempotency/snapshot/projection/recovery evidence, full Central/Branch schema sign-off, or authorize EF Core, DbContexts, DDL or migrations.
+
+
+## 18. Final module-group reconciliation checkpoint — 2026-12-03
+
+All module groups in TD-15–TD-23 now have group-level logical/physical reconciliation across TD-13, TD-14, TD-24, TD-32A–TD-32M and TD-34. The latest merged group closures are:
+
+- PR #164 — Online Orders / Customer / Loyalty / Fulfillment.
+- PR #165 — Expenses / Maintenance / Alerts / Audit / Reporting.
+- PR #166 — Inventory / Stocktake / Transfers / Quarantine / Disposal.
+
+The current logical inventory is 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The relationship map is reconciled to the module physical supplements. TD-34/TD-36–TD-40 provide the stable numeric catalogue and physical CHECK-source/parity audit.
+
+**Remaining completion gates:**
+1. Exhaustively audit every Central and Branch physical table, column, type, nullability, default, key, FK, alternate key, unique/filtered index, CHECK, rowversion, delete behavior, transaction boundary and synchronization/projection contract as one frozen package.
+2. Complete the offline employee verifier threat model/key lifecycle, customer token transport/lifetime, online refund handover evidence, legally validated retention/privacy/archival policy, provider adapter compatibility tests and per-report formulas/acceptance examples.
+3. Run SQL Server 2025 integration/concurrency/recovery tests for the approved schema contracts, then obtain explicit owner approval of both physical packages.
+4. Only then begin EF Core entities/configurations, CentralDbContext, BranchDbContext and separate initial migrations.
+
+This checkpoint records documentation-level completion only. It does not authorize EF Core, DbContexts, DDL or migrations.
