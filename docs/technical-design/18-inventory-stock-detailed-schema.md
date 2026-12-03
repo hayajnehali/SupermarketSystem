@@ -454,7 +454,7 @@ Each approved variance decision has one or more immutable batch/location allocat
 | CentralInventoryBatchId | uniqueidentifier | Yes | Required for types 1/2; NULL only for type 3 |
 | CentralWarehouseLocationId | uniqueidentifier | No | Target location in the stocktake Branch |
 | AllocatedQuantity | decimal(18,3) | No | Positive quantity in inventory base unit |
-| UnitCostSnapshot | decimal(18,3) | No | Existing-batch frozen cost or explicitly approved new-batch cost |
+| UnitCostSnapshot | decimal(18,3) | No | Existing-batch frozen cost or explicitly approved new-batch cost per inventory base unit |
 | CostBasisCode | tinyint | Yes | SupplierEvidence=1 / TransferEvidence=2 / CentralApprovedValuation=3; required for type 3 |
 | CostBasisReference | nvarchar(300) | Yes | Supporting evidence reference |
 | NewBatchExpiryDate | date | Yes | Required for expiry-tracked Product when type 3 |
