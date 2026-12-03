@@ -72,7 +72,7 @@ public sealed class SalesInvoiceDiscount : EntityBase
             throw new ArgumentException("Invoice identity cannot be empty.", nameof(salesInvoiceId));
         if (sourceDefinitionId == Guid.Empty)
             throw new ArgumentException("Discount definition identity cannot be empty.", nameof(sourceDefinitionId));
-        if (sourceVersion <= 0)
+        if (sourceVersion.HasValue && sourceVersion.Value <= 0)
             throw new ArgumentOutOfRangeException(nameof(sourceVersion));
         if (string.IsNullOrWhiteSpace(description) || description.Length > 300)
             throw new ArgumentException("Discount description is required and cannot exceed 300 characters.", nameof(description));
