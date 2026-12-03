@@ -228,7 +228,7 @@ Before columns or supporting tables are designed, the project owner must approve
 | AssignedAtUtc | datetime2(3) | No | UTC |
 | AssignmentStatus | tinyint | No | Assigned / Reassigned / Completed / Cancelled |
 | AssignmentScope | nvarchar(1000) | No | Required scope of work |
-| Priority | tinyint | No | Required assignment priority |
+| PriorityCode | nvarchar(30) | No | Required allowlisted Central assignment priority code |
 | AssignmentReason | nvarchar(1000) | No | Required reason for assignment/reassignment |
 | EffectiveAtUtc | datetime2(3) | No | UTC effective time |
 | Notes | nvarchar(1000) | Yes | Assignment notes |
