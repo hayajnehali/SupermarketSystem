@@ -304,3 +304,16 @@ L272: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAlloc
 - TD-23 AssetType is not TD-15 RegisteredDeviceType.
 - Non-enum sequence/count constraints such as DeliveryAttempts.AttemptNumber, Stocktake CountSequence and RecountSequence must not be added to the numeric code registry.
 
+## 5. Procurement typed-value and quantity constraints added by TD-32C §15
+
+| Owning database | Physical field(s) | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central | `procurement.SupplierProductIdentifiers.SupplierProductCode`, `SupplierBarcode` | `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` | `SupplierProductCode IS NOT NULL OR SupplierBarcode IS NOT NULL` |
+| Central | `procurement.SupplierProductPrices.UnitPurchasePrice` | `CK_SupplierProductPrices_UnitPurchasePrice_Positive` | `UnitPurchasePrice > 0` |
+| Central | `procurement.SupplierProductPrices.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Branch and Central copy | `procurement.PurchaseRequestLines.RequestedQuantity` | `CK_PurchaseRequestLines_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.InvoicedQuantity` | `CK_SupplierInvoiceLines_InvoicedQuantity_Positive` | `InvoicedQuantity > 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.UnitPrice` | `CK_SupplierInvoiceLines_UnitPrice_NonNegative` | `UnitPrice >= 0` |
+| Branch and Central copy | `procurement.SupplierInvoiceLines.LineAmount` | `CK_SupplierInvoiceLines_LineAmount_NonNegative` | `LineAmount >= 0` |
+
+These are typed-value/quantity invariants, not numeric enum catalogues; they must not be added to TD-34. Branch and Central copies enforce their own local constraints independently. No cross-database FK is introduced.
