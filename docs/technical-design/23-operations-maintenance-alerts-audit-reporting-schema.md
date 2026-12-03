@@ -521,7 +521,7 @@ Before columns or supporting tables are designed, the project owner must approve
 
 ## 12. Approval boundary and next step
 
-TD-23 specifies Operations, Maintenance, Alerts, Audit and Reporting. It does not create SQL tables, EF Core entities, DDL or migrations. The next step is a cross-document schema consistency review: compare TD-13 inventory against TD-14 relationships and TD-15–TD-23 detailed specifications, reconcile all missing/duplicate entities, then produce the final ERD and implementation-ready schema package.
+TD-23 specifies Operations, Maintenance, Alerts, Audit and Reporting. It does not create SQL tables, EF Core entities, DDL or migrations. The cross-document module reconciliation has since been completed against TD-13/TD-14 and TD-32A–TD-32M, including Inventory closure in PR #166. The remaining step is the final exhaustive Central/Branch package-level audit, closure of outstanding security/retention/provider/report evidence gates and explicit owner approval. EF Core, DbContexts, DDL and migrations remain blocked until both physical packages are approved.
 
 
 
