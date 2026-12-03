@@ -15,6 +15,9 @@ public sealed class SalesReturnTests
         var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now, Guid.NewGuid());
         invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-01", "منتج", "Product",
             "قطعة", "Piece", "PCS", quantity, quantity, 1m, unitPrice, quantity * unitPrice, discount);
+        if (discount > 0)
+            invoice.AddLineDiscount(invoice.Lines.Single().Id, DiscountSourceType.ProductPromotion,
+                Guid.NewGuid(), 1, "Product promotion", discount, Now.AddSeconds(1));
 
         var paymentAmount = Math.Round(invoice.FinalAmount, 2, MidpointRounding.AwayFromZero);
         var payment = Branch.Domain.Pos.Payments.PaymentTransaction.InitiatePos(
@@ -134,8 +137,10 @@ public sealed class SalesReturnTests
         invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-BASKET", "منتج", "Product",
             "قطعة", "Piece", "PCS", 4m, 4m, 1m, 10m, 40m, 4m);
         var originalLine = Assert.Single(invoice.Lines);
+        invoice.AddLineDiscount(originalLine.Id, DiscountSourceType.ProductPromotion,
+            Guid.NewGuid(), 1, "Product promotion", 4m, Now.AddSeconds(1));
         invoice.AddBasketDiscount(
-            SalesInvoiceDiscountSourceType.BasketPromotion,
+            DiscountSourceType.BasketPromotion,
             Guid.NewGuid(),
             1,
             "Basket promotion",
