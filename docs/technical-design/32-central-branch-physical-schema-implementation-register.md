@@ -281,3 +281,18 @@ The owner-approved TD-23 / TD-32J reconciliation has been incorporated into TD-1
 - Report run history includes report version, timestamps, row count, correlation and protected export expiry metadata.
 
 This closes the documentation-level cross-reference/cardinality reconciliation for TD-23 / TD-32J. It does not close SQL Server implementation evidence, shared storage/security policy, per-report formula acceptance, Worker retry configuration, audit retention/legal policy, or final full Central/Branch physical package approval. EF Core, DbContexts, DDL and migrations remain gated by the complete schema reconciliation and explicit final sign-off.
+
+
+## 17. Inventory / Stocktake / Transfers / Quarantine / Disposal reconciliation — 2026-12-03
+
+The TD-18 logical schema and TD-32E/TD-32L/TD-32M physical supplements have been reconciled against TD-13, TD-14 and TD-34:
+
+- Stock-bearing quantities use the Product inventory base unit; reservation/count/recount evidence retains commercial/entered unit, quantity, decimal(18,6) conversion factor and effective timestamp.
+- Stocktake freeze acknowledgements carry exact scope/snapshot hashes; Central batch/location snapshots preserve OnHand and unavailable buckets, cost, status, expiry and source balance version. Variance decisions use append-only sequence and exact batch/location allocations with explicit cost basis and partial-remainder handling.
+- Transfer lines no longer carry a single destination batch or authoritative received/difference fields. Each accepted Branch receipt installment creates one immutable receipt-line fact, one destination batch and one movement line; totals/differences derive from receipt installments.
+- Batch and movement-line stocktake provenance is keyed by SourceStocktakeVarianceDecisionAllocationId; transfer receipt provenance is keyed separately by SourceStockTransferReceiptLineId.
+- Disposal execution is linked to exact request/decision lines and remains capped across partial executions. Partial quarantine is per quantity/location and does not change the whole batch status.
+- Reorder/expiry policies use versioned Branch/Product/unit/location/category scopes; ExpiryAlertPolicies includes the shared AlertImportance catalogue. StockIncreaseRequests remain Branch-originated optional inputs, with six registered statuses and append-only Central decision sequences.
+- TD-34 already contains the corresponding status/type/reason/allocation/cost-basis values and named CHECK predicates; no new numeric code family or Domain enum was introduced.
+
+This closes documentation-level cross-reference, field ownership and cardinality reconciliation for TD-18/TD-32E/TD-32L/TD-32M. It does not close SQL Server 2025 concurrency/idempotency/snapshot/projection/recovery evidence, full Central/Branch schema sign-off, or authorize EF Core, DbContexts, DDL or migrations.

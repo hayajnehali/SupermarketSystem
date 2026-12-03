@@ -1,7 +1,7 @@
 # TD-36 — Physical CHECK Constraint Source Index
 
 **Status:** Source-extracted audit index; not deployed-schema evidence  
-**Date:** 2026-12-02  
+**Date:** 2026-12-03  
 **Scope:** Named CHECK constraint references in TD-32A through TD-32M  
 **Source baseline:** `master` at the time this index was generated
 
@@ -268,6 +268,7 @@ L412: | Central | `inventory.StockTransfers.TransferStatus` | TransferStatus | `
 L413: | Central | `inventory.StockTransferEvents.EventType` | StockTransferEventType | `CK_StockTransferEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6,7,8,9)` |
 L414: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | StockTransferBranchRole | `CK_StockTransferBranchEvents_BranchRole_Code` | `BranchRole IN (1,2)` |
 L415: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_EventType_Code` | `EventType IN (1,2,3)` |
+L125: | Branch source fact | `inventory.StockTransferBranchEvents.BranchEventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_BranchEventType_Code` | `BranchEventType IN (1,2,3)` |
 L416: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | QuarantineReason | `CK_InventoryQuarantines_QuarantineReason_Code` | `QuarantineReason IN (1,2,3,4)` |
 L417: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | QuarantineStatus | `CK_InventoryQuarantines_QuarantineStatus_Code` | `QuarantineStatus IN (1,2,3,4)` |
 L418: | Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | InventoryDisposalRequestStatus | `CK_InventoryDisposalRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4)` |
