@@ -232,3 +232,55 @@ The table exists only in the database that owns the corresponding Refunds row: B
 ### 15.2 `payments.RefundAttempts` — explicitly excluded from the initial physical schema
 
 TD-21 §5.3 reserves RefundAttempts only as a proposal for a future provider-initiated financial reversal use case. The approved customer refund workflow is cash-only and does not call a provider refund API/SDK. Therefore RefundAttempts is not created in either database's initial physical schema, has no EF entity/configuration, and is not included in the initial migrations. Reconsider it only after a separately approved external refund-attempt use case, provider contract and idempotency/reconciliation design exist.
+
+
+
+## 16. Payments & Refunds FK delete-behavior audit — 2026-12-03
+
+The following matrix enumerates only same-database foreign keys explicitly supported by TD-21, TD-32H and the payment relationship rows in TD-14. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; any future EF Core relationship configuration must explicitly use `DeleteBehavior.NoAction`. No enumerated Payments & Refunds FK uses cascade, set-null or set-default. Optional FKs remain nullable; NO ACTION prevents deletion of a referenced principal while dependent history exists.
+
+### 16.1 Central provider and reconciliation relationships
+
+| Dependent table / FK | Referenced Central table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `payments.PaymentProviderAccounts.PaymentProviderId` | `payments.PaymentProviders.PaymentProviderId` | Required, single-column | NO ACTION |
+| `payments.PaymentProviderConfigurations(PaymentProviderAccountId, Environment)` | `payments.PaymentProviderAccounts(PaymentProviderAccountId, Environment)` | Required composite FK to the approved alternate key | NO ACTION |
+| `payments.PaymentProviderEvents.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
+| `payments.PaymentMethods.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; populated only for Central provider-integrated methods | NO ACTION |
+| `payments.PaymentTransactions.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; Central provider-integrated online transactions only | NO ACTION |
+| `payments.PaymentAttempts.PaymentTransactionId` | `payments.PaymentTransactions.PaymentTransactionId` | Required, single-column; Central online | NO ACTION |
+| `payments.PaymentAttempts.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; provider-integrated attempts only | NO ACTION |
+| `payments.PaymentReconciliations.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
+| `payments.PaymentReconciliationLines.PaymentReconciliationId` | `payments.PaymentReconciliations.PaymentReconciliationId` | Required, single-column | NO ACTION |
+
+Provider accounts are deactivated rather than deleted after dependent configuration, method, transaction, attempt, event or reconciliation history exists. The composite configuration FK also enforces that the configuration Environment matches its owning account's Environment.
+
+### 16.2 Refund aggregate and approval relationships
+
+| Dependent table / FK | Referenced table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `payments.RefundLines.RefundId` | Same-authority `payments.Refunds.RefundId` | Required, single-column; Central or Branch according to Refunds ownership | NO ACTION |
+| `payments.Refunds.OriginalPaymentTransactionId` | Same-database `payments.PaymentTransactions.PaymentTransactionId` | Required local FK only when the original transaction is in the same database; otherwise correlation GUID | NO ACTION |
+| `payments.RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` | Central review copy of `payments.RefundMethodExceptionRequests.RefundMethodExceptionRequestId` | Required, single-column and UNIQUE; exactly one final decision | NO ACTION |
+| `payments.RefundExecutions.RefundId` | Branch-local `payments.Refunds.RefundId` | Branch-local FK only for POS refunds whose Refunds aggregate is local; Online Central RefundId remains a correlation GUID | NO ACTION |
+
+The Branch-local `RefundExecutions.CashDrawerTransactionId` and `ExecutedByEmployeeId` FKs are already enumerated in TD-32G §18.1; they remain unique/local and use NO ACTION. No cross-database FK is introduced for Central approval commands, synchronized POS refund copies, online order/source IDs, or Branch-origin GUIDs.
+
+### 16.3 Explicit non-FK boundaries
+
+The following identifiers remain correlations or logical references and are not promoted to physical FKs by column name alone:
+
+- `PaymentProviderEvents` transaction references resolved through provider references; no direct PaymentTransaction FK is specified.
+- `PaymentReconciliationLines.PaymentTransactionId`, which identifies a Central transaction/projection for matching but is not defined as a physical FK in the approved schema.
+- `PaymentTransactions.PaymentMethodId`, `Refunds.OriginalPaymentMethodId`, `Refunds.RefundPaymentMethodId`, and `RefundMethodExceptionDecisions.ApprovedRefundMethodId`; the source specifications do not define the exact local FK tuples for these columns.
+- `RefundMethodExceptionRequests.RefundId`, source invoice/order/return identifiers, `Refunds.SourceTransactionId`, and `RefundLines.SourceLineId` where their target is in another database or is polymorphic.
+- Branch `PaymentMethods` provider-account identifiers, which are Central GUID correlations in the read-only Branch projection, not cross-database FKs.
+- `SalePaymentAllocations.PaymentMethodId` remains a logical reference unless a same-database persisted target and exact key are explicitly approved.
+
+`RefundAttempts` remains excluded from the initial physical schema and has no FK or delete action. It must not be added to either database until a separate provider-initiated reversal use case is approved.
+
+### 16.4 Retention and implementation boundary
+
+Payment transactions, provider events, attempts, reconciliation evidence, refund headers/lines, exception requests/decisions and cash execution evidence are retained as financial/audit history. Corrections use approved state transitions, compensating records or reconciliation outcomes; they do not physically delete parent financial records. NO ACTION is the database safeguard and does not replace authorization, immutable-history rules, idempotency, refund caps, concurrency control or transaction boundaries.
+
+This closes the documentation-level delete-action mapping for the enumerated Payments & Refunds relationships only. It does not prove generated SQL, deployed constraints, EF Core mappings, provider integration or SQL Server concurrency behavior. Final Central/Branch projection parity and whole-package reconciliation remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
