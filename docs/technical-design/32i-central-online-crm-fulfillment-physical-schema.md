@@ -150,8 +150,8 @@ No delivery proof capability is introduced. Do not add customer signatures, GPS 
 | OrderStatusHistory | Index OrderId + ChangedAtUtc; append-only |
 | DeliveryFeeRules | Index AreaId + EffectiveFromUtc + EffectiveToUtc; application rejects overlapping active periods |
 | LoyaltyPointTransactions | Unique OperationId/BusinessReference where applicable; immutable ledger |
-| LoyaltyPointLots | Index LoyaltyAccountId + ExpiresAtUtc + CreatedAtUtc |
-| LoyaltyPointLotAllocations | Unique source redemption transaction + lot |
+| LoyaltyPointLots | Index LoyaltyAccountId + ExpiresAtUtc + EarnedAtUtc |
+| LoyaltyPointLotAllocations | Unique (LoyaltyPointTransactionId, LoyaltyPointLotId, AllocationType) |
 | FulfillmentTasks | Unique OrderId + TaskType; index BranchId + TaskStatus + AssignedAtUtc |
 | DeliveryAssignments | Index DeliveryShiftCoordinatorId + AssignmentStatus; enforce one active assignment per task |
 | Complaints/Disputes | Index CustomerId/OrderId + CreatedAtUtc; append-only decisions/actions |
