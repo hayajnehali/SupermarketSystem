@@ -806,3 +806,15 @@ The Inventory package comparison found a second Central batch-projection referen
 The final physical package must decide whether the Central batch projection's SourceStockTransferLineId is an actual same-database FK or only a correlation GUID. If it is a FK, retain the exact composite key and add the destination-batch provenance relationship explicitly to TD-14 and the final FK matrix. If it is correlation-only, revise the TD-32L wording and state the Application-level validation boundary. Do not infer a Branch-local FK from the Central transfer authority; the Branch source value remains governed by TD-18/TD-32E unless separately approved.
 
 This is an unresolved physical-design/relationship-map item. No new FK or alternate key is approved by this note. It remains open before final Central/Branch sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+
+## 14.33 TD-32M StockTransferReceiptLine FK boundary corrected — 2026-12-03
+
+A cross-check of TD-14 §17 against the owner-approved TD-32M §§5.1–5.2 found that the relationship row for `StockTransferLines` → `StockTransferReceiptLines` incorrectly labeled the FK as Branch-local. TD-32M explicitly defines `StockTransferId` and `StockTransferLineId` on the Branch source receipt row as Central GUID correlations with no cross-database FK; the Central synchronized receipt projection has the local FKs to Central `StockTransfers` and `StockTransferLines`.
+
+TD-14 has been corrected to distinguish the two database copies:
+- Central `StockTransferLines` → Central `StockTransferReceiptLines` projection: Central-local FK.
+- Branch `StockTransferReceiptLines` → Branch `InventoryBatches` and `InventoryMovementLines`: Branch-local FKs.
+- Central `StockTransferReceiptLines` projection → Central `InventoryBatches` and `InventoryMovementLines` projections: Central-local FKs preserving same-database projection integrity.
+- Branch source `StockTransferId` and `StockTransferLineId` remain GUID correlations only; no Branch FK to Central transfer tables is created.
+
+This correction aligns TD-14 with TD-32M and does not change the approved table shapes or add any cross-database FK. It is documentation-only; final whole-package reconciliation and owner sign-off remain open.
