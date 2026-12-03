@@ -549,7 +549,8 @@ This checkpoint supersedes earlier historical readiness wording in §§7–14 th
 
 - TD-13 contains 226 unique table entries: 220 fully specified domain tables, five TD-12 synchronization tables and one intentionally deferred PayrollTrackingRecords placeholder.
 - TD-32A–TD-32M contain the module physical mappings and Central/Branch ownership/projection contracts. TD-14 records the logical relationship map; TD-26 defines the SQL Server/EF Core standards; TD-31 records owner-approved implementation contracts.
-- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 211/208/179/208 data rows. All 179 registry families have at least one physical mapping row; TD-40 reports 208/208 numeric predicate-set matches.
+- TD-14 covers all 221 domain-table entries through relationship rows or explicit deferred-scope notes; the five TD-12 synchronization infrastructure tables remain governed by TD-12 rather than ordinary business FK relationships. The confirmed-order relationship is Orders → OrderReservations 1:1, with source-specific 15-minute/5-hour expiry; StockIncreaseRequests → StockIncreaseRequestDecisions is 1:0..N.
+- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 212/208/179/208 data rows. All 179 registry families have at least one physical mapping row and none is unmatched; TD-40 reports 208/208 numeric predicate-set matches. TD-35's stale wording that described already specified Product/POS/Payment CHECK names as merely proposed or unspecified has been corrected.
 - These counts and comparisons describe documentation only. They do not establish that EF configurations, deployed SQL constraints, trusted CHECK constraints, indexes or migrations exist or have passed SQL Server tests.
 
 ### Remaining gates before EF Core and migrations
