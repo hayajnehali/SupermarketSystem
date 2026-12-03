@@ -93,6 +93,7 @@
 | SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Branch-local source receipt-line GUID; part of the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the authoritative `procurement.PurchaseReceiptLines` alternate key; Central synchronized projections retain GUID correlation only and have no FK to Branch inventory |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
 | SourceStockTransferReceiptLineId | uniqueidentifier | Yes | Unique receipt-installment GUID; one destination batch per accepted installment |
+| SourceStocktakeVarianceDecisionAllocationId | uniqueidentifier | Yes | Unique stocktake positive-adjustment provenance; filtered unique index when non-NULL |
 | BatchCode | nvarchar(80) | Yes | Supplier/manufacturer batch code when supplied |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
 | ExpiryDate | date | Yes | Required only if Product.RequiresExpiryTracking |
@@ -109,7 +110,8 @@
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
 - `SourcePurchaseReceiptLineId` is nullable for batches not originating from supplier receipt. When non-null, enforce the Branch-local composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the authoritative Branch `procurement.PurchaseReceiptLines`; add a filtered unique index on `SourcePurchaseReceiptLineId` where it is not null. This enforces product/unit consistency and at most one inventory batch per purchase-receipt line. Each `PurchaseReceiptLine` represents one physical supplier batch; distinct supplier batches require distinct receipt lines, including when they belong to the same purchase-order line. Do not add a reverse `InventoryBatchId` column to `PurchaseReceiptLines`, avoiding a circular FK. Central synchronized receipt projections retain the source GUID as correlation data only; there is no cross-database FK to Branch inventory.
-- `SourceStockTransferLineId` is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on `SourceStockTransferReceiptLineId` WHERE `SourceStockTransferReceiptLineId IS NOT NULL`; each accepted installment maps to exactly one destination `InventoryBatch`. `OriginalQuantity` remains immutable and equals that installment's accepted quantity. TD-32M defines the Branch receipt-line fact and Central projection.
+- `SourceStockTransferLineId` is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on `SourceStockTransferReceiptLineId` WHERE it IS NOT NULL; each accepted installment maps to exactly one destination `InventoryBatch`. `OriginalQuantity` remains immutable and equals that installment's accepted quantity.
+- `SourceStocktakeVarianceDecisionAllocationId` is nullable for ordinary batches and unique when non-NULL; it identifies the single new adjustment batch created by one positive stocktake allocation. Apply the same source-allocation identity to the Central batch projection. TD-32M defines the Branch receipt-line fact and Central projection.
 
 ### 4.2 `inventory.InventoryBalances` — Branch operational projection; Central reporting projection
 
@@ -171,6 +173,7 @@
 | Quantity | decimal(18,3) | No | Positive movement quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Batch cost snapshot |
 | LineValue | decimal(18,3) | No | Quantity × cost under approved precision rules |
+| SourceStocktakeVarianceDecisionAllocationId | uniqueidentifier | Yes | Required and unique for StocktakeAdjustment lines; NULL for other movement types |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
@@ -180,6 +183,7 @@
 - Sale issue lines retain exact batch and cost references for COGS.
 - Composite product consumption is recorded by the sales module and posts corresponding component issue movements.
 - Returns, disposal and stocktake/manual adjustments post new movements; posted movement rows are not edited or deleted.
+- For StocktakeAdjustment, each movement line carries one unique SourceStocktakeVarianceDecisionAllocationId; every allocation maps to exactly one adjustment movement line and, for a new-batch allocation, one new batch.
 - A unique operation/source-purpose key prevents duplicate posting for the same business effect; OperationId remains stable across retries.
 
 ## 6. Website stock reservations
@@ -193,8 +197,12 @@
 | OnlineOrderId | uniqueidentifier | No | Central order GUID; no cross-db FK |
 | OnlineOrderLineId | uniqueidentifier | No | Central order line GUID; no cross-db FK |
 | ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Product unit GUID |
-| Quantity | decimal(18,3) | No | Positive reserved quantity |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
+| RequestedProductUnitId | uniqueidentifier | No | Commercial unit from the Central order line |
+| RequestedQuantity | decimal(18,3) | No | Original commercial order-line quantity; positive |
+| BaseUnitConversionFactorSnapshot | decimal(18,6) | No | Immutable conversion factor used for this reservation |
+| ConversionEffectiveFromUtc | datetime2(3) | Yes | Required when a non-base commercial unit conversion is used; NULL when requested unit is the base unit |
+| Quantity | decimal(18,3) | No | Positive reserved quantity normalized to the inventory base unit |
 | ReservationStatus | tinyint | No | Pending=1 / Accepted=2 / Released=3 / Consumed=4 / Rejected=5 / Expired=6; CHECK ReservationStatus IN (1,2,3,4,5,6) |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | AcceptedAtUtc | datetime2(3) | Yes | UTC |
@@ -216,6 +224,7 @@
 
 **Constraints and indexes**
 - Unique (OnlineOrderReservationId, OnlineOrderLineId) within the Branch DB; one Branch stock-reservation row exists per order line under the single Central order reservation. Unique (OperationId, OnlineOrderLineId) makes a retried checkout/reservation command idempotent without preventing one order operation from reserving multiple lines.
+- RequestedProductUnitId must match the Central order line commercial unit; ProductUnitId must be the Product's configured inventory base unit. CHECK RequestedQuantity > 0, BaseUnitConversionFactorSnapshot > 0 and Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3). When RequestedProductUnitId equals ProductUnitId, the factor is exactly 1 and ConversionEffectiveFromUtc is NULL; otherwise the factor/effective timestamp must be valid at reservation time. The Central projection preserves this evidence and uses RequestedProductUnitId for its order-line composite FK.
 - Central OrderReservations remains one per confirmed order; Branch StockReservations is 1:N from that Central reservation, with one row per OnlineOrderLineId. Each line reservation → StockReservationAllocations is 1:N when exact batch allocation is used; one line reservation may span multiple batches/locations.
 - Sum of active allocations cannot exceed reservation quantity; reservation quantity cannot exceed currently available stock.
 - Acceptance, reserved-balance update and durable reservation record commit in one Branch DB transaction before Central acknowledgement.
@@ -250,8 +259,10 @@
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
 | ProductId | uniqueidentifier | No | Product GUID |
 | WarehouseLocationId | uniqueidentifier | Yes | Location GUID; null only when the approved scope means all locations for the product |
-| ProductUnitId | uniqueidentifier | No | Counting unit |
-| ExpectedQuantitySnapshot | decimal(18,3) | No | Frozen system quantity; never shown to the counter |
+| ProductUnitId | uniqueidentifier | No | Product inventory base unit; all expected/count/variance quantities use this unit |
+| ExpectedQuantitySnapshot | decimal(18,3) | Yes | NULL until Branch confirms durable freeze; populated before session enters Counting and never shown to the counter |
+| ScopeSequence | int | No | Positive deterministic scope order; unique within Stocktake |
+| CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 7.3 `inventory.StocktakeAssignments` and `StocktakeLines` — Central
@@ -263,9 +274,11 @@
 | StocktakeAssignmentId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | FK → Stocktakes |
 | AssignedEmployeeId | uniqueidentifier | No | Central employee GUID |
+| StocktakeScopeLineId | uniqueidentifier | Yes | NULL for session-wide assignment; otherwise scoped to one line in the same Stocktake |
 | AssignedAtUtc | datetime2(3) | No | UTC |
 | AssignedByUserId | uniqueidentifier | No | Central assigner |
-| AssignmentStatus | tinyint | No | Active / Completed / Revoked |
+| CompletedAtUtc | datetime2(3) | Yes | UTC |
+| AssignmentStatus | tinyint | No | Active=1 / Completed=2 / Revoked=3 |
 | RowVersion | rowversion | No | Concurrency token |
 
 **`StocktakeLines`**
@@ -273,12 +286,19 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | StocktakeLineId | uniqueidentifier | No | PK; UUID v4 |
+| StocktakeId | uniqueidentifier | No | FK → Stocktakes; supports same-session composite integrity |
 | StocktakeScopeLineId | uniqueidentifier | No | FK → StocktakeScopeLines |
 | StocktakeAssignmentId | uniqueidentifier | No | FK → StocktakeAssignments |
-| CountedQuantity | decimal(18,3) | No | Actual blind count |
+| EnteredQuantity | decimal(18,3) | No | Original blind count in EnteredProductUnitId |
+| EnteredProductUnitId | uniqueidentifier | No | Unit actually used by the counter |
+| BaseUnitConversionFactorSnapshot | decimal(18,6) | No | Immutable conversion factor at count time |
+| ConversionEffectiveFromUtc | datetime2(3) | Yes | NULL for base-unit count; required for converted commercial unit |
+| CountedQuantity | decimal(18,3) | No | Actual blind count normalized to inventory base unit |
 | CountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
 | CountedAtUtc | datetime2(3) | No | UTC |
-| CountSequence | tinyint | No | First count sequence |
+| CountSequence | tinyint | No | Fixed at 1 for the first count |
+| DeviceId | uniqueidentifier | Yes | Counting device where applicable |
+| OperationId | uniqueidentifier | No | Stable count submission idempotency key |
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 7.4 `inventory.StocktakeRecounts`, `StocktakeVarianceCases` and `StocktakeVarianceDecisions` — Central
@@ -288,12 +308,22 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | StocktakeRecountId | uniqueidentifier | No | PK; UUID v4 |
+| StocktakeId | uniqueidentifier | No | FK → Stocktakes; supports same-session composite integrity |
 | StocktakeLineId | uniqueidentifier | No | FK → StocktakeLines |
-| RecountedQuantity | decimal(18,3) | No | Second/subsequent count |
+| StocktakeAssignmentId | uniqueidentifier | No | FK → StocktakeAssignments |
+| EnteredQuantity | decimal(18,3) | No | Original recount in EnteredProductUnitId |
+| EnteredProductUnitId | uniqueidentifier | No | Unit actually used by the counter |
+| BaseUnitConversionFactorSnapshot | decimal(18,6) | No | Immutable conversion factor at recount time |
+| ConversionEffectiveFromUtc | datetime2(3) | Yes | NULL for base-unit recount; required for converted commercial unit |
+| RecountedQuantity | decimal(18,3) | No | Second/subsequent count normalized to inventory base unit |
 | RecountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
 | RecountedAtUtc | datetime2(3) | No | UTC |
 | RecountSequence | tinyint | No | Starts at 2 |
+| RecountedByEmployeeId | uniqueidentifier | No | Assigned Central employee |
+| RecountedAtUtc | datetime2(3) | No | UTC |
 | Reason | nvarchar(500) | Yes | Required when further recount is authorized |
+| OperationId | uniqueidentifier | No | Stable recount submission idempotency key |
+| RowVersion | rowversion | No | Concurrency token |
 
 **`StocktakeVarianceCases`**
 
