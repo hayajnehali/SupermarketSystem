@@ -437,7 +437,7 @@ TD-16 specifies Product Catalog only. It does not create database tables or auth
 
 The following items from the original technical-risk list are now closed at design level and must not be reopened without a new requirement:
 
-1. **SKU:** globally unique and stable across the chain; exact user-entered value is preserved and uniqueness uses the approved case-insensitive comparison policy.
+1. **SKU:** globally unique and stable across the chain; reject empty/whitespace-only values, preserve the exact user-entered value without trimming or normalization, and enforce uniqueness using the approved case-insensitive comparison policy.
 2. **Barcode:** canonicalization trims surrounding whitespace only and preserves leading zeros; symbology-specific validation and GTIN check-digit validation apply where relevant. Active barcode values are unique across products.
 3. **Units:** `UnitKind` is Piece=1, Weight=2, Volume=3, Length=4, Package=5. Every active Product has exactly one inventory base unit and may have multiple sellable units. `IsOpenPackAllowed`, `IsWeightBased` and `QuantityPrecision` (0–3) define supported selling behavior.
 4. **Conversions:** conversions are directed `FromProductUnitId` → `ToProductUnitId` pairs with positive `decimal(18,6)` factors and effective periods. The inverse is not assumed or silently generated; overlapping effective periods are rejected transactionally.
