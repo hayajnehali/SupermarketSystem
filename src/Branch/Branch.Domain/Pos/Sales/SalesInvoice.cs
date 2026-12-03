@@ -95,6 +95,8 @@ public sealed class SalesInvoice : AggregateRoot
         Guid? manualWeightEnteredByEmployeeId = null)
     {
         EnsureDraft();
+        if (_discounts.Count != 0)
+            throw new InvalidOperationException("All invoice lines must be added before basket discounts are applied.");
         var line = SalesInvoiceLine.Create(
             _lines.Count + 1, productId, productUnitId, sku, productNameAr, productNameEn,
             unitNameAr, unitNameEn, unitCode, quantity, baseQuantity, conversionFactorSnapshot,
@@ -122,8 +124,9 @@ public sealed class SalesInvoice : AggregateRoot
         ArgumentNullException.ThrowIfNull(eligibleSalesInvoiceLineIds);
         if (_paymentAllocations.Count != 0)
             throw new InvalidOperationException("Basket discounts must be applied before payment allocations.");
-        if (appliedAtUtc < CreatedAtUtc)
-            throw new ArgumentException("Discount application cannot precede invoice creation.", nameof(appliedAtUtc));
+        if (appliedAtUtc < CreatedAtUtc ||
+            (_discounts.Count > 0 && appliedAtUtc < _discounts.Max(x => x.AppliedAtUtc)))
+            throw new ArgumentException("Discount application cannot precede invoice creation or an earlier invoice discount.", nameof(appliedAtUtc));
         if (eligibleSalesInvoiceLineIds.Count == 0 ||
             eligibleSalesInvoiceLineIds.Any(x => x == Guid.Empty) ||
             eligibleSalesInvoiceLineIds.Distinct().Count() != eligibleSalesInvoiceLineIds.Count)
