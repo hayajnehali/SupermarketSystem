@@ -274,9 +274,13 @@ This table preserves only product attributes that have an actual value at the in
 
 **Constraints**
 - FK to invoice and optional invoice line.
-- SourceDefinitionId is a GUID reference to central promotion/coupon definition; Branch has local approved projection when applied Offline.
-- Sum of discount components must reconcile to invoice/line discount totals.
-- Duplicate application of the same discount to the same transaction scope is prohibited.
+- SourceDefinitionId is a GUID reference to central promotion/coupon definition; Branch has local approved projection when applied Offline. SourceVersion remains nullable where the applied source has no separately published version reference.
+- `DiscountSourceType` uses the stable TD-34 codes: `ProductPromotion=1`, `BasketPromotion=2` and `Coupon=3`.
+- A row with SalesInvoiceLineId set records a line-scoped discount component. Product-promotion and line-scoped coupon components must sum exactly to the corresponding SalesInvoiceLines.DiscountAmount before invoice completion; these rows document the already snapshotted line discount and must not be added to invoice totals a second time.
+- A row with SalesInvoiceLineId NULL records a basket-level discount component. Its amount is included once in the invoice discount total and must reconcile exactly to the sum of its immutable SalesInvoiceDiscountLineAllocations rows.
+- Across line-scoped and basket-level discount rows, the sum of DiscountAmount must equal SalesInvoices.DiscountAmount exactly before completion.
+- Duplicate application of the same discount identity to the same transaction scope is prohibited. A product promotion may apply to multiple different eligible invoice lines where the approved promotion rules permit it; the same promotion cannot be applied twice to the same line.
+- The Branch Domain records the calculated, already-approved discount snapshots; it does not decide promotion eligibility, precedence, stacking or reward calculation. Those belong to the approved versioned Pricing/Promotions application contract.
 
  
 **Owner-approved basket-discount allocation policy (2026-12-03)**
