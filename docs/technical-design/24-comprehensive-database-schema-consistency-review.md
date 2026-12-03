@@ -648,3 +648,14 @@ The full TD-13 table-name scan against TD-12 and TD-32A–TD-32M initially left 
 TD-21 §5.3 explicitly reserves `payments.RefundAttempts` for a future provider-initiated reversal use case and excludes it from the approved cash-only customer refund workflow. TD-32H §15.2 now makes this exclusion explicit: no initial physical table, EF entity or migration is to be created without a separately approved provider-refund use case. It is therefore an intentional scope exclusion, not an unaddressed physical table.
 
 Eight new named CHECK constraints were added to TD-32B/TD-32H, indexed in TD-36 §5.2 and TD-37. TD-37 now contains 232 source-reference rows and 216 distinct current constraint names; TD-38/39/40 remain 208/179/208 rows. The TD-13-to-TD-32 table-name scan now has explicit physical mappings for every in-scope table name; RefundAttempts is the documented reserved exception. This is a name/shape coverage checkpoint only, not the final row-by-row verification of all fields, keys, FK tuples, indexes, delete rules, precision, rowversion and transaction boundaries. Whole-package sign-off and implementation evidence remain open.
+
+## 14.18 Source-column parity check for newly completed mappings — 2026-12-03
+
+A field/type parity comparison was run between the detailed source definitions and the physical supplements for eleven newly completed table mappings:
+- TD-17 → TD-32C: SupplierContacts, SupplierProductTerms, SupplierProductPrices, SupplierProductIdentifiers, PurchaseRequestLines, PurchaseOrderLines, SupplierInvoiceLines and SupplierInvoiceDueDates.
+- TD-16 → TD-32B: ProductUnitConversions and CompositeProductComponents.
+- TD-21 → TD-32H: RefundLines.
+
+All 11 tables have matching source/physical column counts, no missing or extra columns, and no SQL type mismatches in the compared column lists. The pass also caught and corrected two price predicates that had been made stricter than the detailed source contract: SupplierProductPrices.UnitPurchasePrice and PurchaseOrderLines.UnitPurchasePrice are non-negative (`>= 0`), not strictly positive. SupplierProductIdentifiers.RowVersion was added to match TD-17. TD-36 and TD-37 were updated to use the corrected named constraints and exact current TD-32C source-line numbers.
+
+The corrected Procurement manifest rows now match their physical source lines; all 21 newly introduced CHECK names are present in both TD-36 and TD-37. TD-37 remains at 232 source-reference rows / 216 distinct constraint names. This parity pass covers the eleven newly mapped tables only; it is not a substitute for the remaining full-package relationship/index/projection/transaction review.
