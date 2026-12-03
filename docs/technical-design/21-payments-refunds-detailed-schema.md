@@ -33,6 +33,7 @@
 | PaymentProviderEvents | Authoritative online webhook/callback inbox | No |
 | Refunds | Central authority for Online; read-only synchronized history for POS | Branch authority for POS refunds and cash execution; Online refunds are Central-approved and Branch-executed using the same RefundId |
 | RefundLines | Same authority as Refunds | Same |
+| RefundExecutions | Central command/acknowledgement history only | Branch cash handover execution authority |
 | RefundAttempts | Reserved schema proposal only; not used for customer cash refunds | No customer refund provider execution |
 | RefundMethodExceptionRequests | Central review copy | Branch request origin where initiated at POS |
 | RefundMethodExceptionDecisions | Authoritative | No |
@@ -61,6 +62,27 @@ POS and online transaction records preserve their source GUIDs when synchronized
 - Validate SupportedCurrencies as structured data; only configured currencies can be used.
 - Provider status controls new payment initiation; historical transactions remain available.
 
+### 3.1.1 `payments.PaymentProviderAccounts` — Central
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PaymentProviderAccountId | uniqueidentifier | No | PK; UUID v4 |
+| PaymentProviderId | uniqueidentifier | No | FK → PaymentProviders |
+| AccountCode | nvarchar(80) | No | Stable internal account key |
+| Environment | tinyint | No | Sandbox=1 / Production=2 |
+| MerchantAccountReference | nvarchar(150) | Yes | Optional non-secret provider merchant/account identifier |
+| IsActive | bit | No | Controls new payment initiation |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| UpdatedAtUtc | datetime2(3) | Yes | UTC |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and account boundary**
+- Unique (PaymentProviderId, AccountCode); filtered unique (PaymentProviderId, Environment, MerchantAccountReference) WHERE MerchantAccountReference IS NOT NULL.
+- Alternate key (PaymentProviderAccountId, Environment) supports the configuration composite FK and ensures the configuration environment matches its account.
+- PaymentProviderEvents stores PaymentProviderAccountId NOT NULL and unique (PaymentProviderAccountId, ProviderEventId); do not duplicate PaymentProviderId on provider events.
+- Provider idempotency keys and external transaction references are unique within PaymentProviderAccountId, not globally across unrelated merchant accounts; filtered indexes apply only to provider-integrated rows where PaymentProviderAccountId IS NOT NULL.
+- Deactivate rather than delete an account after any configuration, payment, event, attempt or reconciliation record references it.
+
 ### 3.2 `payments.PaymentProviderConfigurations` — Central
 
 | Column | SQL Server type | Null | Rule |
@@ -78,7 +100,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints**
-- FK PaymentProviderAccount; restrict delete.
+- Composite FK (PaymentProviderAccountId, Environment) → PaymentProviderAccounts(PaymentProviderAccountId, Environment); do not retain a standalone PaymentProviderId because provider identity is derived through the account.
 - Unique (PaymentProviderAccountId, EffectiveFromUtc); effective periods for one account cannot overlap.
 - Never store actual secret values in SQL. Rotate by creating a new configuration version and protected secret reference.
 
@@ -234,6 +256,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints**
 - Refund → RefundLines is 1:N when line allocation applies.
+- Enforce `CK_RefundLines_RefundedQuantity_Positive_WhenPresent` (`RefundedQuantity IS NULL OR RefundedQuantity > 0`) and `CK_RefundLines_LineRefundAmount_Positive` (`LineRefundAmount > 0`); add an index on (RefundId).
 - Sum of line refund amounts must equal RefundAmount; if a refund is not line-based, use a single explicit adjustment line with reason.
 - Returned product quantities and eligible refund amounts must be validated against the original invoice/order/return.
 
@@ -291,6 +314,35 @@ The customer refund policy is cash-only. This table is not part of the approved 
 - Central must approve or reject the cash payout before the Branch releases money from the drawer.
 - The approved decision is synchronized to the originating Branch and applied only through a valid authenticated command; no local self-approval.
 - Exactly one final Central decision is permitted per request. Enforce a UNIQUE constraint/index on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`; a new review after a rejection must be represented by a new request, preserving the original decision history.
+
+
+### 5.5 `payments.RefundExecutions` — Branch cash payout execution authority
+
+This is the immutable record of the actual cash handover. It is not a provider refund attempt.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| RefundExecutionId | uniqueidentifier | No | PK; Guid v4 |
+| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no cross-database FK |
+| SourceType | tinyint | No | POSRefund=1 / OnlineOrderRefund=2 |
+| SourceTransactionId | uniqueidentifier | No | Local POS return/invoice or Online order correlation GUID |
+| RefundAmount | decimal(18,3) | No | Positive cash amount |
+| CurrencyCode | char(3) | No | JOD in first release |
+| CashDrawerTransactionId | uniqueidentifier | No | Local FK → sales.CashDrawerTransactions |
+| ExecutedByEmployeeId | uniqueidentifier | No | Local FK → org.Employees |
+| ExecutedAtUtc | datetime2(3) | No | UTC |
+| OperationId | uniqueidentifier | No | Stable idempotency identity |
+| CentralCommandId | uniqueidentifier | Yes | Required for OnlineOrderRefund and POSRefund with any original successful electronic tender; NULL only for cash-only POS refunds |
+
+**Constraints and transaction boundary**
+- Unique RefundId, OperationId and CashDrawerTransactionId; one cash execution per refund and one cash-drawer event cannot pay two refunds.
+- Enforce RefundAmount > 0 and SourceType IN (1,2); CentralCommandId must be non-null for OnlineOrderRefund.
+- For POSRefund, CentralCommandId may be NULL only when all original successful tenders were cash. If any original successful tender was electronic, Application validation requires a valid Central approval command before payout.
+- RefundId/SourceType/SourceTransactionId must match the validated refund aggregate and source transaction before payout.
+- The CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
+- RefundExecution, CashDrawerTransaction, refund-control cap update, ProcessedOperations and Outbox effect commit in one Branch transaction. A successful execution row is immutable; reversal is a separate compensating cash-drawer/financial event.
+- Central receives the same RefundId, SourceBranchId and OperationId as an idempotent execution acknowledgement. No cross-database FK is created.
+
 
 ## 6. Provider reconciliation
 
