@@ -493,6 +493,41 @@ Before columns or supporting tables are designed, the project owner must approve
 - Initial reporting uses Central relational read models/projections. No separate data warehouse is assumed.
 - Report outputs are protected references; do not store arbitrary large exports in relational rows.
 
+
+## 9.2 Approved physical unique indexes and row-local CHECK constraints
+
+The following physical constraints are part of the approved TD-32J contract and apply independently in each database where the corresponding table copy is persisted.
+
+**Unique indexes and idempotency keys**
+
+| Table | Required unique index | Key columns | Purpose |
+|---|---|---|---|
+| `operations.ExpenseRequests` | `UX_ExpenseRequests_SourceBranchId_RequestNumber` | (SourceBranchId, RequestNumber) | Branch-scoped request number |
+| `operations.ExpenseRequests` | `UX_ExpenseRequests_SourceBranchId_OperationId` | (SourceBranchId, OperationId) | Request revision ingestion idempotency |
+| `operations.ExpenseExecutions` | `UX_ExpenseExecutions_ExpenseRequestId` | (ExpenseRequestId) | At most one execution per request |
+| `operations.ExpenseExecutions` | `UX_ExpenseExecutions_SourceBranchId_OperationId` | (SourceBranchId, OperationId) | Execution ingestion idempotency |
+| `maintenance.MaintainableAssets` | `UX_MaintainableAssets_BranchId_AssetCode` | (BranchId, AssetCode) | Asset code unique within Branch |
+| `alerts.AlertEvents` | `UX_AlertEvents_EventKey` | (EventKey) | Source-event deduplication |
+| `alerts.AlertDeliveries` | `UX_AlertDeliveries_Recipient_Channel_AttemptNumber` | (AlertRecipientId, Channel, AttemptNumber) | Unique append-only attempt sequence |
+| `alerts.AlertAcknowledgements` | `UX_AlertAcknowledgements_AlertRecipientId` | (AlertRecipientId) | At most one acknowledgement per recipient |
+
+**Row-local CHECK constraints**
+
+| Table | Required named CHECK | Exact predicate |
+|---|---|---|
+| `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+| `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
+| `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
+| `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When BranchOperationalConfirmation IS NOT NULL, ConfirmedByEmployeeId, ConfirmedAtUtc and ConfirmationOperationId are all NOT NULL |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
+| `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
+| `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
+
+`ExpenseApprovals.RequestRevisionNumber` identifies the exact request revision evaluated. The Branch execution stores ApprovedExpenseApprovalId as a GUID correlation; Central's synchronized execution projection may enforce a Central-local FK to the corresponding approval row. No cross-database FK is introduced. These constraints are design contracts, not deployed SQL evidence; SQL Server 2025 integration tests remain required.
+
+
 ## 10. Requirement traceability
 
 | Approved requirement/decision | Schema support |
