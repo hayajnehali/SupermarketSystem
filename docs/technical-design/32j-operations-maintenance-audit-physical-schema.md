@@ -209,3 +209,73 @@ All listed indexes are design contracts, not deployed SQL evidence. They must be
 | `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
 
 `MaintenanceAssignments.EffectiveAtUtc` is enforced as NOT NULL, not by a CHECK constraint. Cross-row rules (approval revision matching, actual-versus-approved amount and Central closure authority) remain transactional Application/SQL workflow invariants, not row-local CHECK constraints.
+
+
+
+## 13. Operations, Maintenance, Alerts and Audit FK delete-behavior audit — 2026-12-03
+
+This section enumerates only same-database FKs explicitly supported by TD-23, TD-14 and the approved physical ownership mapping in TD-32J. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; future EF Core relationship configurations must explicitly use `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Optional FKs remain nullable and retain NO ACTION when populated.
+
+### 13.1 Operations and expense relationships
+
+| Dependent table / FK | Referenced table / key | Owning database / boundary | Delete behavior |
+|---|---|---|---|
+| `operations.ExpenseRequestDocuments.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Branch source and Central synchronized copy; local to each database | NO ACTION |
+| `operations.ExpenseApprovals.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Central-local approval to Central request copy | NO ACTION |
+| `operations.ExpenseExecutions.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Branch execution to Branch request; Central synchronized projection to Central request copy | NO ACTION |
+| `operations.ExpenseExecutions.ApprovedExpenseApprovalId` | `operations.ExpenseApprovals.ExpenseApprovalId` | Central synchronized execution projection only; Branch execution stores Central approval GUID as correlation | NO ACTION |
+| `operations.CashDeposits.SourceBranchId` | `org.Branches.BranchId` | Central-local | NO ACTION |
+| `operations.CashDepositLines.CashDepositId` | `operations.CashDeposits.CashDepositId` | Central-local | NO ACTION |
+
+`ExpenseCategoryId` is a Central category identifier on Branch-originated requests; TD-23/TD-32J do not define a Branch-side cross-database FK. The Central synchronized request's category relationship must be verified against the exact physical category key in the final row-by-row pass and is not inferred here. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs.
+
+### 13.2 Maintenance relationships
+
+| Dependent table / FK | Referenced table / key | Owning database / boundary | Delete behavior |
+|---|---|---|---|
+| `maintenance.MaintainableAssets.BranchId` | `org.Branches.BranchId` | Central-local asset master | NO ACTION |
+| `maintenance.MaintenanceRequests.MaintainableAssetId` | `maintenance.MaintainableAssets.MaintainableAssetId` | Local FK only when the asset projection/master is persisted in the same database; optional for unregistered equipment | NO ACTION |
+| `maintenance.MaintenanceAssignments.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local | NO ACTION |
+| `maintenance.MaintenanceWorkLogs.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local work-log authority | NO ACTION |
+| `maintenance.MaintenanceWorkLogs.MaintenanceAssignmentId` | `maintenance.MaintenanceAssignments.MaintenanceAssignmentId` | Central-local | NO ACTION |
+| `maintenance.MaintenanceDocuments.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Local to the database owning the corresponding request/document metadata copy | NO ACTION |
+| `maintenance.MaintenanceRequestEvents.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Local to the database owning the corresponding request/event copy | NO ACTION |
+
+Branch request IDs and Branch-originated confirmation evidence are synchronized by stable GUID identity. Central work-log and request copies use only local parent relationships; they do not reference Branch rows through SQL. The exact Branch-side MaintenanceWorkLogs column subset and whether MaintainableAssetId is a physical FK in each projection remain subject to the final Central/Branch projection-key audit.
+
+### 13.3 Alerts relationships
+
+| Dependent table / FK | Referenced Central table / key | Nullability / shape | Delete behavior |
+|---|---|---|---|
+| `alerts.AlertEvents.AlertDefinitionId` | `alerts.AlertDefinitions.AlertDefinitionId` | Required | NO ACTION |
+| `alerts.AlertEvents.BranchId` | `org.Branches.BranchId` | Optional for branch-scoped events | NO ACTION |
+| `alerts.AlertRecipients.AlertEventId` | `alerts.AlertEvents.AlertEventId` | Required | NO ACTION |
+| `alerts.AlertDeliveries.AlertRecipientId` | `alerts.AlertRecipients.AlertRecipientId` | Required | NO ACTION |
+| `alerts.AlertAcknowledgements.AlertRecipientId` | `alerts.AlertRecipients.AlertRecipientId` | Required, UNIQUE (at most one acknowledgement per recipient) | NO ACTION |
+| `alerts.AlertActions.AlertAcknowledgementId` | `alerts.AlertAcknowledgements.AlertAcknowledgementId` | Required | NO ACTION |
+
+EmployeeId, AssignedRoleCode and actor identifiers in alert rows remain identity/routing references; no additional Employee/User FK is inferred from those columns. SourceEntityId and CorrelationId are polymorphic/correlation identifiers, not universal FKs.
+
+### 13.4 Audit, security and reporting relationships
+
+| Dependent table / FK | Referenced table / key | Owning database / boundary | Delete behavior |
+|---|---|---|---|
+| `audit.AuditChangeDetails.AuditEntryId` | `audit.AuditEntries.AuditEntryId` | Local to Central or Branch AuditEntries copy | NO ACTION |
+| `audit.SecurityEventReviews.SecurityEventId` | `audit.SecurityEvents.SecurityEventId` | Central-local review of the Central synchronized event | NO ACTION |
+
+No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or DeviceId; ActorType supports Employee, Customer, Service and System identities and the target entity is polymorphic. SecurityEvents.ActorUserId, DeviceId and BranchId remain source/correlation identifiers unless a separately approved same-database relationship is explicitly defined. ReportRunRecords are standalone execution history and protected-output metadata; no source-report FK is inferred.
+
+### 13.5 Explicit cross-database and unresolved boundaries
+
+- Branch-origin ExpenseRequests, ExpenseExecutions and MaintenanceRequests are synchronized to Central by stable source GUID. Central copies may reference Central-local parent/approval rows only; they never FK to Branch source rows.
+- Branch ApprovedExpenseApprovalId is a Central GUID correlation; only the Central synchronized ExpenseExecutions projection may FK to Central ExpenseApprovals.
+- CashDepositLines.CashierShiftId and CashDrawerReconciliationId identify synchronized Branch cash facts and remain correlations.
+- MaintenanceWorkLogs Branch confirmation fields and Branch employee identifiers remain synchronized evidence; no cross-database FK is introduced.
+- Generic employee/user/actor references, alert recipients, source entity identifiers, report source references and security-event identities are not promoted to FKs without explicit relationship/key approval.
+- PayrollTrackingRecords remains a deferred placeholder with no defined FK or physical payroll schema.
+
+### 13.6 Retention and implementation boundary
+
+Expense approvals/executions/documents, cash deposits, maintenance requests/assignments/work logs/events, alert events/delivery attempts/acknowledgements/actions, audit changes and security events/reviews are retained as financial, operational or security history. Corrections use new revisions, compensating entries or append-only review/action records; ordinary workflows do not physically delete history. NO ACTION is the database safeguard and does not replace authorization, append-only permissions, idempotency, transaction boundaries or controlled archival.
+
+This closes only the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronized projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
