@@ -178,3 +178,39 @@ The owner approves the following metadata columns on Central `catalog.ProductMed
 `MediaType=Image=1` is the media-category code; `ContentType` identifies the concrete image encoding. The upload pipeline must verify file content/signature against the approved image MIME allowlist rather than trusting the client header or extension. SQL stores metadata and protected object-storage keys, not the image bytes. Object integrity verification compares the digest against the exact stored bytes.
 
 These decisions close the Product Catalog numeric-code and ProductMedia metadata design gaps. They do not define a production upload-size/dimension limit or authorize EF Core mappings, DDL, migrations, DbContexts or deployment; those remain part of the complete physical-schema and implementation gates.
+
+## 13. Product-unit conversions and composite-product component physical mappings — 2026-12-03
+
+The following Central-owned tables are projected read-only to Branch databases. Central and Branch each enforce local keys/FKs; no cross-database FK is created. Branch projections preserve the Central GUIDs and are not editable catalogue authorities.
+
+### 13.1 `catalog.ProductUnitConversions`
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| ProductUnitConversionId | uniqueidentifier | No | PK; Guid preserved in Branch projection |
+| ProductId | uniqueidentifier | No | Local FK → catalog.Products |
+| FromProductUnitId | uniqueidentifier | No | Composite local FK (ProductId, FromProductUnitId) → catalog.ProductUnits(ProductId, ProductUnitId) |
+| ToProductUnitId | uniqueidentifier | No | Composite local FK (ProductId, ToProductUnitId) → catalog.ProductUnits(ProductId, ProductUnitId) |
+| ConversionFactor | decimal(18,6) | No | Positive directional multiplier from From unit to To unit |
+| EffectiveFromUtc | datetime2(3) | No | UTC |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
+| IsActive | bit | No | Current use flag |
+| RowVersion | rowversion | No | Local concurrency token |
+
+Enforce `CK_ProductUnitConversions_ConversionFactor_Positive` (`ConversionFactor > 0`), `CK_ProductUnitConversions_DifferentUnits` (`FromProductUnitId <> ToProductUnitId`) and `CK_ProductUnitConversions_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (ProductId, FromProductUnitId, ToProductUnitId, EffectiveFromUtc). Overlapping effective periods for the same Product/from/to direction are rejected transactionally; do not infer or automatically store inverse conversions. ConversionFactor remains decimal(18,6), while business quantities remain decimal(18,3).
+
+### 13.2 `catalog.CompositeProductComponents`
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| CompositeProductComponentId | uniqueidentifier | No | PK; Guid preserved in Branch projection |
+| CompositeProductId | uniqueidentifier | No | Local FK → catalog.Products |
+| ComponentProductId | uniqueidentifier | No | Local FK → catalog.Products |
+| ComponentProductUnitId | uniqueidentifier | No | Composite local FK (ComponentProductId, ComponentProductUnitId) → catalog.ProductUnits(ProductId, ProductUnitId) |
+| ComponentQuantity | decimal(18,3) | No | Positive quantity for one composite unit |
+| EffectiveFromUtc | datetime2(3) | No | UTC |
+| EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
+| IsActive | bit | No | Current composition status |
+| RowVersion | rowversion | No | Local concurrency token |
+
+Enforce `CK_CompositeProductComponents_DifferentProducts` (`CompositeProductId <> ComponentProductId`), `CK_CompositeProductComponents_ComponentQuantity_Positive` (`ComponentQuantity > 0`) and `CK_CompositeProductComponents_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (CompositeProductId, ComponentProductId, ComponentProductUnitId, EffectiveFromUtc). Application/domain validation must prevent direct and indirect component cycles; apply a conservative traversal guard against pathological depth. Component costs are calculated from the actual component batches issued at sale time and are snapshotted on the sale; the composite product retains one total selling price through Pricing.
