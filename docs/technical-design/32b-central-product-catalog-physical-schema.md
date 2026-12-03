@@ -214,3 +214,41 @@ Enforce `CK_ProductUnitConversions_ConversionFactor_Positive` (`ConversionFactor
 | RowVersion | rowversion | No | Local concurrency token |
 
 Enforce `CK_CompositeProductComponents_DifferentProducts` (`CompositeProductId <> ComponentProductId`), `CK_CompositeProductComponents_ComponentQuantity_Positive` (`ComponentQuantity > 0`) and `CK_CompositeProductComponents_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (CompositeProductId, ComponentProductId, ComponentProductUnitId, EffectiveFromUtc). Application/domain validation must prevent direct and indirect component cycles; apply a conservative traversal guard against pathological depth. Component costs are calculated from the actual component batches issued at sale time and are snapshotted on the sale; the composite product retains one total selling price through Pricing.
+
+
+## 14. Explicit local FK delete behavior — Product Catalog
+
+All Product Catalog foreign keys listed below use SQL Server `ON DELETE NO ACTION`; EF Core must configure `DeleteBehavior.NoAction` explicitly. Do not rely on required-relationship cascade conventions. The same rule applies independently to Central authoritative rows and their Branch-local read-only catalogue projections wherever both ends of the relationship are persisted in that database.
+
+| Principal | Dependent | Dependent FK column(s) | Database scope | Delete action |
+|---|---|---|---|---|
+| catalog.ProductCategories | catalog.ProductCategories | ParentCategoryId (nullable self-reference) | Central and Branch projection | NO ACTION |
+| catalog.ProductCategories | catalog.Products | ProductCategoryId | Central and Branch projection | NO ACTION |
+| catalog.Brands | catalog.Products | BrandId (nullable) | Central and Branch projection | NO ACTION |
+| catalog.Countries | catalog.Products | CountryOfOriginId (nullable) | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.ProductBranchAvailability | ProductId | Central and Branch projection | NO ACTION |
+| org.Branches | catalog.ProductBranchAvailability | BranchId | Central only | NO ACTION |
+| catalog.Products | catalog.ProductBarcodes | ProductId | Central and Branch projection | NO ACTION |
+| catalog.ProductUnits | catalog.ProductBarcodes | (ProductId, ProductUnitId), optional composite FK | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.ProductUnits | ProductId | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.ProductUnitConversions | ProductId | Central and Branch projection | NO ACTION |
+| catalog.ProductUnits | catalog.ProductUnitConversions | (ProductId, FromProductUnitId) to (ProductId, ProductUnitId) | Central and Branch projection | NO ACTION |
+| catalog.ProductUnits | catalog.ProductUnitConversions | (ProductId, ToProductUnitId) to (ProductId, ProductUnitId) | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.CompositeProductComponents | CompositeProductId | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.CompositeProductComponents | ComponentProductId | Central and Branch projection | NO ACTION |
+| catalog.ProductUnits | catalog.CompositeProductComponents | (ComponentProductId, ComponentProductUnitId) to (ProductId, ProductUnitId) | Central and Branch projection | NO ACTION |
+| catalog.ProductCategories | catalog.ProductAttributeDefinitions | ProductCategoryId (nullable; global definitions have NULL) | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.ProductAttributes | ProductId | Central and Branch projection | NO ACTION |
+| catalog.ProductAttributeDefinitions | catalog.ProductAttributes | ProductAttributeDefinitionId | Central and Branch projection | NO ACTION |
+| catalog.Products | catalog.ProductMedia | ProductId | Central and Branch projection | NO ACTION |
+| catalog.ProductRequests | catalog.ProductRequestLines | ProductRequestId | Branch origin and Central copy | NO ACTION |
+| catalog.ProductRequests | catalog.ProductRequestDecisions | ProductRequestId | Central only | NO ACTION |
+| org.Branches | catalog.ProductRequests | SourceBranchId | Central received copy only | NO ACTION |
+| org.Employees | catalog.ProductRequests | RequestedByEmployeeId, where the Central received-copy FK is configured | Central received copy only | NO ACTION |
+| catalog.ProductCategories | catalog.ProductRequestLines | ProposedCategoryId (nullable proposal reference) | Central received copy only | NO ACTION |
+
+The `ProductRequests` Branch-origin row retains Central Branch/Employee/Category identifiers as correlation or proposal GUIDs; they are not cross-database FKs. The Central received copy may enforce its local Branch, Employee and proposed-category references as specified by TD-14. All relationships remain local to their owning database.
+
+This matrix covers the structural Product Catalog relationships in TD-14 §§2 and 15 and the table definitions in TD-16/TD-32B. Audit actor columns such as CreatedByUserId, UpdatedByUserId, DeactivatedByUserId and DecidedByUserId remain subject to the separate actor-reference/nullability reconciliation; this section does not silently infer actor FKs that are not explicitly declared in the corresponding physical mapping.
+
+Referenced catalogue masters are deactivated or versioned, not physically deleted. Historical barcode, unit, attribute, media and request evidence must remain readable. No cascade path is introduced across Central/Branch boundaries. This is a physical-design clarification only; it does not authorize EF mappings, DbContexts, DDL or migrations.
