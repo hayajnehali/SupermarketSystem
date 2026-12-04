@@ -925,3 +925,5 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 
 This matrix is an audit/navigation aid, not approval of any proposed physical column, key, index, CHECK predicate, copy shape or transaction contract. Each mapping batch must be reconciled against TD-17, TD-14, TD-12 and TD-31 and reviewed before its physical table definitions are treated as approved. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
 
+**2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. The remaining three batches remain open and require their own review/approval. This batch closure does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
+
