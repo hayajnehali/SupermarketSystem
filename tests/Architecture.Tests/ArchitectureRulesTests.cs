@@ -395,7 +395,7 @@ public sealed class ArchitectureRulesTests
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
         var inventoryTables = Regex.Matches(
                 File.ReadAllText(inventoryPath),
-                @"^\\|\\s*`(?<table>inventory\\.[A-Za-z][A-Za-z0-9_]*)`\\s*\\|",
+                @"^\|\s*`(?<table>inventory\.[A-Za-z][A-Za-z0-9_]*)`\s*\|",
                 RegexOptions.Multiline)
             .Select(match => match.Groups["table"].Value)
             .ToHashSet(StringComparer.Ordinal);
@@ -414,17 +414,17 @@ public sealed class ArchitectureRulesTests
             var lines = File.ReadAllLines(FullPath(relativePath));
             for (var index = 0; index < lines.Length; index++)
             {
-                if (!Regex.IsMatch(lines[index], @"^#{2,4}\\s"))
+                if (!Regex.IsMatch(lines[index], @"^#{2,4}\s"))
                     continue;
 
-                var headingTables = Regex.Matches(lines[index], @"inventory\\.[A-Za-z][A-Za-z0-9_]*")
+                var headingTables = Regex.Matches(lines[index], @"inventory\.[A-Za-z][A-Za-z0-9_]*")
                     .Select(match => match.Value)
                     .ToHashSet(StringComparer.Ordinal);
                 var currentSchema = "inventory";
 
                 foreach (Match match in Regex.Matches(
                              lines[index],
-                             @"`(?<name>[A-Za-z][A-Za-z0-9]*(?:\\.[A-Za-z][A-Za-z0-9_]*)?)`"))
+                             @"`(?<name>[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*)?)`"))
                 {
                     var name = match.Groups["name"].Value;
                     var separatorIndex = name.IndexOf('.');
@@ -444,13 +444,13 @@ public sealed class ArchitectureRulesTests
                     continue;
 
                 var endIndex = index + 1;
-                while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\\s"))
+                while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\s"))
                     endIndex++;
 
                 var section = string.Join(Environment.NewLine, lines[index..endIndex]);
                 var columnTableCount = Regex.Matches(
                     section,
-                    @"^\\|\\s*Column\\s*\\|\\s*SQL Server type\\s*\\|\\s*Null\\s*\\|\\s*Rule\\s*\\|",
+                    @"^\|\s*Column\s*\|\s*SQL Server type\s*\|\s*Null\s*\|\s*Rule\s*\|",
                     RegexOptions.Multiline | RegexOptions.IgnoreCase).Count;
 
                 if (columnTableCount == 0)
