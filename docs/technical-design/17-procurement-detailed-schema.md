@@ -227,7 +227,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 - Request → Lines is 1:N; request must contain at least one line before submission.
 - Request → Decisions is 1:N append-only history.
 - Decision → DecisionLines is 1:N.
-- Approved quantities cannot exceed business-approved limits; values must be non-negative and unit-compatible.
+- Approved quantities cannot exceed business-approved limits; values must be non-negative and unit-compatible. The physical mapping carries PurchaseRequestId on each decision line so composite FKs can prove that the decision and request line belong to the same request.
 - A PurchaseOrder may reference the approved request, but Central may create a purchase order without a request when the approved workflow permits it.
 
 ## 5. Central purchase orders
@@ -286,7 +286,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | PurchaseOrderId | uniqueidentifier | Yes | Central PO GUID; no Branch FK |
 | SupplierId | uniqueidentifier | No | Central supplier GUID; local reference only |
 | SourceBranchId | uniqueidentifier | No | Branch identity |
-| IsExceptionalReceipt | bit | No | True only with prior Central exception approval |
+| IsExceptionalReceipt | bit | No | Exceptional intent flag; a Draft intent may precede approval, but submission/physical acceptance requires prior Central approval |
 | ExceptionalApprovalId | uniqueidentifier | Yes | Central decision reference; no cross-db FK |
 | ExceptionalReason | nvarchar(500) | Yes | Required for exceptional receipt |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
@@ -352,7 +352,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 **Constraints and indexes**
 - Receipt decision → decision lines is 1:N.
-- Central approval is required before excess quantity is added to sellable stock.
+- Central approval is required before excess quantity is added to sellable stock. The exact approved excess is applied in Branch with the InventoryBatch/InventoryMovement effect and ProcessedOperations idempotency in one local transaction.
 - A branch applies an authenticated approval command and records the resulting stock movement locally. Central does not directly update the Branch database.
 
 ## 7. Supplier invoices, three-way match and payments
