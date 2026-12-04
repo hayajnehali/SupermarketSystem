@@ -385,3 +385,16 @@ TD-32C §19.6 introduces the following row-local integrity constraints. Code all
 - TD-32C L898: CK_SupplierInvoiceMatchLines_POReceiptLine_Required — PurchaseOrderLineId IS NOT NULL; exceptional receipt lines are not eligible for three-way match.
 
 The match-line CHECK is paired with a Central-local composite FK to the exact PurchaseReceiptLine/ PurchaseOrderLine tuple, preventing a match from pairing an invoice to a different PO line than the one recorded on the physical receipt. These are source declarations only, not evidence of deployed SQL Server constraints.
+
+
+## 9. Procurement batch 4 non-code source additions — 2026-12-04
+
+TD-32C §20 introduces the following row-local integrity constraints. The existing SupplierReturnStatus, SupplierReturnEventType, SupplierReturnCompensationMethod and SupplierReturnSettlementStatus allowlists remain in the code index above.
+
+- TD-32C L924: CK_SupplierReturns_ApprovalActorTimestamp_Paired — approval actor and timestamp are both NULL or both non-NULL.
+- TD-32C L952: CK_SupplierReturnLines_ReturnQuantity_Positive — ReturnQuantity > 0.
+- TD-32C L953: CK_SupplierReturnLines_UnitCostSnapshot_NonNegative — UnitCostSnapshot >= 0.
+- TD-32C L999: CK_SupplierReturnSettlements_SettlementAmount_ByMethod — Refund/CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
+- TD-32C L1000: CK_SupplierReturnSettlements_Confirmed_RequiresEvidence — Confirmed requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId; Pending/Failed require confirmation actor/time to remain NULL.
+
+The quantity-availability rule is aggregate and concurrent, not a CHECK constraint. It is enforced by the Branch batch-level transaction/locking contract in TD-32C §20.5 and TD-32E §13. These are source declarations only, not evidence of deployed SQL Server constraints.
