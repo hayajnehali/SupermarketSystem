@@ -877,7 +877,7 @@ No tolerance is silently assumed for price, quantity, tax or rounding. Invoice t
 
 ### 19.5 Batch 3 delete behavior and closure boundary
 
-All FKs in §19 are Central-local and ON DELETE NO ACTION; EF Core must use DeleteBehavior.NoAction. Branch-to-Central identifiers remain correlation GUIDs, never cross-database FKs. This batch does not close remaining supplier-return mappings, the dependent Central InventoryBatches filtered-unique index in TD-24 §14.32, or the global 226-table physical parity gate. No EF Core mapping, DbContext, DDL or migration is authorized by this batch.
+All FKs in §19 are Central-local and ON DELETE NO ACTION; EF Core must use DeleteBehavior.NoAction. Branch-to-Central identifiers remain correlation GUIDs, never cross-database FKs. At the time batch 3 was documented, supplier-return mappings and the dependent Central InventoryBatches filtered-unique index remained open. Supplier-return mappings were subsequently completed and owner-approved in §20, and the dependent index was approved and reconciled in TD-24 §14.32 / TD-32L §10.5. The global 226-table Central/Branch physical parity gate remains open. No EF Core mapping, DbContext, DDL or migration is authorized by this batch.
 
 
 ### 19.6 Named row-local CHECK constraints and receipt-to-PO identity
