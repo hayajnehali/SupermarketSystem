@@ -862,6 +862,21 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Procurement_physical_mapping_gap_ledger_must_be_closed_without_closing_global_audit()
+    {
+        var review = File.ReadAllText(FullPath(
+            "docs/technical-design/24-comprehensive-database-schema-consistency-review.md"));
+
+        Assert.Contains("## 14.43 Procurement gap-ledger closure", review);
+        Assert.Contains("§14.30 / §14.31 — supplier-return source lineage", review);
+        Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
+        Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
+        Assert.Contains("No Procurement table-shape mapping remains open", review);
+        Assert.Contains("does not certify the global 226-table audit", review);
+        Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
+    }
+
+    [Fact]
     public void Supplier_invoice_approval_must_enforce_strict_three_way_matching()
     {
         var physicalSchema = File.ReadAllText(FullPath(
