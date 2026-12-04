@@ -893,11 +893,11 @@ public sealed class ArchitectureRulesTests
         {
             var headingIndex = Array.FindIndex(
                 lines,
-                line => Regex.IsMatch(line, @"^#{2,4}\\s") && line.Contains(table, StringComparison.Ordinal));
+                line => Regex.IsMatch(line, @"^#{2,4}\s") && line.Contains(table, StringComparison.Ordinal));
             Assert.True(headingIndex >= 0, $"Missing physical table heading: {table}");
 
             var endIndex = headingIndex + 1;
-            while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\\s"))
+            while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\s"))
                 endIndex++;
 
             var section = string.Join('\n', lines[headingIndex..endIndex]);
