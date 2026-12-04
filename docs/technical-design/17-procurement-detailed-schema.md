@@ -614,3 +614,23 @@ PurchaseOrders has nullable CurrentRevisionNumber (NULL while Draft; >=1 after i
 ## 15. Owner-approved strict supplier invoice matching rule — 2026-12-04
 
 Supplier invoice approval uses strict three-way matching: each invoice line must be covered by an approved PurchaseOrderLine and an actual PurchaseReceiptLine. A receipt line created through exceptional receiving with no PurchaseOrderLineId is excluded from matching even when Central authorized that exceptional receipt. Invoice content related to such goods is recorded as a Central discrepancy; it cannot be treated as PO-backed receipt evidence or authorize supplier payment. No implicit quantity, price, tax or rounding tolerance is allowed. One invoice line may match multiple receipt lines, provided aggregate quantities do not exceed invoice quantity, received quantity or remaining approved PO quantity. All discrepancies must reach a terminal Central resolution and every invoice line must have valid three-way coverage before invoice approval. See TD-32C §19 for physical keys, constraints and transaction boundaries.
+
+
+## 16. Owner-approved supplier return quantity, provenance and settlement contract — 2026-12-04
+
+The owner approved the four Batch 4 rules. They refine the existing Supplier Return model without adding a new business table:
+
+1. Every return line identifies the exact original Branch inventory batch and its original purchase-receipt line. ProductId and ProductUnitId must agree across the return line, batch and receipt line.
+2. Returnable quantity is computed from current inventory ledger/balance state, excluding reserved, quarantined and otherwise unavailable stock, and subtracting quantities reserved by active supplier-return requests. Sales, transfers, disposal and already handed-over supplier returns are already reflected in ledger-backed OnHandQuantity and must not be subtracted a second time.
+3. Compensation amount rules are method-specific: Refund and CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
+4. A settlement cannot become Confirmed without a non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId.
+
+Active return reservations are the sum of SupplierReturnLines whose parent SupplierReturns status is Requested=1, UnderReview=2, Approved=3 or Prepared=5. Rejected=4, HandedOver=6, Settled=7 and Closed=8 do not reserve quantity. The Branch computes:
+
+ReturnableQuantity = SUM(OnHandQuantity - ReservedQuantity - QuarantinedQuantity - OtherUnavailableQuantity) - ActiveSupplierReturnReservedQuantity
+
+The sum is across all locations for the exact InventoryBatch, in its inventory base unit. A negative result is treated as zero and is an integrity/reconciliation alert, not permission to create a return. Ledger-backed OnHandQuantity already reflects prior sales, transfers, disposal and completed supplier-return handovers; movement rows must not be subtracted again. Expiry/quarantine policy remains governed by TD-18/TD-32E.
+
+A Branch transaction must serialize return request creation/quantity reservation and physical handover against every competing stock mutation for the same batch. Acquire the InventoryBatches row and its InventoryBalances rows in deterministic key order using the approved SQL Server locking/serializable strategy; re-read active return lines and stock buckets inside that transaction. POS issue, online reservation, transfer, disposal, quarantine and supplier-return paths must use the same batch-level serialization boundary and include active supplier-return reservations in availability checks. A return request and its reserved quantity become visible atomically. On rejection/cancellation, its reservation ceases in the same transaction as the status transition. On handover, post the supplier-return stock issue movement and transition the return to HandedOver atomically.
+
+All quantities are decimal(18,3) in Product inventory base unit. Branch remains the only authority that reserves/issues physical stock. Central validates synchronized evidence and controls supplier approval/settlement; it never writes Branch stock. Commands use the existing TD-12 ProcessedOperations/Inbox idempotency contract.
