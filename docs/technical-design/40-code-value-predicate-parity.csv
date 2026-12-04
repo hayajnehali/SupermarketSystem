@@ -62,7 +62,7 @@
 "TD-32G","263","Branch and Central history copy","sales.SalesInvoiceDiscounts.DiscountSourceType","DiscountSourceType","CK_SalesInvoiceDiscounts_DiscountSourceType_Code","1;2;3","1;2;3","Match"
 "TD-32G","264","Branch and Central financial history","sales.SalePaymentAllocations.AllocationStatus","SalePaymentAllocationStatus","CK_SalePaymentAllocations_AllocationStatus_Code","1;2;3;4","1;2;3;4","Match"
 "TD-32G","265","Branch","sales.InvoicePrintRecords.PrintType","InvoicePrintType","CK_InvoicePrintRecords_PrintType_Code","1;2","1;2","Match"
-"TD-32G","266","Branch and Central review copy","sales.InvoiceCancellationRequests.RequestStatus","InvoiceCancellationRequestStatus","CK_InvoiceCancellationRequests_RequestStatus_Code","1;2;3","1;2;3","Match"
+"TD-32G","126","Branch and Central review copy","sales.InvoiceCancellationRequests.RequestStatus","InvoiceCancellationRequestStatus","CK_InvoiceCancellationRequests_RequestStatus_Code","1;2;3;4;5","1;2;3;4;5","Match"
 "TD-32G","267","Central","sales.InvoiceCancellationDecisions.Decision","InvoiceCancellationDecision","CK_InvoiceCancellationDecisions_Decision_Code","1;2","1;2","Match"
 "TD-32G","268","Branch and Central synchronized history","sales.SalesReturnInspections.InspectionOutcome","SalesReturnInspectionOutcome","CK_SalesReturnInspections_InspectionOutcome_Code","1;2;3","1;2;3","Match"
 "TD-32G","269","Branch and Central synchronized history","sales.SalesReturnDispositions.DispositionType","SalesReturnDispositionType","CK_SalesReturnDispositions_DispositionType_Code","1;2;3","1;2;3","Match"
