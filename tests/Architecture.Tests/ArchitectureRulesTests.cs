@@ -504,6 +504,115 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void All_225_defined_inventory_tables_must_have_physical_column_definitions()
+    {
+        var inventoryPath = "docs/technical-design/13-complete-database-table-inventory.md";
+
+        AssertPhysicalTableColumnCoverage("auth", inventoryPath, new[]
+        {
+            "docs/technical-design/15-organization-access-detailed-schema.md",
+            "docs/technical-design/32a-central-identity-organization-physical-schema.md"
+        }, expectedTableCount: 4);
+
+        AssertPhysicalTableColumnCoverage("org", inventoryPath, new[]
+        {
+            "docs/technical-design/15-organization-access-detailed-schema.md",
+            "docs/technical-design/32a-central-identity-organization-physical-schema.md",
+            "docs/technical-design/32d-branch-access-offline-physical-schema.md"
+        }, expectedTableCount: 16);
+
+        AssertPhysicalTableColumnCoverage("sync", inventoryPath, new[]
+        {
+            "docs/technical-design/12-sql-server-durable-messaging-schema.md"
+        }, expectedTableCount: 5);
+
+        AssertPhysicalTableColumnCoverage("procurement", inventoryPath, new[]
+        {
+            "docs/technical-design/17-procurement-detailed-schema.md",
+            "docs/technical-design/32c-central-procurement-physical-schema.md"
+        }, expectedTableCount: 28);
+
+        AssertPhysicalTableColumnCoverage("catalog", inventoryPath, new[]
+        {
+            "docs/technical-design/16-product-catalog-detailed-schema.md",
+            "docs/technical-design/32b-central-product-catalog-physical-schema.md",
+            "docs/technical-design/32k-bilingual-product-catalog-physical-schema.md"
+        }, expectedTableCount: 15);
+
+        AssertPhysicalTableColumnCoverage("inventory", inventoryPath, new[]
+        {
+            "docs/technical-design/18-inventory-stock-detailed-schema.md",
+            "docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md"
+        }, expectedTableCount: 36);
+
+        AssertPhysicalTableColumnCoverage("pricing", inventoryPath, new[]
+        {
+            "docs/technical-design/19-pricing-promotions-detailed-schema.md",
+            "docs/technical-design/32f-central-pricing-promotions-physical-schema.md"
+        }, expectedTableCount: 12);
+
+        AssertPhysicalTableColumnCoverage("sales", inventoryPath, new[]
+        {
+            "docs/technical-design/20-pos-sales-returns-detailed-schema.md",
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md"
+        }, expectedTableCount: 23);
+
+        AssertPhysicalTableColumnCoverage("payments", inventoryPath, new[]
+        {
+            "docs/technical-design/21-payments-refunds-detailed-schema.md",
+            "docs/technical-design/32h-payments-refunds-physical-schema.md"
+        }, expectedTableCount: 15);
+
+        AssertPhysicalTableColumnCoverage("online", inventoryPath, new[]
+        {
+            "docs/technical-design/22-online-crm-fulfillment-detailed-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md"
+        }, expectedTableCount: 17);
+
+        AssertPhysicalTableColumnCoverage("fulfillment", inventoryPath, new[]
+        {
+            "docs/technical-design/22-online-crm-fulfillment-detailed-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md"
+        }, expectedTableCount: 19);
+
+        AssertPhysicalTableColumnCoverage("crm", inventoryPath, new[]
+        {
+            "docs/technical-design/22-online-crm-fulfillment-detailed-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md"
+        }, expectedTableCount: 11);
+
+        AssertPhysicalTableColumnCoverage("operations", inventoryPath, new[]
+        {
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+        }, expectedTableCount: 7, excludedTables: new[] { "operations.PayrollTrackingRecords" });
+
+        AssertPhysicalTableColumnCoverage("maintenance", inventoryPath, new[]
+        {
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+        }, expectedTableCount: 6);
+
+        AssertPhysicalTableColumnCoverage("alerts", inventoryPath, new[]
+        {
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+        }, expectedTableCount: 6);
+
+        AssertPhysicalTableColumnCoverage("audit", inventoryPath, new[]
+        {
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+        }, expectedTableCount: 4);
+
+        AssertPhysicalTableColumnCoverage("reporting", inventoryPath, new[]
+        {
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+        }, expectedTableCount: 1);
+    }
+
+    [Fact]
     public void All_catalog_tables_must_have_physical_column_definitions()
     {
         AssertPhysicalTableColumnCoverage(
@@ -1247,7 +1356,7 @@ public sealed class ArchitectureRulesTests
                 var section = string.Join(Environment.NewLine, lines[index..endIndex]);
                 var columnTableCount = Regex.Matches(
                     section,
-                    @"^\|\s*Column\s*\|\s*SQL Server type\s*\|\s*Null\s*\|\s*Rule\s*\|",
+                    @"^\|\s*Column\s*\|\s*SQL Server type\s*\|\s*Null\s*\|\s*(?:Rule|Notes)\s*\|",
                     RegexOptions.Multiline | RegexOptions.IgnoreCase).Count;
 
                 if (columnTableCount == 0)

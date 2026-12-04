@@ -39,32 +39,32 @@ L130: | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_
 ### TD-32C — `docs/technical-design/32c-central-procurement-physical-schema.md`
 
 ```text
-L186: - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
-L187: L188: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
-L190: `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 14 for the added nullable line detail field and exact expression.
-L199: | Central | `procurement.Suppliers.SupplierStatus` | SupplierStatus | `CK_Suppliers_SupplierStatus_Code` | `SupplierStatus IN (1,2,3)` |
-L200: | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | SupplierReturnTransportCostResponsibility | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `TransportCostResponsibility IS NULL OR TransportCostResponsibility IN (1,2,3)` |
-L201: | Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | SupplierReturnCompensationMethod | `CK_SupplierReturnTerms_CompensationMethod_Code` | `CompensationMethod IS NULL OR CompensationMethod IN (1,2,3,4)` |
-L202: | Branch and Central copy | `procurement.PurchaseRequests.RequestStatus` | PurchaseRequestStatus | `CK_PurchaseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
-L203: | Central | `procurement.PurchaseRequestDecisions.Decision` | PurchaseRequestDecision | `CK_PurchaseRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
-L204: | Central | `procurement.PurchaseRequestDecisionLines.LineDecision` | PurchaseRequestLineDecision | `CK_PurchaseRequestDecisionLines_LineDecision_Code` | `LineDecision IN (1,2,3)` |
-L205: | Central | `procurement.PurchaseOrders.PurchaseOrderStatus` | PurchaseOrderStatus | `CK_PurchaseOrders_PurchaseOrderStatus_Code` | `PurchaseOrderStatus IN (1,2,3,4,5)` |
-L206: | Branch and Central copy | `procurement.PurchaseReceipts.ReceiptStatus` | PurchaseReceiptStatus | `CK_PurchaseReceipts_ReceiptStatus_Code` | `ReceiptStatus IN (1,2,3,4,5)` |
-L207: | Central | `procurement.PurchaseReceiptDecisions.Decision` | PurchaseReceiptDecision | `CK_PurchaseReceiptDecisions_Decision_Code` | `Decision IN (1,2,3)` |
-L208: | Central | `procurement.PurchaseReceiptDecisions.DecisionType` | PurchaseReceiptDecisionType | `CK_PurchaseReceiptDecisions_DecisionType_Code` | `DecisionType IN (1,2,3)` |
-L209: | Central | `procurement.PurchaseReceiptDecisionLines.Decision` | PurchaseReceiptDecisionLine | `CK_PurchaseReceiptDecisionLines_Decision_Code` | `Decision IN (1,2)` |
-L210: | Branch and Central copy | `procurement.SupplierInvoices.InvoiceStatus` | SupplierInvoiceStatus | `CK_SupplierInvoices_InvoiceStatus_Code` | `InvoiceStatus IN (1,2,3,4,5)` |
-L211: | Central | `procurement.SupplierInvoiceMatchLines.MatchStatus` | SupplierInvoiceMatchStatus | `CK_SupplierInvoiceMatchLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4)` |
-L212: | Central | `procurement.SupplierInvoiceDiscrepancies.DiscrepancyType` | SupplierInvoiceDiscrepancyType | `CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code` | `DiscrepancyType IN (1,2,3,4)` |
-L213: | Central | `procurement.SupplierInvoiceDiscrepancies.ResolutionStatus` | SupplierInvoiceDiscrepancyResolutionStatus | `CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
-L214: | Central | `procurement.SupplierPayments.PaymentMethod` | SupplierPaymentMethod | `CK_SupplierPayments_PaymentMethod_Code` | `PaymentMethod IN (1,2,3,4,5)` |
-L215: | Central | `procurement.SupplierPayments.PaymentStatus` | SupplierPaymentStatus | `CK_SupplierPayments_PaymentStatus_Code` | `PaymentStatus IN (1,2,3,4,5)` |
-L216: | Branch and Central copy | `procurement.SupplierReturns.ReturnStatus` | SupplierReturnStatus | `CK_SupplierReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5,6,7,8)` |
-L217: | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | SupplierReturnReason | `CK_SupplierReturnLines_ReturnReason_Code` | `ReturnReason IN (1,2,3,4,5,6,7)` |
-L218: | Branch and Central history copy | `procurement.SupplierReturnEvents.EventType` | SupplierReturnEventType | `CK_SupplierReturnEvents_EventType_Code` | `EventType IN (1,2,3,4)` |
-L219: | Central | `procurement.SupplierReturnSettlements.CompensationMethod` | SupplierReturnCompensationMethod | `CK_SupplierReturnSettlements_CompensationMethod_Code` | `CompensationMethod IN (1,2,3,4)` |
-L220: | Central | `procurement.SupplierReturnSettlements.SettlementStatus` | SupplierReturnSettlementStatus | `CK_SupplierReturnSettlements_SettlementStatus_Code` | `SettlementStatus IN (1,2,3)` |
-L224: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
+L208: - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
+L209: L210: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
+L212: `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 14 for the added nullable line detail field and exact expression.
+L221: | Central | `procurement.Suppliers.SupplierStatus` | SupplierStatus | `CK_Suppliers_SupplierStatus_Code` | `SupplierStatus IN (1,2,3)` |
+L222: | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | SupplierReturnTransportCostResponsibility | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `TransportCostResponsibility IS NULL OR TransportCostResponsibility IN (1,2,3)` |
+L223: | Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | SupplierReturnCompensationMethod | `CK_SupplierReturnTerms_CompensationMethod_Code` | `CompensationMethod IS NULL OR CompensationMethod IN (1,2,3,4)` |
+L224: | Branch and Central copy | `procurement.PurchaseRequests.RequestStatus` | PurchaseRequestStatus | `CK_PurchaseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+L225: | Central | `procurement.PurchaseRequestDecisions.Decision` | PurchaseRequestDecision | `CK_PurchaseRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+L226: | Central | `procurement.PurchaseRequestDecisionLines.LineDecision` | PurchaseRequestLineDecision | `CK_PurchaseRequestDecisionLines_LineDecision_Code` | `LineDecision IN (1,2,3)` |
+L227: | Central | `procurement.PurchaseOrders.PurchaseOrderStatus` | PurchaseOrderStatus | `CK_PurchaseOrders_PurchaseOrderStatus_Code` | `PurchaseOrderStatus IN (1,2,3,4,5)` |
+L228: | Branch and Central copy | `procurement.PurchaseReceipts.ReceiptStatus` | PurchaseReceiptStatus | `CK_PurchaseReceipts_ReceiptStatus_Code` | `ReceiptStatus IN (1,2,3,4,5)` |
+L229: | Central | `procurement.PurchaseReceiptDecisions.Decision` | PurchaseReceiptDecision | `CK_PurchaseReceiptDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+L230: | Central | `procurement.PurchaseReceiptDecisions.DecisionType` | PurchaseReceiptDecisionType | `CK_PurchaseReceiptDecisions_DecisionType_Code` | `DecisionType IN (1,2,3)` |
+L231: | Central | `procurement.PurchaseReceiptDecisionLines.Decision` | PurchaseReceiptDecisionLine | `CK_PurchaseReceiptDecisionLines_Decision_Code` | `Decision IN (1,2)` |
+L232: | Branch and Central copy | `procurement.SupplierInvoices.InvoiceStatus` | SupplierInvoiceStatus | `CK_SupplierInvoices_InvoiceStatus_Code` | `InvoiceStatus IN (1,2,3,4,5)` |
+L233: | Central | `procurement.SupplierInvoiceMatchLines.MatchStatus` | SupplierInvoiceMatchStatus | `CK_SupplierInvoiceMatchLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4)` |
+L234: | Central | `procurement.SupplierInvoiceDiscrepancies.DiscrepancyType` | SupplierInvoiceDiscrepancyType | `CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code` | `DiscrepancyType IN (1,2,3,4)` |
+L235: | Central | `procurement.SupplierInvoiceDiscrepancies.ResolutionStatus` | SupplierInvoiceDiscrepancyResolutionStatus | `CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
+L236: | Central | `procurement.SupplierPayments.PaymentMethod` | SupplierPaymentMethod | `CK_SupplierPayments_PaymentMethod_Code` | `PaymentMethod IN (1,2,3,4,5)` |
+L237: | Central | `procurement.SupplierPayments.PaymentStatus` | SupplierPaymentStatus | `CK_SupplierPayments_PaymentStatus_Code` | `PaymentStatus IN (1,2,3,4,5)` |
+L238: | Branch and Central copy | `procurement.SupplierReturns.ReturnStatus` | SupplierReturnStatus | `CK_SupplierReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5,6,7,8)` |
+L239: | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | SupplierReturnReason | `CK_SupplierReturnLines_ReturnReason_Code` | `ReturnReason IN (1,2,3,4,5,6,7)` |
+L240: | Branch and Central history copy | `procurement.SupplierReturnEvents.EventType` | SupplierReturnEventType | `CK_SupplierReturnEvents_EventType_Code` | `EventType IN (1,2,3,4)` |
+L241: | Central | `procurement.SupplierReturnSettlements.CompensationMethod` | SupplierReturnCompensationMethod | `CK_SupplierReturnSettlements_CompensationMethod_Code` | `CompensationMethod IN (1,2,3,4)` |
+L242: | Central | `procurement.SupplierReturnSettlements.SettlementStatus` | SupplierReturnSettlementStatus | `CK_SupplierReturnSettlements_SettlementStatus_Code` | `SettlementStatus IN (1,2,3)` |
+L246: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
 ```
 
 ### TD-32D — `docs/technical-design/32d-branch-access-offline-physical-schema.md`

@@ -172,6 +172,28 @@ Normalization contract:
 
 Add nullable `CurrentRevisionNumber int` to PurchaseOrders; it remains NULL while the PO is Draft and becomes 1 in the same transaction that creates the initial approved revision. CHECK CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1. Create an append-only `PurchaseOrderRevisions` table with PurchaseOrderRevisionId uniqueidentifier Guid PK, PurchaseOrderId uniqueidentifier FK, RevisionNumber int NOT NULL, ChangedByUserId uniqueidentifier NOT NULL FK → auth.Users, ChangedAtUtc datetime2(3) NOT NULL, ChangeReason nvarchar(1000) NOT NULL, SnapshotPayload nvarchar(max) NOT NULL with ISJSON validation, ApprovedByUserId uniqueidentifier NOT NULL FK → auth.Users and ApprovedAtUtc datetime2(3) NOT NULL. Enforce unique (PurchaseOrderId, RevisionNumber) and CHECK RevisionNumber >= 1. Only approved revisions are stored; revision rows are immutable and never updated/deleted. Add a composite FK from PurchaseOrders (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber) after both tables exist. The initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. Each approved amendment inserts the next revision and updates CurrentRevisionNumber in the same Central transaction under PurchaseOrders.RowVersion concurrency. A Draft PO has no current approved revision; historical approved snapshots are never overwritten.
 
+The following column table is a structured restatement of the fields already specified above; it introduces no additional fields or lifecycle rules.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseOrderRevisionId | uniqueidentifier | No | PK; application-generated UUID v4 |
+| PurchaseOrderId | uniqueidentifier | No | FK to procurement.PurchaseOrders |
+| RevisionNumber | int | No | Positive approved revision number |
+| ChangedByUserId | uniqueidentifier | No | FK to auth.Users; actor who submitted the approved revision |
+| ChangedAtUtc | datetime2(3) | No | UTC revision timestamp |
+| ChangeReason | nvarchar(1000) | No | Required reason for the approved revision |
+| SnapshotPayload | nvarchar(max) | No | Immutable versioned purchase-order snapshot; must satisfy ISJSON |
+| ApprovedByUserId | uniqueidentifier | No | FK to auth.Users; approving actor |
+| ApprovedAtUtc | datetime2(3) | No | UTC approval timestamp |
+
+**Keys and constraints**
+- PK on PurchaseOrderRevisionId.
+- Unique alternate key on (PurchaseOrderId, RevisionNumber), targeted by the PurchaseOrders current-revision composite FK.
+- Central-local FKs from PurchaseOrderId to PurchaseOrders and from ChangedByUserId / ApprovedByUserId to auth.Users; all use ON DELETE NO ACTION.
+- CHECK RevisionNumber >= 1 and ISJSON(SnapshotPayload) = 1.
+- The PurchaseOrders pointer remains nullable while Draft and, when populated, references an approved revision belonging to that same order. Revision rows are append-only and immutable.
+
+
 
 SupplierInvoices must expose alternate key (SupplierInvoiceId, SupplierId) in Central. SupplierPayments exposes alternate key (SupplierPaymentId, SupplierId). SupplierPaymentAllocations uses composite FKs to both alternate keys, preventing an allocation from linking a payment header and invoice that belong to different suppliers. The allocation's SupplierId is required and is not a user-editable independent value; it is validated against both parents.
 
