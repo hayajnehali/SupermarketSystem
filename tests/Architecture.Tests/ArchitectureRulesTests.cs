@@ -404,6 +404,106 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Operations_tables_must_have_physical_column_definitions_except_the_approved_payroll_placeholder()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "operations",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+                "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+            },
+            expectedTableCount: 7,
+            excludedTables: new[] { "operations.PayrollTrackingRecords" });
+    }
+
+    [Fact]
+    public void Maintenance_tables_must_have_physical_column_definitions()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "maintenance",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+                "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+            },
+            expectedTableCount: 6);
+    }
+
+    [Fact]
+    public void Alert_tables_must_have_physical_column_definitions()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "alerts",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+                "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+            },
+            expectedTableCount: 6);
+    }
+
+    [Fact]
+    public void Audit_tables_must_have_physical_column_definitions()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "audit",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+                "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+            },
+            expectedTableCount: 4);
+    }
+
+    [Fact]
+    public void Reporting_tables_must_have_physical_column_definitions()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "reporting",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+                "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"
+            },
+            expectedTableCount: 1);
+    }
+
+    [Fact]
+    public void Payroll_tracking_must_remain_an_unmapped_scope_placeholder_until_owner_approval()
+    {
+        var logicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md"));
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md"));
+
+        Assert.Contains("operations.PayrollTrackingRecords", logicalSchema);
+        Assert.Contains("Before columns or supporting tables are designed, the project owner must approve the precise payroll-tracking scope.", logicalSchema);
+        Assert.Contains("reporting/tracking placeholder only", physicalSchema);
+        Assert.Contains("no salary computation, payslip, attendance-to-payroll calculation or salary payment workflow is authorized", physicalSchema);
+
+        var lines = logicalSchema.Split('\n');
+        var headingIndex = Array.FindIndex(
+            lines,
+            line => line.Contains("operations.PayrollTrackingRecords", StringComparison.Ordinal)
+                && line.StartsWith("### ", StringComparison.Ordinal));
+        Assert.True(headingIndex >= 0, "Payroll tracking placeholder heading is missing.");
+
+        var endIndex = headingIndex + 1;
+        while (endIndex < lines.Length && !lines[endIndex].StartsWith("### ", StringComparison.Ordinal)
+            && !lines[endIndex].StartsWith("## ", StringComparison.Ordinal))
+            endIndex++;
+
+        var section = string.Join(Environment.NewLine, lines[headingIndex..endIndex]);
+        Assert.DoesNotContain("| Column | SQL Server type | Null | Rule |", section, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void All_catalog_tables_must_have_physical_column_definitions()
     {
         AssertPhysicalTableColumnCoverage(
@@ -1087,7 +1187,8 @@ public sealed class ArchitectureRulesTests
         string schema,
         string inventoryRelativePath,
         IReadOnlyCollection<string> schemaDocuments,
-        int expectedTableCount)
+        int expectedTableCount,
+        IReadOnlyCollection<string>? excludedTables = null)
     {
         var tablePattern = $@"^\|\s*`(?<table>{Regex.Escape(schema)}\.[A-Za-z][A-Za-z0-9_]*)`\s*\|";
         var inventoryTables = Regex.Matches(
@@ -1096,6 +1197,9 @@ public sealed class ArchitectureRulesTests
                 RegexOptions.Multiline)
             .Select(match => match.Groups["table"].Value)
             .ToHashSet(StringComparer.Ordinal);
+
+        if (excludedTables is not null)
+            inventoryTables.ExceptWith(excludedTables);
 
         Assert.Equal(expectedTableCount, inventoryTables.Count);
 
