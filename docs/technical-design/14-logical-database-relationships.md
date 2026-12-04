@@ -577,3 +577,10 @@ The older §13 list is retained as historical context. Its current disposition i
 4. Only then implement the isolated persistence contexts/configurations, separate initial migrations and SQL Server 2025 integration tests.
 
 The reserved `RefundAttempts` proposal remains excluded from the initial physical schema. None of these relationship reconciliations authorizes EF Core mappings, DbContexts, DDL or migrations.
+
+
+## 14. Supplier-return source identity and integrity relationships
+
+The logical SupplierReturns → SupplierReturnLines relationship remains 1:N; SupplierReturns → SupplierReturnEvents remains 1:N; SupplierReturns → SupplierReturnSettlements remains 0..N. Each return line now has an enforced local provenance tuple: (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) must identify one exact original Branch batch and its source receipt line. The Central synchronized copy uses (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against the Central InventoryBatches projection's source identity tuple. Both are same-database FKs only.
+
+The Branch return quantity cap is transactional and batch-scoped. Active request quantities reserve stock until rejection/cancellation or physical handover; handover movement and status transition are atomic. Settlement confirmation requires supplier reference, confirmation timestamp and Central actor, with method-dependent amount nullability/positivity.
