@@ -896,8 +896,8 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 
 | Table | TD-17 source | Authority / copies | Existing TD-32C evidence | Missing physical mapping work |
 |---|---|---|---|---|
-| `procurement.Suppliers` | §3.1 | Central | §2 supplier lifecycle rules; §14 status CHECK; §16 FK/delete references | Full columns, PK/unique keys, supplier-code indexes, actor FKs, rowversion and row-local constraints |
-| `procurement.SupplierReturnTerms` | §3.4 | Central | §2 return-term rules; §14 compensation/transport code CHECKs; §16 supplier FK reference | Full columns, supplier/version uniqueness, effective-period keys/indexes, immutability and nullable-term predicates |
+| `procurement.Suppliers` | §3.1 | Central | TD-32C §17 physical mapping; §14 status CHECK; §16 FK/delete references | **Closed in TD-32C §17:** full columns, PK/alternate keys, supplier-code uniqueness, actor relationships, rowversion and row-local constraints |
+| `procurement.SupplierReturnTerms` | §3.4 | Central | TD-32C §17 physical mapping; §14 compensation/transport code CHECKs; §16 supplier FK reference | **Closed in TD-32C §17:** full columns, supplier/version uniqueness, effective-period keys/indexes, immutability and nullable-term predicates |
 | `procurement.PurchaseRequests` | §4.1 | Branch request origin; Central workflow copy | §3.1; §18.1 physical mapping; §14 status CHECK | **Closed in §18.1:** Branch/Central shapes, source identity, local Branch FK boundary, status/index/rowversion and durable synchronization idempotency |
 | `procurement.PurchaseRequestDecisions` | §4.2 | Central | §18.2 physical mapping; §14 decision CHECK | **Closed in §18.2:** full header, append-only decision identity, actor/time/rowversion, local FK, alternate key and indexes; replay protection uses TD-12 |
 | `procurement.PurchaseRequestDecisionLines` | §4.2 | Central | §18.3 physical mapping; §14 line-decision CHECK | **Closed in §18.3:** helper PurchaseRequestId, same-request composite FKs, unique line-per-decision, quantity predicate and rowversion |
@@ -906,22 +906,22 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 | `procurement.PurchaseReceiptLines` | §6.2 | Branch execution; Central synchronized projection | §18.6; §13 provenance; §14.32 | **Table mapping closed in §18.6:** copy shapes, Central receipt-copy alternate keys, quantity/cost CHECKs and product/unit FKs. Central InventoryBatches dependent filtered-unique index is now documented and reconciled in §14.32 |
 | `procurement.PurchaseReceiptDecisions` | §6.3 | Central | §18.7; §14 decision/type CHECKs | **Closed in §18.7:** full append-only header, receipt FK, alternate key, actor/time/rowversion and indexes; replay protection uses TD-12 |
 | `procurement.PurchaseReceiptDecisionLines` | §6.3 | Central | §18.8; §14 decision CHECK | **Closed in §18.8:** helper PurchaseReceiptId, same-receipt composite FKs, unique line-per-decision and approved-excess predicates |
-| `procurement.SupplierInvoices` | §7.1 | Branch registration; Central match review/approval copy | §5 invoice/match workflow; §14 invoice-status CHECK; §16 FK references | Branch/Central copy columns, source identity, normalized supplier-invoice key, amount/status predicates and indexes |
-| `procurement.SupplierInvoiceMatchLines` | §7.2 | Central | §5 three-way match rules; §14 match-status CHECK; §16 FK references | Full columns, local FK tuple strategy to invoice/PO/receipt lines, deterministic match identity, aggregate quantity/amount caps and indexes |
-| `procurement.SupplierInvoiceDiscrepancies` | §7.3 | Central | §5 discrepancy workflow; §14 discrepancy/resolution CHECKs; §16 FK references | Full columns, resolution actor/time consistency, line/header FK policy, uniqueness and query indexes |
-| `procurement.SupplierReturns` | §8.1 | Branch request origin; Central approval/synchronized copy | §7 return workflow; §14 return-status CHECK; §16 FK references | Branch/Central header shapes, source identity, approval actor/timestamp predicates, lifecycle and query indexes |
-| `procurement.SupplierReturnLines` | §8.1 | Branch origin; Central synchronized copy | §7 return rules; §14 reason/detail CHECKs; §16 batch FK row; TD-24 §§14.29–14.32 and 14.37 | Full copy shapes, batch/product/unit/receipt identity tuple, Central projection target/index support, positive quantity/non-negative cost CHECKs and returnable-quantity transaction boundary |
-| `procurement.SupplierReturnEvents` | §8.2 | Branch facts; Central synchronized history | §7 event semantics; §14 event-type CHECK; §16 FK reference | Full event columns, source identity and replay/idempotency strategy, actor/time and projection indexes |
-| `procurement.SupplierReturnSettlements` | §8.3 | Central | §7 settlement rules; §14 compensation/status CHECKs; §16 FK reference; TD-24 §14.37 | Full settlement columns, compensation-method-to-amount rule, non-negative amount CHECK, supplier-reference uniqueness and actor/status timestamp predicates |
+| `procurement.SupplierInvoices` | §7.1 | Branch registration; Central match review/approval copy | TD-32C §19.1; §14 invoice-status CHECK; §16 FK references | **Closed in TD-32C §19.1:** Branch/Central copy columns, source identity, normalized supplier-invoice key, amount/status predicates and indexes |
+| `procurement.SupplierInvoiceMatchLines` | §7.2 | Central | TD-32C §19.2; §14 match-status CHECK; §16 FK references | **Closed in TD-32C §19.2:** full columns, same-parent local FK tuples to invoice/PO/receipt lines, deterministic match identity, aggregate quantity caps and indexes |
+| `procurement.SupplierInvoiceDiscrepancies` | §7.3 | Central | TD-32C §19.3; §14 discrepancy/resolution CHECKs; §16 FK references | **Closed in TD-32C §19.3:** full columns, resolution actor/time consistency, line/header FK policy, uniqueness and query indexes |
+| `procurement.SupplierReturns` | §8.1 | Branch request origin; Central approval/synchronized copy | TD-32C §20.1; §14 return-status CHECK; §16 FK references | **Closed in TD-32C §20.1:** Branch/Central header shapes, source identity, approval actor/timestamp predicates, lifecycle and query indexes |
+| `procurement.SupplierReturnLines` | §8.1 | Branch origin; Central synchronized copy | TD-32C §20.2; §14 reason/detail CHECKs; §16 batch FK row; TD-24 §§14.29–14.32 and 14.37 | **Closed in TD-32C §20.2:** full copy shapes, batch/product/unit/receipt identity tuple, Central projection target/index support, positive quantity/non-negative cost CHECKs and returnable-quantity transaction boundary |
+| `procurement.SupplierReturnEvents` | §8.2 | Branch facts; Central synchronized history | TD-32C §20.3; §14 event-type CHECK; §16 FK reference | **Closed in TD-32C §20.3:** full event columns, source identity and replay/idempotency strategy, actor/time and projection indexes |
+| `procurement.SupplierReturnSettlements` | §8.3 | Central | TD-32C §20.4; §14 compensation/status CHECKs; §16 FK reference; TD-24 §14.37 | **Closed in TD-32C §20.4:** full settlement columns, compensation-method-to-amount rule, non-negative amount CHECK, supplier-reference uniqueness and actor/status timestamp predicates |
 
-### Mapping sequence for subsequent review
+### Procurement mapping sequence — completed
 
 1. **Supplier master and terms:** Suppliers; SupplierReturnTerms.
 2. **Purchase request, order and receiving:** PurchaseRequests; PurchaseRequestDecisions; PurchaseRequestDecisionLines; PurchaseOrders; PurchaseReceipts; PurchaseReceiptLines; PurchaseReceiptDecisions; PurchaseReceiptDecisionLines.
 3. **Supplier invoice and three-way match:** SupplierInvoices; SupplierInvoiceMatchLines; SupplierInvoiceDiscrepancies.
 4. **Supplier returns and compensation:** SupplierReturns; SupplierReturnLines; SupplierReturnEvents; SupplierReturnSettlements.
 
-This matrix is an audit/navigation aid, not approval of any proposed physical column, key, index, CHECK predicate, copy shape or transaction contract. Each mapping batch must be reconciled against TD-17, TD-14, TD-12 and TD-31 and reviewed before its physical table definitions are treated as approved. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
+This matrix is an audit/navigation aid, not an approval of the whole Central/Branch package. All four Procurement mapping batches are now documented and owner-approved: supplier master/terms in TD-32C §17, purchase requests/orders/receiving in §18, invoice matching in §19, and supplier returns/compensation in §20. The global 226-table row-by-row audit and final Central/Branch package sign-off remain open. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
 
 **2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. Batch 2 (purchase requests, decisions, orders and receiving) is documented in TD-32C §18; its owner approval and cross-document parity are recorded in §14.40. Batches 3 and 4 are now documented and owner-approved in §§14.41–14.42. This does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
 
@@ -943,9 +943,7 @@ The mapping was reconciled against TD-17 §§4.1–6.3, TD-14's same-database/cr
 
 The physical source columns, keys, constraints and index additions are documented. The CHECK source index and manifest are updated for the newly named row-local predicates. This is documentation-level reconciliation only; it does not verify generated SQL, deployed constraints, or SQL Server concurrency behavior.
 
-The remaining Procurement mapping batches are:
-1. Supplier invoice registration and three-way match (3 tables).
-2. Supplier returns and compensation (4 tables).
+At the time this batch-2 note was first recorded, invoice matching and supplier returns remained. They were subsequently documented and owner-approved in TD-32C §§19–20, as recorded in TD-24 §§14.41–14.42. No Procurement table-mapping batch remains open; the global 226-table Central/Branch audit and final package sign-off remain separate gates.
 
 The global 226-table row-by-row audit, final Central/Branch projection parity, explicit whole-package owner sign-off and SQL Server 2025 integration evidence remain separate gates. No EF Core entity/configuration, DbContext, DDL or migration is authorized.
 
