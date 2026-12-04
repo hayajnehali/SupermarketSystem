@@ -862,6 +862,65 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void All_seventeen_procurement_gap_tables_must_have_physical_column_definitions()
+    {
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32c-central-procurement-physical-schema.md"));
+        var tables = new[]
+        {
+            "procurement.Suppliers",
+            "procurement.SupplierReturnTerms",
+            "procurement.PurchaseRequests",
+            "procurement.PurchaseRequestDecisions",
+            "procurement.PurchaseRequestDecisionLines",
+            "procurement.PurchaseOrders",
+            "procurement.PurchaseReceipts",
+            "procurement.PurchaseReceiptLines",
+            "procurement.PurchaseReceiptDecisions",
+            "procurement.PurchaseReceiptDecisionLines",
+            "procurement.SupplierInvoices",
+            "procurement.SupplierInvoiceMatchLines",
+            "procurement.SupplierInvoiceDiscrepancies",
+            "procurement.SupplierReturns",
+            "procurement.SupplierReturnLines",
+            "procurement.SupplierReturnEvents",
+            "procurement.SupplierReturnSettlements"
+        };
+
+        Assert.Equal(17, tables.Length);
+        var lines = physicalSchema.Split('\n');
+        foreach (var table in tables)
+        {
+            var headingIndex = Array.FindIndex(
+                lines,
+                line => Regex.IsMatch(line, @"^#{2,4}\s") && line.Contains(table, StringComparison.Ordinal));
+            Assert.True(headingIndex >= 0, $"Missing physical table heading: {table}");
+
+            var endIndex = headingIndex + 1;
+            while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\s"))
+                endIndex++;
+
+            var section = string.Join('\n', lines[headingIndex..endIndex]);
+            Assert.Contains("| Column | SQL Server type | Null | Rule |", section, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Procurement_physical_mapping_gap_ledger_must_be_closed_without_closing_global_audit()
+    {
+        var review = File.ReadAllText(FullPath(
+            "docs/technical-design/24-comprehensive-database-schema-consistency-review.md"));
+
+        Assert.Contains("## 14.43 Procurement gap-ledger closure", review);
+        Assert.Contains("§14.30 / §14.31 — supplier-return source lineage", review);
+        Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
+        Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
+        Assert.Contains("No Procurement table-shape mapping remains open", review);
+        Assert.Contains("does not certify the global 226-table audit", review);
+        Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
+    }
+
+    [Fact]
     public void Supplier_invoice_approval_must_enforce_strict_three_way_matching()
     {
         var physicalSchema = File.ReadAllText(FullPath(
