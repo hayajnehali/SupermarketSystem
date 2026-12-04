@@ -660,7 +660,6 @@ This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.
 | CreatedByEmployeeId | uniqueidentifier | No | Branch employee GUID who created the intent; no inferred actor FK |
 | ReceivedAtUtc | datetime2(3) | Yes | UTC physical receipt time; NULL while the record is only a Draft intent |
 | ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee GUID who records physical receipt; NULL while Draft; no inferred actor FK |
-| ReceivedByEmployeeId | uniqueidentifier | No | Branch employee GUID; no inferred actor FK |
 | ReceiptStatus | tinyint | No | Draft=1; Submitted=2; PartiallyApproved=3; Approved=4; Rejected=5 |
 | SubmittedAtUtc | datetime2(3) | Yes | UTC submission time |
 | RowVersion | rowversion | No | Local concurrency token in each database |
