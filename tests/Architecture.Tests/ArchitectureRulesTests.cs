@@ -870,7 +870,7 @@ public sealed class ArchitectureRulesTests
         Assert.Contains("SupplierInvoiceMatchLines", physicalSchema);
         Assert.Contains("PurchaseOrderLineId IS NOT NULL", physicalSchema);
         Assert.Contains("A receipt line with no PurchaseOrderLineId is an exceptional receipt and is never eligible for three-way matching", physicalSchema);
-        Assert.Contains("Aggregate matched quantity cannot exceed invoiced quantity, received quantity, or remaining approved PO line quantity", physicalSchema);
+        Assert.Contains("aggregate matched quantity cannot exceed invoiced quantity, receipt quantity, or remaining PO line quantity", physicalSchema);
         Assert.Contains("Invoice/PO/receipt currency must agree", physicalSchema);
         Assert.Contains("Price tolerance is not implicit", physicalSchema);
         Assert.Contains("Supplier payment approval remains blocked until every invoice line has valid PO/receipt coverage", physicalSchema);
