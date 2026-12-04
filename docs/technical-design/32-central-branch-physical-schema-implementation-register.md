@@ -314,3 +314,18 @@ The owner-approved module-level physical design and reconciliation slices are no
 4. Close implementation/security evidence: offline credential-verifier cryptography/key custody/threat model; customer token lifetime/revocation/reuse detection; provider-specific callback/settlement compatibility; legally validated retention/privacy/archival controls; object-storage validation/access controls; Worker retry/backoff configuration; and report-specific formulas, source lineage and acceptance examples.
 
 No EF Core entity/configuration, CentralDbContext completion, BranchDbContext creation, DDL or migration is authorized by this checkpoint. Once the whole-package audit and explicit sign-off are complete, implement the two isolated DbContexts and module configurations, then generate separate Central and Branch initial migrations and validate them against SQL Server 2025.
+
+
+## 19. Central InventoryBatch receipt-provenance uniqueness closure — 2026-12-04
+
+The owner approved the exact Central filtered unique index for the receipt-line-to-batch projection relationship:
+
+- Table: Central inventory.InventoryBatches.
+- Name: UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine.
+- Key: (SourceBranchId, SourcePurchaseReceiptLineId).
+- Filter: SourcePurchaseReceiptLineId IS NOT NULL.
+- Effect: at most one projected batch for each source receipt line within a Branch; the same Branch-generated source GUID may occur in another Branch, and rows with NULL receipt provenance remain permitted.
+
+TD-32L §§3.1/10.5, TD-14 §4, TD-17 §6.2 and TD-32C §§13/18.6 are reconciled with TD-24 §14.32. The Central composite FK remains local to Central and targets the synchronized Central PurchaseReceiptLines copy. The index adds no cross-database FK and does not alter Branch authority.
+
+This closes the Central receipt-provenance uniqueness parity item only. It does not close the remaining final 226-table Central/Branch row-by-row audit, explicit whole-package owner sign-off, automated registry-to-Domain/SQL verification, security/legal evidence, or SQL Server 2025 positive/negative/concurrency/idempotency/recovery tests. EF Core, DbContexts, DDL and migrations remain gated.
