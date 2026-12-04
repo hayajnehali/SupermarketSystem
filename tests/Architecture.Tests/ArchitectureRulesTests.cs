@@ -319,6 +319,75 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+    [Fact]
+    public void Persisted_domain_enum_values_must_match_the_TD35_registry()
+    {
+        var matrixPath = FullPath("docs/technical-design/35-domain-physical-code-parity-matrix.md");
+        var expectedByEnum = new Dictionary<string, Dictionary<string, byte>>(StringComparer.Ordinal);
+
+        foreach (var line in File.ReadLines(matrixPath))
+        {
+            if (!line.StartsWith("|", StringComparison.Ordinal))
+                continue;
+
+            var cells = line.Split('|').Skip(1).Take(6).Select(cell => cell.Trim()).ToArray();
+            if (cells.Length < 4)
+                continue;
+
+            var enumNameMatch = Regex.Match(cells[0], @"`(?<name>[A-Za-z_][A-Za-z0-9_]*)`");
+            var sourcePathMatch = Regex.Match(cells[1], @"`(?<path>src/[^\`]+)`");
+            if (!enumNameMatch.Success || !sourcePathMatch.Success)
+                continue;
+
+            var enumName = enumNameMatch.Groups["name"].Value;
+            var sourcePath = sourcePathMatch.Groups["path"].Value;
+            Assert.True(File.Exists(FullPath(sourcePath)), $"TD-35 source file does not exist: {sourcePath}");
+
+            var expectedValuesText = cells[3];
+            if (expectedValuesText.StartsWith("Branch subset:", StringComparison.Ordinal))
+                expectedValuesText = expectedValuesText["Branch subset:".Length..].Split('.')[0];
+
+            var assignments = Regex.Matches(
+                expectedValuesText,
+                @"(?<name>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<value>\d+)");
+            Assert.NotEmpty(assignments);
+
+            var expectedValues = assignments.ToDictionary(
+                match => match.Groups["name"].Value,
+                match => byte.Parse(match.Groups["value"].Value, System.Globalization.CultureInfo.InvariantCulture),
+                StringComparer.Ordinal);
+            expectedByEnum.Add(enumName, expectedValues);
+        }
+
+        Assert.Equal(19, expectedByEnum.Count);
+
+        var centralAssembly = typeof(Central.Domain.ProductCatalog.ProductStatus).Assembly;
+        var branchAssembly = typeof(Branch.Domain.Inventory.Stock.InventoryBatchStatus).Assembly;
+
+        foreach (var (enumName, expectedValues) in expectedByEnum)
+        {
+            var sourcePath = enumName switch
+            {
+                "ProductStatus" or "ProductUnitKind" => "Central",
+                _ => "Branch"
+            };
+            var assembly = sourcePath == "Central" ? centralAssembly : branchAssembly;
+            var enumType = Assert.Single(assembly.GetTypes().Where(type => type.IsEnum && type.Name == enumName));
+
+            Assert.Equal(typeof(byte), Enum.GetUnderlyingType(enumType));
+
+            var actualValues = Enum.GetNames(enumType).ToDictionary(
+                name => name,
+                name => Convert.ToByte(Enum.Parse(enumType, name), System.Globalization.CultureInfo.InvariantCulture),
+                StringComparer.Ordinal);
+
+            Assert.Equal(actualValues.Count, actualValues.Values.Distinct().Count());
+            Assert.Equal(
+                expectedValues.OrderBy(pair => pair.Key, StringComparer.Ordinal),
+                actualValues.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+        }
+    }
+
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
     {
         var projectPath = FullPath(projectRelativePath);
