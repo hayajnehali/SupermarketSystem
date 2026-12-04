@@ -861,6 +861,38 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+    [Fact]
+    public void Supplier_invoice_approval_must_enforce_strict_three_way_matching()
+    {
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32c-central-procurement-physical-schema.md"));
+
+        Assert.Contains("SupplierInvoiceMatchLines", physicalSchema);
+        Assert.Contains("PurchaseOrderLineId IS NOT NULL", physicalSchema);
+        Assert.Contains("A receipt line with no PurchaseOrderLineId is an exceptional receipt and is never eligible for three-way matching", physicalSchema);
+        Assert.Contains("Aggregate matched quantity cannot exceed invoiced quantity, received quantity, or remaining approved PO line quantity", physicalSchema);
+        Assert.Contains("Invoice/PO/receipt currency must agree", physicalSchema);
+        Assert.Contains("Price tolerance is not implicit", physicalSchema);
+        Assert.Contains("Supplier payment approval remains blocked until every invoice line has valid PO/receipt coverage", physicalSchema);
+        Assert.Contains("CK_SupplierInvoiceMatchLines_POReceiptLine_Required", physicalSchema);
+    }
+
+    [Fact]
+    public void Supplier_return_physical_mapping_must_preserve_batch_lineage_and_reservations()
+    {
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32c-central-procurement-physical-schema.md"));
+
+        Assert.Contains("FK_SupplierReturnLines_Batch_Receipt_Product_Unit", physicalSchema);
+        Assert.Contains("FK_SupplierReturnLines_CentralBatch_Receipt_Product_Unit", physicalSchema);
+        Assert.Contains("same Branch, exact source batch, original receipt line and product/unit", physicalSchema);
+        Assert.Contains("Active return quantity is the sum of lines under Requested, UnderReview, Approved and Prepared returns", physicalSchema);
+        Assert.Contains("Available stock for POS sales, online reservations, transfers, disposal and supplier returns must exclude active supplier-return reservations", physicalSchema);
+        Assert.Contains("CK_SupplierReturnSettlements_SettlementAmount_ByMethod", physicalSchema);
+        Assert.Contains("CK_SupplierReturnSettlements_Confirmed_RequiresEvidence", physicalSchema);
+        Assert.Contains("Confirming a settlement and transitioning the parent return to Settled are one Central transaction", physicalSchema);
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
