@@ -459,3 +459,90 @@ The following remain GUID correlations/actor data, not new FKs under this audit:
 ### 16.5 Audit boundary
 
 The matrix above covers the Procurement FKs that are explicitly defined by TD-17/TD-14/TD-32C and the linked Branch inventory provenance contract. It does not claim the global 226-entry row-by-row audit is complete. In particular, the exact existence and tuple of each local FK must still be reconciled against all module physical sources during final whole-package review. No EF mapping, DbContext, DDL or migration is authorized by this section.
+
+
+## 17. Supplier master and return-terms physical mappings — 2026-12-04
+
+This section closes the Supplier master/terms mapping batch identified in TD-24 §14.39. TD-17 §§3.1 and 3.4 remain the logical source; TD-32C §2 remains authoritative for the owner-approved supplier lifecycle and return-term decisions. These are physical design contracts only, not DDL or implementation authorization.
+
+### 17.1 `procurement.Suppliers` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierId | uniqueidentifier | No | PK; Guid |
+| SupplierCode | nvarchar(40) COLLATE Latin1_General_100_BIN2 | No | Centrally assigned; globally unique; preserve exact entered/assigned text; immutable after operational use |
+| LegalName | nvarchar(200) | No | Supplier legal/display name |
+| ContactEmail | nvarchar(254) | Yes | Main contact email |
+| ContactPhone | nvarchar(32) | Yes | Main contact phone |
+| Address | nvarchar(500) | Yes | Address text |
+| SupplierStatus | tinyint | No | Pending=1; Approved=2; Suspended=3 |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC approval timestamp |
+| ApprovedByUserId | uniqueidentifier | Yes | Central actor GUID; actor-FK status follows §16.4 |
+| SuspendedAtUtc | datetime2(3) | Yes | UTC suspension timestamp |
+| SuspendedByUserId | uniqueidentifier | Yes | Central actor GUID; actor-FK status follows §16.4 |
+| SuspensionReason | nvarchar(500) | Yes | Required when SupplierStatus=3 |
+| CreatedAtUtc | datetime2(3) | No | UTC creation timestamp |
+| CreatedByUserId | uniqueidentifier | No | Central actor GUID; actor-FK status follows §16.4 |
+| UpdatedAtUtc | datetime2(3) | Yes | UTC last-update timestamp |
+| UpdatedByUserId | uniqueidentifier | Yes | Central actor GUID; actor-FK status follows §16.4 |
+| RowVersion | rowversion | No | SQL Server concurrency token |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_Suppliers` on `SupplierId`.
+- Unique key/index: `UX_Suppliers_SupplierCode` on `SupplierCode`. The BIN2 collation makes uniqueness comparison exact and case-sensitive while retaining the original text; application validation rejects empty/whitespace-only codes without silently changing the value.
+- CHECK: `CK_Suppliers_SupplierStatus_Code`: `SupplierStatus IN (1,2,3)` (existing code contract in §14).
+- CHECK: `CK_Suppliers_SuspensionReason_Required`: `SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL`.
+- CHECK: `CK_Suppliers_ApprovalActorTimestamp_Paired`: `(ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)`.
+- CHECK: `CK_Suppliers_SuspensionActorTimestamp_Paired`: `(SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL)`.
+- Add a non-unique index on `(SupplierStatus, SupplierCode)` only if query-plan evidence demonstrates a need; the unique SupplierCode index is the baseline lookup path. No speculative extra index is required in this batch.
+- `RowVersion` is the concurrency token for supplier master updates. SupplierCode cannot be changed after operational use; supplier records referenced by procurement transactions are suspended/deactivated, never physically deleted.
+- Only Approved suppliers may receive new POs. The supplier status is revalidated within the Central PO approval transaction; a prior UI/API read is not sufficient.
+- Actor IDs remain GUID data, not physical FKs, because §16.4 explicitly prohibits inferring actor FKs without an approved Identity actor-FK contract. Do not add FKs to `auth.Users` or `org.Employees` in this batch.
+
+**Foreign keys and delete behavior**
+
+- This table is the principal for the already documented local NO ACTION FKs from SupplierContacts, SupplierProductTerms, SupplierProductIdentifiers, SupplierProductPrices, SupplierReturnTerms, PurchaseOrders, SupplierPayments and other explicitly mapped dependents. No cross-database FK is introduced.
+- Supplier rows are retained; lifecycle changes use Pending/Approved/Suspended, never physical deletion. All local Procurement FKs use NO ACTION under §16.
+
+### 17.2 `procurement.SupplierReturnTerms` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierReturnTermId | uniqueidentifier | No | PK; Guid |
+| SupplierId | uniqueidentifier | No | Local FK → procurement.Suppliers |
+| Version | int | No | Positive, monotonically increasing version per supplier |
+| AcceptedReasons | nvarchar(max) | Yes | Structured JSON list of accepted return reasons |
+| ReturnWindowDays | int | Yes | Supplier-agreed return window; non-negative when supplied |
+| GoodsConditionRequirements | nvarchar(1000) | Yes | Goods condition requirements |
+| PackagingRequirements | nvarchar(1000) | Yes | Packaging requirements |
+| ExpiryRequirements | nvarchar(1000) | Yes | Expiry-related requirements |
+| TransportCostResponsibility | tinyint | Yes | Supplier=1; Supermarket=2; AgreedPerCase=3 |
+| CompensationMethod | tinyint | Yes | Refund=1; Replacement=2; CreditNote=3; AgreedPerCase=4 |
+| EffectiveFromUtc | datetime2(3) | No | UTC inclusive start |
+| EffectiveToUtc | datetime2(3) | Yes | UTC exclusive end |
+| RecordedAtUtc | datetime2(3) | No | UTC record timestamp |
+| RecordedByUserId | uniqueidentifier | No | Central actor GUID; actor-FK status follows §16.4 |
+| RowVersion | rowversion | No | SQL Server concurrency token |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_SupplierReturnTerms` on `SupplierReturnTermId`.
+- FK: `FK_SupplierReturnTerms_Suppliers_SupplierId` on `SupplierId` → `Suppliers(SupplierId)`, ON DELETE NO ACTION.
+- Unique key/index: `UX_SupplierReturnTerms_SupplierId_Version` on `(SupplierId, Version)`.
+- CHECK: `CK_SupplierReturnTerms_Version_Positive`: `Version > 0`.
+- CHECK: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative`: `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
+- CHECK: `CK_SupplierReturnTerms_EffectivePeriod_Valid`: `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
+- CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Json`: `AcceptedReasons IS NULL OR ISJSON(AcceptedReasons) = 1`.
+- Retain the existing nullable code checks in §14: `CK_SupplierReturnTerms_TransportCostResponsibility_Code` and `CK_SupplierReturnTerms_CompensationMethod_Code`. Do not renumber either code family.
+- Add a non-unique index on `(SupplierId, EffectiveFromUtc DESC)` to retrieve a supplier's effective-term history. The unique SupplierId/Version key does not replace this date-oriented access path.
+- No unique filtered index on EffectiveToUtc can prevent arbitrary interval overlap. Reject overlapping intervals for a supplier transactionally under a serializable/appropriately locked supplier-term write boundary. Allocate the next Version under the same serialized boundary; a concurrent writer must not create duplicate or skipped version decisions.
+- A term version becomes immutable once recorded. A correction or changed agreement creates a new version; close the previous effective interval through the controlled version-publication operation, without rewriting terms used by an already approved return. Preserve the historical version selected by each approved return.
+- Missing terms do not block creation of a return request. Central verifies the applicable version and makes the approval decision; case-specific exceptions remain on the Central return decision as already approved in §2.
+- No cross-database FK is created. The supplier FK is Central-local and uses NO ACTION. Actor GUID remains a correlation pending the approved actor-FK contract (§16.4).
+
+### 17.3 Supplier batch closure and implementation boundary
+
+The two mappings above close only the first Procurement mapping batch in TD-24 §14.39. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
+
+This closure does not approve or implement the remaining Procurement batches, the full 226-table Central/Branch package, EF Core mappings, DbContext, DDL, migrations or deployment. Final whole-package parity review and explicit owner sign-off remain mandatory.
