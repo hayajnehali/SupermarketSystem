@@ -589,7 +589,12 @@ public sealed class ArchitectureRulesTests
             .Select(ParseCsvRow)
             .ToArray();
 
-        Assert.Equal(208, rows.Length);
+        Assert.Equal(203, rows.Length);
+        Assert.Equal(
+            rows.Length,
+            rows.Select(cells => string.Join('\u001F', cells))
+                .Distinct(StringComparer.Ordinal)
+                .Count());
 
         foreach (var cells in rows)
         {
