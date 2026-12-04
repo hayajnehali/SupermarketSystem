@@ -925,5 +925,28 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 
 This matrix is an audit/navigation aid, not approval of any proposed physical column, key, index, CHECK predicate, copy shape or transaction contract. Each mapping batch must be reconciled against TD-17, TD-14, TD-12 and TD-31 and reviewed before its physical table definitions are treated as approved. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
 
-**2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. The remaining three batches remain open and require their own review/approval. This batch closure does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
+**2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. Batch 2 (purchase requests, decisions, orders and receiving) is documented in TD-32C §18; its owner approval and cross-document parity are recorded in §14.40. Batches 3 and 4 remain open. This does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
 
+
+
+## 14.40 Procurement batch 2 physical mapping and source reconciliation — 2026-12-04
+
+Procurement mapping batch 2 is documented in TD-32C §18 and approved for this physical-mapping slice. The eight table shapes are `PurchaseRequests`, `PurchaseRequestDecisions`, `PurchaseRequestDecisionLines`, `PurchaseOrders`, `PurchaseReceipts`, `PurchaseReceiptLines`, `PurchaseReceiptDecisions` and `PurchaseReceiptDecisionLines`. Existing `PurchaseRequestLines` (§15.3) and `PurchaseOrderLines` (§15.8) are reused rather than duplicated.
+
+The mapping was reconciled against TD-17 §§4.1–6.3, TD-14's same-database/cross-database relationship rules, TD-12's durable Inbox/Outbox/ProcessedOperations/BranchCommands contract, TD-31's transaction/idempotency rules and TD-32C §§3–4. The reconciliation records:
+
+- Branch authority and stable GUID preservation for request/receipt copies; Central owns request/receipt decisions and PO authority.
+- Composite helper-key FKs on decision lines so each decision header and referenced line must belong to the same request/receipt.
+- Central PO revision pointer integrity through the existing PurchaseOrderRevisions composite alternate key.
+- Exceptional receipt intent is persisted as a Draft before Central approval; no submission or physical acceptance is allowed until the approval command is applied. This refines TD-17 §6.1 wording and is aligned with TD-32C §3–4.
+- Exact excess approval is recorded per receipt line; Branch alone posts accepted quantity, InventoryBatch and InventoryMovement, atomically with ProcessedOperations under the stable command OperationId. Central never writes Branch stock.
+- All local FKs use NO ACTION; Branch-side Central identifiers remain correlations, never cross-database FKs.
+- The Central receipt projection alternate key required by the Central InventoryBatch FK is now declared. The dependent Central InventoryBatches filtered-unique index/cardinality item remains open under §14.32 and is not represented as closed by this batch.
+
+The physical source columns, keys, constraints and index additions are documented. The CHECK source index and manifest are updated for the newly named row-local predicates. This is documentation-level reconciliation only; it does not verify generated SQL, deployed constraints, or SQL Server concurrency behavior.
+
+The remaining Procurement mapping batches are:
+1. Supplier invoice registration and three-way match (3 tables).
+2. Supplier returns and compensation (4 tables).
+
+The global 226-table row-by-row audit, final Central/Branch projection parity, explicit whole-package owner sign-off and SQL Server 2025 integration evidence remain separate gates. No EF Core entity/configuration, DbContext, DDL or migration is authorized.
