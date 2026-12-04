@@ -15,7 +15,7 @@ This index consolidates source lines containing named `CK_...` constraint refere
 - Repeated constraints across Branch/Central copies are expected where both databases enforce the same source contract. Where predicates differ by bounded context, the difference must remain explicit.
 - Absence of a `CK_` line in a document is not proof that the schema has no constraint; it means this extraction did not find a named CHECK reference in that file.
 
-**Extracted source references:** 203 lines across 12 documents.
+**Extracted source references:** 225 lines across 12 documents.
 
 ## 2. Source-extracted constraint references
 
@@ -342,3 +342,31 @@ These are typed-value/quantity invariants, not numeric enum catalogues; they mus
 | Branch POS and Central online where RefundLines is persisted | `payments.RefundLines.LineRefundAmount` | `CK_RefundLines_LineRefundAmount_Positive` | `LineRefundAmount > 0` |
 
 These are typed-value/quantity invariants, not numeric enum catalogues. The Product Catalog constraints apply independently to Central authority and Branch read-only projection. Refund line constraints apply only in the database that persists the corresponding Refunds authority/copy.
+
+
+## 7. Procurement batch 2 source additions — 2026-12-04
+
+The following named row-local CHECK constraints were added in TD-32C §18. They are design declarations, not deployed SQL constraints.
+
+- TD-32C L572: `CK_PurchaseRequests_RequestStatus_Code` — `RequestStatus IN (1,2,3,4,5)`.
+- TD-32C L592: `CK_PurchaseRequestDecisions_Decision_Code` — `Decision IN (1,2,3)`.
+- TD-32C L613: `CK_PurchaseRequestDecisionLines_LineDecision_Code` — `LineDecision IN (1,2,3)`.
+- TD-32C L614: `CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid` — `(LineDecision = 2 AND ApprovedQuantity IS NULL) OR (LineDecision IN (1,3) AND ApprovedQuantity IS NOT NULL AND ApprovedQuantity >= 0)`.
+- TD-32C L642: `CK_PurchaseOrders_PurchaseOrderStatus_Code` — `PurchaseOrderStatus IN (1,2,3,4,5)`.
+- TD-32C L643: `CK_PurchaseOrders_ApprovalActorTimestamp_Paired` — `(ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL)`.
+- TD-32C L672: `CK_PurchaseReceipts_ReceiptStatus_Code` — `ReceiptStatus IN (1,2,3,4,5)`.
+- TD-32C L673: `CK_PurchaseReceipts_ExceptionalReason_Required` — `IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL`.
+- TD-32C L674: `CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission` — `IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL`.
+- TD-32C L675: `CK_PurchaseReceipts_ApprovalId_OnlyForExceptional` — `ExceptionalApprovalId IS NULL OR IsExceptionalReceipt = 1`.
+- TD-32C L676: `CK_PurchaseReceipts_PhysicalReceiptActorTimestamp_Paired` — `(ReceivedAtUtc IS NULL AND ReceivedByEmployeeId IS NULL) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
+- TD-32C L677: `CK_PurchaseReceipts_PhysicalReceipt_RequiredForSubmitted` — `ReceiptStatus IN (1,5) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
+- TD-32C L706: `CK_PurchaseReceiptLines_ReceivedQuantity_Positive` — `ReceivedQuantity > 0`.
+- TD-32C L707: `CK_PurchaseReceiptLines_AcceptedQuantity_NonNegative` — `AcceptedQuantity >= 0`.
+- TD-32C L708: `CK_PurchaseReceiptLines_AcceptedQuantity_NotAboveReceived` — `AcceptedQuantity <= ReceivedQuantity`.
+- TD-32C L709: `CK_PurchaseReceiptLines_ExcessQuantity_NonNegative` — `ExcessQuantity >= 0`.
+- TD-32C L710: `CK_PurchaseReceiptLines_UnitCost_NonNegative` — `UnitCost >= 0`.
+- TD-32C L732: `CK_PurchaseReceiptDecisions_Decision_Code` — `Decision IN (1,2,3)`.
+- TD-32C L733: `CK_PurchaseReceiptDecisions_DecisionType_Code` — `DecisionType IN (1,2,3)`.
+- TD-32C L754: `CK_PurchaseReceiptDecisionLines_Decision_Code` — `Decision IN (1,2)`.
+- TD-32C L755: `CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative` — `ApprovedExcessQuantity >= 0`.
+- TD-32C L756: `CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero` — `Decision <> 2 OR ApprovedExcessQuantity = 0`.

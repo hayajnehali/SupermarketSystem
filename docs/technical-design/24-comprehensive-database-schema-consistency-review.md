@@ -810,11 +810,10 @@ This is an unresolved physical-design decision, not an approved schema change. N
 
 TD-32L §§3.1 and 10.5 specify a Central-local composite FK from Central `inventory.InventoryBatches` through `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the Central `procurement.PurchaseReceiptLines` copy. This resolves the earlier question of whether the Central inventory projection is intended to have a local FK; it is specified as one. The Branch source continues to use its own Branch-local FK, and there is no cross-database FK.
 
-Two physical-support details remain incomplete:
-- TD-17 §6.2 declares the alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the Branch-authoritative receipt-line table, but does not declare the matching candidate/unique key on the Central synchronized receipt-line copy that TD-32L's Central-local FK targets.
-- TD-17 §6.2 and TD-32C §13 preserve the one-receipt-line-to-at-most-one-batch invariant. TD-32L §3.1 lists no filtered unique index on the Central `InventoryBatches.SourcePurchaseReceiptLineId` (or another approved source-identity-scoped equivalent) to preserve that cardinality in the Central projection. The Branch-side filtered unique index is explicitly specified.
+Two physical-support details were tracked separately. The Central receipt-line candidate key gap is now resolved by TD-32C §18.6, which declares the matching alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the Central synchronized copy (and the same-receipt alternate key needed by decision lines). One item remains open:
+- TD-17 §6.2 and TD-32C §13 preserve the one-receipt-line-to-at-most-one-batch invariant. TD-32L §3.1 still lacks a filtered unique index on the Central `InventoryBatches.SourcePurchaseReceiptLineId` (or another explicitly approved source-identity-scoped equivalent) to preserve that cardinality in the Central projection. The Branch-side filtered unique index is explicitly specified.
 
-TD-14, TD-17 and TD-32C now record the Central-local relationship and its missing key/index support separately from the Branch-authoritative relationship. Before final Central package sign-off, declare the Central receipt-copy alternate key and the exact dependent uniqueness scope, or revise the Central FK/cardinality contract consistently. Do not confuse this with a cross-database FK to Branch inventory. No new key or index is approved by this note.
+TD-14, TD-17 and TD-32C record the Central-local relationship and distinguish the resolved receipt-copy alternate key from the still-open dependent uniqueness scope. Before final Central package sign-off, approve and declare the exact Central InventoryBatches dependent uniqueness scope, or revise the Central FK/cardinality contract consistently. Do not confuse this with a cross-database FK to Branch inventory. No dependent unique index is approved by this note.
 
 ## 14.33 Central InventoryBatch to StockTransferLine source-reference parity — reconciled by TD-32L §§5.2/10.5 — 2026-12-03
 
@@ -900,14 +899,14 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 |---|---|---|---|---|
 | `procurement.Suppliers` | §3.1 | Central | §2 supplier lifecycle rules; §14 status CHECK; §16 FK/delete references | Full columns, PK/unique keys, supplier-code indexes, actor FKs, rowversion and row-local constraints |
 | `procurement.SupplierReturnTerms` | §3.4 | Central | §2 return-term rules; §14 compensation/transport code CHECKs; §16 supplier FK reference | Full columns, supplier/version uniqueness, effective-period keys/indexes, immutability and nullable-term predicates |
-| `procurement.PurchaseRequests` | §4.1 | Branch request origin; Central workflow copy | §3.1 workflow rules; §14 status CHECK; §16 FK references | Branch and Central copy shapes, source identity, actor/reference FKs, status timestamps, idempotency and indexes |
-| `procurement.PurchaseRequestDecisions` | §4.2 | Central | §3.1 decision workflow; §14 decision CHECK; §16 parent FK reference | Full decision header columns, actor/time/rowversion, append-only identity, operation uniqueness and decision-state constraints |
-| `procurement.PurchaseRequestDecisionLines` | §4.2 | Central | §3.1 line outcomes; §14 line-decision CHECK | Full line columns, decision/line FK integrity and same-request validation strategy, line uniqueness and quantity/adjustment constraints |
-| `procurement.PurchaseOrders` | §5.1 | Central | §3.2 order workflow; §14 status CHECK; §10.3 PurchaseOrderRevisions; §16 FK references | Full header columns, supplier/request FK tuples, current-revision pointer support, rowversion and indexes |
-| `procurement.PurchaseReceipts` | §6.1 | Branch execution; Central synchronized projection | §4 receiving rules; §14 receipt-status CHECK; §16 FK references | Branch/Central copy columns, source identity, local header relationships, receipt numbering/status indexes and rowversion |
-| `procurement.PurchaseReceiptLines` | §6.2 | Branch execution; Central synchronized projection | §4 receiving rules; §13 Branch batch provenance; §16.2 local-FK rows; TD-24 §14.32 | Full copy shapes, exact Central receipt-copy alternate key, Central dependent filtered-unique index, quantity/cost/expiry CHECKs and composite product/unit FKs |
-| `procurement.PurchaseReceiptDecisions` | §6.3 | Central | §4 decision workflow; §14 decision/type CHECKs; §16 FK reference | Full decision header, actor/time/rowversion, idempotency, decision-state constraints and indexes |
-| `procurement.PurchaseReceiptDecisionLines` | §6.3 | Central | §4 line-decision rules; §14 decision CHECK; §16 parent FK reference | Full line columns, decision/receipt-line FK integrity and same-receipt validation strategy, line uniqueness, quantity predicates and indexes |
+| `procurement.PurchaseRequests` | §4.1 | Branch request origin; Central workflow copy | §3.1; §18.1 physical mapping; §14 status CHECK | **Closed in §18.1:** Branch/Central shapes, source identity, local Branch FK boundary, status/index/rowversion and durable synchronization idempotency |
+| `procurement.PurchaseRequestDecisions` | §4.2 | Central | §18.2 physical mapping; §14 decision CHECK | **Closed in §18.2:** full header, append-only decision identity, actor/time/rowversion, local FK, alternate key and indexes; replay protection uses TD-12 |
+| `procurement.PurchaseRequestDecisionLines` | §4.2 | Central | §18.3 physical mapping; §14 line-decision CHECK | **Closed in §18.3:** helper PurchaseRequestId, same-request composite FKs, unique line-per-decision, quantity predicate and rowversion |
+| `procurement.PurchaseOrders` | §5.1 | Central | §18.4; §10.3 revisions; §14 status CHECK | **Closed in §18.4:** full header, supplier/request FKs, current-revision composite pointer, approval actor pairing, rowversion and indexes |
+| `procurement.PurchaseReceipts` | §6.1 | Branch execution; Central synchronized projection | §18.5; §4 exception workflow; §14 receipt-status CHECK | **Closed in §18.5:** Branch/Central shapes, source identity, local/correlation FK split, Draft exception gate, status/rowversion and indexes |
+| `procurement.PurchaseReceiptLines` | §6.2 | Branch execution; Central synchronized projection | §18.6; §13 provenance; §14.32 | **Table mapping closed in §18.6:** copy shapes, Central receipt-copy alternate keys, quantity/cost CHECKs and product/unit FKs. Central InventoryBatches dependent filtered-unique index remains open in §14.32 |
+| `procurement.PurchaseReceiptDecisions` | §6.3 | Central | §18.7; §14 decision/type CHECKs | **Closed in §18.7:** full append-only header, receipt FK, alternate key, actor/time/rowversion and indexes; replay protection uses TD-12 |
+| `procurement.PurchaseReceiptDecisionLines` | §6.3 | Central | §18.8; §14 decision CHECK | **Closed in §18.8:** helper PurchaseReceiptId, same-receipt composite FKs, unique line-per-decision and approved-excess predicates |
 | `procurement.SupplierInvoices` | §7.1 | Branch registration; Central match review/approval copy | §5 invoice/match workflow; §14 invoice-status CHECK; §16 FK references | Branch/Central copy columns, source identity, normalized supplier-invoice key, amount/status predicates and indexes |
 | `procurement.SupplierInvoiceMatchLines` | §7.2 | Central | §5 three-way match rules; §14 match-status CHECK; §16 FK references | Full columns, local FK tuple strategy to invoice/PO/receipt lines, deterministic match identity, aggregate quantity/amount caps and indexes |
 | `procurement.SupplierInvoiceDiscrepancies` | §7.3 | Central | §5 discrepancy workflow; §14 discrepancy/resolution CHECKs; §16 FK references | Full columns, resolution actor/time consistency, line/header FK policy, uniqueness and query indexes |
@@ -925,5 +924,28 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 
 This matrix is an audit/navigation aid, not approval of any proposed physical column, key, index, CHECK predicate, copy shape or transaction contract. Each mapping batch must be reconciled against TD-17, TD-14, TD-12 and TD-31 and reviewed before its physical table definitions are treated as approved. No EF Core mapping, DbContext, DDL, migration or implementation authorization is created by this matrix.
 
-**2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. The remaining three batches remain open and require their own review/approval. This batch closure does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
+**2026-12-04 status update:** Procurement mapping batch 1 (Central `procurement.Suppliers` and `procurement.SupplierReturnTerms`) has been owner-approved and physically documented in TD-32C §17. Batch 2 (purchase requests, decisions, orders and receiving) is documented in TD-32C §18; its owner approval and cross-document parity are recorded in §14.40. Batches 3 and 4 remain open. This does not imply final approval of the whole Central/Branch physical package or authorize EF Core, DbContext, DDL or migrations.
 
+
+
+## 14.40 Procurement batch 2 physical mapping and source reconciliation — 2026-12-04
+
+Procurement mapping batch 2 is documented in TD-32C §18 and approved for this physical-mapping slice. The eight table shapes are `PurchaseRequests`, `PurchaseRequestDecisions`, `PurchaseRequestDecisionLines`, `PurchaseOrders`, `PurchaseReceipts`, `PurchaseReceiptLines`, `PurchaseReceiptDecisions` and `PurchaseReceiptDecisionLines`. Existing `PurchaseRequestLines` (§15.3) and `PurchaseOrderLines` (§15.8) are reused rather than duplicated.
+
+The mapping was reconciled against TD-17 §§4.1–6.3, TD-14's same-database/cross-database relationship rules, TD-12's durable Inbox/Outbox/ProcessedOperations/BranchCommands contract, TD-31's transaction/idempotency rules and TD-32C §§3–4. The reconciliation records:
+
+- Branch authority and stable GUID preservation for request/receipt copies; Central owns request/receipt decisions and PO authority.
+- Composite helper-key FKs on decision lines so each decision header and referenced line must belong to the same request/receipt.
+- Central PO revision pointer integrity through the existing PurchaseOrderRevisions composite alternate key.
+- Exceptional receipt intent is persisted as a Draft before Central approval; no submission or physical acceptance is allowed until the approval command is applied. This refines TD-17 §6.1 wording and is aligned with TD-32C §3–4.
+- Exact excess approval is recorded per receipt line; Branch alone posts accepted quantity, InventoryBatch and InventoryMovement, atomically with ProcessedOperations under the stable command OperationId. Central never writes Branch stock.
+- All local FKs use NO ACTION; Branch-side Central identifiers remain correlations, never cross-database FKs.
+- The Central receipt projection alternate key required by the Central InventoryBatch FK is now declared. The dependent Central InventoryBatches filtered-unique index/cardinality item remains open under §14.32 and is not represented as closed by this batch.
+
+The physical source columns, keys, constraints and index additions are documented. The CHECK source index and manifest are updated for the newly named row-local predicates. This is documentation-level reconciliation only; it does not verify generated SQL, deployed constraints, or SQL Server concurrency behavior.
+
+The remaining Procurement mapping batches are:
+1. Supplier invoice registration and three-way match (3 tables).
+2. Supplier returns and compensation (4 tables).
+
+The global 226-table row-by-row audit, final Central/Branch projection parity, explicit whole-package owner sign-off and SQL Server 2025 integration evidence remain separate gates. No EF Core entity/configuration, DbContext, DDL or migration is authorized.

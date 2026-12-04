@@ -218,6 +218,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 |---|---|---:|---|
 | PurchaseRequestDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseRequestDecisionId | uniqueidentifier | No | FK → PurchaseRequestDecisions |
+| PurchaseRequestId | uniqueidentifier | No | Integrity helper; same request as decision and referenced request line |
 | PurchaseRequestLineId | uniqueidentifier | No | Logical reference to request line; same Central copy |
 | ApprovedQuantity | decimal(18,3) | Yes | Required for approved/adjusted line; may be null for rejected line |
 | LineDecision | tinyint | No | Approve / Reject / Adjust |
@@ -227,7 +228,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 - Request → Lines is 1:N; request must contain at least one line before submission.
 - Request → Decisions is 1:N append-only history.
 - Decision → DecisionLines is 1:N.
-- Approved quantities cannot exceed business-approved limits; values must be non-negative and unit-compatible.
+- Approved quantities cannot exceed business-approved limits; values must be non-negative and unit-compatible. The physical mapping carries PurchaseRequestId on each decision line so composite FKs can prove that the decision and request line belong to the same request.
 - A PurchaseOrder may reference the approved request, but Central may create a purchase order without a request when the approved workflow permits it.
 
 ## 5. Central purchase orders
@@ -286,11 +287,13 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | PurchaseOrderId | uniqueidentifier | Yes | Central PO GUID; no Branch FK |
 | SupplierId | uniqueidentifier | No | Central supplier GUID; local reference only |
 | SourceBranchId | uniqueidentifier | No | Branch identity |
-| IsExceptionalReceipt | bit | No | True only with prior Central exception approval |
+| IsExceptionalReceipt | bit | No | Exceptional intent flag; a Draft intent may precede approval, but submission/physical acceptance requires prior Central approval |
 | ExceptionalApprovalId | uniqueidentifier | Yes | Central decision reference; no cross-db FK |
-| ExceptionalReason | nvarchar(500) | Yes | Required for exceptional receipt |
-| ReceivedAtUtc | datetime2(3) | No | UTC |
-| ReceivedByEmployeeId | uniqueidentifier | No | Branch employee GUID |
+| ExceptionalReason | nvarchar(500) | Yes | Required for exceptional receipt intent |
+| CreatedAtUtc | datetime2(3) | No | UTC durable intent creation time |
+| CreatedByEmployeeId | uniqueidentifier | No | Branch employee GUID who created the intent |
+| ReceivedAtUtc | datetime2(3) | Yes | UTC physical receipt time; NULL while the intent is still Draft |
+| ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee GUID who records physical receipt; NULL while Draft |
 | ReceiptStatus | tinyint | No | Draft / Submitted / PartiallyApproved / Approved / Rejected |
 | SubmittedAtUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
@@ -314,7 +317,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 **Constraints and indexes**
 - Receipt → ReceiptLines is 1:N.
-- Expose alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the Branch-authoritative receipt line. The Branch `InventoryBatches` row references this key through `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`; this enforces that the batch belongs to the same received product and unit. The Central synchronized receipt copy preserves the same `PurchaseReceiptLineId` as its source identity. TD-32L §§3.1/10.5 also specify a separate Central-local composite FK from the Central `InventoryBatches` projection to the Central receipt-line copy using the same tuple; this is not a cross-database FK. The matching alternate key on the Central copy is not yet explicitly declared; see TD-24 §14.32.
+- Expose alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the Branch-authoritative receipt line. The Branch `InventoryBatches` row references this key through `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`; this enforces that the batch belongs to the same received product and unit. The Central synchronized receipt copy preserves the same `PurchaseReceiptLineId` as its source identity and exposes the matching alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` under TD-32C §18.6. TD-32L §§3.1/10.5 specify a separate Central-local composite FK from the Central `InventoryBatches` projection to that Central receipt-line copy; this is not a cross-database FK. The dependent Central InventoryBatches filtered-unique index remains open under TD-24 §14.32.
 - One `PurchaseReceiptLine` represents exactly one physical supplier batch and can create at most one `InventoryBatch`. If the same PO line/product is physically received from distinct supplier batches, record separate `PurchaseReceiptLines` with their own quantity, cost and expiry snapshots. Each such line may reference the same `PurchaseOrderLineId`.
 - PurchaseOrderLineId is optional only for centrally approved exceptional receiving.
 - ReceivedQuantity > 0; AcceptedQuantity >= 0; ExcessQuantity >= 0; AcceptedQuantity + pending/unaccepted amount must not exceed ReceivedQuantity.
@@ -345,6 +348,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 |---|---|---:|---|
 | PurchaseReceiptDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseReceiptDecisionId | uniqueidentifier | No | FK → PurchaseReceiptDecisions |
+| PurchaseReceiptId | uniqueidentifier | No | Integrity helper; same receipt as decision and referenced receipt line |
 | PurchaseReceiptLineId | uniqueidentifier | No | Central receipt-line GUID |
 | ApprovedExcessQuantity | decimal(18,3) | No | Approved excess quantity; zero if rejected |
 | Decision | tinyint | No | Approve / Reject |
@@ -352,7 +356,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 
 **Constraints and indexes**
 - Receipt decision → decision lines is 1:N.
-- Central approval is required before excess quantity is added to sellable stock.
+- Central approval is required before excess quantity is added to sellable stock. The exact approved excess is applied in Branch with the InventoryBatch/InventoryMovement effect and ProcessedOperations idempotency in one local transaction.
 - A branch applies an authenticated approval command and records the resulting stock movement locally. Central does not directly update the Branch database.
 
 ## 7. Supplier invoices, three-way match and payments
