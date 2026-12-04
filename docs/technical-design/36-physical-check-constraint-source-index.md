@@ -118,7 +118,7 @@ L249: Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeight
 L260: | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | DiscountSourceType | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` |
 L261: | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | SalePaymentAllocationStatus | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` |
 L262: | Branch | `sales.InvoicePrintRecords.PrintType` | InvoicePrintType | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` |
-L263: | Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+L263: | Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
 L264: | Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancellationDecision | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
 L265: | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
 L266: | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |
