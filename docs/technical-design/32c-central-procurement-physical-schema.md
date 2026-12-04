@@ -896,3 +896,116 @@ The following named CHECK constraints are required in the Central authority/proj
 - CK_SupplierInvoiceDiscrepancies_ResolutionFields_Paired: (ResolutionStatus = 1 AND ResolvedByUserId IS NULL AND ResolvedAtUtc IS NULL AND ResolutionReason IS NULL) OR (ResolutionStatus IN (2,3,4) AND ResolvedByUserId IS NOT NULL AND ResolvedAtUtc IS NOT NULL AND NULLIF(LTRIM(RTRIM(ResolutionReason)), N'') IS NOT NULL).
 
 In addition to the same-parent FKs in §19.2, enforce exact receipt/PO line identity with a composite FK from SupplierInvoiceMatchLines (PurchaseReceiptLineId, PurchaseOrderLineId) to Central PurchaseReceiptLines (PurchaseReceiptLineId, PurchaseOrderLineId). The referenced tuple must be an alternate key on the Central receipt-line projection. Because exceptional receipt lines have NULL PurchaseOrderLineId, SQL composite-FK null semantics alone are insufficient: add a row-local CHECK CK_SupplierInvoiceMatchLines_POReceiptLine_Required: PurchaseOrderLineId IS NOT NULL, and the FK then proves that the chosen PO line is the PO line recorded on that exact receipt line. Also retain the FK from (PurchaseOrderId, PurchaseOrderLineId) to PurchaseOrderLines so the referenced PO line belongs to the stated order. All these constraints are Central-local and ON DELETE NO ACTION.
+
+
+## 20. Procurement batch 4 — supplier returns and compensation physical mapping — 2026-12-04
+
+This section maps the four TD-17 §8 tables. All PKs are uniqueidentifier GUIDs. Branch is authoritative for return request origin, quantity reservation, preparation and physical handover. Central owns supplier approval, supplier communication and settlement. Branch-originated SupplierReturnId, SupplierReturnLineId and SupplierReturnEventId are preserved unchanged in Central copies; these are synchronized copies, not cross-database FKs.
+
+### 20.1 procurement.SupplierReturns — Branch origin; Central synchronized workflow copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierReturnId | uniqueidentifier | No | PK; stable Branch/Central source GUID |
+| SupplierId | uniqueidentifier | No | Central supplier GUID; local FK in Central, Branch correlation/projection reference |
+| SourceBranchId | uniqueidentifier | No | Branch identity; local FK to org.Branches in Central |
+| PurchaseReceiptId | uniqueidentifier | No | Original receipt GUID; local FK to Central PurchaseReceipts in Central |
+| ReturnStatus | tinyint | No | Requested=1, UnderReview=2, Approved=3, Rejected=4, Prepared=5, HandedOver=6, Settled=7, Closed=8 |
+| RequestedByEmployeeId | uniqueidentifier | No | Branch actor GUID; local employee FK only where approved employee projection exists |
+| RequestedAtUtc | datetime2(3) | No | UTC |
+| ApprovedByUserId | uniqueidentifier | Yes | Central actor GUID; no inferred actor FK |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC |
+| CentralSupplierAgreementReference | nvarchar(200) | Yes | Supplier approval/communication reference |
+| RowVersion | rowversion | No | Mutable workflow/concurrency token |
+
+- PK PK_SupplierReturns; alternate key AK_SupplierReturns_Return_Branch on (SupplierReturnId, SourceBranchId) in both databases.
+- Branch PurchaseReceiptId and SupplierId remain Central GUID correlations unless their approved local projection is present. Central uses local NO ACTION FKs to Suppliers, Branches and PurchaseReceipts.
+- CHECK CK_SupplierReturns_ReturnStatus_Code: ReturnStatus IN (1,2,3,4,5,6,7,8), same definition in Branch and Central.
+- Index (SourceBranchId, ReturnStatus, RequestedAtUtc) and (PurchaseReceiptId, SourceBranchId).
+- The Central synchronized copy preserves source identity and advances only by newer source version; Central decision fields are owned by the Central workflow.
+
+### 20.2 procurement.SupplierReturnLines — Branch origin; Central synchronized copy
+
+Both copies contain the common business/source fields below. SourceBranchId is an additional required integrity column on the Central synchronized copy; it is not duplicated on the single-Branch source row. The Branch and Central batch FK targets differ because the Central inventory batch has a Central-generated projection PK.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierReturnLineId | uniqueidentifier | No | PK; stable Branch/Central source GUID |
+| SupplierReturnId | uniqueidentifier | No | Local FK to SupplierReturns |
+| SourceBranchId | uniqueidentifier | No | Central projection only; same-Branch composite integrity |
+| InventoryBatchId | uniqueidentifier | No | Branch batch GUID; Branch local key / Central source identity correlation |
+| PurchaseReceiptLineId | uniqueidentifier | No | Exact original receipt-line GUID |
+| ProductId | uniqueidentifier | No | Product GUID |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
+| ReturnQuantity | decimal(18,3) | No | Positive quantity in inventory base unit |
+| UnitCostSnapshot | decimal(18,3) | No | Original InventoryBatch.UnitCost snapshot |
+| ReturnReason | tinyint | No | Existing stable TD-34 values |
+| ReturnReasonDetails | nvarchar(500) | Yes | Required only for Other=7 |
+| RowVersion | rowversion | No | Branch mutable line; Central projection token |
+
+Branch keys and constraints:
+- PK PK_SupplierReturnLines; FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION.
+- Add alternate key AK_InventoryBatches_Batch_Receipt_Product_Unit to Branch inventory.InventoryBatches on (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId).
+- Composite FK FK_SupplierReturnLines_Batch_Receipt_Product_Unit from (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to that Branch InventoryBatches alternate key, ON DELETE NO ACTION. This proves the selected batch originated from the exact receipt line and that product/unit match; the existing InventoryBatches composite FK then proves that receipt line exists locally.
+- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Product/unit also uses the local (ProductId, ProductUnitId) catalogue alternate key.
+- CHECK CK_SupplierReturnLines_ReturnQuantity_Positive: ReturnQuantity > 0.
+- CHECK CK_SupplierReturnLines_UnitCostSnapshot_NonNegative: UnitCostSnapshot >= 0.
+- Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14.
+- Index (InventoryBatchId, SupplierReturnId) for active-return aggregation; index (SupplierReturnId, PurchaseReceiptLineId). No cross-database FK is created.
+
+Central projection keys and constraints:
+- Preserve source SupplierReturnLineId as the Central copy PK and InventoryBatchId as the source Branch batch GUID.
+- Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
+- Composite FK FK_SupplierReturnLines_CentralBatch_Receipt_Product_Unit from (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to the Central InventoryBatches alternate key above, ON DELETE NO ACTION. This is Central-local and proves same Branch, exact source batch, original receipt line and product/unit. It does not reference Branch tables.
+- Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; local Product/ProductUnit FKs use the Central catalogue.
+- Apply the same positive quantity, non-negative cost and reason/detail CHECK definitions in Central. The Central copy is read-only for Branch-owned quantity and handover facts.
+
+### 20.3 procurement.SupplierReturnEvents — Branch facts; Central synchronized history
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierReturnEventId | uniqueidentifier | No | PK; stable Branch/Central source GUID |
+| SupplierReturnId | uniqueidentifier | No | Local FK to SupplierReturns |
+| EventType | tinyint | No | Prepared=1, HandedOver=2, SupplierResponse=3, Completed=4 |
+| ActorEmployeeId | uniqueidentifier | No | Branch employee GUID |
+| OccurredAtUtc | datetime2(3) | No | UTC event time |
+| Notes | nvarchar(1000) | Yes | Event notes |
+| DocumentReference | nvarchar(500) | Yes | Protected document/object reference |
+| RowVersion | rowversion | No | Source/projection concurrency token |
+
+- PK PK_SupplierReturnEvents; local FK SupplierReturnId → SupplierReturns, ON DELETE NO ACTION.
+- CHECK CK_SupplierReturnEvents_EventType_Code: EventType IN (1,2,3,4).
+- Index (SupplierReturnId, OccurredAtUtc); append-only events, stable event GUIDs and TD-12 Inbox/ProcessedOperations replay protection.
+- Central stores the same event GUID and source facts in its synchronized history copy. No Branch employee FK is inferred in Central beyond the approved actor mapping.
+
+### 20.4 procurement.SupplierReturnSettlements — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierReturnSettlementId | uniqueidentifier | No | PK; UUID v4 |
+| SupplierReturnId | uniqueidentifier | No | FK → Central SupplierReturns |
+| CompensationMethod | tinyint | No | Refund=1, Replacement=2, CreditNote=3, AgreedPerCase=4 |
+| SettlementAmount | decimal(18,3) | Yes | Method-dependent JOD amount |
+| SupplierReference | nvarchar(150) | Yes | Supplier refund/credit/replacement reference; preserve accepted text |
+| SettledAtUtc | datetime2(3) | Yes | UTC confirmation time |
+| ConfirmedByUserId | uniqueidentifier | Yes | Central actor GUID; no inferred actor FK |
+| SettlementStatus | tinyint | No | Pending=1, Confirmed=2, Failed=3 |
+| RowVersion | rowversion | No | Mutable settlement/concurrency token |
+
+- PK PK_SupplierReturnSettlements; FK SupplierReturnId → Central SupplierReturns, ON DELETE NO ACTION.
+- CHECK CK_SupplierReturnSettlements_CompensationMethod_Code: CompensationMethod IN (1,2,3,4).
+- CHECK CK_SupplierReturnSettlements_SettlementStatus_Code: SettlementStatus IN (1,2,3).
+- CHECK CK_SupplierReturnSettlements_SettlementAmount_ByMethod: ((CompensationMethod IN (1,3) AND SettlementAmount IS NOT NULL AND SettlementAmount > 0) OR (CompensationMethod = 2 AND SettlementAmount IS NULL) OR (CompensationMethod = 4 AND (SettlementAmount IS NULL OR SettlementAmount > 0))).
+- CHECK CK_SupplierReturnSettlements_Confirmed_RequiresEvidence: (SettlementStatus <> 2 OR (NULLIF(LTRIM(RTRIM(SupplierReference)), N'') IS NOT NULL AND SettledAtUtc IS NOT NULL AND ConfirmedByUserId IS NOT NULL)).
+- Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope.
+- Confirming a settlement and transitioning the parent return to Settled are one Central transaction. Application validation rejects whitespace-only SupplierReference values including non-ASCII whitespace; preserve accepted text exactly.
+
+### 20.5 Transaction, concurrency and lifecycle contract
+
+- Branch validates SupplierReturn.PurchaseReceiptId against every line's receipt lineage; all lines must belong to the same source receipt and supplier as the return header.
+- A return line is eligible only when its batch has a valid original PurchaseReceiptLineId and the exact composite FK succeeds. ProductId/ProductUnitId are the inventory base-unit tuple and cannot be substituted.
+- Active return quantity is the sum of lines under Requested, UnderReview, Approved and Prepared returns. The Branch transaction locks the batch and all its balance rows, recalculates ledger-backed available quantity and active return reservations, then writes the request and its lines atomically.
+- Available stock for POS sales, online reservations, transfers, disposal and supplier returns must exclude active supplier-return reservations. A competing stock issue cannot spend quantity already reserved for a supplier return.
+- Physical handover posts one immutable SupplierReturn stock-issue movement for each affected batch/location and changes the return status to HandedOver in the same Branch transaction. Rejection releases the active reservation in the same transaction as its status transition. Duplicate handover/decision commands are replay-safe and cannot post another movement.
+- All local FKs use NO ACTION. No cross-database FK is introduced. All quantities are in inventory base units; no cost revaluation or weighted-average cost is performed by a supplier return.
+- This is physical design documentation only. SQL Server 2025 locking, concurrent POS/return/reservation races, idempotent command replay, Central projection ordering and recovery tests remain mandatory evidence gates.

@@ -963,3 +963,18 @@ TD-32C §19 maps the three batch-3 tables:
 Reconciliation boundaries: no cross-database FKs; all Central FKs use NO ACTION; invoice/PO/receipt currency must agree; no unapproved price/quantity tolerance is assumed; one invoice line may split across multiple receipt lines; aggregate matched quantity cannot exceed invoice, receipt or remaining PO quantities. Central serializes aggregate validation and approval under row-version concurrency. Approval and payment remain blocked while any invoice line lacks valid PO/receipt coverage or an unresolved discrepancy remains.
 
 This is a documentation-level physical mapping. TD-36/TD-37 CHECK source-index and manifest parity must be refreshed before merge. SQL Server enforcement, concurrency behavior and integration tests remain implementation evidence gates. Procurement batch 4 (supplier returns and compensation), the dependent Central InventoryBatches filtered-unique index and the final 226-table Central/Branch audit remain open. No EF Core, DbContext, DDL or migration is authorized.
+
+
+## 14.42 Procurement batch 4 — supplier returns and compensation — 2026-12-04
+
+Owner approval: the four Batch 4 recommendations are accepted. TD-32C §20 now maps all four Procurement tables in the supplier-return group: SupplierReturns, SupplierReturnLines, SupplierReturnEvents and SupplierReturnSettlements.
+
+The physical reconciliation records:
+- Stable Branch source GUIDs are preserved in Central synchronized copies; Branch owns physical stock and return handover, while Central owns supplier approval and compensation settlement.
+- Branch and Central enforce exact return-line provenance using composite tuples that bind InventoryBatchId, PurchaseReceiptLineId, ProductId and ProductUnitId to the same source batch. The Central tuple includes SourceBranchId and points only to the Central InventoryBatches projection.
+- Return quantity is calculated in inventory base units from ledger-backed batch/location balances, excluding reserved, quarantined and other unavailable quantities, then subtracting active supplier-return request reservations. Prior sales, transfers, disposal and completed supplier-return handovers are already reflected in OnHand and are not deducted twice.
+- Active return reservations cover Requested, UnderReview, Approved and Prepared. All stock-issue/reservation paths serialize against the same batch lock and include these reservations. Handover movement plus HandedOver status, and reservation release plus rejection/cancellation, are atomic Branch transactions.
+- SettlementAmount is positive and required for Refund/CreditNote, NULL for Replacement, and optional-positive for AgreedPerCase. Confirmed settlement requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId.
+- Named CHECK source-index/manifest parity is updated for all new row-local constraints. All local FKs use NO ACTION; no cross-database FK is introduced.
+
+This closes the Procurement batch-4 documentation mapping only. The dependent Central InventoryBatches filtered-unique index, global 226-table Central/Branch physical audit, final package approval and SQL Server 2025 concurrency/integration evidence remain open. No EF Core mapping, DbContext, DDL or migration is authorized.
