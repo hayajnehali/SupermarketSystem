@@ -949,3 +949,17 @@ The remaining Procurement mapping batches are:
 2. Supplier returns and compensation (4 tables).
 
 The global 226-table row-by-row audit, final Central/Branch projection parity, explicit whole-package owner sign-off and SQL Server 2025 integration evidence remain separate gates. No EF Core entity/configuration, DbContext, DDL or migration is authorized.
+
+
+## 14.41 Procurement batch 3 — supplier invoice and strict three-way match — 2026-12-04
+
+Owner approval: strict three-way matching is mandatory. An invoice line is eligible for approval only when matched to an approved PurchaseOrderLine and an actual PurchaseReceiptLine. A PurchaseReceiptLine with NULL PurchaseOrderLineId (exceptional receiving) is ineligible, even if its exceptional receipt was centrally approved. Such invoice content is recorded as a discrepancy and cannot be used to authorize payment or be reclassified as a three-way match.
+
+TD-32C §19 maps the three batch-3 tables:
+- SupplierInvoices — Branch registration origin with stable Central approval projection; normalized supplier invoice duplicate key, status/approval consistency and immutable source identity.
+- SupplierInvoiceMatchLines — Central; same-parent composite FKs to invoice line, approved PO line and actual receipt line; positive matched quantity; unique match tuple; aggregate quantity caps enforced transactionally.
+- SupplierInvoiceDiscrepancies — Central; header/optional line discrepancy, controlled type/status values, resolution actor/time/reason consistency and open-discrepancy index.
+
+Reconciliation boundaries: no cross-database FKs; all Central FKs use NO ACTION; invoice/PO/receipt currency must agree; no unapproved price/quantity tolerance is assumed; one invoice line may split across multiple receipt lines; aggregate matched quantity cannot exceed invoice, receipt or remaining PO quantities. Central serializes aggregate validation and approval under row-version concurrency. Approval and payment remain blocked while any invoice line lacks valid PO/receipt coverage or an unresolved discrepancy remains.
+
+This is a documentation-level physical mapping. TD-36/TD-37 CHECK source-index and manifest parity must be refreshed before merge. SQL Server enforcement, concurrency behavior and integration tests remain implementation evidence gates. Procurement batch 4 (supplier returns and compensation), the dependent Central InventoryBatches filtered-unique index and the final 226-table Central/Branch audit remain open. No EF Core, DbContext, DDL or migration is authorized.
