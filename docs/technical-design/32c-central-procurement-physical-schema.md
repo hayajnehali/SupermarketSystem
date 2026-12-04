@@ -656,7 +656,10 @@ This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.
 | IsExceptionalReceipt | bit | No | Exceptional intent flag; see approval gate below |
 | ExceptionalApprovalId | uniqueidentifier | Yes | Central decision GUID; Branch correlation, not a cross-database FK |
 | ExceptionalReason | nvarchar(500) | Yes | Required for exceptional intent |
-| ReceivedAtUtc | datetime2(3) | No | UTC physical receipt time; draft intent timestamp is not evidence of physical acceptance |
+| CreatedAtUtc | datetime2(3) | No | UTC durable receipt-intent creation time |
+| CreatedByEmployeeId | uniqueidentifier | No | Branch employee GUID who created the intent; no inferred actor FK |
+| ReceivedAtUtc | datetime2(3) | Yes | UTC physical receipt time; NULL while the record is only a Draft intent |
+| ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee GUID who records physical receipt; NULL while Draft; no inferred actor FK |
 | ReceivedByEmployeeId | uniqueidentifier | No | Branch employee GUID; no inferred actor FK |
 | ReceiptStatus | tinyint | No | Draft=1; Submitted=2; PartiallyApproved=3; Approved=4; Rejected=5 |
 | SubmittedAtUtc | datetime2(3) | Yes | UTC submission time |
@@ -671,6 +674,8 @@ This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.
 - CHECK: `CK_PurchaseReceipts_ExceptionalReason_Required`: `IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL`.
 - CHECK: `CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission`: `IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL`. This permits a durable Draft intent to be created before Central approval, but prevents an exceptional receipt from being submitted/physically accepted until the Central approval ID is present.
 - CHECK: `CK_PurchaseReceipts_ApprovalId_OnlyForExceptional`: `ExceptionalApprovalId IS NULL OR IsExceptionalReceipt = 1`.
+- CHECK: `CK_PurchaseReceipts_PhysicalReceiptActorTimestamp_Paired`: `(ReceivedAtUtc IS NULL AND ReceivedByEmployeeId IS NULL) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
+- CHECK: `CK_PurchaseReceipts_PhysicalReceipt_RequiredForSubmitted`: `ReceiptStatus IN (1,5) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
 - Indexes: `IX_PurchaseReceipts_SourceBranch_Status_ReceivedAtUtc` on `(SourceBranchId, ReceiptStatus, ReceivedAtUtc)`; `IX_PurchaseReceipts_PurchaseOrderId` on `PurchaseOrderId`.
 - Exceptional workflow: Branch first persists a Draft receipt-intent header only, with stable GUID and an Outbox event. The intent records CreatedAtUtc/CreatedByEmployeeId; physical receipt time/employee and PurchaseReceiptLines are added only after approval is applied and goods are physically received. Central records an append-only ExceptionalReceipt decision against that stable receipt ID and sends an authenticated BranchCommand. Branch applies the approval idempotently, sets ExceptionalApprovalId, and only then permits transition to Submitted/physical acceptance. This refines TD-17 §6.1's shorthand “prior approval”: the prior approval is required before submission/acceptance, not before the durable Draft intent.
 - Normal receipt submission requires an Approved PO and a current approved PO revision. Exceptional receipt intent is allowed without a PO only through the Central approval path. A stale PO revision cannot authorize new receiving.
