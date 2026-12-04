@@ -390,6 +390,87 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Every_inventory_table_must_have_a_detailed_physical_schema_heading()
+    {
+        var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
+        var tableNames = Regex.Matches(
+                File.ReadAllText(inventoryPath),
+                @"^\|\s*`(?<table>[a-z]+\.[A-Za-z][A-Za-z0-9_]*)`\s*\|",
+                RegexOptions.Multiline)
+            .Select(match => match.Groups["table"].Value)
+            .ToArray();
+
+        Assert.Equal(226, tableNames.Length);
+
+        var physicalDocuments = new[]
+        {
+            "docs/technical-design/12-sql-server-durable-messaging-schema.md",
+            "docs/technical-design/15-organization-access-detailed-schema.md",
+            "docs/technical-design/16-product-catalog-detailed-schema.md",
+            "docs/technical-design/17-procurement-detailed-schema.md",
+            "docs/technical-design/18-inventory-stock-detailed-schema.md",
+            "docs/technical-design/19-pricing-promotions-detailed-schema.md",
+            "docs/technical-design/20-pos-sales-returns-detailed-schema.md",
+            "docs/technical-design/21-payments-refunds-detailed-schema.md",
+            "docs/technical-design/22-online-crm-fulfillment-detailed-schema.md",
+            "docs/technical-design/23-operations-maintenance-alerts-audit-reporting-schema.md",
+            "docs/technical-design/32a-central-identity-organization-physical-schema.md",
+            "docs/technical-design/32b-central-product-catalog-physical-schema.md",
+            "docs/technical-design/32c-central-procurement-physical-schema.md",
+            "docs/technical-design/32d-branch-access-offline-physical-schema.md",
+            "docs/technical-design/32e-branch-inventory-physical-schema.md",
+            "docs/technical-design/32f-central-pricing-promotions-physical-schema.md",
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md",
+            "docs/technical-design/32h-payments-refunds-physical-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md",
+            "docs/technical-design/32k-bilingual-product-catalog-physical-schema.md",
+            "docs/technical-design/32l-central-inventory-physical-schema.md",
+            "docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md"
+        };
+
+        var physicalTableHeadings = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var relativePath in physicalDocuments)
+        {
+            var fullPath = FullPath(relativePath);
+            Assert.True(File.Exists(fullPath), $"Physical schema document is missing: {relativePath}");
+
+            foreach (var line in File.ReadLines(fullPath))
+            {
+                if (!Regex.IsMatch(line, @"^#{2,4}\s"))
+                    continue;
+
+                string? currentSchema = null;
+                foreach (Match match in Regex.Matches(
+                             line,
+                             @"`(?<name>[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*)?)`"))
+                {
+                    var name = match.Groups["name"].Value;
+                    var separatorIndex = name.IndexOf('.');
+                    if (separatorIndex >= 0)
+                    {
+                        currentSchema = name[..separatorIndex];
+                        physicalTableHeadings.Add(name);
+                    }
+                    else if (currentSchema is not null && char.IsUpper(name[0]))
+                    {
+                        physicalTableHeadings.Add($"{currentSchema}.{name}");
+                    }
+                }
+            }
+        }
+
+        var missingTables = tableNames
+            .Where(tableName => !physicalTableHeadings.Contains(tableName))
+            .OrderBy(tableName => tableName, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            missingTables.Length == 0,
+            $"Inventory tables without a detailed physical schema heading: {string.Join(", ", missingTables)}");
+    }
+
+    [Fact]
     public void All_226_inventory_tables_must_be_covered_by_physical_schema_documents()
     {
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
