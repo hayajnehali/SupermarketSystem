@@ -240,7 +240,7 @@ The owner approved and this package reconciles the previously missing Product Ca
 - ProductMedia now has explicit `ContentType nvarchar(100) NOT NULL`, `SizeBytes bigint NOT NULL` with `SizeBytes > 0`, `Sha256Hash binary(32) NOT NULL`, and `OriginalFileName nvarchar(255) NULL`. MediaType Image=1 remains separate from the concrete MIME type.
 - TD-35 and TD-40 record the physical code/predicate parity mapping.
 
-This closes the Product Catalog documentation/design gaps for numeric codes and media metadata. It does not establish Domain enum implementations, EF mappings, SQL CHECK constraints, DbContexts, migrations, upload-service limits or SQL Server execution evidence. The next detailed design group is Suppliers and Procurement (TD-17 / TD-32C), while the complete Central and Branch physical-schema approval gate remains in force.
+This closes the Product Catalog documentation/design gaps for numeric codes and media metadata. It does not establish Domain enum implementations, EF mappings, SQL CHECK constraints, DbContexts, migrations, upload-service limits or SQL Server execution evidence. The Suppliers and Procurement design group (TD-17 / TD-32C) was subsequently completed in four owner-approved physical-mapping batches in TD-32C §§17–20 and reconciled in TD-24 §§14.39–14.42. The complete Central and Branch physical-schema approval gate remains in force.
 
 
 ## 14. POS / Sales / Returns physical reconciliation — 2026-12-02
