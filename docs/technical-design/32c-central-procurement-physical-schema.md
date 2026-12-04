@@ -921,7 +921,6 @@ This section maps the four TD-17 §8 tables. All PKs are uniqueidentifier GUIDs.
 - PK PK_SupplierReturns; alternate key AK_SupplierReturns_Return_Branch on (SupplierReturnId, SourceBranchId) in both databases.
 - Branch PurchaseReceiptId and SupplierId remain Central GUID correlations unless their approved local projection is present. Central uses local NO ACTION FKs to Suppliers, Branches and PurchaseReceipts.
 - CHECK CK_SupplierReturns_ReturnStatus_Code: ReturnStatus IN (1,2,3,4,5,6,7,8), same definition in Branch and Central.
-- CHECK CK_SupplierReturns_ApprovalActorTimestamp_Paired: (ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL).
 - Index (SourceBranchId, ReturnStatus, RequestedAtUtc) and (PurchaseReceiptId, SourceBranchId).
 - The Central synchronized copy preserves source identity and advances only by newer source version; Central decision fields are owned by the Central workflow.
 
@@ -997,7 +996,7 @@ Central projection keys and constraints:
 - CHECK CK_SupplierReturnSettlements_CompensationMethod_Code: CompensationMethod IN (1,2,3,4).
 - CHECK CK_SupplierReturnSettlements_SettlementStatus_Code: SettlementStatus IN (1,2,3).
 - CHECK CK_SupplierReturnSettlements_SettlementAmount_ByMethod: ((CompensationMethod IN (1,3) AND SettlementAmount IS NOT NULL AND SettlementAmount > 0) OR (CompensationMethod = 2 AND SettlementAmount IS NULL) OR (CompensationMethod = 4 AND (SettlementAmount IS NULL OR SettlementAmount > 0))).
-- CHECK CK_SupplierReturnSettlements_Confirmed_RequiresEvidence: (SettlementStatus = 2 AND NULLIF(LTRIM(RTRIM(SupplierReference)), N'') IS NOT NULL AND SettledAtUtc IS NOT NULL AND ConfirmedByUserId IS NOT NULL) OR (SettlementStatus IN (1,3) AND SettledAtUtc IS NULL AND ConfirmedByUserId IS NULL).
+- CHECK CK_SupplierReturnSettlements_Confirmed_RequiresEvidence: (SettlementStatus <> 2 OR (NULLIF(LTRIM(RTRIM(SupplierReference)), N'') IS NOT NULL AND SettledAtUtc IS NOT NULL AND ConfirmedByUserId IS NOT NULL)).
 - Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope.
 - Confirming a settlement and transitioning the parent return to Settled are one Central transaction. Application validation rejects whitespace-only SupplierReference values including non-ASCII whitespace; preserve accepted text exactly.
 
@@ -1007,6 +1006,6 @@ Central projection keys and constraints:
 - A return line is eligible only when its batch has a valid original PurchaseReceiptLineId and the exact composite FK succeeds. ProductId/ProductUnitId are the inventory base-unit tuple and cannot be substituted.
 - Active return quantity is the sum of lines under Requested, UnderReview, Approved and Prepared returns. The Branch transaction locks the batch and all its balance rows, recalculates ledger-backed available quantity and active return reservations, then writes the request and its lines atomically.
 - Available stock for POS sales, online reservations, transfers, disposal and supplier returns must exclude active supplier-return reservations. A competing stock issue cannot spend quantity already reserved for a supplier return.
-- Physical handover posts one immutable SupplierReturn stock-issue movement for each affected batch/location and changes the return status to HandedOver in the same Branch transaction. Rejection/cancellation releases the active reservation in the same transaction as its terminal status transition. Duplicate handover/decision commands are replay-safe and cannot post another movement.
+- Physical handover posts one immutable SupplierReturn stock-issue movement for each affected batch/location and changes the return status to HandedOver in the same Branch transaction. Rejection releases the active reservation in the same transaction as its status transition. Duplicate handover/decision commands are replay-safe and cannot post another movement.
 - All local FKs use NO ACTION. No cross-database FK is introduced. All quantities are in inventory base units; no cost revaluation or weighted-average cost is performed by a supplier return.
 - This is physical design documentation only. SQL Server 2025 locking, concurrent POS/return/reservation races, idempotent command replay, Central projection ordering and recovery tests remain mandatory evidence gates.
