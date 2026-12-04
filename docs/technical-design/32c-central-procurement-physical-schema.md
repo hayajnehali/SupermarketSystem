@@ -878,3 +878,21 @@ No tolerance is silently assumed for price, quantity, tax or rounding. Invoice t
 ### 19.5 Batch 3 delete behavior and closure boundary
 
 All FKs in §19 are Central-local and ON DELETE NO ACTION; EF Core must use DeleteBehavior.NoAction. Branch-to-Central identifiers remain correlation GUIDs, never cross-database FKs. This batch does not close remaining supplier-return mappings, the dependent Central InventoryBatches filtered-unique index in TD-24 §14.32, or the global 226-table physical parity gate. No EF Core mapping, DbContext, DDL or migration is authorized by this batch.
+
+
+### 19.6 Named row-local CHECK constraints and receipt-to-PO identity
+
+The following named CHECK constraints are required in the Central authority/projection and, for invoice source fields, in the Branch-originating invoice table as applicable:
+
+- CK_SupplierInvoices_InvoiceStatus_Code: InvoiceStatus IN (1,2,3,4,5).
+- CK_SupplierInvoices_Subtotal_NonNegative: Subtotal >= 0.
+- CK_SupplierInvoices_TotalAmount_Positive: TotalAmount > 0.
+- CK_SupplierInvoices_ApprovalActorTimestamp_Paired: (ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL).
+- CK_SupplierInvoiceMatchLines_MatchedQuantity_Positive: MatchedQuantity > 0.
+- CK_SupplierInvoiceMatchLines_MatchedUnitPrice_NonNegative: MatchedUnitPrice >= 0.
+- CK_SupplierInvoiceMatchLines_MatchStatus_Code: MatchStatus IN (1,2,3,4).
+- CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code: DiscrepancyType IN (1,2,3,4).
+- CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code: ResolutionStatus IN (1,2,3,4).
+- CK_SupplierInvoiceDiscrepancies_ResolutionFields_Paired: (ResolutionStatus = 1 AND ResolvedByUserId IS NULL AND ResolvedAtUtc IS NULL AND ResolutionReason IS NULL) OR (ResolutionStatus IN (2,3,4) AND ResolvedByUserId IS NOT NULL AND ResolvedAtUtc IS NOT NULL AND NULLIF(LTRIM(RTRIM(ResolutionReason)), N'') IS NOT NULL).
+
+In addition to the same-parent FKs in §19.2, enforce exact receipt/PO line identity with a composite FK from SupplierInvoiceMatchLines (PurchaseReceiptLineId, PurchaseOrderLineId) to Central PurchaseReceiptLines (PurchaseReceiptLineId, PurchaseOrderLineId). The referenced tuple must be an alternate key on the Central receipt-line projection. Because exceptional receipt lines have NULL PurchaseOrderLineId, SQL composite-FK null semantics alone are insufficient: add a row-local CHECK CK_SupplierInvoiceMatchLines_POReceiptLine_Required: PurchaseOrderLineId IS NOT NULL, and the FK then proves that the chosen PO line is the PO line recorded on that exact receipt line. Also retain the FK from (PurchaseOrderId, PurchaseOrderLineId) to PurchaseOrderLines so the referenced PO line belongs to the stated order. All these constraints are Central-local and ON DELETE NO ACTION.
