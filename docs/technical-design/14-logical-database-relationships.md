@@ -543,6 +543,17 @@ The following local relationships make the newly completed physical table mappin
 | `sales.SalesInvoiceDiscounts` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Branch-local composite FK (SalesInvoiceDiscountId, SalesInvoiceId); Central projection uses the corresponding Central-local composite FK. |
 | `sales.SalesInvoiceLines` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Branch-local composite FK (SalesInvoiceLineId, SalesInvoiceId); Central projection uses the corresponding Central-local composite FK. Both FKs ensure the discount and allocated invoice line belong to the same invoice. |
 
+| `procurement.PurchaseRequests` | `procurement.PurchaseRequestLines` | 1:N | Branch authority and Central workflow copy; each database has local header/line FK and composite alternate key (PurchaseRequestId, PurchaseRequestLineId) for same-request decision integrity. |
+| `procurement.PurchaseRequests` | `procurement.PurchaseRequestDecisions` | 1:N | Central-local FK; decisions are append-only history. |
+| `procurement.PurchaseRequestDecisions` / `procurement.PurchaseRequestLines` | `procurement.PurchaseRequestDecisionLines` | 1:N from each parent | Central composite FKs include PurchaseRequestId on both relationships, proving the decision and request line belong to the same request. |
+| `procurement.Suppliers` / `procurement.PurchaseRequests` | `procurement.PurchaseOrders` | 1:N | Central-local Supplier FK and optional PurchaseRequest FK; a request may be fulfilled by multiple POs, and an authorized PO may have no request. |
+| `procurement.PurchaseOrderRevisions` | `procurement.PurchaseOrders` | 1:0..1 current pointer | Central composite FK (PurchaseOrderId, CurrentRevisionNumber) to the revision alternate key; NULL only while Draft. |
+| `procurement.PurchaseOrders` | `procurement.PurchaseReceipts` | 1:N | Central PO FK on synchronized copy; Branch PurchaseOrderId is a GUID correlation only. Exceptional Draft receipt intent may exist before approval; submission/physical acceptance is blocked until Central approval is applied. |
+| `procurement.PurchaseReceipts` | `procurement.PurchaseReceiptLines` | 1:N | Branch authority and Central synchronized copy; each database has a local header/line FK and same-receipt alternate key. |
+| `procurement.PurchaseReceiptDecisions` / `procurement.PurchaseReceiptLines` | `procurement.PurchaseReceiptDecisionLines` | 1:N from each parent | Central composite FKs include PurchaseReceiptId on both relationships, proving the decision and receipt line belong to the same receipt. |
+
+The Procurement request/order/receiving relationships above were reconciled against TD-32C §18 on 2026-12-04. Branch-to-Central request/receipt identifiers remain correlations; every SQL FK listed is local to the database containing both rows. Composite helper-key FKs prevent decision lines from pointing across different request/receipt aggregates.
+
 ### 19.1 Status of historical relationship risks in §13
 
 The older §13 list is retained as historical context. Its current disposition is:
