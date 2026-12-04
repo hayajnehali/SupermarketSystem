@@ -443,6 +443,45 @@ public sealed class ArchitectureRulesTests
         Assert.Empty(missingTables);
     }
 
+
+    [Fact]
+    public void Physical_check_manifest_source_lines_must_reference_their_named_constraints()
+    {
+        var manifestPath = FullPath("docs/technical-design/37-physical-check-source-manifest.csv");
+        var manifestLines = File.ReadAllLines(manifestPath);
+
+        Assert.True(manifestLines.Length > 1, "The physical CHECK source manifest must contain data rows.");
+
+        var validatedRows = 0;
+        foreach (var line in manifestLines.Skip(1).Where(line => !string.IsNullOrWhiteSpace(line)))
+        {
+            var match = Regex.Match(
+                line,
+                "^\\\"(?<document>[^\\\"]+)\\\",\\\"(?<path>[^\\\"]+)\\\",\\\"(?<line>\\d+)\\\",\\\"(?<constraint>[^\\\"]+)\\\"");
+
+            Assert.True(match.Success, $"Invalid physical CHECK manifest row: {line}");
+
+            var sourcePath = match.Groups["path"].Value;
+            var constraintName = match.Groups["constraint"].Value;
+            var sourceLineNumber = int.Parse(
+                match.Groups["line"].Value,
+                System.Globalization.CultureInfo.InvariantCulture);
+            var fullSourcePath = FullPath(sourcePath);
+
+            Assert.True(File.Exists(fullSourcePath), $"Physical CHECK source document is missing: {sourcePath}");
+
+            var sourceLines = File.ReadAllLines(fullSourcePath);
+            Assert.InRange(sourceLineNumber, 1, sourceLines.Length);
+            Assert.Contains(
+                constraintName,
+                sourceLines[sourceLineNumber - 1]);
+
+            validatedRows++;
+        }
+
+        Assert.True(validatedRows > 0, "No physical CHECK manifest rows were validated.");
+    }
+
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
     {
         var projectPath = FullPath(projectRelativePath);
