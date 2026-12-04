@@ -370,3 +370,18 @@ The following named row-local CHECK constraints were added in TD-32C §18. They 
 - TD-32C L754: `CK_PurchaseReceiptDecisionLines_Decision_Code` — `Decision IN (1,2)`.
 - TD-32C L755: `CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative` — `ApprovedExcessQuantity >= 0`.
 - TD-32C L756: `CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero` — `Decision <> 2 OR ApprovedExcessQuantity = 0`.
+
+
+## 8. Procurement batch 3 non-code source additions — 2026-12-04
+
+TD-32C §19.6 introduces the following row-local integrity constraints. Code allowlists for invoice status, match status, discrepancy type and resolution status are already represented in the TD-34 code catalogue and the TD-36 code index above; the entries below cover non-code checks and the strict-match row-local guard.
+
+- TD-32C L888: CK_SupplierInvoices_Subtotal_NonNegative — Subtotal >= 0.
+- TD-32C L889: CK_SupplierInvoices_TotalAmount_Positive — TotalAmount > 0.
+- TD-32C L890: CK_SupplierInvoices_ApprovalActorTimestamp_Paired — (ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL).
+- TD-32C L891: CK_SupplierInvoiceMatchLines_MatchedQuantity_Positive — MatchedQuantity > 0.
+- TD-32C L892: CK_SupplierInvoiceMatchLines_MatchedUnitPrice_NonNegative — MatchedUnitPrice >= 0.
+- TD-32C L896: CK_SupplierInvoiceDiscrepancies_ResolutionFields_Paired — Open discrepancies have no resolution fields; terminal statuses require actor, timestamp and non-empty reason.
+- TD-32C L898: CK_SupplierInvoiceMatchLines_POReceiptLine_Required — PurchaseOrderLineId IS NOT NULL; exceptional receipt lines are not eligible for three-way match.
+
+The match-line CHECK is paired with a Central-local composite FK to the exact PurchaseReceiptLine/ PurchaseOrderLine tuple, preventing a match from pairing an invoice to a different PO line than the one recorded on the physical receipt. These are source declarations only, not evidence of deployed SQL Server constraints.
