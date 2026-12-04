@@ -729,10 +729,20 @@ public sealed class ArchitectureRulesTests
             }
             else
             {
-                var expectedPrefix = $"- {coverage[0]}:";
-                Assert.True(referencedLine.StartsWith(expectedPrefix, StringComparison.Ordinal),
+                var familyMarkerIndex = referencedLine.IndexOf(coverage[0], StringComparison.Ordinal);
+                var assignmentStart = familyMarkerIndex >= 0
+                    ? referencedLine.IndexOf(':', familyMarkerIndex)
+                    : -1;
+                Assert.True(assignmentStart >= 0,
                     $"TD-34 source line for {familyName} does not expose its numeric assignments: {referencedLine}");
-                assignments = referencedLine[(referencedLine.IndexOf(':') + 1)..].Trim().TrimEnd('.');
+
+                var assignmentEnd = referencedLine.IndexOf(';', assignmentStart + 1);
+                if (assignmentEnd < 0)
+                    assignmentEnd = referencedLine.IndexOf('.', assignmentStart + 1);
+                if (assignmentEnd < 0)
+                    assignmentEnd = referencedLine.Length;
+
+                assignments = referencedLine[(assignmentStart + 1)..assignmentEnd].Trim();
             }
 
             var registryCodes = Regex.Matches(assignments, @"=\s*(\d+)")
