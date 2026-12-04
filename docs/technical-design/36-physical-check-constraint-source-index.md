@@ -391,10 +391,9 @@ The match-line CHECK is paired with a Central-local composite FK to the exact Pu
 
 TD-32C §20 introduces the following row-local integrity constraints. The existing SupplierReturnStatus, SupplierReturnEventType, SupplierReturnCompensationMethod and SupplierReturnSettlementStatus allowlists remain in the code index above.
 
-- TD-32C L924: CK_SupplierReturns_ApprovalActorTimestamp_Paired — approval actor and timestamp are both NULL or both non-NULL.
-- TD-32C L952: CK_SupplierReturnLines_ReturnQuantity_Positive — ReturnQuantity > 0.
-- TD-32C L953: CK_SupplierReturnLines_UnitCostSnapshot_NonNegative — UnitCostSnapshot >= 0.
-- TD-32C L999: CK_SupplierReturnSettlements_SettlementAmount_ByMethod — Refund/CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
-- TD-32C L1000: CK_SupplierReturnSettlements_Confirmed_RequiresEvidence — Confirmed requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId; Pending/Failed require confirmation actor/time to remain NULL.
+- TD-32C L951: CK_SupplierReturnLines_ReturnQuantity_Positive — ReturnQuantity > 0.
+- TD-32C L952: CK_SupplierReturnLines_UnitCostSnapshot_NonNegative — UnitCostSnapshot >= 0.
+- TD-32C L998: CK_SupplierReturnSettlements_SettlementAmount_ByMethod — Refund/CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
+- TD-32C L999: CK_SupplierReturnSettlements_Confirmed_RequiresEvidence — Confirmed requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId.
 
 The quantity-availability rule is aggregate and concurrent, not a CHECK constraint. It is enforced by the Branch batch-level transaction/locking contract in TD-32C §20.5 and TD-32E §13. These are source declarations only, not evidence of deployed SQL Server constraints.
