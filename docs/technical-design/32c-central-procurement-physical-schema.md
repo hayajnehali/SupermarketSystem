@@ -926,13 +926,13 @@ This section maps the four TD-17 §8 tables. All PKs are uniqueidentifier GUIDs.
 
 ### 20.2 procurement.SupplierReturnLines — Branch origin; Central synchronized copy
 
-Both copies contain the following business/source fields; the Branch and Central batch FK targets differ because the Central inventory batch has a Central-generated projection PK.
+Both copies contain the common business/source fields below. SourceBranchId is an additional required integrity column on the Central synchronized copy; it is not duplicated on the single-Branch source row. The Branch and Central batch FK targets differ because the Central inventory batch has a Central-generated projection PK.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SupplierReturnLineId | uniqueidentifier | No | PK; stable Branch/Central source GUID |
 | SupplierReturnId | uniqueidentifier | No | Local FK to SupplierReturns |
-| SourceBranchId | uniqueidentifier | No | Required on Central projection for same-Branch composite integrity |
+| SourceBranchId | uniqueidentifier | No | Central projection only; same-Branch composite integrity |
 | InventoryBatchId | uniqueidentifier | No | Branch batch GUID; Branch local key / Central source identity correlation |
 | PurchaseReceiptLineId | uniqueidentifier | No | Exact original receipt-line GUID |
 | ProductId | uniqueidentifier | No | Product GUID |
@@ -947,7 +947,7 @@ Branch keys and constraints:
 - PK PK_SupplierReturnLines; FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION.
 - Add alternate key AK_InventoryBatches_Batch_Receipt_Product_Unit to Branch inventory.InventoryBatches on (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId).
 - Composite FK FK_SupplierReturnLines_Batch_Receipt_Product_Unit from (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to that Branch InventoryBatches alternate key, ON DELETE NO ACTION. This proves the selected batch originated from the exact receipt line and that product/unit match; the existing InventoryBatches composite FK then proves that receipt line exists locally.
-- Composite FK (SupplierReturnId, SourceBranchId) → SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION. Product/unit also uses the local (ProductId, ProductUnitId) catalogue alternate key.
+- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Product/unit also uses the local (ProductId, ProductUnitId) catalogue alternate key.
 - CHECK CK_SupplierReturnLines_ReturnQuantity_Positive: ReturnQuantity > 0.
 - CHECK CK_SupplierReturnLines_UnitCostSnapshot_NonNegative: UnitCostSnapshot >= 0.
 - Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14.
