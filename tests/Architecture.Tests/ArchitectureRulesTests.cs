@@ -404,6 +404,21 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void All_catalog_tables_must_have_physical_column_definitions()
+    {
+        AssertPhysicalTableColumnCoverage(
+            "catalog",
+            "docs/technical-design/13-complete-database-table-inventory.md",
+            new[]
+            {
+                "docs/technical-design/16-product-catalog-detailed-schema.md",
+                "docs/technical-design/32b-central-product-catalog-physical-schema.md",
+                "docs/technical-design/32k-bilingual-product-catalog-physical-schema.md"
+            },
+            expectedTableCount: 15);
+    }
+
+    [Fact]
     public void All_pricing_tables_must_have_physical_column_definitions()
     {
         AssertPhysicalTableColumnCoverage(
