@@ -288,9 +288,11 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 | SourceBranchId | uniqueidentifier | No | Branch identity |
 | IsExceptionalReceipt | bit | No | Exceptional intent flag; a Draft intent may precede approval, but submission/physical acceptance requires prior Central approval |
 | ExceptionalApprovalId | uniqueidentifier | Yes | Central decision reference; no cross-db FK |
-| ExceptionalReason | nvarchar(500) | Yes | Required for exceptional receipt |
-| ReceivedAtUtc | datetime2(3) | No | UTC |
-| ReceivedByEmployeeId | uniqueidentifier | No | Branch employee GUID |
+| ExceptionalReason | nvarchar(500) | Yes | Required for exceptional receipt intent |
+| CreatedAtUtc | datetime2(3) | No | UTC durable intent creation time |
+| CreatedByEmployeeId | uniqueidentifier | No | Branch employee GUID who created the intent |
+| ReceivedAtUtc | datetime2(3) | Yes | UTC physical receipt time; NULL while the intent is still Draft |
+| ReceivedByEmployeeId | uniqueidentifier | Yes | Branch employee GUID who records physical receipt; NULL while Draft |
 | ReceiptStatus | tinyint | No | Draft / Submitted / PartiallyApproved / Approved / Rejected |
 | SubmittedAtUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
