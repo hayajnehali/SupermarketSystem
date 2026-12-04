@@ -388,6 +388,61 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+    [Fact]
+    public void All_226_inventory_tables_must_be_covered_by_physical_schema_documents()
+    {
+        var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
+        var tableNames = Regex.Matches(
+                File.ReadAllText(inventoryPath),
+                @"^\|\s*`(?<table>[a-z]+\.[A-Za-z][A-Za-z0-9_]*)`\s*\|",
+                RegexOptions.Multiline)
+            .Select(match => match.Groups["table"].Value)
+            .ToArray();
+
+        Assert.Equal(226, tableNames.Length);
+        Assert.Equal(tableNames.Length, tableNames.Distinct(StringComparer.Ordinal).Count());
+
+        var physicalDocuments = new[]
+        {
+            "docs/technical-design/12-sql-server-durable-messaging-schema.md",
+            "docs/technical-design/32a-central-identity-organization-physical-schema.md",
+            "docs/technical-design/32b-central-product-catalog-physical-schema.md",
+            "docs/technical-design/32c-central-procurement-physical-schema.md",
+            "docs/technical-design/32d-branch-access-offline-physical-schema.md",
+            "docs/technical-design/32e-branch-inventory-physical-schema.md",
+            "docs/technical-design/32f-central-pricing-promotions-physical-schema.md",
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md",
+            "docs/technical-design/32h-payments-refunds-physical-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md",
+            "docs/technical-design/32k-bilingual-product-catalog-physical-schema.md",
+            "docs/technical-design/32l-central-inventory-physical-schema.md",
+            "docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md"
+        };
+
+        var physicalText = string.Join(
+            Environment.NewLine,
+            physicalDocuments.Select(path =>
+            {
+                var fullPath = FullPath(path);
+                Assert.True(File.Exists(fullPath), $"Physical schema document is missing: {path}");
+                return File.ReadAllText(fullPath);
+            }));
+
+        var missingTables = tableNames
+            .Where(tableName =>
+            {
+                var unqualifiedName = tableName[(tableName.IndexOf('.') + 1)..];
+                return !Regex.IsMatch(
+                    physicalText,
+                    $@"(?<![A-Za-z0-9_]){Regex.Escape(unqualifiedName)}(?![A-Za-z0-9_])");
+            })
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Empty(missingTables);
+    }
+
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
     {
         var projectPath = FullPath(projectRelativePath);
