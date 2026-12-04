@@ -638,7 +638,7 @@ This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.
 
 - PK: `PK_PurchaseOrders`; unique index `UX_PurchaseOrders_PurchaseOrderNumber` on `PurchaseOrderNumber`.
 - FK `SupplierId` → `Suppliers(SupplierId)` and optional FK `PurchaseRequestId` → `PurchaseRequests(PurchaseRequestId)`, both ON DELETE NO ACTION.
-- Composite current-revision FK `FK_PurchaseOrders_CurrentRevision` on `(PurchaseOrderId, CurrentRevisionNumber)` → `PurchaseOrderRevisions(PurchaseOrderId, RevisionNumber)`, ON DELETE NO ACTION. The target alternate key is `AK_PurchaseOrderRevisions_Order_Revision` on the same tuple, as defined in §10.3. NULL CurrentRevisionNumber is valid only while Draft.
+- Composite current-revision FK `FK_PurchaseOrders_CurrentRevision` on `(PurchaseOrderId, CurrentRevisionNumber)` → `PurchaseOrderRevisions(PurchaseOrderId, RevisionNumber)`, ON DELETE NO ACTION. The target unique alternate key is `(PurchaseOrderId, RevisionNumber)`, as defined in §10.3; no additional or renamed revision key is introduced. NULL CurrentRevisionNumber is valid only while Draft.
 - CHECK: `CK_PurchaseOrders_PurchaseOrderStatus_Code`: `PurchaseOrderStatus IN (1,2,3,4,5)`.
 - CHECK: `CK_PurchaseOrders_ApprovalActorTimestamp_Paired`: `(ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL)`.
 - Indexes: `IX_PurchaseOrders_Supplier_Status_OrderDate` on `(SupplierId, PurchaseOrderStatus, OrderDate)`; `IX_PurchaseOrders_PurchaseRequestId` on `PurchaseRequestId`.
