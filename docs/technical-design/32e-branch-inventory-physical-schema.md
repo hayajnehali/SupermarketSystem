@@ -183,3 +183,12 @@ ProductId/ProductUnitId references to catalogue projections are local FKs only w
 Batches, balances, movement ledger rows, reservation allocations, quarantine/disposal evidence and transfer receipt evidence are not physically deleted through ordinary workflows. Corrections use compensating movements, state transitions or new execution records. NO ACTION protects referenced history; it does not replace stock quantity caps, concurrency predicates, stocktake locks or transactional atomicity.
 
 This closes only the documentation-level delete-action mapping for the explicitly enumerated Branch inventory FKs. It does not verify generated SQL, deployed constraints, EF Core mappings or SQL Server concurrency tests, and does not authorize DbContexts, DDL or migrations.
+
+
+## 13. Supplier-return provenance and stock reservation alignment
+
+Branch inventory.InventoryBatches must expose alternate key (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId) so procurement.SupplierReturnLines can prove exact original batch/receipt/product/unit identity through a composite local FK. This is in addition to, not a replacement for, the existing batch-to-receipt-line composite FK.
+
+Supplier-return requests reserve quantity against the batch. The active reservation total is derived from SupplierReturnLines under parent SupplierReturns statuses Requested, UnderReview, Approved and Prepared. Return availability uses the sum of batch InventoryBalances across locations: OnHand minus Reserved, Quarantined and OtherUnavailable, minus active supplier-return reservations. Prior sales, transfers, disposal and handed-over supplier returns are already reflected in ledger-backed OnHand and are not deducted twice. All competing stock mutations acquire the same batch-level serialization lock and include active supplier-return reservations. Handover posts the stock issue and changes the return status atomically; rejected requests release their reservation atomically with the status transition.
+
+This does not add a new inventory table or change stock ownership. It documents the shared Branch transaction boundary required by TD-17 §16 and TD-32C §20.
