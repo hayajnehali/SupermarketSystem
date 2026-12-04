@@ -218,6 +218,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 |---|---|---:|---|
 | PurchaseRequestDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseRequestDecisionId | uniqueidentifier | No | FK → PurchaseRequestDecisions |
+| PurchaseRequestId | uniqueidentifier | No | Integrity helper; same request as decision and referenced request line |
 | PurchaseRequestLineId | uniqueidentifier | No | Logical reference to request line; same Central copy |
 | ApprovedQuantity | decimal(18,3) | Yes | Required for approved/adjusted line; may be null for rejected line |
 | LineDecision | tinyint | No | Approve / Reject / Adjust |
@@ -347,6 +348,7 @@ The Branch creates the request-origin copy; Central receives the same GUID and o
 |---|---|---:|---|
 | PurchaseReceiptDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
 | PurchaseReceiptDecisionId | uniqueidentifier | No | FK → PurchaseReceiptDecisions |
+| PurchaseReceiptId | uniqueidentifier | No | Integrity helper; same receipt as decision and referenced receipt line |
 | PurchaseReceiptLineId | uniqueidentifier | No | Central receipt-line GUID |
 | ApprovedExcessQuantity | decimal(18,3) | No | Approved excess quantity; zero if rejected |
 | Decision | tinyint | No | Approve / Reject |
