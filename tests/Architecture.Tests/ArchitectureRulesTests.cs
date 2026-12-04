@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Xunit;
@@ -480,6 +481,124 @@ public sealed class ArchitectureRulesTests
         }
 
         Assert.True(validatedRows > 0, "No physical CHECK manifest rows were validated.");
+    }
+
+
+    [Fact]
+    public void Physical_code_mapping_source_lines_must_reference_their_named_constraints()
+    {
+        var mappingRows = File.ReadLines(FullPath("docs/technical-design/38-code-family-physical-mapping.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+
+        Assert.NotEmpty(mappingRows);
+
+        foreach (var cells in mappingRows)
+        {
+            Assert.Equal(9, cells.Length);
+            var sourceLines = File.ReadAllLines(FullPath(cells[1]));
+            var sourceLineNumber = int.Parse(cells[2], System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.InRange(sourceLineNumber, 1, sourceLines.Length);
+            Assert.Contains(cells[6], sourceLines[sourceLineNumber - 1]);
+        }
+    }
+
+    [Fact]
+    public void Registry_family_coverage_must_match_TD34_and_physical_mapping()
+    {
+        var registryLines = File.ReadAllLines(FullPath("docs/technical-design/34-stable-numeric-code-registry.md"));
+        var mappingRows = File.ReadLines(FullPath("docs/technical-design/38-code-family-physical-mapping.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+        var coverageRows = File.ReadLines(FullPath("docs/technical-design/39-registry-family-coverage.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+
+        Assert.NotEmpty(coverageRows);
+
+        foreach (var cells in coverageRows)
+        {
+            Assert.Equal(9, cells.Length);
+            var familyLabel = cells[0];
+            var section = cells[1];
+            var sourceLineNumber = int.Parse(cells[2], System.Globalization.CultureInfo.InvariantCulture);
+            var sourceLine = registryLines.ElementAtOrDefault(sourceLineNumber - 1);
+
+            Assert.NotNull(sourceLine);
+            Assert.Contains(familyLabel, sourceLine);
+            Assert.Contains($"## {section}.", string.Join(Environment.NewLine, registryLines.Take(sourceLineNumber)));
+
+            var familyMappings = mappingRows
+                .Where(row => string.Equals(row[5], cells[3], StringComparison.Ordinal))
+                .ToArray();
+
+            Assert.Equal(
+                int.Parse(cells[5], System.Globalization.CultureInfo.InvariantCulture),
+                familyMappings.Length);
+
+            var expectedColumns = cells[6].Split("; ", StringSplitOptions.RemoveEmptyEntries)
+                .OrderBy(value => value, StringComparer.Ordinal)
+                .ToArray();
+            var actualColumns = familyMappings.Select(row => row[4])
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(value => value, StringComparer.Ordinal)
+                .ToArray();
+            Assert.Equal(expectedColumns, actualColumns);
+
+            var expectedConstraints = cells[8].Split("; ", StringSplitOptions.RemoveEmptyEntries)
+                .OrderBy(value => value, StringComparer.Ordinal)
+                .ToArray();
+            var actualConstraints = familyMappings.Select(row => row[6])
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(value => value, StringComparer.Ordinal)
+                .ToArray();
+            Assert.Equal(expectedConstraints, actualConstraints);
+        }
+    }
+
+    private static string[] ParseCsvRow(string line)
+    {
+        var fields = new List<string>();
+        var field = new StringBuilder();
+        var insideQuotes = false;
+
+        for (var index = 0; index < line.Length; index++)
+        {
+            var character = line[index];
+            if (character == '"')
+            {
+                if (insideQuotes && index + 1 < line.Length && line[index + 1] == '"')
+                {
+                    field.Append('"');
+                    index++;
+                }
+                else
+                {
+                    insideQuotes = !insideQuotes;
+                }
+
+                continue;
+            }
+
+            if (character == ',' && !insideQuotes)
+            {
+                fields.Add(field.ToString());
+                field.Clear();
+                continue;
+            }
+
+            field.Append(character);
+        }
+
+        fields.Add(field.ToString());
+        return fields.ToArray();
     }
 
     private static void AssertProjectReferences(string projectRelativePath, params string[] expectedReferences)
