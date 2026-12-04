@@ -786,3 +786,95 @@ Branch PurchaseOrderId, SupplierId, PurchaseOrderLineId and ExceptionalApprovalI
 The eight missing table shapes in batch 2 are now documented with their Central/Branch authority, complete columns, primary/alternate keys, local FK tuples, indexes, existing numeric CHECK contracts, quantity predicates, rowversion, delete actions and transaction/idempotency boundaries. Existing `PurchaseRequestLines` (§15.3) and `PurchaseOrderLines` (§15.8) were reused and extended only with the exact alternate keys required for decision integrity; their column definitions were not duplicated.
 
 Two limitations remain explicit: the dependent Central InventoryBatches filtered-unique index/cardinality item in TD-24 §14.32 is not silently resolved here, and the global 226-table row-by-row physical audit plus final Central/Branch package sign-off remain open. No EF Core mapping, DbContext, DDL, migration or deployment is authorized by this section.
+
+
+## 19. Supplier invoice registration and strict three-way match — 2026-12-04
+
+### 19.1 procurement.SupplierInvoices — Branch origin; Central approval copy
+
+Branch registers supplier invoice evidence; Central owns matching, discrepancy resolution and approval. The same invoice and line GUIDs are preserved in the Central projection.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierInvoiceId | uniqueidentifier | No | PK; stable Branch/Central identity |
+| SupplierId | uniqueidentifier | No | Supplier GUID; local FK to Central supplier on Central copy; Branch-side GUID is a correlation |
+| SourceBranchId | uniqueidentifier | No | Branch identity; Central-local FK to org.Branches |
+| SupplierInvoiceNumber | nvarchar(80) | No | Original supplier reference, preserved exactly |
+| NormalizedSupplierInvoiceNumber | nvarchar(80) | No | Trim surrounding whitespace only; comparison collation Latin1_General_100_CI_AS |
+| InvoiceDate | date | No | Supplier invoice date |
+| CurrencyCode | char(3) | No | Currency; must agree with PO currency |
+| Subtotal | decimal(18,3) | No | Invoice subtotal snapshot; non-negative |
+| TotalAmount | decimal(18,3) | No | Invoice total snapshot; positive |
+| InvoiceStatus | tinyint | No | Registered=1, Matching=2, Discrepancy=3, Approved=4, Rejected=5 |
+| RegisteredByEmployeeId | uniqueidentifier | No | Branch actor GUID; no cross-site FK |
+| RegisteredAtUtc | datetime2(3) | No | UTC registration instant |
+| ApprovedByUserId | uniqueidentifier | Yes | Central actor GUID; required when Approved |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC; required when Approved |
+| RowVersion | rowversion | No | Concurrency token |
+
+- PK PK_SupplierInvoices; alternate key (SupplierInvoiceId, SupplierId); unique (SupplierId, NormalizedSupplierInvoiceNumber) using the declared column collation. Central copy is authoritative for global duplicate prevention.
+- Branch invoice lines are stored in SupplierInvoiceLines (§15.4); Central preserves the same IDs and enforces local composite ProductUnit references.
+- CHECK InvoiceStatus IN (1,2,3,4,5); Subtotal >= 0; TotalAmount > 0; Approved status requires both approval actor and timestamp; non-approved statuses require both NULL.
+- Branch source records and Central projections are immutable in identity and supplier invoice number. Status/approval fields are Central-owned; Branch cannot set Approved.
+
+### 19.2 procurement.SupplierInvoiceMatchLines — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierInvoiceMatchLineId | uniqueidentifier | No | PK; UUID v4 |
+| SupplierInvoiceId | uniqueidentifier | No | Integrity helper; same invoice as invoice line |
+| SupplierInvoiceLineId | uniqueidentifier | No | Central SupplierInvoiceLines GUID |
+| PurchaseOrderId | uniqueidentifier | No | Integrity helper; same PO as PO line |
+| PurchaseOrderLineId | uniqueidentifier | No | Central approved PurchaseOrderLines GUID |
+| PurchaseReceiptId | uniqueidentifier | No | Integrity helper; same receipt as receipt line |
+| PurchaseReceiptLineId | uniqueidentifier | No | Central synchronized actual receipt-line GUID |
+| MatchedQuantity | decimal(18,3) | No | Positive allocated quantity |
+| MatchedUnitPrice | decimal(18,3) | No | Compared unit price; non-negative |
+| MatchStatus | tinyint | No | Matched=1, QuantityMismatch=2, PriceMismatch=3, OtherMismatch=4 |
+| CreatedAtUtc | datetime2(3) | No | Central UTC match creation |
+| CreatedByUserId | uniqueidentifier | No | Central matching actor GUID |
+| RowVersion | rowversion | No | Concurrency token |
+
+- Composite FKs enforce same-parent membership: (SupplierInvoiceId, SupplierInvoiceLineId) to invoice lines; (PurchaseOrderId, PurchaseOrderLineId) to PO lines; (PurchaseReceiptId, PurchaseReceiptLineId) to receipt lines. Every FK is Central-local, ON DELETE NO ACTION.
+- Candidate alternate keys required on principals: (SupplierInvoiceId, SupplierInvoiceLineId), (PurchaseOrderId, PurchaseOrderLineId), (PurchaseReceiptId, PurchaseReceiptLineId).
+- CHECK MatchedQuantity > 0, MatchedUnitPrice >= 0, and MatchStatus IN (1,2,3,4).
+- Unique (SupplierInvoiceLineId, PurchaseReceiptLineId, PurchaseOrderLineId) prevents duplicate allocation of the same tuple. Indexes support invoice review and receipt/PO traceability.
+- One invoice line may split across multiple receipt lines; aggregate matched quantity cannot exceed invoiced quantity, received quantity, or remaining approved PO line quantity. These aggregate caps are serialized in a Central transaction under invoice/PO/receipt row-version concurrency.
+- A match row must represent a real receipt line and an approved PO line. A receipt whose PurchaseOrderLineId is NULL (exceptional receiving) is ineligible and cannot be attached to a match line.
+- Invoice/PO/receipt currency must agree. Price tolerance is not implicit: any difference is a discrepancy and requires explicit Central resolution before approval.
+
+### 19.3 procurement.SupplierInvoiceDiscrepancies — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SupplierInvoiceDiscrepancyId | uniqueidentifier | No | PK; UUID v4 |
+| SupplierInvoiceId | uniqueidentifier | No | Central invoice GUID |
+| SupplierInvoiceLineId | uniqueidentifier | Yes | Optional invoice-line GUID; NULL for header-level discrepancy |
+| DiscrepancyType | tinyint | No | Quantity=1, Price=2, MissingReceipt=3, Other=4 |
+| ExpectedValue | nvarchar(300) | Yes | Expected-value snapshot |
+| ActualValue | nvarchar(300) | Yes | Actual-value snapshot |
+| Description | nvarchar(1000) | No | Required explanation |
+| ResolutionStatus | tinyint | No | Open=1, AcceptedByCentral=2, Rejected=3, Resolved=4 |
+| ResolvedByUserId | uniqueidentifier | Yes | Central actor GUID |
+| ResolvedAtUtc | datetime2(3) | Yes | UTC resolution instant |
+| ResolutionReason | nvarchar(1000) | Yes | Required for terminal resolution |
+| CreatedAtUtc | datetime2(3) | No | UTC creation instant |
+| RowVersion | rowversion | No | Concurrency token |
+
+- Composite FK (SupplierInvoiceId, SupplierInvoiceLineId) to Central SupplierInvoiceLines candidate key; a separate invoice-header FK applies to all rows. Both are Central-local, ON DELETE NO ACTION. NULL line ID denotes a header-level discrepancy.
+- CHECK DiscrepancyType IN (1,2,3,4) and ResolutionStatus IN (1,2,3,4).
+- Resolution actor/time/reason are all NULL while Open and all required once status is AcceptedByCentral, Rejected or Resolved.
+- Index (SupplierInvoiceId, ResolutionStatus, CreatedAtUtc) and filtered index on open discrepancies.
+- Invoice approval is blocked while any discrepancy remains Open. Resolving a discrepancy does not create a match or waive the PO-backed physical receipt requirement.
+
+### 19.4 Strict three-way matching and exceptional receiving boundary
+
+Owner-approved rule: approval requires an invoice line matched to an approved PO line and an actual received PurchaseReceiptLine (Invoice + PO + Receipt). One invoice line may be allocated across multiple receipt lines, subject to aggregate quantity caps and no duplicate tuple allocations.
+
+A receipt line with no PurchaseOrderLineId is an exceptional receipt and is never eligible for three-way matching, even if Central approved the exceptional receipt. If a supplier invoice includes such goods, Central records a discrepancy (MissingReceipt or Other as factually appropriate); it cannot convert the exceptional receipt into a PO-backed receipt or create a three-way match. Supplier payment approval remains blocked until every invoice line has valid PO/receipt coverage and every discrepancy is terminally resolved under the approved policy.
+
+No tolerance is silently assumed for price, quantity, tax or rounding. Invoice total, line totals and currency reconciliation use TD-31's approved rounding policy; any variance outside exact approved values is surfaced as a discrepancy. Match creation, discrepancy resolution and invoice approval are Central-only; Branch-originated invoice/receipt facts synchronize through TD-12 durable messaging and replay-safe OperationIds.
+
+### 19.5 Batch 3 delete behavior and closure boundary
+
+All FKs in §19 are Central-local and ON DELETE NO ACTION; EF Core must use DeleteBehavior.NoAction. Branch-to-Central identifiers remain correlation GUIDs, never cross-database FKs. This batch does not close remaining supplier-return mappings, the dependent Central InventoryBatches filtered-unique index in TD-24 §14.32, or the global 226-table physical parity gate. No EF Core mapping, DbContext, DDL or migration is authorized by this batch.
