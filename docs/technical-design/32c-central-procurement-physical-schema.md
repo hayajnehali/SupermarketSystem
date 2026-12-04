@@ -546,3 +546,239 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 The two mappings above close only the first Procurement mapping batch in TD-24 §14.39. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
 
 This closure does not approve or implement the remaining Procurement batches, the full 226-table Central/Branch package, EF Core mappings, DbContext, DDL, migrations or deployment. Final whole-package parity review and explicit owner sign-off remain mandatory.
+
+
+## 18. Purchase requests, orders and receiving physical mappings — 2026-12-04
+
+This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.1–6.3 remain the logical source; TD-32C §§3–4 remain authoritative for request, PO, exceptional receipt and excess-approval workflow. These mappings define physical shapes and local integrity only. They do not authorize EF Core, DbContexts, DDL, migrations or deployment.
+
+### 18.1 `procurement.PurchaseRequests` — Branch authority; Central workflow copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseRequestId | uniqueidentifier | No | PK; Branch-generated UUID v4, preserved in Central |
+| SourceBranchId | uniqueidentifier | No | Branch identity; Central copy has local FK to org.Branches |
+| RequestedByEmployeeId | uniqueidentifier | No | Branch employee GUID; correlation unless an approved local actor FK contract explicitly permits a local FK |
+| SubmittedAtUtc | datetime2(3) | No | UTC submission time |
+| RequestReason | nvarchar(500) | Yes | Optional request-level reason |
+| RequestStatus | tinyint | No | Submitted=1; UnderReview=2; Approved=3; Rejected=4; ReturnedForCorrection=5 |
+| ReceivedAtCentralUtc | datetime2(3) | Yes | Central copy only; UTC time Central accepted the synchronized request |
+| RowVersion | rowversion | No | Local concurrency token in each database |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_PurchaseRequests` on `PurchaseRequestId` in each database.
+- Central copy: FK `SourceBranchId` → `org.Branches(BranchId)`, ON DELETE NO ACTION. Branch `SourceBranchId` is local branch context and has no FK to Central.
+- CHECK: `CK_PurchaseRequests_RequestStatus_Code`: `RequestStatus IN (1,2,3,4,5)`, identically in Branch and Central.
+- Central unique source identity: `UX_PurchaseRequests_SourceBranchId_PurchaseRequestId` on `(SourceBranchId, PurchaseRequestId)`. Add a query index on `(RequestStatus, SubmittedAtUtc)`; Branch adds `(RequestStatus, SubmittedAtUtc)` for its local queue.
+- `PurchaseRequestLines` remain defined in §15.3 and are not duplicated. Add alternate key `AK_PurchaseRequestLines_Request_Line` on `(PurchaseRequestId, PurchaseRequestLineId)` in both Branch and Central to support same-request decision-line integrity.
+- Branch commits the request header and all lines atomically before publishing its Outbox message. Central inserts/updates its workflow copy idempotently using the stable request GUID and durable Inbox/ProcessedOperations contract in TD-12. A duplicate delivery must not create a second request or reset a later Central workflow state.
+- RequestedByEmployeeId is not promoted to an FK by inference; follow §16.4. All local FKs use NO ACTION.
+
+### 18.2 `procurement.PurchaseRequestDecisions` — Central authority; append-only
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseRequestDecisionId | uniqueidentifier | No | PK; UUID v4 |
+| PurchaseRequestId | uniqueidentifier | No | Central FK → PurchaseRequests |
+| Decision | tinyint | No | Approve=1; Reject=2; ReturnForCorrection=3 |
+| Reason | nvarchar(1000) | No | Required decision reason |
+| DecidedByUserId | uniqueidentifier | No | Central actor GUID; no inferred actor FK |
+| DecidedAtUtc | datetime2(3) | No | UTC decision time |
+| RowVersion | rowversion | No | Concurrency token |
+
+- PK: `PK_PurchaseRequestDecisions`; FK `FK_PurchaseRequestDecisions_PurchaseRequests_PurchaseRequestId` → `PurchaseRequests(PurchaseRequestId)`, ON DELETE NO ACTION.
+- Alternate key `AK_PurchaseRequestDecisions_Request_Decision` on `(PurchaseRequestId, PurchaseRequestDecisionId)` supports the composite same-request FK from decision lines.
+- CHECK: `CK_PurchaseRequestDecisions_Decision_Code`: `Decision IN (1,2,3)`.
+- Index `IX_PurchaseRequestDecisions_Request_DecidedAtUtc` on `(PurchaseRequestId, DecidedAtUtc DESC)`.
+- Decisions are append-only; a later correction/review creates another decision row. Do not overwrite or delete prior outcomes. Decision IDs remain stable through retries; transport deduplication and effect idempotency use TD-12 MessageId/OperationId/ProcessedOperations rather than an invented business-level retry counter.
+
+### 18.3 `procurement.PurchaseRequestDecisionLines` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseRequestDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
+| PurchaseRequestId | uniqueidentifier | No | Integrity helper; same request as decision and request line |
+| PurchaseRequestDecisionId | uniqueidentifier | No | Central decision header |
+| PurchaseRequestLineId | uniqueidentifier | No | Central copy of the source request line |
+| ApprovedQuantity | decimal(18,3) | Yes | Required for Approve/Adjust; NULL for Reject |
+| LineDecision | tinyint | No | Approve=1; Reject=2; Adjust=3 |
+| Reason | nvarchar(500) | Yes | Optional line-level reason |
+| RowVersion | rowversion | No | Concurrency token |
+
+- PK: `PK_PurchaseRequestDecisionLines`.
+- Composite FK `FK_PurchaseRequestDecisionLines_Decision_Request` on `(PurchaseRequestId, PurchaseRequestDecisionId)` → `PurchaseRequestDecisions(PurchaseRequestId, PurchaseRequestDecisionId)`, ON DELETE NO ACTION.
+- Composite FK `FK_PurchaseRequestDecisionLines_RequestLine_Request` on `(PurchaseRequestId, PurchaseRequestLineId)` → Central `PurchaseRequestLines(PurchaseRequestId, PurchaseRequestLineId)`, ON DELETE NO ACTION. These two composite FKs prove that the decision header and referenced line belong to the same request; the helper column is intentional and not a second source of authority.
+- Unique index `UX_PurchaseRequestDecisionLines_Decision_RequestLine` on `(PurchaseRequestDecisionId, PurchaseRequestLineId)`.
+- CHECK: `CK_PurchaseRequestDecisionLines_LineDecision_Code`: `LineDecision IN (1,2,3)`.
+- CHECK: `CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid`: `(LineDecision = 2 AND ApprovedQuantity IS NULL) OR (LineDecision IN (1,3) AND ApprovedQuantity IS NOT NULL AND ApprovedQuantity >= 0)`.
+- A request decision may contain at most one outcome per request line. Approved quantities remain unit-compatible and are validated against the submitted quantity and approved workflow limits in the application transaction. All FKs use NO ACTION.
+
+### 18.4 `procurement.PurchaseOrders` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseOrderId | uniqueidentifier | No | PK; UUID v4 |
+| PurchaseOrderNumber | nvarchar(40) | No | Centrally allocated business number |
+| SupplierId | uniqueidentifier | No | Central FK → Suppliers |
+| PurchaseRequestId | uniqueidentifier | Yes | Optional Central FK → PurchaseRequests |
+| OrderDate | date | No | Business order date |
+| ExpectedDeliveryDate | date | Yes | Expected delivery date |
+| PurchaseOrderStatus | tinyint | No | Draft=1; Approved=2; PartiallyReceived=3; FullyReceived=4; Cancelled=5 |
+| CurrentRevisionNumber | int | Yes | NULL while Draft; points to current approved revision |
+| CurrencyCode | char(3) | No | JOD for first-release settlement; retain explicit currency |
+| Subtotal | decimal(18,3) | No | Approved order subtotal snapshot |
+| CreatedByUserId | uniqueidentifier | No | Central actor GUID; no inferred actor FK |
+| CreatedAtUtc | datetime2(3) | No | UTC |
+| ApprovedByUserId | uniqueidentifier | Yes | Central actor GUID; no inferred actor FK |
+| ApprovedAtUtc | datetime2(3) | Yes | UTC |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_PurchaseOrders`; unique index `UX_PurchaseOrders_PurchaseOrderNumber` on `PurchaseOrderNumber`.
+- FK `SupplierId` → `Suppliers(SupplierId)` and optional FK `PurchaseRequestId` → `PurchaseRequests(PurchaseRequestId)`, both ON DELETE NO ACTION.
+- Composite current-revision FK `FK_PurchaseOrders_CurrentRevision` on `(PurchaseOrderId, CurrentRevisionNumber)` → `PurchaseOrderRevisions(PurchaseOrderId, RevisionNumber)`, ON DELETE NO ACTION. The target alternate key is `AK_PurchaseOrderRevisions_Order_Revision` on the same tuple, as defined in §10.3. NULL CurrentRevisionNumber is valid only while Draft.
+- CHECK: `CK_PurchaseOrders_PurchaseOrderStatus_Code`: `PurchaseOrderStatus IN (1,2,3,4,5)`.
+- CHECK: `CK_PurchaseOrders_ApprovalActorTimestamp_Paired`: `(ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL)`.
+- Indexes: `IX_PurchaseOrders_Supplier_Status_OrderDate` on `(SupplierId, PurchaseOrderStatus, OrderDate)`; `IX_PurchaseOrders_PurchaseRequestId` on `PurchaseRequestId`.
+- `PurchaseOrderLines` remains defined in §15.8 and is not duplicated. The existing PO-line Product/ProductUnit composite FK and price/quantity snapshots remain authoritative.
+- Supplier status is revalidated as Approved inside the same Central transaction that approves the PO. A UI/API pre-check is insufficient. Approval creates/points to the approved revision; the header and line snapshots are immutable after approval except through the controlled revision/amendment contract. Receipt progress is derived from cumulative approved receipt facts, not manually assigned.
+
+### 18.5 `procurement.PurchaseReceipts` — Branch authority; Central synchronized copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseReceiptId | uniqueidentifier | No | PK; Branch-generated UUID v4, preserved in Central |
+| PurchaseOrderId | uniqueidentifier | Yes | Central PO GUID; Branch correlation only |
+| SupplierId | uniqueidentifier | No | Central supplier GUID; Branch correlation only |
+| SourceBranchId | uniqueidentifier | No | Origin Branch identity |
+| IsExceptionalReceipt | bit | No | Exceptional intent flag; see approval gate below |
+| ExceptionalApprovalId | uniqueidentifier | Yes | Central decision GUID; Branch correlation, not a cross-database FK |
+| ExceptionalReason | nvarchar(500) | Yes | Required for exceptional intent |
+| ReceivedAtUtc | datetime2(3) | No | UTC physical receipt time; draft intent timestamp is not evidence of physical acceptance |
+| ReceivedByEmployeeId | uniqueidentifier | No | Branch employee GUID; no inferred actor FK |
+| ReceiptStatus | tinyint | No | Draft=1; Submitted=2; PartiallyApproved=3; Approved=4; Rejected=5 |
+| SubmittedAtUtc | datetime2(3) | Yes | UTC submission time |
+| RowVersion | rowversion | No | Local concurrency token in each database |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_PurchaseReceipts` in Branch and Central; the Branch-generated PurchaseReceiptId is preserved in the Central synchronized copy.
+- Central copy has local FK `SourceBranchId` → `org.Branches(BranchId)`, ON DELETE NO ACTION. Branch SourceBranchId is local context, not a Central FK.
+- In Central, optional `PurchaseOrderId` → Central `PurchaseOrders(PurchaseOrderId)` and `SupplierId` → Central `Suppliers(SupplierId)`, ON DELETE NO ACTION. In Branch both are Central GUID correlations only.
+- CHECK: `CK_PurchaseReceipts_ReceiptStatus_Code`: `ReceiptStatus IN (1,2,3,4,5)`, identically in Branch and Central.
+- CHECK: `CK_PurchaseReceipts_ExceptionalReason_Required`: `IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL`.
+- CHECK: `CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission`: `IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL`. This permits a durable Draft intent to be created before Central approval, but prevents an exceptional receipt from being submitted/physically accepted until the Central approval ID is present.
+- CHECK: `CK_PurchaseReceipts_ApprovalId_OnlyForExceptional`: `ExceptionalApprovalId IS NULL OR IsExceptionalReceipt = 1`.
+- Indexes: `IX_PurchaseReceipts_SourceBranch_Status_ReceivedAtUtc` on `(SourceBranchId, ReceiptStatus, ReceivedAtUtc)`; `IX_PurchaseReceipts_PurchaseOrderId` on `PurchaseOrderId`.
+- Exceptional workflow: Branch first persists a Draft receipt-intent header (and its draft lines) with stable GUIDs and an Outbox event. Central records an append-only ExceptionalReceipt decision against that stable receipt ID and sends an authenticated BranchCommand. Branch applies the approval idempotently, sets ExceptionalApprovalId, and only then permits transition to Submitted/physical acceptance. This refines TD-17 §6.1's shorthand “prior approval”: the prior approval is required before submission/acceptance, not before the durable Draft intent.
+- Normal receipt submission requires an Approved PO and a current approved PO revision. Exceptional receipt intent is allowed without a PO only through the Central approval path. A stale PO revision cannot authorize new receiving.
+
+### 18.6 `procurement.PurchaseReceiptLines` — Branch authority; Central synchronized copy
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseReceiptLineId | uniqueidentifier | No | PK; stable Branch GUID preserved in Central |
+| PurchaseReceiptId | uniqueidentifier | No | Local FK → PurchaseReceipts |
+| PurchaseOrderLineId | uniqueidentifier | Yes | Central PO line GUID; Branch correlation only |
+| ProductId | uniqueidentifier | No | Local Product FK |
+| ProductUnitId | uniqueidentifier | No | Composite local FK with ProductId → catalog.ProductUnits(ProductId, ProductUnitId) |
+| OrderedQuantitySnapshot | decimal(18,3) | Yes | PO-line quantity snapshot when linked |
+| ReceivedQuantity | decimal(18,3) | No | Positive physical quantity received |
+| AcceptedQuantity | decimal(18,3) | No | Quantity approved for Branch inventory posting |
+| ExcessQuantity | decimal(18,3) | No | Physical quantity above remaining ordered quantity, pending/approved separately |
+| UnitCost | decimal(18,3) | No | Actual unit cost for this physical supplier batch |
+| ExpiryDate | date | Yes | Required iff Product.RequiresExpiryTracking |
+| RowVersion | rowversion | No | Local concurrency token in each database |
+
+**Keys, indexes and constraints**
+
+- PK: `PK_PurchaseReceiptLines` in Branch and Central; each Central copy preserves the source line GUID.
+- Local FK `PurchaseReceiptId` → `PurchaseReceipts(PurchaseReceiptId)`, ON DELETE NO ACTION, in both databases.
+- Product FK and composite Product/ProductUnit FK are local in both databases and use NO ACTION.
+- Branch optional `PurchaseOrderLineId` is a Central GUID correlation only. Central copy may enforce optional local FK to `PurchaseOrderLines(PurchaseOrderLineId)`, ON DELETE NO ACTION.
+- Alternate key `AK_PurchaseReceiptLines_Line_Product_Unit` on `(PurchaseReceiptLineId, ProductId, ProductUnitId)` in both databases. Add alternate key `AK_PurchaseReceiptLines_Receipt_Line` on `(PurchaseReceiptId, PurchaseReceiptLineId)` in both databases; the latter is used by Central decision-line integrity.
+- CHECK: `CK_PurchaseReceiptLines_ReceivedQuantity_Positive`: `ReceivedQuantity > 0`.
+- CHECK: `CK_PurchaseReceiptLines_AcceptedQuantity_NonNegative`: `AcceptedQuantity >= 0`.
+- CHECK: `CK_PurchaseReceiptLines_AcceptedQuantity_NotAboveReceived`: `AcceptedQuantity <= ReceivedQuantity`.
+- CHECK: `CK_PurchaseReceiptLines_ExcessQuantity_NonNegative`: `ExcessQuantity >= 0`.
+- CHECK: `CK_PurchaseReceiptLines_UnitCost_NonNegative`: `UnitCost >= 0`.
+- Indexes: `IX_PurchaseReceiptLines_Receipt_Product_Unit` on `(PurchaseReceiptId, ProductId, ProductUnitId)`; `IX_PurchaseReceiptLines_PurchaseOrderLineId` on `PurchaseOrderLineId`.
+- One receipt line is one physical supplier batch and may produce at most one Branch InventoryBatch. Preserve the existing Branch filtered unique index on `InventoryBatches(SourcePurchaseReceiptLineId)` where not null and the Branch composite FK to the receipt-line alternate key. Do not add a reverse InventoryBatchId column.
+- The Central receipt copy now has the matching composite alternate keys required by TD-32L's Central-local InventoryBatch FK. The dependent Central InventoryBatches filtered-unique index/cardinality remains a separate unresolved item in TD-24 §14.32; this mapping does not silently close or invent that dependent index.
+- `ExcessQuantity` is a physical fact, not automatically sellable. Central approves an exact excess quantity per line; Branch applies the authenticated command and updates accepted quantity plus InventoryBatch and InventoryMovement in one local transaction. The approval command's stable OperationId is recorded through TD-12 ProcessedOperations. A duplicate command/re-delivery returns the recorded outcome and cannot post a second batch or movement.
+- Quantity above the PO's remaining ordered amount is calculated transactionally across prior accepted receipts for the PO line. A row-local CHECK cannot enforce that cumulative cap. Expiry validation uses the Product.RequiresExpiryTracking policy at the Branch application boundary.
+
+### 18.7 `procurement.PurchaseReceiptDecisions` — Central authority; append-only
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseReceiptDecisionId | uniqueidentifier | No | PK; UUID v4 |
+| PurchaseReceiptId | uniqueidentifier | No | Central receipt-copy GUID |
+| Decision | tinyint | No | Approve=1; Reject=2; ReturnForCorrection=3 |
+| DecisionType | tinyint | No | ExceptionalReceipt=1; ExcessQuantity=2; ReceivingDifference=3 |
+| Reason | nvarchar(1000) | No | Required Central decision reason |
+| DecidedByUserId | uniqueidentifier | No | Central actor GUID; no inferred actor FK |
+| DecidedAtUtc | datetime2(3) | No | UTC |
+| RowVersion | rowversion | No | Concurrency token |
+
+- PK: `PK_PurchaseReceiptDecisions`; FK `PurchaseReceiptId` → Central `PurchaseReceipts(PurchaseReceiptId)`, ON DELETE NO ACTION.
+- Alternate key `AK_PurchaseReceiptDecisions_Receipt_Decision` on `(PurchaseReceiptId, PurchaseReceiptDecisionId)`.
+- CHECK: `CK_PurchaseReceiptDecisions_Decision_Code`: `Decision IN (1,2,3)`.
+- CHECK: `CK_PurchaseReceiptDecisions_DecisionType_Code`: `DecisionType IN (1,2,3)`.
+- Index `IX_PurchaseReceiptDecisions_Receipt_DecidedAtUtc` on `(PurchaseReceiptId, DecidedAtUtc DESC)`.
+- Decision records are append-only. Exceptional approvals and excess approvals are separate decision records and do not rewrite physical receipt facts.
+
+### 18.8 `procurement.PurchaseReceiptDecisionLines` — Central authority
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| PurchaseReceiptDecisionLineId | uniqueidentifier | No | PK; UUID v4 |
+| PurchaseReceiptId | uniqueidentifier | No | Integrity helper; same receipt as decision header and receipt line |
+| PurchaseReceiptDecisionId | uniqueidentifier | No | Central decision header |
+| PurchaseReceiptLineId | uniqueidentifier | No | Central synchronized receipt-line GUID |
+| ApprovedExcessQuantity | decimal(18,3) | No | Exact excess quantity approved; zero for a rejected line |
+| Decision | tinyint | No | Approve=1; Reject=2 |
+| Reason | nvarchar(500) | Yes | Optional line-level reason |
+| RowVersion | rowversion | No | Concurrency token |
+
+- PK: `PK_PurchaseReceiptDecisionLines`.
+- Composite FK `FK_PurchaseReceiptDecisionLines_Decision_Receipt` on `(PurchaseReceiptId, PurchaseReceiptDecisionId)` → `PurchaseReceiptDecisions(PurchaseReceiptId, PurchaseReceiptDecisionId)`, ON DELETE NO ACTION.
+- Composite FK `FK_PurchaseReceiptDecisionLines_ReceiptLine_Receipt` on `(PurchaseReceiptId, PurchaseReceiptLineId)` → Central `PurchaseReceiptLines(PurchaseReceiptId, PurchaseReceiptLineId)`, ON DELETE NO ACTION. These composite FKs prove the decision and line belong to the same receipt.
+- Unique index `UX_PurchaseReceiptDecisionLines_Decision_ReceiptLine` on `(PurchaseReceiptDecisionId, PurchaseReceiptLineId)`.
+- CHECK: `CK_PurchaseReceiptDecisionLines_Decision_Code`: `Decision IN (1,2)`.
+- CHECK: `CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative`: `ApprovedExcessQuantity >= 0`.
+- CHECK: `CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero`: `Decision <> 2 OR ApprovedExcessQuantity = 0`.
+- Central validates that approved excess does not exceed the currently pending excess for that receipt line inside the serialized decision transaction. Branch revalidates the command against its current receipt-line version and applies the stock effect atomically with ProcessedOperations; Central never writes Branch inventory.
+
+### 18.9 Procurement request/order/receiving FK and delete-behavior reconciliation
+
+All local FKs introduced or extended by §18 use SQL Server `ON DELETE NO ACTION` and require explicit EF Core `DeleteBehavior.NoAction`; optionality does not change the delete action. This extends §16 without creating any cross-database FK.
+
+| Principal | Dependent / FK | Database | Delete action |
+|---|---|---|---|
+| `org.Branches` | `PurchaseRequests.SourceBranchId` | Central | NO ACTION |
+| `org.Branches` | `PurchaseReceipts.SourceBranchId` | Central | NO ACTION |
+| `procurement.PurchaseRequests` | `PurchaseRequestLines.PurchaseRequestId` | Branch and Central | NO ACTION |
+| `procurement.PurchaseRequests` | `PurchaseRequestDecisions.PurchaseRequestId` | Central | NO ACTION |
+| `procurement.PurchaseRequestDecisions` | `PurchaseRequestDecisionLines(PurchaseRequestId, PurchaseRequestDecisionId)` | Central | NO ACTION |
+| `procurement.PurchaseRequestLines` | `PurchaseRequestDecisionLines(PurchaseRequestId, PurchaseRequestLineId)` | Central | NO ACTION |
+| `procurement.Suppliers` | `PurchaseOrders.SupplierId`; Central `PurchaseReceipts.SupplierId` | Central | NO ACTION |
+| `procurement.PurchaseRequests` | Optional `PurchaseOrders.PurchaseRequestId` | Central | NO ACTION |
+| `procurement.PurchaseOrderRevisions` | `PurchaseOrders(PurchaseOrderId, CurrentRevisionNumber)` | Central | NO ACTION |
+| `procurement.PurchaseOrders` | Central `PurchaseReceipts.PurchaseOrderId`; `PurchaseOrderLines.PurchaseOrderId` | Central | NO ACTION |
+| `procurement.PurchaseReceipts` | `PurchaseReceiptLines.PurchaseReceiptId` | Branch and Central | NO ACTION |
+| `catalog.Products` / `catalog.ProductUnits` | Product and composite ProductUnit FKs from `PurchaseReceiptLines` | Branch and Central | NO ACTION |
+| Central `procurement.PurchaseOrderLines` | Optional Central `PurchaseReceiptLines.PurchaseOrderLineId` | Central | NO ACTION |
+| Central `procurement.PurchaseReceipts` | `PurchaseReceiptDecisions.PurchaseReceiptId` | Central | NO ACTION |
+| Central `procurement.PurchaseReceiptDecisions` | `PurchaseReceiptDecisionLines(PurchaseReceiptId, PurchaseReceiptDecisionId)` | Central | NO ACTION |
+| Central `procurement.PurchaseReceiptLines` | `PurchaseReceiptDecisionLines(PurchaseReceiptId, PurchaseReceiptLineId)` | Central | NO ACTION |
+
+Branch PurchaseOrderId, SupplierId, PurchaseOrderLineId and ExceptionalApprovalId remain Central GUID correlations without Branch FKs. Actor GUIDs remain non-FKs under §16.4. Central synchronized copies use only Central-local FKs. No FK crosses the Central/Branch database boundary.
+
+### 18.10 Batch 2 closure and implementation boundary
+
+The eight missing table shapes in batch 2 are now documented with their Central/Branch authority, complete columns, primary/alternate keys, local FK tuples, indexes, existing numeric CHECK contracts, quantity predicates, rowversion, delete actions and transaction/idempotency boundaries. Existing `PurchaseRequestLines` (§15.3) and `PurchaseOrderLines` (§15.8) were reused and extended only with the exact alternate keys required for decision integrity; their column definitions were not duplicated.
+
+Two limitations remain explicit: the dependent Central InventoryBatches filtered-unique index/cardinality item in TD-24 §14.32 is not silently resolved here, and the global 226-table row-by-row physical audit plus final Central/Branch package sign-off remain open. No EF Core mapping, DbContext, DDL, migration or deployment is authorized by this section.
