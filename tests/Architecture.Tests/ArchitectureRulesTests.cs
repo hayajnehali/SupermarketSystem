@@ -626,6 +626,51 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+    [Fact]
+    public void Invoice_cancellation_request_status_must_preserve_all_five_approved_codes()
+    {
+        const string constraintName = "CK_InvoiceCancellationRequests_RequestStatus_Code";
+        const string expectedPredicate = "RequestStatus IN (1,2,3,4,5)";
+        const string expectedCodes = "1;2;3;4;5";
+
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md"));
+        Assert.Contains("Submitted=1", physicalSchema);
+        Assert.Contains("Expired=4", physicalSchema);
+        Assert.Contains("Applied=5", physicalSchema);
+        Assert.Contains(expectedPredicate, physicalSchema);
+
+        var sourceIndex = File.ReadAllText(FullPath(
+            "docs/technical-design/36-physical-check-constraint-source-index.md"));
+        Assert.Contains(expectedPredicate, sourceIndex);
+
+        var checkManifest = File.ReadLines(FullPath(
+                "docs/technical-design/37-physical-check-source-manifest.csv"))
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .Single(cells => cells[3] == constraintName);
+        Assert.Equal("126", checkManifest[2]);
+        Assert.Contains(expectedPredicate, checkManifest[6]);
+
+        var familyMapping = File.ReadLines(FullPath(
+                "docs/technical-design/38-code-family-physical-mapping.csv"))
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .Single(cells => cells[6] == constraintName);
+        Assert.Equal("126", familyMapping[2]);
+        Assert.Equal(expectedPredicate, familyMapping[7]);
+
+        var parityRow = File.ReadLines(FullPath(
+                "docs/technical-design/40-code-value-predicate-parity.csv"))
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .Single(cells => cells[5] == constraintName);
+        Assert.Equal("126", parityRow[1]);
+        Assert.Equal(expectedCodes, parityRow[6]);
+        Assert.Equal(expectedCodes, parityRow[7]);
+        Assert.Equal("Match", parityRow[8]);
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
