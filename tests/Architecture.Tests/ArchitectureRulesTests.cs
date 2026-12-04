@@ -390,6 +390,34 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void Inventory_batch_provenance_must_preserve_branch_and_central_projection_boundaries()
+    {
+        var branchSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32e-branch-inventory-physical-schema.md"));
+        var centralSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32l-central-inventory-physical-schema.md"));
+        var logicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/18-inventory-stock-detailed-schema.md"));
+
+        Assert.Contains(
+            "composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the receipt-line alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)`",
+            branchSchema);
+        Assert.Contains("filtered unique index on non-null `SourcePurchaseReceiptLineId`", branchSchema);
+        Assert.Contains("Central synchronized receipt projections retain the source GUID only as correlation data", branchSchema);
+
+        Assert.Contains("Unique (SourceBranchId, SourceRecordId)", centralSchema);
+        Assert.Contains("Local composite FK → procurement.PurchaseReceiptLines (PurchaseReceiptLineId, ProductId, ProductUnitId)", centralSchema);
+        Assert.Contains(
+            "filtered unique UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine on (SourceBranchId, SourcePurchaseReceiptLineId) WHERE SourcePurchaseReceiptLineId IS NOT NULL",
+            centralSchema);
+        Assert.Contains("Central generates a local `CentralInventoryBatchId` Guid PK", centralSchema);
+
+        Assert.Contains("SourceStockTransferLineId` is non-unique", logicalSchema);
+        Assert.Contains("filtered unique index on `SourceStockTransferReceiptLineId` WHERE it IS NOT NULL", logicalSchema);
+        Assert.Contains("SourceStocktakeVarianceDecisionAllocationId` is nullable", logicalSchema);
+    }
+
+    [Fact]
     public void Every_inventory_table_must_have_a_detailed_physical_schema_heading()
     {
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
