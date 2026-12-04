@@ -563,6 +563,69 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+    [Fact]
+    public void Code_value_predicate_parity_must_match_registry_and_physical_source()
+    {
+        var sourceDocuments = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["TD-32A"] = "32a-central-identity-organization-physical-schema.md",
+            ["TD-32B"] = "32b-central-product-catalog-physical-schema.md",
+            ["TD-32C"] = "32c-central-procurement-physical-schema.md",
+            ["TD-32D"] = "32d-branch-access-offline-physical-schema.md",
+            ["TD-32E"] = "32e-branch-inventory-physical-schema.md",
+            ["TD-32F"] = "32f-central-pricing-promotions-physical-schema.md",
+            ["TD-32G"] = "32g-branch-pos-sales-returns-physical-schema.md",
+            ["TD-32H"] = "32h-payments-refunds-physical-schema.md",
+            ["TD-32I"] = "32i-central-online-crm-fulfillment-physical-schema.md",
+            ["TD-32J"] = "32j-operations-maintenance-audit-physical-schema.md",
+            ["TD-32K"] = "32k-bilingual-product-catalog-physical-schema.md",
+            ["TD-32L"] = "32l-central-inventory-physical-schema.md",
+            ["TD-32M"] = "32m-branch-inventory-reconciliation-and-physical-closure.md"
+        };
+
+        var rows = File.ReadLines(FullPath("docs/technical-design/40-code-value-predicate-parity.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+
+        Assert.Equal(208, rows.Length);
+
+        foreach (var cells in rows)
+        {
+            Assert.Equal(9, cells.Length);
+            Assert.True(sourceDocuments.TryGetValue(cells[0], out var sourceDocument),
+                $"Unknown physical schema source document: {cells[0]}");
+
+            var sourceLines = File.ReadAllLines(FullPath(
+                Path.Combine("docs/technical-design", sourceDocument!)));
+            var sourceLineNumber = int.Parse(
+                cells[1],
+                System.Globalization.CultureInfo.InvariantCulture);
+            Assert.InRange(sourceLineNumber, 1, sourceLines.Length);
+
+            var registryValues = cells[6].Split(';')
+                .Select(value => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture))
+                .OrderBy(value => value)
+                .ToArray();
+            var predicateValues = cells[7].Split(';')
+                .Select(value => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture))
+                .OrderBy(value => value)
+                .ToArray();
+
+            Assert.NotEmpty(registryValues);
+            Assert.Equal(registryValues, predicateValues);
+            Assert.Equal("Match", cells[8]);
+
+            var physicalField = cells[3].Split('.').Last();
+            var expectedPredicate = $"{physicalField} IN ({string.Join(",", predicateValues)})";
+            var sourceLine = sourceLines[sourceLineNumber - 1];
+
+            Assert.Contains(cells[5], sourceLine);
+            Assert.Contains(expectedPredicate, sourceLine);
+        }
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
