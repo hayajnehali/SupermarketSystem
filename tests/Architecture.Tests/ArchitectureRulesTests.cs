@@ -394,7 +394,7 @@ public sealed class ArchitectureRulesTests
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
         var tableNames = Regex.Matches(
                 File.ReadAllText(inventoryPath),
-                @"^\\|\\s*`(?<table>[a-z]+\\.[A-Za-z][A-Za-z0-9_]*)`\\s*\\|",
+                @"^\|\s*`(?<table>[a-z]+\.[A-Za-z][A-Za-z0-9_]*)`\s*\|",
                 RegexOptions.Multiline)
             .Select(match => match.Groups["table"].Value)
             .ToArray();
