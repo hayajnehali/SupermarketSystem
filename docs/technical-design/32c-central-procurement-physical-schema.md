@@ -439,7 +439,7 @@ This section makes the delete action explicit for every physical local FK relati
 | `procurement.SupplierPayments` | Composite `SupplierPaymentAllocations(SupplierPaymentId, SupplierId)` FK | NO ACTION | Preserve payment allocation history and same-supplier integrity. |
 | `procurement.SupplierInvoices` | Composite `SupplierPaymentAllocations(SupplierInvoiceId, SupplierId)` FK | NO ACTION | Preserve invoice settlement history and same-supplier integrity. |
 | `procurement.SupplierReturns` | `SupplierReturnLines.SupplierReturnId`, `SupplierReturnEvents.SupplierReturnId`, `SupplierReturnSettlements.SupplierReturnId` | NO ACTION | Preserve return lines, physical handover events and compensation history. |
-| Central `procurement.PurchaseReceiptLines` projection | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve source receipt provenance in the Central batch projection. The Central receipt copy needs the matching composite alternate key; Central batch dependent uniqueness remains open in TD-24 §14.32. |
+| Central `procurement.PurchaseReceiptLines` projection | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve source receipt provenance in the Central batch projection. The Central receipt copy's matching composite alternate key and dependent filtered unique index `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine` are documented in TD-32C §18.6 and TD-32L §§3.1/10.5; uniqueness closure is recorded in TD-24 §14.32. |
 | Branch-local `procurement.PurchaseReceiptLines` | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve the source receipt evidence for each created batch. |
 | Branch-local `inventory.InventoryBatches` | `procurement.SupplierReturnLines.InventoryBatchId` FK | NO ACTION | Preserve stock batch provenance and return traceability. |
 
@@ -785,7 +785,7 @@ Branch PurchaseOrderId, SupplierId, PurchaseOrderLineId and ExceptionalApprovalI
 
 The eight missing table shapes in batch 2 are now documented with their Central/Branch authority, complete columns, primary/alternate keys, local FK tuples, indexes, existing numeric CHECK contracts, quantity predicates, rowversion, delete actions and transaction/idempotency boundaries. Existing `PurchaseRequestLines` (§15.3) and `PurchaseOrderLines` (§15.8) were reused and extended only with the exact alternate keys required for decision integrity; their column definitions were not duplicated.
 
-Two limitations remain explicit: the dependent Central InventoryBatches filtered-unique index/cardinality item in TD-24 §14.32 is not silently resolved here, and the global 226-table row-by-row physical audit plus final Central/Branch package sign-off remain open. No EF Core mapping, DbContext, DDL, migration or deployment is authorized by this section.
+The dependent Central InventoryBatches filtered-unique index/cardinality item is resolved in TD-24 §14.32. The global 226-table row-by-row physical audit plus final Central/Branch package sign-off remain open. No EF Core mapping, DbContext, DDL, migration or deployment is authorized by this section.
 
 
 ## 19. Supplier invoice registration and strict three-way match — 2026-12-04
