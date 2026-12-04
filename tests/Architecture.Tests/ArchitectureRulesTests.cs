@@ -676,6 +676,100 @@ public sealed class ArchitectureRulesTests
         Assert.Equal("Match", parityRow[8]);
     }
 
+    [Fact]
+    public void Numeric_code_predicate_values_must_match_the_approved_TD34_registry()
+    {
+        var registryLines = File.ReadAllLines(FullPath(
+            "docs/technical-design/34-stable-numeric-code-registry.md"));
+        var coverageRows = File.ReadLines(FullPath(
+                "docs/technical-design/39-registry-family-coverage.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+        var parityRows = File.ReadLines(FullPath(
+                "docs/technical-design/40-code-value-predicate-parity.csv"))
+            .Skip(1)
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .Select(ParseCsvRow)
+            .ToArray();
+
+        var familyGroups = parityRows.GroupBy(cells => cells[4], StringComparer.Ordinal).ToArray();
+        Assert.Equal(180, familyGroups.Length);
+
+        var registryAliases = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Branch PaymentSourceType subset"] = "PaymentTransactionSourceType",
+            ["Branch PaymentConfirmationSource subset"] = "PaymentConfirmationSource"
+        };
+
+        foreach (var familyGroup in familyGroups)
+        {
+            var familyName = familyGroup.Key;
+            var registryFamilyName = registryAliases.TryGetValue(familyName, out var alias)
+                ? alias
+                : familyName;
+            var coverage = coverageRows.SingleOrDefault(cells => cells[0] == registryFamilyName)
+                ?? coverageRows.Single(cells => cells[3] == registryFamilyName);
+
+            var sourceLineNumber = int.Parse(
+                coverage[2],
+                System.Globalization.CultureInfo.InvariantCulture);
+            Assert.InRange(sourceLineNumber, 1, registryLines.Length);
+            var referencedLine = registryLines[sourceLineNumber - 1];
+
+            var registryTableRow = registryLines.FirstOrDefault(line =>
+                line.StartsWith($"| {coverage[0]} |", StringComparison.Ordinal));
+            string assignments;
+            if (registryTableRow is not null)
+            {
+                var columns = registryTableRow.Split('|');
+                Assert.True(columns.Length > 2, $"Malformed TD-34 registry row: {registryTableRow}");
+                assignments = columns[2];
+            }
+            else
+            {
+                var expectedPrefix = $"- {coverage[0]}:";
+                Assert.True(referencedLine.StartsWith(expectedPrefix, StringComparison.Ordinal),
+                    $"TD-34 source line for {familyName} does not expose its numeric assignments: {referencedLine}");
+                assignments = referencedLine[(referencedLine.IndexOf(':') + 1)..].Trim().TrimEnd('.');
+            }
+
+            var registryCodes = Regex.Matches(assignments, @"=\s*(\d+)")
+                .Cast<Match>()
+                .Select(match => int.Parse(
+                    match.Groups[1].Value,
+                    System.Globalization.CultureInfo.InvariantCulture))
+                .Distinct()
+                .OrderBy(value => value)
+                .ToArray();
+            Assert.NotEmpty(registryCodes);
+
+            var declaredCodes = familyGroup
+                .SelectMany(cells => cells[6].Split(';'))
+                .Select(value => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture))
+                .Distinct()
+                .OrderBy(value => value)
+                .ToArray();
+            var physicalCodes = familyGroup
+                .SelectMany(cells => cells[7].Split(';'))
+                .Select(value => int.Parse(value, System.Globalization.CultureInfo.InvariantCulture))
+                .Distinct()
+                .OrderBy(value => value)
+                .ToArray();
+
+            Assert.Equal(declaredCodes, physicalCodes);
+            if (registryAliases.ContainsKey(familyName))
+            {
+                Assert.All(declaredCodes, value => Assert.Contains(value, registryCodes));
+            }
+            else
+            {
+                Assert.Equal(registryCodes, declaredCodes);
+            }
+        }
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
