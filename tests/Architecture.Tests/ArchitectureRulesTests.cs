@@ -390,6 +390,85 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void All_inventory_tables_must_have_physical_column_definitions()
+    {
+        var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
+        var inventoryTables = Regex.Matches(
+                File.ReadAllText(inventoryPath),
+                @"^\|\s*`(?<table>inventory\.[A-Za-z][A-Za-z0-9_]*)`\s*\|",
+                RegexOptions.Multiline)
+            .Select(match => match.Groups["table"].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(36, inventoryTables.Count);
+
+        var schemaDocuments = new[]
+        {
+            "docs/technical-design/18-inventory-stock-detailed-schema.md",
+            "docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md"
+        };
+        var definedTables = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var relativePath in schemaDocuments)
+        {
+            var lines = File.ReadAllLines(FullPath(relativePath));
+            for (var index = 0; index < lines.Length; index++)
+            {
+                if (!Regex.IsMatch(lines[index], @"^#{2,4}\s"))
+                    continue;
+
+                var headingTables = Regex.Matches(lines[index], @"inventory\.[A-Za-z][A-Za-z0-9_]*")
+                    .Select(match => match.Value)
+                    .ToHashSet(StringComparer.Ordinal);
+                var currentSchema = "inventory";
+
+                foreach (Match match in Regex.Matches(
+                             lines[index],
+                             @"`(?<name>[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9_]*)?)`"))
+                {
+                    var name = match.Groups["name"].Value;
+                    var separatorIndex = name.IndexOf('.');
+                    if (separatorIndex >= 0)
+                    {
+                        currentSchema = name[..separatorIndex];
+                        headingTables.Add(name);
+                    }
+                    else if (currentSchema == "inventory" && char.IsUpper(name[0]))
+                    {
+                        headingTables.Add($"{currentSchema}.{name}");
+                    }
+                }
+
+                headingTables.IntersectWith(inventoryTables);
+                if (headingTables.Count == 0)
+                    continue;
+
+                var endIndex = index + 1;
+                while (endIndex < lines.Length && !Regex.IsMatch(lines[endIndex], @"^#{2,4}\s"))
+                    endIndex++;
+
+                var section = string.Join(Environment.NewLine, lines[index..endIndex]);
+                var columnTableCount = Regex.Matches(
+                    section,
+                    @"^\|\s*Column\s*\|\s*SQL Server type\s*\|\s*Null\s*\|\s*Rule\s*\|",
+                    RegexOptions.Multiline | RegexOptions.IgnoreCase).Count;
+
+                if (columnTableCount == 0)
+                    continue;
+
+                Assert.True(
+                    columnTableCount >= headingTables.Count,
+                    $"{relativePath} heading '{lines[index]}' names {headingTables.Count} inventory tables but defines only {columnTableCount} column tables.");
+
+                definedTables.UnionWith(headingTables);
+            }
+        }
+
+        var missingTables = inventoryTables.Except(definedTables, StringComparer.Ordinal).OrderBy(name => name, StringComparer.Ordinal);
+        Assert.Empty(missingTables);
+    }
+
+    [Fact]
     public void Inventory_batch_provenance_must_preserve_branch_and_central_projection_boundaries()
     {
         var branchSchema = File.ReadAllText(FullPath(
