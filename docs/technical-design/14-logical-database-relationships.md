@@ -152,6 +152,9 @@
 | `inventory.StockTransfers` | `inventory.StockTransferBranchEvents` | 1:N logical link | Branch source/destination acknowledgements correlated by transfer/line GUID; no cross-database FK. |
 | `inventory.InventoryQuarantines` | `inventory.InventoryDisposalRequestLines` | 1:N | Each request line identifies the exact quarantined batch/quantity; only approved quantities can be disposed. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalRequestLines` | 1:N | Branch request to Central. |
+| `inventory.InventoryMovements` | `sales.SalesReturnDispositions.InventoryMovementId` | 1:N logical local link | Optional Branch-local movement reference when a disposition posts a stock effect; Central projection tuple is audited separately under F-46-02. |
+| `inventory.InventoryQuarantines` | `sales.SalesReturnDispositions.InventoryQuarantineId` | 1:N logical local link | Optional Branch-local quarantine reference; Central projection tuple is audited separately under F-46-02. |
+| `inventory.InventoryDisposalRequests` | `sales.SalesReturnDispositions.InventoryDisposalRequestId` | 1:N | Optional Branch-origin request header reference, preserved as SourceRecordId in Central. |
 | `inventory.InventoryDisposalRequestLines` | `inventory.InventoryDisposalDecisionLines` | 1:0..1 | A final Central decision includes one line per requested quarantine line. |
 | `inventory.InventoryDisposalRequests` | `inventory.InventoryDisposalDecisions` | 1:0..1 | One final append-only Central approval/rejection decision per request; rejected requests require a new request for resubmission. |
 | `inventory.InventoryDisposalDecisions` | `inventory.InventoryDisposalDecisionLines` | 1:N | Approved quantity per requested quarantine line. |

@@ -71,7 +71,9 @@ TD-20 §7.4 defines SalesReturnDispositions.InventoryMovementId as a local inven
 
 TD-20 also describes InventoryDisposalRequestId as a Central disposal request GUID, while TD-18 §9.2 defines InventoryDisposalRequests as a Branch-origin request with a Central approval copy. TD-32G §18.2 leaves this as a Central correlation unless a same-database Branch target is explicitly defined, but the Branch request table is already specified.
 
-**Required reconciliation:** define Branch-local NO ACTION FKs from SalesReturnDispositions.InventoryMovementId to InventoryMovements and InventoryQuarantineId to InventoryQuarantines when populated. Clarify whether InventoryDisposalRequestId is the Branch-origin request GUID preserved centrally; if so, add the local FK to Branch InventoryDisposalRequests and retain the Central copy as a same-database Central FK only where the synchronized request row exists. If the field instead means a Central-generated decision/request identity, rename/document that identity separately and do not mislabel a Branch-origin GUID. Reconcile TD-14, TD-18, TD-20 and TD-32G §§18.1–18.2. No cross-database FK is permitted.
+**Disposition — design reconciled (2026-12-05):** `InventoryMovementId` and `InventoryQuarantineId` now have optional Branch-local NO ACTION FKs to the corresponding Branch inventory rows. `InventoryDisposalRequestId` is the original Branch-generated `InventoryDisposalRequests.InventoryDisposalRequestId`, not a Central-generated request/decision ID; Branch has an optional local NO ACTION FK to its request header. The Central synchronized SalesReturnDispositions copy preserves that source GUID and has a same-database composite NO ACTION FK `(SourceBranchId, InventoryDisposalRequestId)` to the Central request projection `(SourceBranchId, SourceRecordId)` defined in TD-32L §3.4. The Central movement/quarantine projection tuples remain intentionally deferred to F-46-02 because their Central PKs are generated independently. TD-14 §5, TD-18 §9.2, TD-20 §7.4 and TD-32G §§18.1–18.2 are aligned. No column/table or cross-database FK is added.
+
+Application validation must still prove that each referenced movement, quarantine and request line belongs to the same return/disposition and exact batch/quantity; the FKs establish local existence only. SQL Server 2025 positive/negative FK and NO ACTION delete-behavior tests remain pending; this closes the design ambiguity only.
 
 ### F-46-02 — Central POS history projection FK tuples remain incomplete
 
@@ -128,14 +130,16 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID 
 - Verify Branch SalesReturnDispositions inventory references against exact local InventoryMovement, InventoryQuarantine and InventoryDisposalRequest rows.
 - Verify return calculations use immutable saved discount allocations after promotion/price/catalogue changes.
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
-- F-46-01 through F-46-06: **open; no physical schema shape changed by this audit**.
+- F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
+- F-46-02 through F-46-06: **open**.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
 
 - TD-13 POS/Sales source inventory: 23 entries were present; the missing approved allocation table has been added, yielding 24 explicit entries.
 - TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
-- F-46-01 through F-46-06: **open; no physical schema shape changed by this audit**.
+- F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
+- F-46-02 through F-46-06: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Payments and Refunds using TD-13 §3.7, TD-14 §7–§8, TD-21 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
