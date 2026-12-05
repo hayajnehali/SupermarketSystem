@@ -1166,3 +1166,20 @@ Five findings remain open:
 See [TD-50 — Operations, Maintenance, Alerts, Audit and Reporting Physical Audit](50-operations-maintenance-audit-reporting-physical-audit.md) for the 25-entry crosswalk, exact findings and evidence gates.
 
 The current 227-entry inventory has 222 entries accounted for across the first ten batches; five Offline/Sync infrastructure entries remain. Of the 226 detailed table specifications, 221 are now crosswalked; PayrollTrackingRecords remains one inventory placeholder without a physical table definition. EF Core, DbContexts, DDL and migrations remain blocked pending the final Sync batch and global Central/Branch reconciliation.
+
+
+## 14.27 Durable Messaging and Offline/Sync Central/Branch physical audit — 2026-12-05
+
+TD-51 completes the eleventh and final bounded inventory batch. All five Offline/Sync tables in TD-13 §3.13 have logical/physical definitions in TD-10/TD-12 and operational recovery behavior in TD-11. The batch confirms MessageId vs OperationId separation, source-scoped Inbox identity, ProcessedOperations filtered uniqueness, BranchCommands transport/outcome separation, fixed checkpoint directions and atomic worker claims.
+
+Five findings remain open:
+
+1. **Payload JSON contracts:** JSON-designated Outbox/Inbox/ProcessedOperations/BranchCommands payload/result columns need named ISJSON checks, exact schema version, maximum size and canonical serialization. ResultPayload/OutcomePayload need explicit version selection.
+2. **CHECK names and SourceSystem values:** TD-12 lists row-local predicates but not deterministic CK names; SourceSystem is tinyint without numeric mapping. Register technical code families in TD-34 or explicitly exempt them while preserving named SQL CHECKs.
+3. **Lease/status/outcome pairs:** define row-local lease owner/expiry and acknowledgement/result timestamp predicates for Outbox, Inbox and BranchCommands, without confusing business rejection with transport failure.
+4. **Retention/quarantine lifecycle:** define replay/idempotency retention horizons, purge/hold rules and operator remediation/replay for quarantined records. ProcessedOperations must outlive every permitted retry/manual replay horizon.
+5. **TD-10 approval status:** TD-10 remains “Proposed for owner review” while TD-11/TD-12 are approved. Obtain full logical owner approval or list the exact remaining unapproved clauses; preserve BranchCommands OutcomeCode and Direction 1=C2B/2=B2C.
+
+See [TD-51 — Durable Messaging and Offline/Sync Physical Audit](51-durable-messaging-physical-audit-2026-12-05.md) for the five-table crosswalk, exact findings and evidence gates.
+
+The inventory reconciliation now accounts for all **227/227** TD-13 entries. There are **226** detailed table specifications; PayrollTrackingRecords remains one deferred placeholder without approved columns or physical DDL. This completes source crosswalk coverage only; all findings across TD-43–TD-51, SQL Server 2025 execution evidence and final Central/Branch owner sign-off remain open. EF Core, DbContexts, DDL and migrations remain blocked pending the global closure review.
