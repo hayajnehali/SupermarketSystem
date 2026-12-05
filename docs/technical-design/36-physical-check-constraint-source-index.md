@@ -98,21 +98,21 @@ L125: | Branch source fact | `inventory.StockTransferBranchEvents.BranchEventTyp
 ### TD-32F — `docs/technical-design/32f-central-pricing-promotions-physical-schema.md`
 
 ```text
-L187: | `pricing.PriceVersions.VersionStatus` | PricingVersionStatus | `CK_PriceVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
-L188: | `pricing.PromotionVersions.VersionStatus` | PricingVersionStatus | `CK_PromotionVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
-L189: | `pricing.Promotions.PromotionScope` | PromotionScope | `CK_Promotions_PromotionScope_Code` | `PromotionScope IN (1,2)` |
-L190: | `pricing.Promotions.PromotionStatus` | PromotionStatus | `CK_Promotions_PromotionStatus_Code` | `PromotionStatus IN (1,2,3,4,5,6)` |
-L191: | `pricing.Promotions.CombinationMode` | CombinationMode | `CK_Promotions_CombinationMode_Code` | `CombinationMode IN (1,2)` |
-L192: | `pricing.PromotionConditions.LogicalOperator` | LogicalOperator | `CK_PromotionConditions_LogicalOperator_Code` | `LogicalOperator IN (1,2)` |
-L193: | `pricing.PromotionConditions.ConditionType` | ConditionType | `CK_PromotionConditions_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
-L194: | `pricing.PromotionConditions.Operator` | Operator | `CK_PromotionConditions_Operator_Code` | `Operator IN (1,2,3,4,5,6,7)` |
-L195: | `pricing.PromotionRewards.RewardType` | RewardType | `CK_PromotionRewards_RewardType_Code` | `RewardType IN (1,2,3,4)` |
-L196: | `pricing.Coupons.CouponStatus` | CouponStatus | `CK_Coupons_CouponStatus_Code` | `CouponStatus IN (1,2,3,4)` |
-L197: | `pricing.PromotionRedemptions.TransactionType` | PromotionRedemptionTransactionType | `CK_PromotionRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
-L198: | `pricing.CouponRedemptions.TransactionType` | CouponRedemptionTransactionType | `CK_CouponRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
-L199: | `pricing.CouponRedemptions.RedemptionStatus` | RedemptionStatus | `CK_CouponRedemptions_RedemptionStatus_Code` | `RedemptionStatus IN (1,2,3)` |
-L200: | `pricing.PromotionUsageQuotas.QuotaStatus` | QuotaStatus | `CK_PromotionUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
-L201: | `pricing.CouponUsageQuotas.QuotaStatus` | QuotaStatus | `CK_CouponUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
+L193: | `pricing.PriceVersions.VersionStatus` | PricingVersionStatus | `CK_PriceVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
+L194: | `pricing.PromotionVersions.VersionStatus` | PricingVersionStatus | `CK_PromotionVersions_VersionStatus_Code` | `VersionStatus IN (1,2,3,4)` |
+L195: | `pricing.Promotions.PromotionScope` | PromotionScope | `CK_Promotions_PromotionScope_Code` | `PromotionScope IN (1,2)` |
+L196: | `pricing.Promotions.PromotionStatus` | PromotionStatus | `CK_Promotions_PromotionStatus_Code` | `PromotionStatus IN (1,2,3,4,5,6)` |
+L197: | `pricing.Promotions.CombinationMode` | CombinationMode | `CK_Promotions_CombinationMode_Code` | `CombinationMode IN (1,2)` |
+L198: | `pricing.PromotionConditions.LogicalOperator` | LogicalOperator | `CK_PromotionConditions_LogicalOperator_Code` | `LogicalOperator IN (1,2)` |
+L199: | `pricing.PromotionConditions.ConditionType` | ConditionType | `CK_PromotionConditions_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
+L200: | `pricing.PromotionConditions.Operator` | Operator | `CK_PromotionConditions_Operator_Code` | `Operator IN (1,2,3,4,5,6,7)` |
+L201: | `pricing.PromotionRewards.RewardType` | RewardType | `CK_PromotionRewards_RewardType_Code` | `RewardType IN (1,2,3,4)` |
+L202: | `pricing.Coupons.CouponStatus` | CouponStatus | `CK_Coupons_CouponStatus_Code` | `CouponStatus IN (1,2,3,4)` |
+L203: | `pricing.PromotionRedemptions.TransactionType` | PromotionRedemptionTransactionType | `CK_PromotionRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
+L204: | `pricing.CouponRedemptions.TransactionType` | CouponRedemptionTransactionType | `CK_CouponRedemptions_TransactionType_Code` | `TransactionType IN (1,2)` |
+L205: | `pricing.CouponRedemptions.RedemptionStatus` | RedemptionStatus | `CK_CouponRedemptions_RedemptionStatus_Code` | `RedemptionStatus IN (1,2,3)` |
+L206: | `pricing.PromotionUsageQuotas.QuotaStatus` | QuotaStatus | `CK_PromotionUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
+L207: | `pricing.CouponUsageQuotas.QuotaStatus` | QuotaStatus | `CK_CouponUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
 ```
 
 ### TD-32G — `docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md`
