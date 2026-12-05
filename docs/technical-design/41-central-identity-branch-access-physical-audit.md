@@ -1,0 +1,100 @@
+# TD-41 — Central Identity and Branch Access Physical Audit (Batch 1)
+
+**Date:** 2026-12-05  
+**Baseline:** `master` after PR #239 merge (`376323ffd4128f2c8f2ddf8efa6f4dd02dc1335d`)  
+**Scope:** TD-13 Identity/Organization inventory and the related Central/Branch physical definitions in TD-15, TD-14, TD-32A and TD-32D.  
+**Status:** Inventory/source reconciliation completed for this batch; field-level closure is blocked by the findings below. This is not final Central/Branch schema approval.
+
+## 1. Audit method and limits
+
+This batch checks that each TD-13 Identity/Organization table has an authoritative physical-definition location, that Central authority and Branch projection ownership remain distinct, and that documented relationships and local delete behavior are represented in the physical supplements.
+
+A source definition being present is not proof that every column, key, FK, index, CHECK, precision, rowversion, projection rule or transaction boundary has passed final row-by-row verification. No SQL Server catalog was available to establish that constraints exist, are enabled/trusted, or behave as specified. No EF Core mapping or migration is implied.
+
+## 2. TD-13 inventory-to-physical-source crosswalk
+
+All 20 Identity/Organization entries in TD-13 §3.1 have a corresponding physical-definition source. Fourteen are Central-owned and six are Branch-owned or Branch-local projections.
+
+| # | Table | Physical source | Ownership result |
+|---:|---|---|---|
+| 1 | `auth.Users` | TD-32A §3.1 | Central Identity authority |
+| 2 | `auth.UserRoles` | TD-32A §3.2 | Central; references the existing `org.Roles` catalogue |
+| 3 | `auth.LoginAttempts` | TD-32A §3.3 | Central append-only authentication history |
+| 4 | `auth.CustomerSessions` | TD-32A §8.1 | Central customer-session persistence; separate from employee sessions |
+| 5 | `org.Branches` | TD-15 §3.1; TD-32A §14.6 | Central branch master |
+| 6 | `org.Employees` | TD-15 §3.2; TD-32A §§14.4, 14.6 | Central employee profile; unique required Identity UserId |
+| 7 | `org.EmployeeBranchAssignments` | TD-15 §3.3; TD-32A §14.6 | Central effective-dated assignment history |
+| 8 | `org.Roles` | TD-15 §3.4; TD-32A §§14.3, 14.6 | Central RBAC catalogue and the single IdentityRole<Guid> store |
+| 9 | `org.Permissions` | TD-15 §3.4; TD-32A §14.6 | Central permission catalogue |
+| 10 | `org.RolePermissions` | TD-15 §3.5; TD-32A §14.6 | Central role-permission relationship |
+| 11 | `org.EmployeePermissionGrants` | TD-15 §3.6; TD-32A §14.6 | Central employee-specific permission changes |
+| 12 | `org.RegisteredDevices` | TD-15 §3.7; TD-32A §§14.2, 14.4, 14.6 | Central device authority; Branch receives a separate approved snapshot |
+| 13 | `org.EmployeeSessions` | TD-15 §3.8; TD-32A §§14.1, 14.2, 14.4, 14.6 | Central employee-session authority |
+| 14 | `org.RuntimePolicies` | TD-15 §3.11; TD-32A §§14.4, 14.6 | Central runtime-policy authority |
+| 15 | `org.BranchAccessSnapshots` | TD-15 §3.9; TD-32D §2.1 | Branch-local approved snapshot header |
+| 16 | `org.BranchAccessSnapshotEmployees` | TD-15 §3.10; TD-32D §2.2 | Branch-local employee authorization snapshot |
+| 17 | `org.BranchAccessSnapshotPermissions` | TD-15 §3.10; TD-32D §§2.3, 9 | Branch-local final permission results |
+| 18 | `org.BranchAccessSnapshotDevices` | TD-32D §§2.4, 8 | Branch-local device-validation projection |
+| 19 | `org.BranchEmployeeSessions` | TD-32D §3.1 | Branch-local offline session state |
+| 20 | `org.BranchRuntimePolicies` | TD-15 §3.12; TD-32D §4 | Branch-local projection of Central policies |
+
+**Crosswalk result:** 20/20 inventory entries have an identifiable physical-definition source. This is source coverage only; it is not a pass of the complete column/key/index audit.
+
+## 3. Reconciliations confirmed in the source documents
+
+1. **Identity profile ownership:** `auth.Users` is the only Central Identity user store. `org.Employees` and `crm.Customers` are separate business profiles with unique required UserId relationships. AccountType/profile exclusivity is an Application Layer transaction invariant; no cross-table XOR CHECK or trigger is approved.
+2. **Role ownership:** `org.Roles` is the sole role catalogue and IdentityRole<Guid> store. Do not create a second `auth.Roles` table. `auth.UserRoles` references `org.Roles`.
+3. **Session separation:** Central `org.EmployeeSessions`, Branch `org.BranchEmployeeSessions`, and Central `auth.CustomerSessions` have different ownership and security responsibilities. Central credentials/tokens are not copied into Branch session rows.
+4. **Projection boundary:** Branch device, employee, permission and runtime-policy rows are local projections. Central GUIDs retained in Branch are correlation identities unless a Branch-local FK is explicitly defined; no cross-database FK is introduced.
+5. **Delete behavior:** TD-32A §14.6 and TD-32D §6 explicitly specify NO ACTION for the local FKs they enumerate. This audit does not infer cascade behavior from EF Core conventions.
+
+## 4. Findings requiring resolution before package sign-off
+
+### F-41-01 — BranchEmployeeSessions does not declare same-snapshot employee/device FKs
+
+**Severity:** High — referential-integrity ambiguity.
+
+TD-32D §3.1 stores `EmployeeId`, `DeviceId` and `BranchAccessSnapshotId` in `org.BranchEmployeeSessions`. TD-32D §2.2 and §2.4 define unique keys on:
+
+- `BranchAccessSnapshotEmployees(BranchAccessSnapshotId, EmployeeId)`
+- `BranchAccessSnapshotDevices(BranchAccessSnapshotId, DeviceId)`
+
+However, TD-32D §6 currently lists only the FK from BranchEmployeeSessions.BranchAccessSnapshotId to BranchAccessSnapshots. TD-14 does not list the session-to-snapshot-employee or session-to-snapshot-device relationships. The current text says that a session must reference an employee and device approved in the same snapshot, but it does not state whether this is enforced by composite FKs or solely by the activation/session transaction.
+
+**Required decision:** explicitly choose and document the enforcement boundary. The database-enforced option is to add composite local FKs:
+
+- `(BranchAccessSnapshotId, EmployeeId)` → `BranchAccessSnapshotEmployees(BranchAccessSnapshotId, EmployeeId)`
+- `(BranchAccessSnapshotId, DeviceId)` → `BranchAccessSnapshotDevices(BranchAccessSnapshotId, DeviceId)`
+
+If the owner chooses transaction-only enforcement instead, document the exact atomic validation/locking contract and the accepted direct-write limitation. Do not silently add either behavior during EF mapping.
+
+### F-41-02 — Active-snapshot invariant needs an explicit bootstrap state
+
+**Severity:** Medium — lifecycle/constraint ambiguity.
+
+TD-32D §2.1 describes exactly one active snapshot and a filtered unique index on IsActive=1. That index enforces *at most* one active row; it does not enforce that an active row exists. The document does not explicitly distinguish initial Branch provisioning (before the first valid snapshot) from steady state after activation.
+
+**Required decision:** state whether zero active snapshots are permitted only before first successful activation, and whether every operational Branch must have exactly one active snapshot thereafter. Keep the filtered unique index for the at-most-one database guarantee; document the lifecycle transaction that establishes the required post-activation state.
+
+### F-41-03 — TD-14 relationship inventory omits BranchEmployeeSessions dependencies
+
+**Severity:** Medium — relationship traceability gap.
+
+TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relationships, but does not list BranchEmployeeSessions' dependency on its snapshot, employee snapshot entry and device snapshot entry. This must be reconciled with the enforcement decision for F-41-01 so the logical relationship matrix and physical FK contract cannot diverge.
+
+## 5. Evidence still outstanding
+
+- SQL Server 2025 positive/negative tests for all local CHECKs, unique/filtered indexes and FK combinations in this package.
+- Verification through SQL Server metadata that constraints are enabled and trusted, and that FK delete actions are NO ACTION.
+- Concurrency and atomic-activation tests for snapshot publication, session rebinding/revocation and duplicate/replayed snapshot payloads.
+- Offline credential-verifier threat model, cryptographic design and key custody remain explicitly unapproved for implementation under TD-32D §5.
+- Full Central and Branch package audit and explicit whole-package owner sign-off remain open.
+
+## 6. Batch disposition
+
+- TD-13 source crosswalk: **20/20 located**.
+- Ownership/projection boundary: **documented at source level; runtime proof pending**.
+- F-41-01 through F-41-03: **open; no schema shape changed by this audit**.
+- EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
+
+Next audit batch should cover the Product Catalog Central authority and Branch read-only projections, using TD-13 §3.2, TD-14 §3, TD-16, TD-32B and TD-32K. Findings must be recorded before any physical mapping is changed.
