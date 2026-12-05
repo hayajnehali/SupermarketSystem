@@ -68,7 +68,14 @@ Each Branch database is authoritative only for that Branch's physical stock, bat
 - Unique Product + Unit + Location + Batch balance row.
 - All balance quantities are non-negative and unavailable components cannot exceed OnHandQuantity.
 - Positive original batch quantity, positive movement-line quantity and non-negative batch/unit costs.
-- Local FKs from balances to location/batch; from batches to local warehouse and local product/unit projections where those projections exist.
+- Local Product Catalog projections are mandatory in every Branch database (TD-13 §3.2). Every Branch row that stores both ProductId and ProductUnitId uses a composite FK to `catalog.ProductUnits(ProductId, ProductUnitId)`; ProductId-only rows use a local FK to `catalog.Products(ProductId)`. No inventory table uses a cross-database FK.
+- `InventoryBatches` exposes alternate key `(InventoryBatchId, ProductId, ProductUnitId)` and has local FK ProductId → Products plus composite FK `(ProductId, ProductUnitId)` → ProductUnits. It retains the separate receipt-line provenance composite FK.
+- `InventoryBalances` and `InventoryMovementLines` use composite FK `(InventoryBatchId, ProductId, ProductUnitId)` → InventoryBatches, in addition to their ProductUnit composite FK. This prevents either row from naming a batch belonging to another product or unit.
+- `StockReservations` exposes alternate key `(StockReservationId, ProductId, ProductUnitId)` and uses ProductId FK plus ProductUnit composite FKs for both inventory base `ProductUnitId` and commercial `RequestedProductUnitId`.
+- `StockReservationAllocations` adds `ProductId` and `ProductUnitId` as integrity columns copied from its parent reservation. Composite FKs to both `(StockReservationId, ProductId, ProductUnitId)` and `(InventoryBatchId, ProductId, ProductUnitId)` ensure the allocated batch matches the reserved product/base unit. These are required integrity columns, not independently editable business values.
+- `StockIncreaseRequests` uses local ProductId FK and ProductUnit composite FK. `StocktakeLocks` uses local ProductId FK only; ProductUnitId is intentionally absent because lock scope is Product + location and Product has one inventory base unit.
+- `StockTransferReceiptLines` does not duplicate ProductId/ProductUnitId. It enforces composite FK `(InventoryMovementLineId, InventoryBatchId)` to the Branch movement-line alternate key, proving the receipt installment points to the exact batch posted by that movement line. Its batch and movement lineage provide product/unit identity without helper columns.
+- Tables without ProductId/ProductUnitId columns (for example InventoryQuarantines and InventoryDisposalRequestLines) inherit product/unit identity through their local InventoryBatchId FK; no redundant product/unit columns are introduced.
 - `InventoryBatches.SourcePurchaseReceiptLineId` is a Branch-local FK when the authoritative `procurement.PurchaseReceiptLines` row exists in the same Branch database. Enforce composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the receipt-line alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)`, plus a filtered unique index on non-null `SourcePurchaseReceiptLineId`; this gives one receipt line at most one batch and prevents product/unit mismatch. Receipt-line `InventoryBatchId` is not stored, avoiding a circular FK. Central synchronized receipt projections retain the source GUID only as correlation data and do not FK to Branch inventory.
 - `SourceStockTransferLineId` and Central order/reservation/command IDs remain correlation GUIDs unless a separately approved local authoritative copy exists; transfer-receipt batch provenance follows its distinct TD-32M contract.
 - Filtered/conditional unique keys prevent duplicate reservation acceptance and duplicate source movement posting.
@@ -146,26 +153,44 @@ These are documentation and mapping reconciliations only. Branch SQL Server 2025
 
 ## 12. Branch Inventory FK delete-behavior audit — 2026-12-03
 
-The following matrix records only Branch-local FKs explicitly defined by TD-18, TD-32E and TD-32M. Every enumerated relationship uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Branch databases do not reference Central tables through SQL FKs.
+The following matrix records Branch-local FKs explicitly defined by TD-18, TD-32E and TD-32M. Every enumerated relationship uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Branch databases do not reference Central tables through SQL FKs.
+
+The composite FKs below depend on these Branch alternate keys:
+- `catalog.ProductUnits(ProductId, ProductUnitId)` — supplied by the required Branch Product Catalog projection.
+- `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)`.
+- `inventory.StockReservations(StockReservationId, ProductId, ProductUnitId)`.
+- `inventory.InventoryMovementLines(InventoryMovementLineId, InventoryBatchId)`.
 
 | Dependent Branch table / FK | Referenced Branch table / key | Nullability / shape | Delete behavior |
 |---|---|---|---|
 | `inventory.WarehouseLocations.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
 | `inventory.InventoryBatches.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
+| `inventory.InventoryBatches.ProductId` | `catalog.Products.ProductId` | Required | NO ACTION |
+| `inventory.InventoryBatches.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; inventory base unit | NO ACTION |
 | `inventory.InventoryBatches.SourcePurchaseReceiptLineId, ProductId, ProductUnitId` | `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` | Optional composite FK; filtered unique SourcePurchaseReceiptLineId | NO ACTION |
 | `inventory.InventoryBalances.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
-| `inventory.InventoryBalances.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryBalances.ProductId` | `catalog.Products.ProductId` | Required | NO ACTION |
+| `inventory.InventoryBalances.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.InventoryBalances.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK; exact batch/product/base-unit tuple | NO ACTION |
 | `inventory.InventoryMovements.ReversesInventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional self-FK; required only for full Reversal | NO ACTION |
 | `inventory.InventoryMovementLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
-| `inventory.InventoryMovementLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.InventoryMovementLines.ProductId` | `catalog.Products.ProductId` | Required | NO ACTION |
+| `inventory.InventoryMovementLines.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.InventoryMovementLines.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK; exact batch/product/base-unit tuple | NO ACTION |
 | `inventory.InventoryMovementLines.SourceLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
 | `inventory.InventoryMovementLines.DestinationLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
-| `inventory.StockReservationAllocations.StockReservationId` | `inventory.StockReservations.StockReservationId` | Required | NO ACTION |
-| `inventory.StockReservationAllocations.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
+| `inventory.StockReservations.ProductId` | `catalog.Products.ProductId` | Required | NO ACTION |
+| `inventory.StockReservations.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; inventory base unit | NO ACTION |
+| `inventory.StockReservations.ProductId, RequestedProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; commercial order-line unit | NO ACTION |
+| `inventory.StockReservationAllocations.StockReservationId, ProductId, ProductUnitId` | `inventory.StockReservations(StockReservationId, ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.StockReservationAllocations.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK; allocation must match reserved product/base unit | NO ACTION |
 | `inventory.StockReservationAllocations.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
+| `inventory.StocktakeLocks.ProductId` | `catalog.Products.ProductId` | Required; Product + location scope, no ProductUnit column | NO ACTION |
 | `inventory.StockTransferReceiptLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required, UNIQUE per receipt installment | NO ACTION |
 | `inventory.StockTransferReceiptLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
-| `inventory.StockTransferReceiptLines.InventoryMovementLineId` | `inventory.InventoryMovementLines.InventoryMovementLineId` | Required; exact BranchTransferIn line | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryMovementLineId, InventoryBatchId` | `inventory.InventoryMovementLines(InventoryMovementLineId, InventoryBatchId)` | Required composite FK; exact BranchTransferIn line/batch pairing | NO ACTION |
+| `inventory.StockIncreaseRequests.ProductId` | `catalog.Products.ProductId` | Required | NO ACTION |
+| `inventory.StockIncreaseRequests.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; inventory base unit | NO ACTION |
 | `inventory.InventoryQuarantines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryQuarantines.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
 | `inventory.InventoryDisposalRequestLines.InventoryDisposalRequestId` | `inventory.InventoryDisposalRequests.InventoryDisposalRequestId` | Required | NO ACTION |
@@ -176,7 +201,7 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.InventoryDisposalLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryDisposalLines.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Required | NO ACTION |
 
-ProductId/ProductUnitId references to catalogue projections are local FKs only when those projection tables are physically present in the same Branch database, as TD-32E §7 states. Their exact per-table presence and composite alternate-key parity remain part of the final package audit. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
+Rows without ProductId/ProductUnitId columns (including InventoryQuarantines and InventoryDisposalRequestLines) inherit product/unit identity through their local InventoryBatchId FK. StockTransferReceiptLines intentionally avoids duplicated product/unit columns; its composite movement-line/batch FK proves the exact batch identity. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs remain correlations unless a same-Branch authoritative target is explicitly listed above.
 
 ### 12.1 Retention boundary
 
