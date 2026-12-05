@@ -101,6 +101,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints**
 - Composite FK (PaymentProviderAccountId, Environment) → PaymentProviderAccounts(PaymentProviderAccountId, Environment); do not retain a standalone PaymentProviderId because provider identity is derived through the account.
+- Enforce `CK_PaymentProviderConfigurations_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`).
 - Unique (PaymentProviderAccountId, EffectiveFromUtc); effective periods for one account cannot overlap.
 - Never store actual secret values in SQL. Rotate by creating a new configuration version and protected secret reference.
 
@@ -155,7 +156,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 **Constraints and indexes**
 - Unique IdempotencyKey within its transaction authority.
 - Unique filtered (PaymentProviderAccountId, ExternalReference) for provider-integrated online rows when ExternalReference is non-null. POS cashier-recorded references use the Branch-local uniqueness boundary.
-- Amount > 0; currency must be enabled.
+- Enforce `CK_PaymentTransactions_Amount_Positive` (`Amount > 0`) in Central and Branch; currency must be enabled.
 - Branch POS `PaymentTransactions.SourceTransactionId` identifies the local `SalesInvoices.SalesInvoiceId`. Central online rows identify `online.Orders.OrderId`; Central synchronized POS rows preserve the original Branch invoice GUID and Branch scope. Central validates this polymorphic source reference by `SourceType` in the owning transaction/synchronization workflow; it never guesses from GUID alone. Cross-database references remain correlations.
 - Online provider-integrated transactions reach Confirmed only through trusted backend provider verification/callback.
 - POS cash and independent bank-terminal transactions reach Confirmed only after the cashier records the observed successful outcome; ConfirmedByEmployeeId and confirmation time are mandatory for POS.
@@ -180,6 +181,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | IdempotencyKey | uniqueidentifier | No | Stable attempt key |
 
 **Constraints**
+- Enforce `CK_PaymentAttempts_AttemptNumber_Positive` (`AttemptNumber > 0`) in Central.
 - Unique PaymentTransactionId + AttemptNumber.
 - Unique (PaymentProviderAccountId, IdempotencyKey) for provider-integrated attempts; the online provider account scopes the key.
 - Do not store sensitive cardholder data or raw authentication secrets.
@@ -235,6 +237,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Enforce `CK_Refunds_RefundAmount_Positive` (`RefundAmount > 0`) in Central and Branch.
 - Unique IdempotencyKey per refund authority.
 - Original tender identity and amount are represented only by `RefundTenderAllocations`; do not duplicate a single tender identity on the Refund aggregate. Branch uses a local PaymentTransactions FK; Central uses the Branch-scoped source identity contract in TD-32H §17. Central synchronized POS rows must never target a Central online transaction with a coincidentally matching GUID.
 - `RequestedByEmployeeId` is required for Branch POS Refunds and their Central synchronized history copies; `RequestedByUserId` is required only for Central-owned OnlineOrderCancellation refunds. The two fields are mutually exclusive by source authority. Branch validates the employee against its active `BranchEmployeeSession` and `BranchAccessSnapshot`; Central online refunds use the Central user who approved/initiated the cancellation refund.
@@ -341,6 +344,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 - `RefundMethodExceptionRequests.RequestedByEmployeeId` identifies the Branch employee and is validated against the authenticated BranchEmployeeSession and active BranchAccessSnapshot; it is not a local FK because Branch has no Employee master table.
 - Central must approve or reject the cash payout before the Branch releases money from the drawer.
 - The approved decision is synchronized to the originating Branch and applied only through a valid authenticated command; no local self-approval.
+- Enforce `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation`: Decision=Approve requires ApprovedRefundMethodId NOT NULL; Decision=Reject requires ApprovedRefundMethodId NULL.
 - Exactly one final Central decision is permitted per request. Enforce a UNIQUE constraint/index on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`; a new review after a rejection must be represented by a new request, preserving the original decision history.
 
 
@@ -364,7 +368,7 @@ This is the immutable record of the actual cash handover. It is not a provider r
 
 **Constraints and transaction boundary**
 - Unique RefundId, OperationId and CashDrawerTransactionId; one cash execution per refund and one cash-drawer event cannot pay two refunds.
-- Enforce RefundAmount > 0 and SourceType IN (1,2); CentralCommandId must be non-null for OnlineOrderRefund.
+- Enforce `CK_RefundExecutions_RefundAmount_Positive` (`RefundAmount > 0`), `CK_RefundExecutions_SourceType_Code` (`SourceType IN (1,2)`) and `CK_RefundExecutions_CentralCommandId_Representation` (`(SourceType = 2 AND CentralCommandId IS NOT NULL) OR SourceType = 1`). The latter requires a command for OnlineOrderRefund while allowing POSRefund command presence to be governed by the cross-row tender/approval workflow.
 - For POSRefund, CentralCommandId may be NULL only when all original successful tenders were cash. If any original successful tender was electronic, Application validation requires a valid Central approval command before payout.
 - RefundId/SourceType/SourceTransactionId must match the validated refund aggregate and source transaction before payout.
 - The CashDrawerTransaction must be a cash-out/refund transaction with the same amount and currency.
@@ -418,6 +422,8 @@ This is the immutable record of the actual cash handover. It is not a provider r
 - Reconciliation → lines is 1:N.
 - Unique (PaymentProviderAccountId, SettlementReference); provider identity is derived through PaymentProviderAccounts, with no duplicate PaymentProviderId on the reconciliation.
 - Each reconciliation is scoped to exactly one provider account. A settlement source spanning multiple merchant/provider accounts must be split into one reconciliation per account.
+- `PaymentReconciliationLines.ProviderAmount` and nullable `SystemAmount` are non-negative. Enforce `CK_PaymentReconciliationLines_Amounts_NonNegative` (`ProviderAmount >= 0 AND (SystemAmount IS NULL OR SystemAmount >= 0)`).
+- Enforce `CK_PaymentReconciliationLines_DifferenceAmount_Consistent` (`DifferenceAmount = ProviderAmount - COALESCE(SystemAmount, 0)`). An unmatched provider row has NULL SystemAmount and a positive provider difference; a missing-in-provider row may have ProviderAmount=0 and a positive system amount. Cross-row reconciliation totals remain transactional, not CHECKs.
 - SourceReference, SourcePayloadHash, SettlementTimeZoneId and SanitizedImportMetadata preserve source and interpretation context for replay, audit and investigation.
 - A reconciliation identifies missing/duplicate/mismatched provider transactions and preserves Central review outcome.
 - Reconciliation is operational payment control, not a general ledger or accounting module.
