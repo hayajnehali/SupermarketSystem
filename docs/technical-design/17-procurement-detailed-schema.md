@@ -483,7 +483,7 @@ Branch registers the invoice; Central owns the match review and approval.
 
 ### 8.1 `procurement.SupplierReturns` and `SupplierReturnLines`
 
-Central owns approval and supplier communication; Branch prepares and physically hands over the approved goods.
+Central owns approval and supplier communication; Branch prepares and physically hands over the approved goods. `SupplierReturns.PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in Central. It has a Branch-local NO ACTION FK to the Branch receipt header and a separate Central-local NO ACTION FK to the synchronized Central receipt copy; neither database references the other.
 
 **`SupplierReturns`**
 
