@@ -12,25 +12,25 @@ The logical database design is now organized into a complete inventory, a relati
 
 | Review item | Result |
 |---|---|
-| TD-13 inventory rows | 226 unique table entries |
+| TD-13 inventory rows | 227 unique table entries |
 | Synchronization infrastructure tables | 5, specified physically in TD-12 |
-| Domain table candidates (including the PayrollTrackingRecords placeholder) | 221 |
-| Domain tables with detailed schema in TD-15–TD-23 | 205 |
+| Domain table candidates (including the PayrollTrackingRecords placeholder) | 222 |
+| Domain tables with detailed schema in TD-15–TD-23 | 206 |
 | Payroll tracking | 1 Central placeholder; intentionally not column-designed until the approved FIN-03 scope is mapped |
 | Relationship references in TD-14 | All referenced domain tables exist in TD-13 |
-| Primary-key declarations in TD-15–TD-23 | 205 checked; all `uniqueidentifier` |
+| Primary-key declarations in TD-15–TD-23 | 206 checked; all `uniqueidentifier` |
 | Synchronization PK declarations in TD-12 | 5 checked; all `uniqueidentifier` |
 | Malformed Markdown table rows in reviewed schemas | None found in this review |
 | Cross-database SQL foreign keys | Prohibited; cross-site references are GUID correlations/contracts |
 
-**Conclusion:** The current TD-13 inventory contains 226 unique entries: 220 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The 205 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema.
+**Conclusion:** The current TD-13 inventory contains 227 unique entries: 221 fully specified domain tables, five synchronization tables and one PayrollTrackingRecords placeholder. The 206 PK declarations audited directly in TD-15–TD-23 use `uniqueidentifier`; the additional physical-supplement tables are separately specified in TD-32 and remain subject to the final cross-document audit. The payroll row remains a named placeholder, not an approved detailed payroll schema.
 
 ## 2. Documents covered
 
 | Document | Purpose | Review result |
 |---|---|---|
 | TD-12 | Physical SQL Server schema for durable synchronization | Five infrastructure tables; Guid PK convention |
-| TD-13 | Complete candidate table inventory | 226 unique entries; includes the five approved addendum tables, three TD-32M inventory additions and SalesInvoiceLineAttributeSnapshots; no generic reporting-read-model pseudo-table |
+| TD-13 | Complete candidate table inventory | 227 unique entries; includes the five approved addendum tables, three TD-32M inventory additions, SalesInvoiceLineAttributeSnapshots and SalesInvoiceDiscountLineAllocations; no generic reporting-read-model pseudo-table |
 | TD-14 | Logical relationships/cardinalities and local FK boundaries | All referenced domain tables resolve to TD-13 |
 | TD-15 | Organization, employee, identity integration and access snapshots | Detailed |
 | TD-16 | Product catalog | Detailed |
@@ -1095,4 +1095,4 @@ Four findings remain open:
 
 See [TD-46 — POS, Sales, Returns and Cash Drawers Central/Branch Physical Audit](46-pos-sales-central-branch-physical-audit.md) for the 24-table crosswalk, the two inventory/relationship corrections, exact findings and evidence gates.
 
-No physical schema shape was changed by this audit. The global inventory count, remaining table batches, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+No physical schema shape was changed by this audit. The current inventory contains 227 unique entries; source crosswalks completed to date cover 135/227, leaving 92 inventory entries for the remaining batches. Further later-approved physical additions must still be reconciled. SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
