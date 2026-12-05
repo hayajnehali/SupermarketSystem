@@ -216,7 +216,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | RefundId | uniqueidentifier | No | PK; UUID v4 |
-| SourceType | tinyint | No | POSReturn=1 / OnlineOrderReturn=2 (reserved; not enabled in first release pending an approved OrderReturns/OrderReturnLines model) / PaidInvoiceCancellation=3 |
+| SourceType | tinyint | No | POSReturn=1 / OnlineOrderReturn=2 (reserved; no approved OrderReturns/OrderReturnLines model) / PaidInvoiceCancellation=3 / OnlineOrderCancellation=4 |
 | SourceTransactionId | uniqueidentifier | No | Return or order/invoice GUID |
 | RefundAmount | decimal(18,3) | No | Positive amount |
 | CurrencyCode | char(3) | No | Original payment currency |
@@ -281,7 +281,7 @@ This child table is the authoritative persisted mapping between one refund aggre
 - RefundTenderAllocations exists only alongside its owning Refunds authority: Branch for POS and Central for Central-owned online authority plus synchronized POS history. Central uses SourceBranchId/SourceRecordId and the composite FKs defined in TD-32H §17.3; Branch uses local single-column FKs.
 - The aggregate and all tender-allocation rows are inserted/updated atomically under the refund idempotency key and the invoice/tender concurrency controls.
 
-**First-release source boundary:** `OnlineOrderReturn=2` remains a reserved registry value only. No OnlineOrderReturn Refund may be created until an owner-approved `OrderReturns` / `OrderReturnLines` source model, fulfillment/handover rules and Central/Branch projection contract are added. Do not substitute `online.Orders`, `OrderCancellationRequests`, POS `SalesReturns` or invoice lines for that missing return aggregate.
+**First-release source boundary:** `OnlineOrderReturn=2` remains a reserved registry value only. No OnlineOrderReturn Refund may be created until an owner-approved `OrderReturns` / `OrderReturnLines` source model exists. `OnlineOrderCancellation=4` is supported through the existing Central `online.Orders`, `OrderCancellationRequests`, `OrderCancellationDecisions` and `OrderCancellationDecisionLines` workflow; RefundLines resolve to the approved `online.OrderLines`. Do not substitute the cancellation workflow for a product-return aggregate.
 
 ### 5.3 `payments.RefundAttempts` — Not used for customer cash refunds
 
