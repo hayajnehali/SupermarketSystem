@@ -1076,4 +1076,4 @@ Four findings remain open:
 
 See [TD-45 — Pricing, Promotions and Coupons Central/Branch Physical Audit](45-pricing-promotions-central-branch-physical-audit.md) for the 12-table crosswalk, exact findings and remaining evidence gates.
 
-No physical schema shape was changed by this audit. The remaining 103 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+No physical schema shape was changed by this audit. The remaining 115 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
