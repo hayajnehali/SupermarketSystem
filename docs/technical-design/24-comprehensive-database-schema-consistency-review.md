@@ -984,7 +984,7 @@ The historical findings in §§14.30–14.31 and §14.37 are resolved by the own
 - **§14.37 — row-local and aggregate supplier-return enforcement:** TD-32C §§20.2 and 20.4 name the positive ReturnQuantity and non-negative UnitCostSnapshot CHECKs, define compensation-method amount/nullability predicates, and require supplier reference, confirmation time and confirmer identity for Confirmed settlement. Section 20.5 defines the ledger-backed available-quantity calculation, active-return reservation states, shared batch-lock serialization across stock issue/reservation paths, and atomic handover/rejection transitions. This closes the physical documentation gap, not SQL Server runtime/concurrency evidence.
 - **§14.38 / §14.39 — Procurement physical table-shape inventory:** The 17 previously listed table shapes are now mapped across TD-32C §§17–20: supplier master/terms (§17), requests/orders/receiving (§18), supplier invoices/matching/discrepancies (§19), and supplier returns/events/settlements (§20). The per-table mappings define the applicable Branch source/Central authority or projection boundaries. The earlier 17-table gap list is retained as historical audit evidence, not as a current open mapping list.
 
-No Procurement table-shape mapping remains open. This is limited to Procurement documentation closure and does not certify the global 226-table audit, final Central/Branch package approval, generated SQL, deployed constraints, or SQL Server 2025 concurrency/integration evidence. No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized by this reconciliation.
+No Procurement table-shape mapping remains open. This is limited to Procurement documentation closure and does not certify the global 227-table audit, final Central/Branch package approval, generated SQL, deployed constraints, or SQL Server 2025 concurrency/integration evidence. No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized by this reconciliation.
 
 
 ## 14.16 Numeric registry crosswalk count correction — 2026-12-05
@@ -1084,14 +1084,16 @@ No physical schema shape was changed by this audit. The remaining 115 inventory 
 
 TD-46 reconciles the POS/Sales module across TD-13, TD-14, TD-20 and TD-32G. The source documents define 24 distinct physical tables. TD-13 §3.6 previously listed only 23: the owner-approved `sales.SalesInvoiceDiscountLineAllocations` table in TD-20 §5.5.1 / TD-32G §17 was missing. This branch adds the table to TD-13 and adds its two parent relationships to TD-14 §7.
 
-This is also a global inventory-count finding: the previous 226-table baseline must be re-counted after all later owner-approved table additions are reconciled. Do not silently report 226 as the final physical table count.
+The current TD-13 inventory contains 227 unique entries. Further later-approved physical additions must still be reconciled; do not silently treat the current inventory count as proof that no additional physical table exists.
 
-Four findings remain open:
+Six findings remain open:
 
 1. **Return disposition inventory FKs:** SalesReturnDispositions.InventoryMovementId and InventoryQuarantineId are Branch-local references to Inventory tables but are absent from the TD-32G §18.1 FK matrix. InventoryDisposalRequestId is described as a Central GUID even though TD-18 defines Branch-originated InventoryDisposalRequests; clarify its source identity and local FK/correlation treatment.
 2. **Central POS projection FK tuples:** TD-32G §18.2 explicitly leaves Central projection tuple parity open. Enumerate the exact same-Branch parent/child composite keys for invoice, discount allocation, batch issue, return and inspection/disposition projections.
 3. **Unnamed row-local checks:** invoice-line amounts/quantities, typed attribute snapshot, basket-discount allocation and return inspection/disposition predicates need stable CHECK names and inclusion in TD-36/TD-37.
 4. **Return calculation acceptance:** return valuation must consume the immutable SalesInvoiceDiscountLineAllocations from the original invoice; it must never recompute historical basket discounts from current promotion/price/catalogue data.
+5. **Sale/return batch provenance:** SalesInvoiceBatchIssues, CompositeSaleComponentIssues and SalesReturnBatchAllocations need complete same-product/unit and original-invoice-line tuple integrity.
+6. **Tender allocation references:** SalePaymentAllocations.PaymentTransactionId and PaymentMethodId need an explicit Branch-local FK/correlation matrix and NO ACTION policy.
 
 See [TD-46 — POS, Sales, Returns and Cash Drawers Central/Branch Physical Audit](46-pos-sales-central-branch-physical-audit.md) for the 24-table crosswalk, the two inventory/relationship corrections, exact findings and evidence gates.
 
