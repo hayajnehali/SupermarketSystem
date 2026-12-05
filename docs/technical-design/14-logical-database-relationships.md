@@ -250,6 +250,7 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `online.OrderCancellationDecisions` | `online.OrderCancellationDecisionLines` | 1:N | Central FK; each line records a disposition for one affected OrderLine. |
 | `online.OrderLines` | `online.OrderCancellationDecisionLines` | 1:N | Central FK through OrderLineId; Application validation ensures the referenced line belongs to the order identified by the parent cancellation request/decision. |
 | `online.Orders` | `payments.PaymentTransactions` | 1:N | Central online payment transactions/attempts; late payments remain linked to the cancelled original order. |
+| `payments.PaymentTransactions` | `payments.PaymentReconciliationLines` | 1:0..N | Nullable Central-local FK to the online PaymentTransactions authority for matched provider settlement rows; unmatched settlement rows keep PaymentTransactionId NULL. Reconciliation lines remain scoped to their Central reconciliation batch. |
 | `online.Orders` | `online.OrderNotifications` | 1:N | Central customer notifications (website and email). |
 | `online.OrderNotifications` | `online.NotificationDeliveryAttempts` | 1:N | Delivery results. |
 | `online.Orders` | `fulfillment.FulfillmentTasks` | 1:2 | Central assignment; exactly one Picking task and one terminal Delivery/Pickup task per paid order, both scoped to the order's assigned Branch; UNIQUE `(OrderId, TaskType)`. |
