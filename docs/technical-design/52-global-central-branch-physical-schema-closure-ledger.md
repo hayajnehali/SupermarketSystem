@@ -53,7 +53,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-45-04 | **Design reconciled in PR:** 22 deterministic row-local Pricing/Promotion CHECK names and exact predicates indexed in TD-36/TD-37; SQL Server 2025 evidence pending. |
 | F-45-05 | **Design reconciled in PR:** all populated Central pricing actors reference auth.Users with NO ACTION; pricing actors are Employee-only (no System/Service); Branch preserves Central actor GUID provenance without local FK. SQL Server 2025 evidence pending. |
 | F-46-01 | **Design reconciled in PR:** optional Branch NO ACTION FKs to InventoryMovements, InventoryQuarantines and Branch-origin InventoryDisposalRequests; Central copy uses `(SourceBranchId, InventoryDisposalRequestId)` → `(SourceBranchId, SourceRecordId)` on its synchronized request projection. Movement/quarantine Central tuples deferred to F-46-02. SQL Server evidence pending. |
-| F-46-02 | Complete Central POS history-projection FK tuples. |
+| F-46-02 | **Design reconciled:** Central POS projections use `(SourceBranchId, original parent GUID)` to `(SourceBranchId, SourceRecordId)` local NO ACTION FKs; invoice-scoped alternate keys secure both discount-allocation parents. SQL Server 2025 projection-FK/wrong-Branch/replay evidence pending. |
 | F-46-05 | Complete sale/return batch provenance and same-product/source-line keys. |
 | F-46-06 | Complete Branch-local SalePaymentAllocations tender/method FK matrix. |
 | F-47-01 | Complete PaymentMethods local FK parity across POS, payments and refund method exceptions. |
