@@ -120,6 +120,8 @@ Required fields:
 - Unique PriceVersionNumber and PromotionVersionNumber.
 - Unique ProductPrice per version/Product/ProductUnit/company-or-Branch scope, with separate filtered indexes for BranchId IS NULL and BranchId IS NOT NULL.
 - Unique PromotionCode + Version; unique normalized CouponCode.
+- `UX_PromotionRedemptions_Promotion_Transaction` unique on `(PromotionId, TransactionType, TransactionId, TransactionLineId)`; include TransactionType to distinguish invoice and order GUID namespaces, and allow one basket-level (NULL line) redemption per promotion/transaction.
+- `UX_CouponRedemptions_Coupon_Transaction` unique on `(CouponId, TransactionType, TransactionId)`; include TransactionType to distinguish invoice and order GUID namespaces.
 - Published versions and child price/promotion/coupon rows are immutable.
 - Filtered unique active BranchPricingSnapshots row.
 - Filtered unique active quota scope for each promotion/coupon and Branch/customer scope.
@@ -230,6 +232,8 @@ This section records delete actions only for local FK relationships explicitly i
 | `pricing.Promotions` | `pricing.Coupons.PromotionId` | NO ACTION | TD-19 §5.1; coupon validity and promotion-version relationship must remain auditable. |
 | `pricing.Promotions` | `pricing.PromotionRedemptions.PromotionId` | NO ACTION | TD-14 §3 and TD-19 §5.2; retain actual use and reversal history. |
 | `pricing.Coupons` | `pricing.CouponRedemptions.CouponId` | NO ACTION | TD-14 §3 and TD-19 §5.3; retain coupon redemption/reversal evidence. |
+| `crm.Customers` | `pricing.PromotionRedemptions.CustomerId` (nullable) | NO ACTION | Customer identity is central; Branch stores only a typed GUID correlation. |
+| `crm.Customers` | `pricing.CouponRedemptions.CustomerId` (nullable) | NO ACTION | Customer identity is central; Branch stores only a typed GUID correlation. |
 | `pricing.PromotionRedemptions` | `pricing.CouponRedemptions.PromotionRedemptionId` | NO ACTION | TD-19 §5.3; local FK only when both records are colocated in the same database copy; otherwise the GUID is correlation data. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas.PromotionId` | NO ACTION | TD-32F §6.1; preserve finite issued quota history. |
 | `org.Branches` | `pricing.PromotionUsageQuotas.BranchId` | NO ACTION | TD-32F §6.1; retain Branch quota allocation and reconciliation evidence. |
@@ -263,7 +267,9 @@ Every FK in the following matrix is local to the Branch database and uses `ON DE
 
 - `BranchPricingSnapshots` stores applied version numbers and payload hash as publication evidence; PriceVersionNumber/PromotionVersionNumber are not FKs to Central version rows.
 - Branch quota projections preserve the Central quota GUID, source version and payload hash. `CustomerId`, `BranchId` and `IssuedByUserId` remain Central-owned scope/actor correlations in Branch; do not infer local CRM, Branch master or Identity FKs from these columns.
-- `PromotionRedemptions.TransactionType`, `TransactionId`, optional `TransactionLineId`, `CustomerId` and `BranchId`, and the corresponding `CouponRedemptions` transaction/customer/Branch fields remain typed source correlations under F-45-03. This matrix does not create a generic polymorphic transaction FK or a Branch customer FK.
+- `PromotionRedemptions` and `CouponRedemptions` use the closed typed source map in TD-19 §5.2–§5.3: `POSInvoice=1` maps to Branch `sales.SalesInvoices` / `sales.SalesInvoiceLines` and to their Central synchronized immutable history; `OnlineOrder=2` maps to Central `online.Orders` / `online.OrderLines`. A line ID, when present, must belong to the exact header identified by TransactionId. The owning transaction validates these relationships atomically; no generic polymorphic TransactionId/TransactionLineId FK is created.
+- Central `CustomerId` columns have nullable NO ACTION FKs to `crm.Customers`; Branch CustomerId remains a Central GUID correlation and is checked against the POS invoice snapshot when present. OnlineOrder CustomerId must match the Central Order.CustomerId. BranchId is authenticated source context for POS and must match the assigned Branch for OnlineOrder; it is not a cross-database FK.
+- TransactionType numeric assignments remain separate for `PromotionRedemptionTransactionType` and `CouponRedemptionTransactionType` in TD-34 (POSInvoice=1, OnlineOrder=2). Unknown types and mismatched source/header/line/customer/Branch tuples are rejected. Unique indexes include TransactionType as specified in §8.
 - The same-database NO ACTION rule applies independently to Central synchronized copies; a Central copy must never reference a Branch database row.
 
 ### 13.3 Retention rule and audit boundary
