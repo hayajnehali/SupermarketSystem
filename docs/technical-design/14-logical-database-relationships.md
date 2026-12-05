@@ -586,3 +586,23 @@ The reserved `RefundAttempts` proposal remains excluded from the initial physica
 The logical SupplierReturns → SupplierReturnLines relationship remains 1:N; SupplierReturns → SupplierReturnEvents remains 1:N; SupplierReturns → SupplierReturnSettlements remains 0..N. Each return line now has an enforced local provenance tuple: (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) must identify one exact original Branch batch and its source receipt line. The Central synchronized copy uses (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against the Central InventoryBatches projection's source identity tuple. Both are same-database FKs only.
 
 The Branch return quantity cap is transactional and batch-scoped. Active request quantities reserve stock until rejection/cancellation or physical handover; handover movement and status transition are atomic. Settlement confirmation requires supplier reference, confirmation timestamp and Central actor, with method-dependent amount nullability/positivity.
+
+## 20. Payments and Refunds relationship reconciliation — 2026-12-05
+
+The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix remains subject to TD-47 findings.
+
+| Parent | Child | Cardinality | Boundary and notes |
+|---|---|---|---|
+| `payments.PaymentMethods` | `payments.PaymentTransactions` | 1:N | Central-local method relationship; Branch POS transactions reference the approved local read-only PaymentMethods projection where persisted. Exact NO ACTION FK parity is recorded as an open TD-47 item; never use a cross-database FK. |
+| `payments.PaymentTransactions` | `payments.Refunds` | 1:0..N | Refunds reference original successful tender transactions. Same-database FK only where the original transaction and Refunds aggregate share a database; otherwise preserve the stable GUID correlation. Per-tender cumulative refund caps apply. |
+| `payments.PaymentMethods` | `payments.Refunds` | 1:N (two roles) | OriginalPaymentMethodId identifies the original tender; RefundPaymentMethodId identifies the cash payout method. The owning database's PaymentMethods row/projection is the logical target; exact local FK policy remains under TD-47. |
+| `payments.Refunds` | `payments.RefundMethodExceptionRequests` | 1:0..N | Branch-origin request for Central approval of a cash refund when the original tender was electronic. RefundId is a local relationship only where the Refund aggregate exists in that same database; otherwise it is a correlation GUID. |
+| `payments.PaymentMethods` | `payments.RefundMethodExceptionRequests` | 1:N (two roles) | OriginalPaymentMethodId and RequestedRefundMethodId identify the original tender and requested cash method; local method configuration/projection is the logical target. |
+| `payments.RefundMethodExceptionDecisions` | `payments.Refunds` | 1:0..N logical | Refunds.ExceptionDecisionId identifies the Central approval decision. Central-owned Refunds may reference the local decision; Branch POS Refunds retain the Central decision GUID as correlation only. |
+| `payments.PaymentMethods` | `payments.RefundMethodExceptionDecisions` | 1:0..N | ApprovedRefundMethodId identifies the method authorized by the Central decision; local Central PaymentMethods relationship, with exact FK policy under TD-47. |
+| `payments.PaymentTransactions` | `payments.PaymentReconciliationLines` | 1:0..N logical | PaymentReconciliationLines.PaymentTransactionId identifies a Central transaction/projection when matched; unmatched provider rows may leave it NULL. TD-32H §16.3 currently specifies no FK; the non-NULL local-FK decision remains open under TD-47. |
+| `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority/database as the Refund aggregate; SourceLineId is resolved from the parent refund's SourceType and remains polymorphic correlation data, not a universal FK. |
+
+Split-tender refund behavior must be represented explicitly: the approved workflow allocates a cash refund across original successful PaymentTransactions and enforces a separate remaining cap per tender. TD-47 records the unresolved choice between one Refund aggregate per original tender and an approved child tender-allocation table. RefundLines are source-line allocations and must not be treated as payment-tender allocations.
+
+All local FKs, once approved, use NO ACTION. Cross-database source IDs, Central approval commands and Branch-origin copies remain stable GUID correlations only.
