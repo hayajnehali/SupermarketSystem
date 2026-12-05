@@ -561,7 +561,7 @@ public sealed class ArchitectureRulesTests
         {
             "docs/technical-design/21-payments-refunds-detailed-schema.md",
             "docs/technical-design/32h-payments-refunds-physical-schema.md"
-        }, expectedTableCount: 15, excludedTables: new[] { "payments.RefundTenderAllocations" });
+        }, expectedTableCount: 15, excludedTables: new[] { "payments.RefundAttempts" });
 
         AssertPhysicalTableColumnCoverage("online", inventoryPath, new[]
         {
@@ -741,8 +741,7 @@ public sealed class ArchitectureRulesTests
         }
 
         var missingTables = tableNames
-            .Where(tableName => tableName != "payments.RefundTenderAllocations"
-                                && !physicalTableHeadings.Contains(tableName))
+            .Where(tableName => !physicalTableHeadings.Contains(tableName))
             .OrderBy(tableName => tableName, StringComparer.Ordinal)
             .ToArray();
 
@@ -793,7 +792,6 @@ public sealed class ArchitectureRulesTests
             }));
 
         var missingTables = tableNames
-            .Where(tableName => tableName != "payments.RefundTenderAllocations")
             .Where(tableName =>
             {
                 var unqualifiedName = tableName[(tableName.IndexOf('.') + 1)..];
@@ -952,7 +950,7 @@ public sealed class ArchitectureRulesTests
             .Select(ParseCsvRow)
             .ToArray();
 
-        Assert.Equal(207, rows.Length);
+        Assert.Equal(208, rows.Length);
         Assert.Equal(
             rows.Length,
             rows.Select(cells => string.Join('\u001F', cells))
@@ -1198,7 +1196,7 @@ public sealed class ArchitectureRulesTests
         Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
         Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
         Assert.Contains("No Procurement table-shape mapping remains open", review);
-        Assert.Contains("does not certify the global 227-table audit", review);
+        Assert.Contains("does not certify the global 228-table audit", review);
         Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
     }
 

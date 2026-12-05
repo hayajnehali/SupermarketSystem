@@ -171,7 +171,8 @@ The following named CHECKs enforce Central-owned payment/refund code families an
 | Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
 | Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
 | Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
-| Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,2,3)` |
+| Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3,4)`; OnlineOrderReturn=2 is reserved and rejected |
+| Branch | `payments.Refunds.SourceType` | PaymentRefundSourceType POS subset | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3)`; online order sources are Central-owned |
 | Central | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
 | Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | RefundMethodExceptionRequestStatus | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
 | Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMethodExceptionDecision | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
@@ -184,7 +185,7 @@ The following named CHECKs enforce Central-owned payment/refund code families an
 1. `PaymentProviderConfigurations.Environment` must equal its referenced `PaymentProviderAccounts.Environment`; the allowlist is a row-local CHECK, while equality is enforced by the composite FK/application contract.
 2. Central `PaymentTransactions.SourceType` supports POSInvoice=1 and OnlineOrder=2. Branch Domain `PaymentSourceType` remains POS-only with PosInvoice=1. Do not widen or reuse the Branch enum.
 3. Central `PaymentTransactions.ConfirmationSource` supports CashierRecorded=1 and CentralProviderVerified=2. Branch Domain `PaymentConfirmationSource` remains CashierRecorded=1 only.
-4. PaymentRefundSourceType (POSReturn/OnlineOrderReturn/PaidInvoiceCancellation) is distinct from TD-32G RefundExecutions.SourceType (POSRefund/OnlineOrderRefund).
+4. PaymentRefundSourceType is distinct from TD-32G RefundExecutions.SourceType (POSRefund/OnlineOrderRefund). `OnlineOrderReturn=2` remains reserved and rejected until an approved OrderReturns source model exists; `OnlineOrderCancellation=4` is supported through the existing Central OrderCancellationRequests/Decisions workflow.
 5. RefundStatus is distinct from PaymentTransactionStatus. Reconciliation MatchStatus is distinct from ResolutionStatus.
 6. `PaymentProviderEvents.EventType` is nvarchar, not a tinyint code. `RefundAttempts.AttemptStatus` remains out of scope because RefundAttempts is explicitly unused for customer cash refunds.
 7. A valid code CHECK does not authorize a provider event, confirm a payment or execute a refund; signature verification, state transitions and ownership rules remain separate.
@@ -248,9 +249,8 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentProviderEvents.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
 | `payments.PaymentMethods.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; populated only for Central provider-integrated methods | NO ACTION |
 | `payments.PaymentTransactions.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central online transaction and synchronized POS history copy | NO ACTION |
-| `payments.Refunds.OriginalPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy | NO ACTION |
 | `payments.Refunds.RefundPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy; approved Cash method | NO ACTION |
-| `payments.RefundMethodExceptionRequests.OriginalPaymentMethodId` / `RequestedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central review copy; both method roles | NO ACTION |
+| `payments.RefundMethodExceptionRequests.RequestedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central review copy; requested cash payout method only | NO ACTION |
 | `payments.RefundMethodExceptionDecisions.ApprovedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Nullable; populated for an approved decision | NO ACTION |
 | `payments.PaymentTransactions.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; Central provider-integrated online transactions only | NO ACTION |
 | `payments.PaymentAttempts.PaymentTransactionId` | `payments.PaymentTransactions.PaymentTransactionId` | Required, single-column; Central online | NO ACTION |
@@ -259,7 +259,7 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentReconciliationLines.PaymentReconciliationId` | `payments.PaymentReconciliations.PaymentReconciliationId` | Required, single-column | NO ACTION |
 | `payments.PaymentReconciliationLines.PaymentTransactionId` | Central `payments.PaymentTransactions.PaymentTransactionId` | Nullable; populated only when a provider settlement line is matched to its Central online payment transaction; NULL for unmatched/unresolved rows | NO ACTION |
 
-Central `payments.PaymentTransactions` contains both Central-owned online transactions and synchronized POS payment history. The POS history rows must retain their Branch source identity; the exact `(SourceBranchId, source transaction GUID)` alternate key and the matching Central-local `SalePaymentAllocations` FK are deferred to TD-47 F-47-02. Do not substitute an online transaction for a Branch POS source transaction or create a cross-database FK.
+Central `payments.PaymentTransactions` contains Central-owned online transactions and synchronized POS history. Every Central row is scoped to its responsible `BranchId` and exposes `SourceBranchId` plus `SourceRecordId`; `AK_PaymentTransactions_SourceBranch_SourceRecord` is unique on `(SourceBranchId, SourceRecordId)`. For an online authority row, `SourceRecordId = PaymentTransactionId`; for a POS projection, `SourceRecordId` is the original Branch PaymentTransactionId. `SourceBranchId` equals the assigned/owning BranchId in both cases. Central synchronized `SalePaymentAllocations` and `RefundTenderAllocations` reference this alternate key with Branch-scoped composite FKs. A source GUID is never resolved by PaymentTransactionId alone, and no cross-database FK is created.
 
 Provider accounts are deactivated rather than deleted after dependent configuration, method, transaction, attempt, event or reconciliation history exists. The composite configuration FK also enforces that the configuration Environment matches its owning account's Environment.
 
@@ -267,12 +267,14 @@ Provider accounts are deactivated rather than deleted after dependent configurat
 
 | Dependent table / FK | Referenced table / key | Nullability / shape | Delete behavior |
 |---|---|---|---|
-| `payments.RefundLines.RefundId` | Same-authority `payments.Refunds.RefundId` | Required, single-column; Central or Branch according to Refunds ownership | NO ACTION |
-| `payments.Refunds.OriginalPaymentTransactionId` | Same-database `payments.PaymentTransactions.PaymentTransactionId` | Required local FK only when the original transaction is in the same database; otherwise correlation GUID | NO ACTION |
+| `payments.RefundLines.RefundId` | Same-authority `payments.Refunds.RefundId` | Branch: required single-column; all Central rows: `(SourceBranchId, RefundId)` → `(SourceBranchId, SourceRecordId)` | NO ACTION |
+| `payments.RefundTenderAllocations.RefundId` | Same-authority `payments.Refunds` | Branch: required local single-column FK; Central: required `(SourceBranchId, RefundId)` → `(SourceBranchId, SourceRecordId)` | NO ACTION |
+| Central `payments.RefundTenderAllocations(SourceBranchId, OriginalPaymentTransactionId)` | Central `payments.PaymentTransactions(SourceBranchId, SourceRecordId)` | Required composite FK for Central online authority and synchronized POS history | NO ACTION |
+| Branch `payments.RefundTenderAllocations.OriginalPaymentTransactionId` | Branch `payments.PaymentTransactions.PaymentTransactionId` | Required local single-column FK | NO ACTION |
 | `payments.RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` | Central review copy of `payments.RefundMethodExceptionRequests.RefundMethodExceptionRequestId` | Required, single-column and UNIQUE; exactly one final decision | NO ACTION |
 | `payments.RefundExecutions.RefundId` | Branch-local `payments.Refunds.RefundId` | Branch-local FK only for POS refunds whose Refunds aggregate is local; Online Central RefundId remains a correlation GUID | NO ACTION |
 
-Branch-local payment-method relationships use the same stable `PaymentMethodId` as the approved read-only Branch projection and are enforced only inside Branch: `PaymentTransactions.PaymentMethodId`, `Refunds.OriginalPaymentMethodId`, `Refunds.RefundPaymentMethodId`, and both method columns on `RefundMethodExceptionRequests` reference Branch `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. These rows are required by their owning workflow. The Central review copy of each request and Central-owned Online refund/decision rows use the Central-local method FKs in §16.1. No cross-database FK is created.
+Branch-local payment-method relationships use the same stable `PaymentMethodId` as the approved read-only Branch projection and are enforced only inside Branch: `PaymentTransactions.PaymentMethodId`, `Refunds.RefundPaymentMethodId`, and `RefundMethodExceptionRequests.RequestedRefundMethodId` reference Branch `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. Original tender methods are derived from each RefundTenderAllocations row's PaymentTransactions principal; no OriginalPaymentMethodId is stored. The Central review copy uses its own local PaymentMethods FK. No cross-database FK is created.
 
 Only Branch-local `RefundExecutions.CashDrawerTransactionId` is a local FK and uses NO ACTION. `ExecutedByEmployeeId` is a Central Employee GUID correlation validated against the authenticated BranchEmployeeSession and active `org.BranchAccessSnapshotEmployees` snapshot entry; it is not a FK because Branch has no `org.Employees` master/projection table. No cross-database FK is introduced for Central approval commands, synchronized POS refund copies, online order/source IDs, or Branch-origin GUIDs.
 
@@ -291,3 +293,65 @@ The following identifiers remain correlations or logical references and are not 
 Payment transactions, provider events, attempts, reconciliation evidence, refund headers/lines, exception requests/decisions and cash execution evidence are retained as financial/audit history. Corrections use approved state transitions, compensating records or reconciliation outcomes; they do not physically delete parent financial records. NO ACTION is the database safeguard and does not replace authorization, immutable-history rules, idempotency, refund caps, concurrency control or transaction boundaries.
 
 This closes the documentation-level delete-action mapping for the enumerated Payments & Refunds relationships only. It does not prove generated SQL, deployed constraints, EF Core mappings, provider integration or SQL Server concurrency behavior. Final Central/Branch projection parity and whole-package reconciliation remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+
+## 17. Central payment/refund source identity and tender-allocation physical mapping — 2026-12-05
+
+Central stores both Central-owned online payment/refund records and immutable Branch-origin POS history. The common Branch-scoped identity prevents collisions between identical Branch GUIDs and prevents a POS source GUID from being mistaken for a Central-generated primary key.
+
+### 17.1 Central `payments.PaymentTransactions` source identity
+
+Add the following Central-only projection columns:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| SourceBranchId | uniqueidentifier | No | Responsible/owning Branch; equals BranchId for online orders and authenticated source Branch for POS projections |
+| SourceRecordId | uniqueidentifier | No | Online authority row: equals Central PaymentTransactionId; POS projection: original Branch PaymentTransactionId |
+
+- Add alternate key `AK_PaymentTransactions_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`.
+- Central online rows keep their Central-generated PaymentTransactionId as the local PK and set SourceRecordId to that same GUID. Their SourceBranchId is the BranchId on the owning online Order.
+- Central synchronized POS rows keep their Central-generated PaymentTransactionId as the local PK, but SourceRecordId is the original Branch PaymentTransactionId and SourceBranchId is the authenticated origin Branch. Do not overwrite the Central PK or the original source GUID.
+- `SourceType` remains POSInvoice=1 / OnlineOrder=2 in Central and POS-only=1 in Branch. `SourceTransactionId` remains typed by SourceType: Branch POS resolves to its local SalesInvoices row; Central online resolves to Central online.Orders; Central POS projection resolves to the matching Central SalesInvoices projection using SourceBranchId. Validate this typed source relation in the owning transaction/synchronization handler; do not add one polymorphic FK or infer source type from GUID.
+- Branch `PaymentTransactions.SourceTransactionId` has a required local NO ACTION FK to `sales.SalesInvoices.SalesInvoiceId`. Central's typed source validation must also verify that the referenced invoice/order belongs to the same BranchId and matches the SourceType.
+
+### 17.2 Central synchronized POS tender allocations
+
+- Central `sales.SalePaymentAllocations` retains its Branch `SourceBranchId` and original `PaymentTransactionId`. Add the required Central-local composite NO ACTION FK `(SourceBranchId, PaymentTransactionId)` → `payments.PaymentTransactions(SourceBranchId, SourceRecordId)`. This applies only to the synchronized POS-history copy; Branch retains the existing single-column FK.
+- The composite FK ensures the allocation references the exact POS tender from the same Branch. It cannot accidentally resolve to a Central online transaction or a POS transaction from another Branch.
+
+### 17.3 `payments.RefundTenderAllocations` physical mapping
+
+The logical table in TD-21 is created in Branch for POS refund authority and in Central for Central-owned refund authority plus synchronized POS history. Central `payments.Refunds` must expose `SourceBranchId` (NOT NULL, the owning/fulfillment BranchId) and `SourceRecordId` (NOT NULL; equals the Central RefundId for Central-owned rows and the original Branch RefundId for synchronized POS history), with alternate key `AK_Refunds_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`. Central `payments.RefundLines` and `payments.RefundTenderAllocations` carry the same `SourceBranchId`; their `RefundId` columns retain the source RefundId and reference the parent through the composite key. Add `SourceRecordId` to Central RefundLines and RefundTenderAllocations for the common projection identity contract (Central-owned row: local PK; synchronized POS row: original Branch row GUID). Add the following Central-only identity columns to RefundTenderAllocations:
+
+| Central physical table | Added column | SQL Server type | Null | Rule |
+|---|---|---|---:|---|
+| `payments.Refunds` | SourceBranchId | uniqueidentifier | No | Owning/fulfillment BranchId |
+| `payments.Refunds` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundId; POS history: original Branch RefundId |
+| `payments.RefundLines` | SourceBranchId | uniqueidentifier | No | Must equal parent Refunds.SourceBranchId |
+| `payments.RefundLines` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundLineId; POS history: original Branch RefundLineId |
+| `payments.RefundTenderAllocations` | SourceBranchId | uniqueidentifier | No | Must equal parent Refunds.SourceBranchId |
+| `payments.RefundTenderAllocations` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundTenderAllocationId; POS history: original Branch RefundTenderAllocationId |
+
+
+
+- Central alternate key: `AK_RefundTenderAllocations_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`.
+- Branch `RefundTenderAllocations.RefundId` → Branch `Refunds.RefundId` and `OriginalPaymentTransactionId` → Branch `PaymentTransactions.PaymentTransactionId` are required local NO ACTION FKs.
+- Central `RefundTenderAllocations` uses required composite NO ACTION FKs: `(SourceBranchId, RefundId)` → Central `Refunds(SourceBranchId, SourceRecordId)` and `(SourceBranchId, OriginalPaymentTransactionId)` → Central `PaymentTransactions(SourceBranchId, SourceRecordId)`.
+- For Central online authority rows, SourceBranchId is the BranchId assigned to the order, and SourceRecordId equals the Central allocation row's RefundTenderAllocationId; OriginalPaymentTransactionId is the Central PaymentTransactions PK, which is also its SourceRecordId. For synchronized POS rows, SourceBranchId is the authenticated source Branch and SourceRecordId / OriginalPaymentTransactionId preserve the original Branch GUIDs.
+- Add unique key `AK_RefundTenderAllocations_Refund_Tender` on `(SourceBranchId, RefundId, OriginalPaymentTransactionId)` in Central and unique `(RefundId, OriginalPaymentTransactionId)` in Branch. This enforces one allocation per refund/tender while retaining the Branch scope in Central.
+- `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` remains required. Index the tender lookup tuple `(SourceBranchId, OriginalPaymentTransactionId)` in Central and `OriginalPaymentTransactionId` in Branch for cap checks.
+- Every refund allocation and its parent Refund must share the same SourceBranchId. Transactional validation additionally proves that the original tender belongs to the same invoice/order payment set, is successful, has matching currency, and has remaining refundable capacity.
+
+### 17.4 Refund source typing and unsupported OnlineOrderReturn boundary
+
+`Refunds.SourceTransactionId` and `RefundLines.SourceLineId` remain typed correlation GUIDs because the source target depends on Refunds.SourceType; one generic FK would be incorrect. The source resolver must enforce:
+
+| Refunds.SourceType | Source header | RefundLines.SourceLineId target | First-release status |
+|---|---|---|---|
+| POSReturn=1 | Branch SalesReturns / matching Central POS SalesReturns projection | SalesReturnLines / matching Central projection | Supported |
+| OnlineOrderReturn=2 | No approved OrderReturns header/line model exists | No approved OrderReturnLines target exists | Reserved; rejected in first release |
+| PaidInvoiceCancellation=3 | Original POS SalesInvoices row / matching Central projection, plus approved InvoiceCancellationRequest/Decision workflow | Original SalesInvoiceLines row / matching Central projection | Supported |
+| OnlineOrderCancellation=4 | Central `online.Orders` row plus its approved `OrderCancellationRequests` / `OrderCancellationDecisions` workflow | `online.OrderLines` restricted to approved `OrderCancellationDecisionLines` | Supported; Central-owned refund, Branch cash handover/execution |
+
+The source resolver must validate SourceType, SourceBranchId, source GUID, line ownership and cancellation/return eligibility inside the same transaction that creates the Refund and its child rows. `OnlineOrderReturn=2` remains a stable reserved registry assignment but is excluded by the first-release `CK_Refunds_SourceType_Code` predicate. Do not point it to online.Orders, OrderCancellationRequests or POS SalesReturns. A future online-return feature requires a separately approved source header/line model and a new physical mapping.
+
+This mapping is a physical design contract only. It does not claim deployed constraints or SQL Server runtime evidence; dedicated SQL Server 2025 positive/negative tests are still required before physical-schema approval.
