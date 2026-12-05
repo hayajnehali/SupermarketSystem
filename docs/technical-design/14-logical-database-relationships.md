@@ -613,7 +613,7 @@ The Branch return quantity cap is transactional and batch-scoped. Active request
 
 ## 20. Payments and Refunds relationship reconciliation — 2026-12-05
 
-The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix is enumerated in TD-32H §16 and TD-32G §18; all listed local method FKs use NO ACTION.
+The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix is enumerated in TD-32H §§16–17 and TD-32G §§18–19; all listed local method FKs use NO ACTION.
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
