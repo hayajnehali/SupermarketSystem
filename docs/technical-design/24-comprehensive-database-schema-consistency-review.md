@@ -1098,3 +1098,20 @@ Six findings remain open:
 See [TD-46 — POS, Sales, Returns and Cash Drawers Central/Branch Physical Audit](46-pos-sales-central-branch-physical-audit.md) for the 24-table crosswalk, the two inventory/relationship corrections, exact findings and evidence gates.
 
 No physical schema shape was changed by this audit. The current inventory contains 227 unique entries; source crosswalks completed to date cover 135/227, leaving 92 inventory entries for the remaining batches. Further later-approved physical additions must still be reconciled. SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.23 Payments and Refunds Central/Branch physical audit — 2026-12-05
+
+TD-47 records the seventh bounded batch of the Central/Branch physical audit: all 15 Payments/Refunds candidate entries in TD-13 §3.7 have logical/physical source locations across TD-21 and TD-32H. Fourteen are first-release physical scope; RefundAttempts remains an excluded proposal and must not become an initial-release table or migration.
+
+Five findings remain open:
+
+1. **PaymentMethod local FK matrix:** PaymentMethods is persisted in Central and as an approved Branch projection, but PaymentTransactions, SalePaymentAllocations, Refunds and refund-method exception method references do not have a complete exact local NO ACTION FK matrix.
+2. **Typed payment/refund source IDs:** PaymentTransactions, Refunds and RefundLines use SourceType with polymorphic source IDs. Define the exact source table/key and local-FK or transaction-only validation contract for each type and channel.
+3. **Reconciliation transaction reference:** PaymentReconciliationLines.PaymentTransactionId is a Central transaction/projection GUID without an FK. Decide whether non-NULL matched rows require a Central-local FK while unmatched rows remain NULL.
+4. **Unnamed row-local checks:** payment/refund amounts, attempt numbering, provider configuration effective periods, reconciliation amount predicates and JSON metadata validity need stable CHECK names and TD-36/TD-37 coverage.
+5. **RefundAttempts release exclusion:** preserve its proposal-only status and keep it out of initial-release EF entities, DbContext mappings, DDL and migrations.
+
+See [TD-47 — Payments and Refunds Central/Branch Physical Audit](47-payments-refunds-central-branch-physical-audit.md) for the 15-entry crosswalk, 14-table first-release scope, exact findings and evidence gates.
+
+No physical schema shape was changed by this audit. The remaining online/fulfillment modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
