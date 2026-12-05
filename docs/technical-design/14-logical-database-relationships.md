@@ -177,6 +177,8 @@
 | `pricing.Coupons` | `pricing.CouponRedemptions` | 1:N | Central coupon usage authority; branch Offline event may be pending synchronization if permitted. |
 | `pricing.Promotions` | `pricing.PromotionRedemptions` | 1:N | Records actual promotion applications for usage limits and history. |
 | `crm.Customers` / `online.Orders` | `pricing.CouponRedemptions` | 1:N logical references | Customer/order references are same-DB Central; branch event references are correlated without cross-db FKs. |
+| `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Promotion projection. |
+| `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Coupon projection. |
 
 ## 7. POS sales, returns, payments and cash shifts
 
