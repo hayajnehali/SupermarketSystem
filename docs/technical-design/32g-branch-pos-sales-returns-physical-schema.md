@@ -42,7 +42,7 @@ A sale is completed only after confirmed tender allocations cover the final paya
 
 ## 4. Cashier shifts and cash drawer
 
-- Enforce one active shift per Cashier per Branch, regardless of how many POS devices exist. Use a filtered unique index over BranchId + CashierEmployeeId for active/open shifts.
+- Enforce one active shift per Cashier per Branch, regardless of how many POS devices exist. Use a filtered unique index on (CashierEmployeeId) WHERE ShiftStatus=1, exactly as in TD-20: BranchId is implicit in the branch database (TD-01/TD-04 one-database-per-branch topology) and POSDeviceId is intentionally excluded from the unique key. The supporting indexes are CashierEmployeeId + ShiftStatus + OpenedAtUtc and POSDeviceId + ShiftStatus.
 - A shift has one assigned POS device at opening; device/cashier/branch context is snapshotted on every drawer transaction.
 - Cash drawer transactions are append-only financial events. Opening float, cash sale, cash refund, cash-in/out and approved deposit/adjustment are separate typed events.
 - Sale/refund and corresponding drawer transaction are committed atomically.
@@ -263,7 +263,7 @@ The following TD-20 code families must have separate named allowlists. Branch is
 | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | DiscountSourceType | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` |
 | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | SalePaymentAllocationStatus | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` |
 | Branch | `sales.InvoicePrintRecords.PrintType` | InvoicePrintType | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` |
-| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+| Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
 | Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancellationDecision | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
 | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
 | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |

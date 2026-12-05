@@ -141,7 +141,7 @@ The four additional enums discovered in the source audit must also be included i
 
 For each TD-20 code column with a named CHECK in TD-32G:
 
-- Insert every approved SalesInvoiceLineAttributeSnapshots.ValueType (1–4), DiscountSourceType (1–3), SalePaymentAllocationStatus (1–4), InvoicePrintType (1–2), InvoiceCancellationRequestStatus (1–3), InvoiceCancellationDecision (1–2), SalesReturnInspectionOutcome (1–3), SalesReturnDispositionType (1–3), SalesReturnExceptionDecision (1–2) and RefundExecutions.SourceType (1–2); verify persistence. For ValueType, also prove the typed-value group CHECK accepts exactly one matching logical value group.
+- Insert every approved SalesInvoiceLineAttributeSnapshots.ValueType (1–4), DiscountSourceType (1–3), SalePaymentAllocationStatus (1–4), InvoicePrintType (1–2), InvoiceCancellationRequestStatus (1–5), InvoiceCancellationDecision (1–2), SalesReturnInspectionOutcome (1–3), SalesReturnDispositionType (1–3), SalesReturnExceptionDecision (1–2) and RefundExecutions.SourceType (1–2); verify persistence. For ValueType, also prove the typed-value group CHECK accepts exactly one matching logical value group.
 - Attempt zero and every out-of-set byte value; verify the exact named CHECK rejects the write in each owning database copy.
 - For nullable SalesInvoiceLines.WeightSource, verify NULL, Scale=1 and Manual=2 are accepted; undefined bytes are rejected.
 - Verify `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: ManualWeightEnteredByEmployeeId is required exactly when WeightSource=Manual=2 and must be NULL for NULL/Scale. This is a separate actor/weight invariant from the code allowlist.
