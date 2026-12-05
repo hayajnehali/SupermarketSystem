@@ -177,13 +177,15 @@ L168: | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | Branch 
 L169: | Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
 L170: | Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
 L171: | Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
-L172: | Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,2,3)` |
-L173: | Central | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
-L174: | Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | RefundMethodExceptionRequestStatus | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
-L175: | Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMethodExceptionDecision | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
-L176: | Central | `payments.PaymentReconciliations.ReconciliationStatus` | PaymentReconciliationStatus | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `ReconciliationStatus IN (1,2,3,4,5,6)` |
-L177: | Central | `payments.PaymentReconciliationLines.MatchStatus` | PaymentReconciliationMatchStatus | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` |
-L178: | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | PaymentReconciliationResolutionStatus | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` |
+L174: | Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3,4)` |
+L175: | Branch | `payments.Refunds.SourceType` | PaymentRefundSourceType POS subset | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3)` |
+L176: | Central | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
+L177: | Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | RefundMethodExceptionRequestStatus | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+L178: | Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMethodExceptionDecision | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+L179: | Central | `payments.PaymentReconciliations.ReconciliationStatus` | PaymentReconciliationStatus | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `ReconciliationStatus IN (1,2,3,4,5,6)` |
+L180: | Central | `payments.PaymentReconciliationLines.MatchStatus` | PaymentReconciliationMatchStatus | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` |
+L181: | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | PaymentReconciliationResolutionStatus | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` |
+L392: `CK_Refunds_RequestedByActor_Representation`: `((SourceType IN (1,3) AND RequestedByEmployeeId IS NOT NULL AND RequestedByUserId IS NULL) OR (SourceType = 4 AND RequestedByEmployeeId IS NULL AND RequestedByUserId IS NOT NULL))`.
 ```
 
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`
