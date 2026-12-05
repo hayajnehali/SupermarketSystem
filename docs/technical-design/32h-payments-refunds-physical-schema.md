@@ -259,6 +259,8 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentReconciliationLines.PaymentReconciliationId` | `payments.PaymentReconciliations.PaymentReconciliationId` | Required, single-column | NO ACTION |
 | `payments.PaymentReconciliationLines.PaymentTransactionId` | Central `payments.PaymentTransactions.PaymentTransactionId` | Nullable; populated only when a provider settlement line is matched to its Central online payment transaction; NULL for unmatched/unresolved rows | NO ACTION |
 
+Central `payments.PaymentTransactions` contains both Central-owned online transactions and synchronized POS payment history. The POS history rows must retain their Branch source identity; the exact `(SourceBranchId, source transaction GUID)` alternate key and the matching Central-local `SalePaymentAllocations` FK are deferred to TD-47 F-47-02. Do not substitute an online transaction for a Branch POS source transaction or create a cross-database FK.
+
 Provider accounts are deactivated rather than deleted after dependent configuration, method, transaction, attempt, event or reconciliation history exists. The composite configuration FK also enforces that the configuration Environment matches its owning account's Environment.
 
 ### 16.2 Refund aggregate and approval relationships

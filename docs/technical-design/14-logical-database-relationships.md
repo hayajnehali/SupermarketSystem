@@ -211,7 +211,7 @@
 | `sales.SuspendedSales` | `sales.SuspendedSaleLines` | 1:N | Branch-local suspended cart; not an invoice and does not commit stock/payment. |
 | `sales.SalesInvoices` | `sales.SalePaymentAllocations` | 1:N | Split tender rows; confirmed total must equal full invoice amount. Each allocation has a required Branch-local FK to its POS `payments.PaymentTransactions` row, including cash. |
 | `payments.PaymentTransactions` | `payments.PaymentAttempts` | 1:N | Payment attempt history is independent from invoice/order status; attempts are Central-online only. |
-| `payments.PaymentTransactions` (Branch POS) | `sales.SalePaymentAllocations` | 1:N | Every POS tender allocation, including cash, requires its Branch-local PaymentTransactionId FK; Central preserves the Branch transaction GUID as correlation only. |
+| `payments.PaymentTransactions` (Branch POS) | `sales.SalePaymentAllocations` | 1:N | Every POS tender allocation, including cash, requires its Branch-local PaymentTransactionId FK. Central also stores synchronized POS PaymentTransactions history; its SourceBranchId/source GUID key and Central-local allocation FK are deferred to TD-47 F-47-02. |
 | `payments.PaymentProviders` | `payments.PaymentProviderConfigurations` | 1:N | Central provider configuration; secrets stored outside relational rows and referenced securely. |
 | `payments.PaymentProviders` | `payments.PaymentMethods` | 1:N optional | Electronic methods may use a provider; cash does not require one. |
 | `payments.PaymentReconciliations` | `payments.PaymentReconciliationLines` | 1:N | Central reconciliation batch to transaction-level matching outcomes. |
