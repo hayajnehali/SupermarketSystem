@@ -447,7 +447,7 @@ All FKs below are Central-local, composite and `ON DELETE NO ACTION`. Each depen
 
 ## 20. Named POS and return row-local CHECK constraints — 2026-12-05
 
-The following deterministic `CK_{Table}_{Rule}` constraints make the row-local predicates already required by TD-20 and this document explicit. They apply independently in the Branch authority and the corresponding Central immutable synchronized-history copy. Names are identical across databases; each database owns and enforces its own local constraint.
+The following deterministic `CK_{Table}_{Rule}` constraints make the row-local predicates already required by TD-20 and this document explicit. They apply in the Branch authority and in a Central immutable synchronized-history copy only where that table is projected. Branch-only records such as `payments.RefundExecutions` are explicitly scoped to Branch. Names may be identical across independent databases; each database owns and enforces its own local constraint.
 
 | Owning database | Physical table | Required named CHECK | Exact predicate |
 |---|---|---|---|
