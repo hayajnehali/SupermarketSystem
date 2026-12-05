@@ -66,15 +66,9 @@ All 28 Procurement table entries, including the later inventory additions for Su
 
 **Severity:** Medium — source identity and referential-integrity ambiguity.
 
-TD-17 §8.1 describes `SupplierReturns.PurchaseReceiptId` as the original receiving GUID. TD-17 §6.1 and TD-32C §18.5 establish that PurchaseReceipts are Branch execution records with Central synchronized copies. However, TD-32C §20.1 says the Branch PurchaseReceiptId remains a “Central GUID correlation” unless an approved local projection exists, while the Central copy has a local FK to Central PurchaseReceipts. TD-32C §20.5 separately requires Branch to validate the return header receipt against every line's receipt lineage.
+**Disposition — design resolved (2026-12-05):** `PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in Central. A Branch-local NO ACTION FK now links Branch `SupplierReturns.PurchaseReceiptId` to Branch `PurchaseReceipts`; the Central synchronized copy has its own Central-local NO ACTION FK to Central `PurchaseReceipts`. This uses the existing receipt header in each database, adds no column or table, and creates no cross-database FK. The return-line/batch receipt-line lineage and transaction locking contract in §20.5 remain additional consistency checks, not substitutes for the header FK.
 
-The current wording does not explain why a Branch-originated return header references a Branch-originated receipt as a Central GUID correlation, or whether the lack of a Branch-local FK is an intentional transaction-only integrity decision.
-
-**Required decision/reconciliation:** identify PurchaseReceiptId as the original Branch-origin receipt GUID preserved unchanged in Central. Explicitly choose one of:
-- Add a Branch-local NO ACTION FK from Branch SupplierReturns.PurchaseReceiptId to Branch PurchaseReceipts.PurchaseReceiptId, while retaining the Central-local FK to the synchronized Central copy; or
-- Keep the Branch FK intentionally absent, but document the reason and the exact atomic validation/locking contract that proves the header receipt matches every return line's receipt/batch lineage.
-
-Reconcile TD-14 §4, TD-32C §§16.2–16.3 and 20.1/20.5. Do not label a Branch-origin GUID as Central-generated.
+The logical relationship is recorded in TD-14 §4, the source identity is clarified in TD-17 §8.1, and the physical FK/copy rules are explicit in TD-32C §§16.2–16.3 and 20.1. SQL Server 2025 positive/negative FK and delete-behavior tests remain pending; finding closure is therefore design-level only until that evidence is recorded.
 
 ### F-43-02 — JSON/structured payloads need explicit schema-version contracts
 
@@ -118,7 +112,8 @@ Other Procurement constraints, including the payment code allowlists, supplier t
 
 - TD-13 Procurement source crosswalk: **28/28 located**.
 - Central/Branch authority and synchronization boundaries: **documented at source level; runtime proof pending**.
-- F-43-01 through F-43-03: **open; no schema shape changed by this audit**.
+- F-43-01: **design decision reconciled; SQL Server 2025 FK/delete-behavior evidence pending**.
+- F-43-02 and F-43-03: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Inventory, stocktaking, transfers and disposal using TD-13 §3.4, TD-14 §5, TD-18 and TD-32L. Findings must be recorded before any physical mapping is changed.
