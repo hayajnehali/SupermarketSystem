@@ -1149,3 +1149,20 @@ Five findings remain open:
 See [TD-49 — Customer CRM, Loyalty and Complaints Central/Branch Physical Audit](49-customer-crm-loyalty-physical-audit.md) for the 11-table crosswalk, exact findings and evidence gates.
 
 No physical schema shape was changed by this audit. The current 227-entry inventory has 197 entries crosswalked in the first nine batches; 30 inventory entries remain across Operations, Maintenance, Alerts, Audit and Reporting. The global table-count reconciliation, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.26 Operations, Maintenance, Alerts, Audit and Reporting Central/Branch physical audit — 2026-12-05
+
+TD-50 accounts for all 25 inventory entries in TD-13 §§3.11–3.12 against TD-23 and TD-32J. Twenty-four have detailed physical table specifications; PayrollTrackingRecords remains the explicitly deferred FIN-03 placeholder with no approved columns or DDL. The batch reconciles Branch expense requests/execution, Central approval, cash deposits, maintenance assets/work logs, append-only alert delivery, audit/security history and report-run retention.
+
+Five findings remain open:
+
+1. **Expense approval tuple:** the Central synchronized ExpenseExecutions projection needs a composite key/FK proving ApprovedExpenseApprovalId belongs to the same ExpenseRequestId; Branch execution keeps the Central approval GUID as correlation.
+2. **Maintenance tuple integrity:** define Branch-local MaintainableAssets FK and same-Branch asset tuple for MaintenanceRequests; define a same-request composite relationship from MaintenanceWorkLogs to MaintenanceAssignments.
+3. **Cash deposit provenance:** decide whether Central CashDepositLines should FK to synchronized Central CashierShifts/CashDrawerReconciliations copies or retain correlation-only IDs with an explicit synchronization/validation contract.
+4. **Actor FK policy:** explicitly map Central typed UserId/EmployeeId fields to auth.Users/org.Employees or document non-FK actor correlations; keep generic AuditEntries.ActorId polymorphic.
+5. **Payroll placeholder:** keep PayrollTrackingRecords out of EF entities/DbSets, repositories, DDL and migrations until FIN-03 is approved and separately designed.
+
+See [TD-50 — Operations, Maintenance, Alerts, Audit and Reporting Physical Audit](50-operations-maintenance-audit-reporting-physical-audit.md) for the 25-entry crosswalk, exact findings and evidence gates.
+
+The current 227-entry inventory has 222 entries accounted for across the first ten batches; five Offline/Sync infrastructure entries remain. Of the 226 detailed table specifications, 221 are now crosswalked; PayrollTrackingRecords remains one inventory placeholder without a physical table definition. EF Core, DbContexts, DDL and migrations remain blocked pending the final Sync batch and global Central/Branch reconciliation.
