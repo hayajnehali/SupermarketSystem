@@ -142,7 +142,7 @@
 "PaymentConfirmationSource","12","563","PaymentConfirmationSource","ExactNameMatch","2","payments.PaymentTransactions.ConfirmationSource","Central online","CK_PaymentTransactions_ConfirmationSource_Code"
 "PaymentAttemptStatus","12","564","PaymentAttemptStatus","ExactNameMatch","1","payments.PaymentAttempts.AttemptStatus","Central","CK_PaymentAttempts_AttemptStatus_Code"
 "PaymentProviderEventProcessingStatus","12","565","PaymentProviderEventProcessingStatus","ExactNameMatch","1","payments.PaymentProviderEvents.ProcessingStatus","Central","CK_PaymentProviderEvents_ProcessingStatus_Code"
-"PaymentRefundSourceType","12","566","PaymentRefundSourceType","ExactNameMatch","1","payments.Refunds.SourceType","Central","CK_Refunds_SourceType_Code"
+"PaymentRefundSourceType","12","566","PaymentRefundSourceType","ExactNameMatch","2","payments.Refunds.SourceType","Central; Branch","CK_Refunds_SourceType_Code"
 "PaymentRefundStatus","12","567","PaymentRefundStatus","ExactNameMatch","1","payments.Refunds.RefundStatus","Central","CK_Refunds_RefundStatus_Code"
 "RefundMethodExceptionRequestStatus","12","568","RefundMethodExceptionRequestStatus","ExactNameMatch","1","payments.RefundMethodExceptionRequests.RequestStatus","Branch request origin and Central copy","CK_RefundMethodExceptionRequests_RequestStatus_Code"
 "RefundMethodExceptionDecision","12","569","RefundMethodExceptionDecision","ExactNameMatch","1","payments.RefundMethodExceptionDecisions.Decision","Central","CK_RefundMethodExceptionDecisions_Decision_Code"
