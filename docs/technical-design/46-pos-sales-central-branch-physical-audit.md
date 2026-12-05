@@ -73,7 +73,7 @@ TD-20 also describes InventoryDisposalRequestId as a Central disposal request GU
 
 **Disposition — design reconciled (2026-12-05):** `InventoryMovementId` and `InventoryQuarantineId` now have optional Branch-local NO ACTION FKs to the corresponding Branch inventory rows. `InventoryDisposalRequestId` is the original Branch-generated `InventoryDisposalRequests.InventoryDisposalRequestId`, not a Central-generated request/decision ID; Branch has an optional local NO ACTION FK to its request header. The Central synchronized SalesReturnDispositions copy preserves that source GUID and has a same-database composite NO ACTION FK `(SourceBranchId, InventoryDisposalRequestId)` to the Central request projection `(SourceBranchId, SourceRecordId)` defined in TD-32L §3.4. The Central movement/quarantine projection tuples remain intentionally deferred to F-46-02 because their Central PKs are generated independently. TD-14 §5, TD-18 §9.2, TD-20 §7.4 and TD-32G §§18.1–18.2 are aligned. No column/table or cross-database FK is added.
 
-Application validation must still prove that each referenced movement, quarantine and request line belongs to the same return/disposition and exact batch/quantity; the FKs establish local existence only. SQL Server 2025 positive/negative FK and NO ACTION delete-behavior tests remain pending; this closes the design ambiguity only.
+Application validation must still prove that each referenced movement, quarantine and request line belongs to the same return/disposition and exact batch/quantity; the FKs establish local existence only. SQL Server 2025 (17.x) integration tests passed in PR #276: valid/NULL optional references, missing-parent rejection, NO ACTION delete protection for all three Branch FKs, and Central same-Branch request projection enforcement including wrong-Branch rejection. The tests use isolated contract DDL and do not claim production DDL or migration deployment.
 
 ### F-46-02 — Central POS history projection FK tuples remain incomplete
 
@@ -139,7 +139,7 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 - Verify return calculations use immutable saved discount allocations after promotion/price/catalogue changes.
 - F-46-05/F-46-06 SQL Server 2025 evidence: four dedicated integration tests passed against SQL Server 2025 (17.x) in PR #273; these are contract-DDL tests and do not claim production DDL/migration deployment.
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
-- F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
+- F-46-01: **design reconciled and SQL Server 2025-verified in PR #276** (Branch movement/quarantine/request local FKs, optional NULLs, missing-parent rejection, NO ACTION deletes and Central same-Branch request projection).
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
 - F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
 - F-46-04: **design reconciled; acceptance tests merged in PR #269; SQL Server 2025 persistence/transaction evidence pending**.
@@ -151,12 +151,12 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 
 - TD-13 POS/Sales source inventory: 23 entries were present; the missing approved allocation table has been added, yielding 24 explicit entries.
 - TD-14 relationships: invoice-discount allocation parent relationships and the F-46-05 product/unit and original-line batch provenance relationships are reconciled.
-- F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
+- F-46-01: **design reconciled and SQL Server 2025-verified in PR #276** (Branch movement/quarantine/request local FKs, optional NULLs, missing-parent rejection, NO ACTION deletes and Central same-Branch request projection).
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
 - F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
 - F-46-04: **design reconciled; acceptance tests merged in PR #269; SQL Server 2025 persistence/transaction evidence pending**.
-- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 positive/negative composite-FK and wrong-product/unit/source-line/wrong-Branch evidence pending**.
-- F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
+- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 positive/negative composite-FK and wrong-product/unit/source-line/wrong-Branch evidence passed in PR #273**.
+- F-46-06: **Branch FK design and SQL Server 2025 evidence passed in PRs #272/#273**; Central synchronized PaymentTransaction source identity and allocation FK remain under F-47-02. PaymentMethodId is reconciled under F-47-01.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Payments and Refunds using TD-13 §3.7, TD-14 §7–§8, TD-21 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
