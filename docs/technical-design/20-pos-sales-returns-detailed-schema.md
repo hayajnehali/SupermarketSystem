@@ -38,7 +38,7 @@
 | SalesReturnExceptionDecisions | Authoritative | No |
 | ExchangeLinks | Synchronized history | Authoritative link |
 
-Branch-originated cancellation/return requests retain the same GUID when synchronized to Central. No cross-database FK is created.
+Branch-originated cancellation/return requests and all synchronized POS history rows retain their original source GUID in `SourceRecordId`; each Central projection row also carries authenticated `SourceBranchId` and a unique `(SourceBranchId, SourceRecordId)` key. Central child rows retain the original Branch parent GUID in their relationship columns and use Central-local composite FKs scoped by SourceBranchId, never a cross-database FK or a Central-generated PK substituted into a source identifier. Basket-discount allocations additionally preserve the same-invoice tuple across both parent projections.
 
 ## 3. Cashier shifts and cash drawer
 
