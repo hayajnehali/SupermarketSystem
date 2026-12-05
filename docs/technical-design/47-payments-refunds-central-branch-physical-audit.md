@@ -141,7 +141,7 @@ TD-21 and TD-32H §17.5 now define an authority-specific actor contract without 
 
 **Disposition — design reconciled (2026-12-05):** TD-21, TD-32G §18.2 and TD-32H §§16.1/17.5 now define every Payments actor field, its namespace, local FK or session/snapshot validation rule, and Central synchronized provenance. SQL Server 2025 positive/negative actor-FK and wrong-Branch/session tests remain pending; this is design-level closure only.
 
-### F-47-06 — Several row-local Payments/Refunds predicates lack stable CHECK names
+### F-47-06 — Payments and Refunds row-local CHECK contracts reconciled (2026-12-05)
 
 **Severity:** Medium — physical constraint and source-manifest traceability gap.
 
