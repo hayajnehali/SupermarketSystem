@@ -70,7 +70,9 @@ TD-32F §1 states that a Branch maintains exactly one active BranchPricingSnapsh
 
 PromotionRedemptions and CouponRedemptions carry TransactionType (POSInvoice/OnlineOrder), TransactionId and optional TransactionLineId. CustomerId is also a Central customer GUID. TD-32F §13.2 explicitly leaves the exact Central customer/order key mapping and local actor/Branch references to final reconciliation and prohibits inferring a polymorphic TransactionId FK.
 
-**Required decision/reconciliation:** specify the exact key targets for each TransactionType in Central and Branch. Choose whether typed local relationships are represented by separate nullable InvoiceId/OrderId FKs plus an exact-one CHECK, a transaction registry, or an explicitly documented transaction-only correlation/validation contract. Include CustomerId's Central-local FK decision and Branch correlation behavior. Ensure unique redemption indexes include TransactionType wherever needed to distinguish POSInvoice and OnlineOrder identity scopes. Reconcile TD-14 §6 and TD-32F §13. Do not create one generic FK to two unrelated transaction tables.
+**Disposition — design reconciled (2026-12-05):** TD-19 §5.2–§5.3 and TD-32F §§8/13 now define a closed typed source map without schema-shape changes. `POSInvoice=1` resolves to Branch SalesInvoices/SalesInvoiceLines and the Central synchronized immutable invoice history; `OnlineOrder=2` resolves to Central Orders/OrderLines and is centrally originated. Optional promotion line IDs must belong to the exact source header. Central CustomerId has an optional local NO ACTION FK to crm.Customers; for OnlineOrder it is required and must equal Orders.CustomerId. Branch CustomerId is a Central GUID correlation checked against the invoice snapshot when present. BranchId is authenticated source context and must be populated from the sync envelope for POS in Central; for OnlineOrder it is required and must match the order's assigned Branch. CouponRedemptions must match their linked PromotionRedemptions on transaction type, transaction ID and customer, and the Coupon must belong to the same Promotion. TransactionType remains two separate TD-34 code catalogues for PromotionRedemption and CouponRedemption. Unique redemption indexes now include TransactionType. No generic polymorphic FK, new column or table is introduced.
+
+SQL Server 2025 customer-FK, unique-index and transactional source-validation tests remain pending; this closes the design contract only.
 
 ### F-45-04 — Pricing row-local CHECK predicates need stable names
 
@@ -112,7 +114,9 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 - TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
 - Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
 - F-45-01: **design reconciled; SQL Server 2025 local-FK/delete-behavior evidence pending**.
-- F-45-02 through F-45-05: **open**.
+- F-45-02: **open**.
+- F-45-03: **design reconciled; SQL Server 2025 FK/unique-index and source-validation evidence pending**.
+- F-45-04 and F-45-05: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.

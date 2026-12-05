@@ -176,7 +176,11 @@
 | `pricing.PromotionRedemptions` | `pricing.CouponRedemptions` | 1:0..1 | Coupon-specific usage links to the corresponding general promotion application. |
 | `pricing.Coupons` | `pricing.CouponRedemptions` | 1:N | Central coupon usage authority; branch Offline event may be pending synchronization if permitted. |
 | `pricing.Promotions` | `pricing.PromotionRedemptions` | 1:N | Records actual promotion applications for usage limits and history. |
-| `crm.Customers` / `online.Orders` | `pricing.CouponRedemptions` | 1:N logical references | Customer/order references are same-DB Central; branch event references are correlated without cross-db FKs. |
+| `crm.Customers` | `pricing.PromotionRedemptions.CustomerId` / `pricing.CouponRedemptions.CustomerId` | 0..1:N | Optional Central-local Customer FK; Branch stores the Central CustomerId as a correlation. For OnlineOrder it must equal the order's CustomerId. |
+| `sales.SalesInvoices` / `sales.SalesInvoiceLines` | `pricing.PromotionRedemptions` | 1:N typed source reference | `TransactionType=POSInvoice`; Branch validates the invoice/optional line locally, Central validates its synchronized immutable invoice history. No polymorphic FK. |
+| `online.Orders` / `online.OrderLines` | `pricing.PromotionRedemptions` | 1:N typed source reference | `TransactionType=OnlineOrder`; Central validates the order/optional line and customer in one transaction. No polymorphic FK. |
+| `sales.SalesInvoices` | `pricing.CouponRedemptions` | 1:N typed source reference | `TransactionType=POSInvoice`; Branch validates the invoice locally and Central validates its synchronized invoice history. |
+| `online.Orders` | `pricing.CouponRedemptions` | 1:N typed source reference | `TransactionType=OnlineOrder`; Central validates the order and customer in one transaction. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Promotion projection. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Coupon projection. |
 
