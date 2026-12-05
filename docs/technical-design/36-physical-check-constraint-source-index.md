@@ -195,6 +195,11 @@ L406: `CK_PaymentProviderConfigurations_EffectivePeriod_Valid`: `EffectiveToUtc 
 L407: `CK_PaymentReconciliationLines_Amounts_NonNegative`: `ProviderAmount >= 0 AND (SystemAmount IS NULL OR SystemAmount >= 0)`.
 L408: `CK_PaymentReconciliationLines_DifferenceAmount_Consistent`: `DifferenceAmount = ProviderAmount - COALESCE(SystemAmount, 0)`.
 L409: `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation`: `((Decision = 1 AND ApprovedRefundMethodId IS NOT NULL) OR (Decision = 2 AND ApprovedRefundMethodId IS NULL))`.
+L434: `CK_PaymentProviders_SupportedCurrencies_Representation`: JSON ARRAY, schema version 1, maximum 4,096 bytes.
+L435: `CK_PaymentProviderConfigurations_PublicConfiguration_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
+L436: `CK_PaymentProviderEvents_PayloadFormat_Code`: `PayloadFormat IN ('JSON','XML','TEXT')`.
+L437: `CK_PaymentProviderEvents_SanitizedPayload_Representation`: sanitized payload <=65,536 bytes; JSON format requires valid JSON OBJECT.
+L438: `CK_PaymentReconciliations_ImportMetadata_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
 ```
 
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`
