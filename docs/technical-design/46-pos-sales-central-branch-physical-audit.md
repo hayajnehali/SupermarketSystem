@@ -103,7 +103,7 @@ TD-32G §8 describes row-local checks without deterministic names, while TD-32G 
 
 TD-32G §17.2 requires the exact basket discount to be allocated across eligible invoice lines and preserves the allocation rows as immutable completed-sale evidence. TD-32G §17.3 states that return calculations must use the saved original allocations and explicitly says the return-domain calculation must be updated before basket-discount returns are considered complete.
 
-**Required implementation acceptance:** when EF Core implementation begins, update return valuation to consume the stored allocation rows associated with the original invoice line and discount. Never recompute historical basket-discount shares from current promotion definitions, prices or catalogue state. Add tests for partial returns, multiple basket discounts, zero-share rows and largest-remainder tie cases.
+**Implementation disposition — Domain path present; acceptance tests added (2026-12-05):** `SalesReturn.AddLine` selects the original invoice line's immutable `DiscountLineAllocations`; `SalesReturnLine.Create` combines the original line-level discount snapshot with those saved basket allocations and apportions the cumulative discount across partial-return quantities. It does not query current promotion definitions, prices or catalogue state. The Branch.Domain unit tests now cover partial returns, multiple independently identified basket discounts, an eligible zero-share allocation, and deterministic largest-remainder ties. CI execution is pending for this branch. SQL Server 2025 persistence/transaction evidence and full return/refund concurrency-cap evidence remain separate gates.
 
 ### F-46-05 — Sale and return batch provenance lacks complete same-product/source-line keys
 
