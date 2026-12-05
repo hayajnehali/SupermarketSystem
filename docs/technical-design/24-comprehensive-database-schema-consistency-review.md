@@ -1104,17 +1104,21 @@ No physical schema shape was changed by this audit. The current inventory contai
 
 TD-47 records the seventh bounded batch of the Central/Branch physical audit: all 15 Payments/Refunds candidate entries in TD-13 §3.7 have logical/physical source locations across TD-21 and TD-32H. Fourteen are first-release physical scope; RefundAttempts remains an excluded proposal and must not become an initial-release table or migration.
 
-Five findings remain open:
+Seven findings remain open:
 
 1. **PaymentMethod local FK matrix:** PaymentMethods is persisted in Central and as an approved Branch projection, but PaymentTransactions, SalePaymentAllocations, Refunds and refund-method exception method references do not have a complete exact local NO ACTION FK matrix.
 2. **Typed payment/refund source IDs:** PaymentTransactions, Refunds and RefundLines use SourceType with polymorphic source IDs. Define the exact source table/key and local-FK or transaction-only validation contract for each type and channel.
 3. **Reconciliation transaction reference:** PaymentReconciliationLines.PaymentTransactionId is a Central transaction/projection GUID without an FK. Decide whether non-NULL matched rows require a Central-local FK while unmatched rows remain NULL.
-4. **Unnamed row-local checks:** payment/refund amounts, attempt numbering, provider configuration effective periods, reconciliation amount predicates and JSON metadata validity need stable CHECK names and TD-36/TD-37 coverage.
-5. **RefundAttempts release exclusion:** preserve its proposal-only status and keep it out of initial-release EF entities, DbContext mappings, DDL and migrations.
+4. **Split-tender refund representation:** TD-21/TD-32H require proportional refund allocation and per-tender caps, but Refunds has one OriginalPaymentTransactionId and no explicit tender-allocation row model or one-refund-per-tender rule.
+5. **Actor identities:** Central payment/refund user actors need explicit auth.Users FK treatment; Branch employee actor IDs require session-snapshot validation/correlation, and Refunds.RequestedByUserId needs channel-specific semantics.
+6. **Unnamed row-local checks:** payment/refund amounts, attempt numbering, provider configuration effective periods and reconciliation amount predicates need stable CHECK names and TD-36/TD-37 coverage.
+7. **Structured payload contracts:** SupportedCurrencies, PublicConfiguration, SanitizedPayload and SanitizedImportMetadata need explicit format/schema-version/size/validation/redaction contracts under TD-26 §2.
+
+TD-14 §20 records the payment-method, original-payment/refund, refund-exception, reconciliation-line and refund-line logical relationships. RefundAttempts remains an explicitly excluded proposal, not an open schema finding.
 
 See [TD-47 — Payments and Refunds Central/Branch Physical Audit](47-payments-refunds-central-branch-physical-audit.md) for the 15-entry crosswalk, 14-table first-release scope, exact findings and evidence gates.
 
-No physical schema shape was changed by this audit. The remaining online/fulfillment modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+No physical schema shape was changed by this audit. At completion of this Payments batch, 150/227 source entries were crosswalked and 77 remained. Subsequent batches recorded in TD-24 §§14.24–14.27 completed the remaining source crosswalks; the current source coverage is 227/227. Seven Payments findings remain open: three additional design gaps were identified in the post-merge review, while RefundAttempts is confirmed as an excluded first-release proposal rather than an open schema finding. SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
 ## 14.24 Online Orders and Fulfillment Central/Branch physical audit — 2026-12-05
@@ -1182,7 +1186,7 @@ Five findings remain open:
 
 See [TD-51 — Durable Messaging and Offline/Sync Physical Audit](51-durable-messaging-physical-audit-2026-12-05.md) for the five-table crosswalk, exact findings and evidence gates.
 
-The inventory reconciliation now accounts for all **227/227** TD-13 entries. There are **226** detailed table specifications; PayrollTrackingRecords remains one deferred placeholder without approved columns or physical DDL. This completes source crosswalk coverage only; all findings across TD-43–TD-51, SQL Server 2025 execution evidence and final Central/Branch owner sign-off remain open. EF Core, DbContexts, DDL and migrations remain blocked pending the global closure review.
+The inventory reconciliation now accounts for all **227/227** TD-13 entries. There are **226** detailed table specifications; PayrollTrackingRecords remains one deferred placeholder without approved columns or physical DDL. This completes source crosswalk coverage only; all findings across TD-41–TD-51, SQL Server 2025 execution evidence and final Central/Branch owner sign-off remain open. EF Core, DbContexts, DDL and migrations remain blocked pending the global closure review.
 
 
 ## 14.28 Global Central/Branch physical schema reconciliation and closure ledger — 2026-12-05
@@ -1191,8 +1195,8 @@ TD-52 consolidates all eleven bounded audits TD-41 through TD-51. The inventory 
 
 The eleven batch counts reconcile exactly: 20 Identity/Access, 15 Product Catalog, 28 Procurement, 36 Inventory/Stock, 12 Pricing/Promotions, 24 POS/Sales, 15 Payments/Refunds, 36 Online/Fulfillment, 11 CRM/Loyalty, 25 Operations/Maintenance/Alerts/Audit/Reporting, and 5 Durable Messaging/Sync.
 
-**48 findings remain open** across FK/composite-key/source identity, payload/schema-version contracts, stable CHECK/code-registry parity, lifecycle/concurrency, actor references and retention/release-scope guardrails. TD-52 groups each finding and defines the closure workstreams.
+**50 findings remain open** across FK/composite-key/source identity, payload/schema-version contracts, stable CHECK/code-registry parity, lifecycle/concurrency, actor references and retention/release-scope guardrails. TD-52 groups each finding and defines the closure workstreams.
 
-Source crosswalk completion does not mean physical schema approval. SQL Server 2025 execution evidence and explicit Central/Branch owner sign-off are still missing. EF Core entities, DbContexts, DDL and migrations remain blocked until the 48 findings are resolved or explicitly accepted as documented exceptions and the final approval gates pass.
+Source crosswalk completion does not mean physical schema approval. SQL Server 2025 execution evidence and explicit Central/Branch owner sign-off are still missing. EF Core entities, DbContexts, DDL and migrations remain blocked until the 50 findings are resolved or explicitly accepted as documented exceptions and the final approval gates pass.
 
 See [TD-52 — Global Central/Branch Physical Schema Closure Ledger](52-global-central-branch-physical-schema-closure-ledger.md) for the complete 48-finding register, recommended resolution policy and EF Core readiness gate.
