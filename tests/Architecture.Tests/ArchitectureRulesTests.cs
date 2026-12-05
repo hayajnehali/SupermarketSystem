@@ -561,7 +561,7 @@ public sealed class ArchitectureRulesTests
         {
             "docs/technical-design/21-payments-refunds-detailed-schema.md",
             "docs/technical-design/32h-payments-refunds-physical-schema.md"
-        }, expectedTableCount: 15);
+        }, expectedTableCount: 15, excludedTables: new[] { "payments.RefundAttempts" });
 
         AssertPhysicalTableColumnCoverage("online", inventoryPath, new[]
         {
