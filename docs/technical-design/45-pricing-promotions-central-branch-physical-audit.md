@@ -93,10 +93,19 @@ TD-19 describes row-local predicates without stable constraint names, while TD-3
 - PromotionVersions.VersionNumber > 0 and its effective date range.
 - Promotions.Version > 0, effective date range and non-negative usage/benefit limits.
 - PromotionConditions.ConditionGroup >= 0 and non-negative numeric thresholds.
-- Coupons.ValidToUtc > ValidFromUtc and positive optional usage limits.
+- PromotionRewards numeric reward fields and MaximumDiscountAmount are non-negative; PromotionRedemptions.DiscountAmount is non-negative and optional AppliedQuantity is positive when supplied.
+- Coupons.ValidToUtc > ValidFromUtc, MinimumOrderAmount is non-negative, and optional usage limits are positive.
 - PromotionUsageQuotas/CouponUsageQuotas allocated/consumed bounds and valid date range.
 
 **Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add all named checks to TD-36/TD-37. Keep quota aggregate caps, overlapping validity checks and promotion-type-specific operator compatibility in their explicit transactional/Application validation contracts; do not misrepresent them as row-local CHECKs.
+
+### F-45-05 — Central pricing actor columns lack an explicit FK/correlation policy
+
+**Severity:** Medium — actor provenance and relationship-matrix ambiguity.
+
+TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPrices, PromotionVersions, Promotions and Coupons. TD-32F §13.1 explicitly lists the auth.Users FK for quota IssuedByUserId, but does not enumerate the other pricing actor columns. TD-14 §6 also does not list these actor relationships. Their Central-local FK status is therefore not explicit, and Branch projections must not accidentally treat Central user IDs as Branch-local users.
+
+**Required reconciliation:** decide and record Central-local NO ACTION FKs from each applicable non-null/required actor column to auth.Users, or document any intentional non-FK exception with its integrity rationale. For Branch projections, preserve actor IDs only as source provenance/correlation data unless a matching local user projection is explicitly approved; never create a cross-database FK. Reconcile the actor matrix in TD-14 §6 and TD-32F §13.1.
 
 ## 5. Additional evidence gates
 
@@ -112,7 +121,7 @@ TD-19 describes row-local predicates without stable constraint names, while TD-3
 
 - TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
 - Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
-- F-45-01 through F-45-04: **open; no schema shape changed by this audit**.
+- F-45-01 through F-45-05: **open; no schema shape changed by this audit**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
