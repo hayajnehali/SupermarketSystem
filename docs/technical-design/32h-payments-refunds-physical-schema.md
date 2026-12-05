@@ -331,10 +331,6 @@ The logical table in TD-21 is created in Branch for POS refund authority and in 
 | `payments.RefundTenderAllocations` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundTenderAllocationId; POS history: original Branch RefundTenderAllocationId |
 
 
-| Column | SQL Server type | Null | Rule |
-|---|---|---:|---|
-| SourceBranchId | uniqueidentifier | No | Same responsible/origin Branch as the parent Refund |
-| SourceRecordId | uniqueidentifier | No | Central online authority row: equals local RefundTenderAllocationId; synchronized POS history: original Branch RefundTenderAllocationId |
 
 - Central alternate key: `AK_RefundTenderAllocations_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`.
 - Branch `RefundTenderAllocations.RefundId` → Branch `Refunds.RefundId` and `OriginalPaymentTransactionId` → Branch `PaymentTransactions.PaymentTransactionId` are required local NO ACTION FKs.
