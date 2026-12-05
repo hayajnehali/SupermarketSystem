@@ -137,13 +137,14 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 - Central projection tests for source identity, parent-child key parity, duplicate replay and immutable history.
 - Verify Branch SalesReturnDispositions inventory references against exact local InventoryMovement, InventoryQuarantine and InventoryDisposalRequest rows.
 - Verify return calculations use immutable saved discount allocations after promotion/price/catalogue changes.
+- F-46-05/F-46-06 SQL Server 2025 evidence: four dedicated integration tests passed against SQL Server 2025 (17.x) in PR #273; these are contract-DDL tests and do not claim production DDL/migration deployment.
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
 - F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
 - F-46-04: **design reconciled; acceptance tests merged in PR #269; SQL Server 2025 persistence/transaction evidence pending**.
-- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 positive/negative composite-FK and wrong-product/unit/source-line/wrong-Branch evidence pending**.
-- F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
+- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 evidence passed in PR #273** (Branch normal/component batch tuple rejection, exact return-lineage rejection, Central SourceBranchId/product/unit and return-lineage projection rejection).
+- F-46-06: **design reconciled in PR #272; SQL Server 2025 required PaymentTransaction FK, missing-reference rejection, NULL rejection and NO ACTION delete evidence passed in PR #273**. PaymentMethodId is reconciled under F-47-01.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
