@@ -141,18 +141,20 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
 - F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
-- F-46-04 and F-46-05: **open**.
+- F-46-04: **design reconciled; acceptance tests merged in PR #269; SQL Server 2025 persistence/transaction evidence pending**.
+- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 positive/negative composite-FK and wrong-product/unit/source-line/wrong-Branch evidence pending**.
 - F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
 
 - TD-13 POS/Sales source inventory: 23 entries were present; the missing approved allocation table has been added, yielding 24 explicit entries.
-- TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
+- TD-14 relationships: invoice-discount allocation parent relationships and the F-46-05 product/unit and original-line batch provenance relationships are reconciled.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
 - F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
-- F-46-04 and F-46-05: **open**.
+- F-46-04: **design reconciled; acceptance tests merged in PR #269; SQL Server 2025 persistence/transaction evidence pending**.
+- F-46-05: **design reconciled and owner-approved in PR #271; SQL Server 2025 positive/negative composite-FK and wrong-product/unit/source-line/wrong-Branch evidence pending**.
 - F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
