@@ -376,7 +376,7 @@ The following delete-action mapping reconciles the physical relationships explic
 
 - `sales.SalesInvoiceDiscountLineAllocations` has two invoice-scoped composite local FKs: `(SalesInvoiceDiscountId, SalesInvoiceId)` to `sales.SalesInvoiceDiscounts(SalesInvoiceDiscountId, SalesInvoiceId)`, and `(SalesInvoiceLineId, SalesInvoiceId)` to `sales.SalesInvoiceLines(SalesInvoiceLineId, SalesInvoiceId)`. Both use NO ACTION.
 - In Central, `sales.InvoiceCancellationDecisions.InvoiceCancellationRequestId` references the Central-local review copy of `sales.InvoiceCancellationRequests` and remains UNIQUE; `sales.SalesReturnExceptionDecisions.SalesReturnId` references the Central-local synchronized return row. Both FKs use NO ACTION.
-- Central POS history projections use local FKs only between projected rows where TD-20/TD-32G explicitly defines the parent-child relationship. The projected invoice-line attribute snapshots reference the Central projected invoice-line row with NO ACTION. Do not infer additional projection FKs or their composite tuples from source Branch relationships; the remaining Central projection tuple audit stays open.
+- Central POS history projection FKs are enumerated in §19. Every source parent reference uses `(SourceBranchId, <SourceParentSourceGuid>)` to the principal projection's unique `(SourceBranchId, SourceRecordId)` key, with NO ACTION. The invoice-scoped discount-allocation relationships use the additional same-invoice tuples defined there. Do not target Central-generated projection PKs with Branch source GUIDs, and do not create cross-database FKs.
 - `payments.RefundExecutions.ExecutedByEmployeeId` is a Central Employee GUID correlation validated against the authenticated BranchEmployeeSession and active `org.BranchAccessSnapshotEmployees` snapshot entry. It is not an FK: Branch has no `org.Employees` master/projection table, and snapshot employee rows are scoped to a specific BranchAccessSnapshotId rather than exposing a standalone employee principal key.
 - `SalePaymentAllocations.PaymentMethodId`, `PaymentTransactionId`, other actor IDs not explicitly listed above, and other GUID/string source references are not promoted to FKs by column naming alone. A local FK may be added only where the approved physical relationship matrix confirms that the referenced row is persisted in the same database and defines the exact key tuple. Central IDs, approval IDs, online-order IDs, external bank references and Branch-origin GUIDs remain correlations where the target is in another database.
 - `sales.SalesReturnDispositions.InventoryDisposalRequestId` is the original Branch-generated `InventoryDisposalRequests.InventoryDisposalRequestId`, preserved unchanged in Central. Branch has a local NO ACTION FK to its own request header. In the Central synchronized POS history copy, `(SourceBranchId, InventoryDisposalRequestId)` has a Central-local NO ACTION composite FK to `inventory.InventoryDisposalRequests(SourceBranchId, SourceRecordId)`; the principal tuple is unique in TD-32L §3.4. This is a same-database Central projection FK, not a cross-database FK.
@@ -387,3 +387,51 @@ The following delete-action mapping reconciles the physical relationships explic
 POS invoices, invoice lines, payment allocations, drawer events, return records, inspections, dispositions, exchange links, cancellation decisions and refund execution evidence are retained as financial/operational history. Corrections use approved cancellation, refund, reversal or compensating events; they do not physically delete parent records. NO ACTION is the database safeguard and does not replace Application authorization, immutable-history rules, transaction boundaries or concurrency controls.
 
 This closes the documentation-level delete-action mapping for the enumerated POS / Sales / Returns relationships only. It does not prove generated SQL, deployed constraints, EF Core mappings, Central projection parity or SQL Server concurrency behavior. The final Central/Branch package audit and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+
+
+## 19. Central POS history projection FK tuple matrix — 2026-12-05
+
+This section closes the documentation-level Central projection tuple audit for the Branch-originated POS/Sales history rows. It uses the common projection identity already required by TD-20 §2 and TD-32G §8: every synchronized row stores `SourceBranchId` and its original Branch `SourceRecordId`, with a unique alternate key on `(SourceBranchId, SourceRecordId)`. The child relationship columns retain the original Branch-generated parent GUIDs; Central does not substitute its independently generated projection PKs into those source columns.
+
+All FKs below are Central-local, composite and `ON DELETE NO ACTION`. Each dependent and principal are in the Central database. The first column in every tuple is `SourceBranchId`, so a child from one Branch cannot attach to a parent projection from another Branch. Each principal's `(SourceBranchId, SourceRecordId)` key is unique by the common projection contract. This section adds no columns and creates no cross-database FK.
+
+| Central dependent projection | FK dependent tuple | Central principal projection | FK principal tuple | Nullability / notes |
+|---|---|---|---|---|
+| `sales.CashDrawerTransactions` | `(SourceBranchId, CashierShiftId)` | `sales.CashierShifts` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.CashDrawerReconciliations` | `(SourceBranchId, CashierShiftId)` | `sales.CashierShifts` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoices` | `(SourceBranchId, CashierShiftId)` | `sales.CashierShifts` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoiceLines` | `(SourceBranchId, SalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoiceLineAttributeSnapshots` | `(SourceBranchId, SalesInvoiceLineId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoiceDiscounts` | `(SourceBranchId, SalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoiceDiscounts` | `(SourceBranchId, SalesInvoiceLineId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId)` | Optional; NULL for basket-level discount |
+| `sales.SalesInvoiceDiscountLineAllocations` | `(SourceBranchId, SalesInvoiceDiscountId, SalesInvoiceId)` | `sales.SalesInvoiceDiscounts` | `(SourceBranchId, SourceRecordId, SalesInvoiceId)` | Required; invoice-scoped alternate key on principal |
+| `sales.SalesInvoiceDiscountLineAllocations` | `(SourceBranchId, SalesInvoiceLineId, SalesInvoiceId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId, SalesInvoiceId)` | Required; invoice-scoped alternate key on principal |
+| `sales.SalesInvoiceBatchIssues` | `(SourceBranchId, SalesInvoiceLineId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesInvoiceBatchIssues` | `(SourceBranchId, InventoryBatchId)` | `inventory.InventoryBatches` | `(SourceBranchId, SourceRecordId)` | Required; preserves original Branch batch identity |
+| `sales.CompositeSaleComponentIssues` | `(SourceBranchId, SalesInvoiceLineId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.CompositeSaleComponentIssues` | `(SourceBranchId, InventoryBatchId)` | `inventory.InventoryBatches` | `(SourceBranchId, SourceRecordId)` | Required; product/unit tuple remains F-46-05 |
+| `sales.SalePaymentAllocations` | `(SourceBranchId, SalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.InvoiceCancellationRequests` | `(SourceBranchId, SalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesReturns` | `(SourceBranchId, OriginalSalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Optional only for the approved no-invoice exception |
+| `sales.SalesReturnLines` | `(SourceBranchId, SalesReturnId)` | `sales.SalesReturns` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesReturnLines` | `(SourceBranchId, OriginalSalesInvoiceLineId)` | `sales.SalesInvoiceLines` | `(SourceBranchId, SourceRecordId)` | Optional only for the approved no-invoice exception |
+| `sales.SalesReturnBatchAllocations` | `(SourceBranchId, SalesReturnLineId)` | `sales.SalesReturnLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesReturnBatchAllocations` | `(SourceBranchId, SalesInvoiceBatchIssueId)` | `sales.SalesInvoiceBatchIssues` | `(SourceBranchId, SourceRecordId)` | Required; exact original-line equality remains F-46-05 |
+| `sales.SalesReturnInspections` | `(SourceBranchId, SalesReturnLineId)` | `sales.SalesReturnLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesReturnDispositions` | `(SourceBranchId, SalesReturnLineId)` | `sales.SalesReturnLines` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.SalesReturnDispositions` | `(SourceBranchId, InventoryMovementId)` | `inventory.InventoryMovements` | `(SourceBranchId, SourceRecordId)` | Optional when a movement is posted |
+| `sales.SalesReturnDispositions` | `(SourceBranchId, InventoryQuarantineId)` | `inventory.InventoryQuarantines` | `(SourceBranchId, SourceRecordId)` | Optional when quarantined |
+| `sales.SalesReturnDispositions` | `(SourceBranchId, InventoryDisposalRequestId)` | `inventory.InventoryDisposalRequests` | `(SourceBranchId, SourceRecordId)` | Optional; retains the F-46-01 resolved Branch request identity |
+| `sales.ExchangeLinks` | `(SourceBranchId, SalesReturnId)` | `sales.SalesReturns` | `(SourceBranchId, SourceRecordId)` | Required |
+| `sales.ExchangeLinks` | `(SourceBranchId, ReplacementSalesInvoiceId)` | `sales.SalesInvoices` | `(SourceBranchId, SourceRecordId)` | Required |
+
+**Invoice-scoped allocation keys:** Central `sales.SalesInvoiceDiscounts` and `sales.SalesInvoiceLines` additionally expose unique alternate keys `(SourceBranchId, SourceRecordId, SalesInvoiceId)`. These support the two three-column allocation FKs above and prove that the discount and line belong to the same original invoice and source Branch. The `SalesInvoiceId` values on those principal projections are the original Branch invoice GUID, not a Central-generated invoice PK.
+
+**Identity and validation safeguards:**
+1. Every projected child retains the original Branch parent GUID in the named relationship column; `SourceBranchId` is copied from the authenticated synchronization envelope, not trusted from an unvalidated payload.
+2. The central projection principal's `SourceRecordId` is the exact source parent GUID. The unique source identity key prevents cross-Branch collisions and duplicate parent projections.
+3. Optional FKs are NULL only for the documented no-invoice or not-yet-posted stock-effect cases. A non-NULL source GUID must resolve to the same Branch's Central projection.
+4. This matrix establishes parent existence and source-Branch scope. It does not prove business tuple rules deferred to F-46-05, payment-method/transaction references deferred to F-46-06, or aggregate quantity/amount invariants; those remain separate findings.
+5. Central invoice/return history is immutable. Corrections use approved compensating events; no parent is physically deleted. All FKs use NO ACTION.
+
+**Evidence boundary:** TD-32L §§3.1–3.4 already defines the unique `(SourceBranchId, SourceRecordId)` keys for the Central InventoryBatches, InventoryMovements and InventoryQuarantines projections. TD-20 §2 and TD-32G §8 define the same source identity contract for Central POS projections. SQL Server 2025 positive/negative tests must verify every FK, nullable tuple behavior, wrong-Branch rejection, invoice-scoped allocation alternate keys, duplicate source replay and NO ACTION deletes. This is design-level closure only; no EF Core, DDL or migrations are authorized.
