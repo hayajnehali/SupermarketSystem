@@ -319,7 +319,7 @@ Add the following Central-only projection columns:
 
 ### 17.3 `payments.RefundTenderAllocations` physical mapping
 
-The logical table in TD-21 is created in Branch for POS refund authority and in Central for online authority plus synchronized POS history. Add the following Central-only identity columns:
+The logical table in TD-21 is created in Branch for POS refund authority and in Central for online authority plus synchronized POS history. Central `payments.Refunds` must expose `SourceBranchId` (NOT NULL, the owning/fulfillment BranchId) and `SourceRecordId` (NOT NULL; equals the Central RefundId for Central-owned rows and the original Branch RefundId for synchronized POS history), with alternate key `AK_Refunds_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`. Central `payments.RefundLines` and `payments.RefundTenderAllocations` carry the same `SourceBranchId`; their `RefundId` columns retain the source RefundId and reference the parent through the composite key. Add `SourceRecordId` to Central RefundLines and RefundTenderAllocations for the common projection identity contract (Central-owned row: local PK; synchronized POS row: original Branch row GUID). Add the following Central-only identity columns to RefundTenderAllocations:
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
