@@ -293,3 +293,13 @@ The following boundary rules are essential:
 - Central projection child rows use Central-generated parent projection keys, not Branch source GUIDs. Parent-before-child synchronization and source identity uniqueness remain required.
 
 This supplement records relationship boundaries only. It does not change inventory ownership, quantity semantics, synchronization, or transaction behavior; it does not verify generated SQL or authorize EF Core, DbContexts, DDL or migrations. The complete Central/Branch physical package remains subject to final row-by-row reconciliation and explicit owner sign-off.
+
+
+## 17. Central stocktake snapshot row-local quantity CHECK contracts
+
+Apply these named CHECK constraints to immutable Central `StocktakeScopeLineBatchSnapshots` rows. They validate each snapshot row only; exact scope totals, freeze hashes and cumulative variance allocation remain transactional/session-level invariants.
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `StocktakeScopeLineBatchSnapshots` | `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` | `OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0` |
+| `StocktakeScopeLineBatchSnapshots` | `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` | `UnitCostSnapshot >= 0` |

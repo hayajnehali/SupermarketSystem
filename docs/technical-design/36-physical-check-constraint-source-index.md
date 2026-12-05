@@ -15,7 +15,7 @@ This index consolidates source lines containing named `CK_...` constraint refere
 - Repeated constraints across Branch/Central copies are expected where both databases enforce the same source contract. Where predicates differ by bounded context, the difference must remain explicit.
 - Absence of a `CK_` line in a document is not proof that the schema has no constraint; it means this extraction did not find a named CHECK reference in that file.
 
-**Extracted source references:** 233 lines across 12 documents.
+**Extracted source references:** 262 lines across 12 documents.
 
 ## 2. Source-extracted constraint references
 
@@ -432,3 +432,38 @@ TD-32C now declares these additional named row-local constraints. The source lin
 - TD-32C L196: `CK_PurchaseOrderRevisions_SnapshotPayload_Size` — DATALENGTH(SnapshotPayload) <= 1048576.
 - TD-32C L395: `CK_SupplierProductTerms_TermsPayload_Size` — TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768.
 - TD-32C L564: `CK_SupplierReturnTerms_AcceptedReasons_Size` — AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384.
+
+
+## 11. Inventory/Stock row-local quantity CHECK contracts — 2026-12-05
+
+The following 29 source declarations are row-local integrity checks. Branch and Central copies use the same logical names where applicable; the database scope is indicated by the source document.
+
+- TD-32E L224: `CK_InventoryBatches_OriginalQuantity_Positive` — OriginalQuantity > 0.
+- TD-32E L225: `CK_InventoryBatches_UnitCost_NonNegative` — UnitCost >= 0.
+- TD-32E L226: `CK_InventoryBalances_QuantityBuckets_NonNegative` — OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0.
+- TD-32E L227: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity.
+- TD-32E L228: `CK_InventoryMovementLines_Quantity_Positive` — Quantity > 0.
+- TD-32E L229: `CK_StockReservations_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32E L230: `CK_StockReservations_Quantity_Positive` — Quantity > 0.
+- TD-32E L231: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — BaseUnitConversionFactorSnapshot > 0.
+- TD-32E L232: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3).
+- TD-32E L233: `CK_StockReservationAllocations_AllocatedQuantity_Positive` — AllocatedQuantity > 0.
+- TD-32E L234: `CK_InventoryQuarantines_Quantity_Positive` — Quantity > 0.
+- TD-32E L235: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32E L236: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — DisposedQuantity > 0.
+- TD-32E L237: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L502: `CK_InventoryBatches_OriginalQuantity_Positive` — OriginalQuantity > 0.
+- TD-32L L503: `CK_InventoryBatches_UnitCost_NonNegative` — UnitCost >= 0.
+- TD-32L L504: `CK_InventoryBalances_QuantityBuckets_NonNegative` — OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0.
+- TD-32L L505: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity.
+- TD-32L L506: `CK_InventoryMovementLines_Quantity_Positive` — Quantity > 0.
+- TD-32L L507: `CK_StockReservations_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L508: `CK_StockReservations_Quantity_Positive` — Quantity > 0.
+- TD-32L L509: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — BaseUnitConversionFactorSnapshot > 0.
+- TD-32L L510: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3).
+- TD-32L L511: `CK_InventoryQuarantines_Quantity_Positive` — Quantity > 0.
+- TD-32L L512: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L513: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — DisposedQuantity > 0.
+- TD-32L L514: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32M L304: `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` — OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0.
+- TD-32M L305: `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` — UnitCostSnapshot >= 0.

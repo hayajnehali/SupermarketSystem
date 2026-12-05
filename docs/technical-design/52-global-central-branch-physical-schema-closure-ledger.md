@@ -91,7 +91,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 |---|---|
 | F-42-02 | Name Product Catalog row-local CHECKs. |
 | F-43-03 | **Design reconciled:** deterministic names/predicates assigned for supplier payment amounts and PO revision pointer/revision/payload JSON; SQL Server 2025 evidence pending. |
-| F-44-03 | Name Inventory/Stock row-local CHECKs. |
+| F-44-03 | **Design reconciled:** 14 Branch, 13 Central-projection and two Central stocktake-snapshot named CHECK constraints define exact quantity/cost predicates. SQL Server 2025 positive/negative evidence pending. |
 | F-45-04 | Name Pricing/Promotion row-local CHECKs. |
 | F-46-03 | Name POS/Returns row-local CHECKs. |
 | F-47-06 | Name Payments/Refunds row-local CHECKs. |

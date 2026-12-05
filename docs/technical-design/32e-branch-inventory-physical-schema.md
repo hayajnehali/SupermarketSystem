@@ -213,3 +213,25 @@ Branch inventory.InventoryBatches must expose alternate key (InventoryBatchId, S
 Supplier-return requests reserve quantity against the batch. The active reservation total is derived from SupplierReturnLines under parent SupplierReturns statuses Requested, UnderReview, Approved and Prepared. Return availability uses the sum of batch InventoryBalances across locations: OnHand minus Reserved, Quarantined and OtherUnavailable, minus active supplier-return reservations. Prior sales, transfers, disposal and handed-over supplier returns are already reflected in ledger-backed OnHand and are not deducted twice. All competing stock mutations acquire the same batch-level serialization lock and include active supplier-return reservations. Handover posts the stock issue and changes the return status atomically; rejected requests release their reservation atomically with the status transition.
 
 This does not add a new inventory table or change stock ownership. It documents the shared Branch transaction boundary required by TD-17 §16 and TD-32C §20.
+
+
+## 14. Branch inventory row-local quantity CHECK contracts
+
+The following named constraints apply to Branch-owned rows. They are row-local SQL Server CHECKs; aggregate reservation/disposal limits, stock availability, cumulative execution and stocktake-lock overlap remain transaction/concurrency rules and are not represented as CHECKs.
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `InventoryBatches` | `CK_InventoryBatches_OriginalQuantity_Positive` | `OriginalQuantity > 0` |
+| `InventoryBatches` | `CK_InventoryBatches_UnitCost_NonNegative` | `UnitCost >= 0` |
+| `InventoryBalances` | `CK_InventoryBalances_QuantityBuckets_NonNegative` | `OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0` |
+| `InventoryBalances` | `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` | `ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity` |
+| `InventoryMovementLines` | `CK_InventoryMovementLines_Quantity_Positive` | `Quantity > 0` |
+| `StockReservations` | `CK_StockReservations_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| `StockReservations` | `CK_StockReservations_Quantity_Positive` | `Quantity > 0` |
+| `StockReservations` | `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` | `BaseUnitConversionFactorSnapshot > 0` |
+| `StockReservations` | `CK_StockReservations_BaseQuantity_Conversion_Consistent` | `Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3)` |
+| `StockReservationAllocations` | `CK_StockReservationAllocations_AllocatedQuantity_Positive` | `AllocatedQuantity > 0` |
+| `InventoryQuarantines` | `CK_InventoryQuarantines_Quantity_Positive` | `Quantity > 0` |
+| `InventoryDisposalRequestLines` | `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| `InventoryDisposalLines` | `CK_InventoryDisposalLines_DisposedQuantity_Positive` | `DisposedQuantity > 0` |
+| `StockIncreaseRequests` | `CK_StockIncreaseRequests_RequestedQuantity_Positive` | `RequestedQuantity > 0` |

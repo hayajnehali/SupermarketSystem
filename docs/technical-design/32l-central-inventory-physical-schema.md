@@ -491,3 +491,24 @@ This closes only the documentation-level delete-action mapping for the enumerate
 The Central inventory.InventoryBatches projection exposes alternate key (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). Central procurement.SupplierReturnLines uses the composite FK (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to this key. This proves that the synchronized return line points to the exact projected batch and its original receipt line, without a cross-database FK. The Branch source independently enforces (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against its Branch InventoryBatches alternate key.
 
 The projection remains read-only; Central never updates Branch balances or posts stock movements. Supplier-return quantity reservation is a Branch transaction contract and is not independently recomputed from stale Central projections. The Central one-to-zero-or-one receipt-provenance cardinality is enforced by `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine`, documented in §§3.1/10.5 and reconciled in TD-24 §14.32.
+
+
+## 15. Central inventory projection row-local quantity CHECK contracts
+
+The Central synchronized copies enforce the same row-local invariants as Branch for each replicated table. Central does not mutate Branch stock; these checks protect the local reporting/projection copy from malformed synchronization data. Aggregate quantity caps and lifecycle transitions remain transaction/workflow rules.
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `InventoryBatches` | `CK_InventoryBatches_OriginalQuantity_Positive` | `OriginalQuantity > 0` |
+| `InventoryBatches` | `CK_InventoryBatches_UnitCost_NonNegative` | `UnitCost >= 0` |
+| `InventoryBalances` | `CK_InventoryBalances_QuantityBuckets_NonNegative` | `OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0` |
+| `InventoryBalances` | `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` | `ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity` |
+| `InventoryMovementLines` | `CK_InventoryMovementLines_Quantity_Positive` | `Quantity > 0` |
+| `StockReservations` | `CK_StockReservations_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| `StockReservations` | `CK_StockReservations_Quantity_Positive` | `Quantity > 0` |
+| `StockReservations` | `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` | `BaseUnitConversionFactorSnapshot > 0` |
+| `StockReservations` | `CK_StockReservations_BaseQuantity_Conversion_Consistent` | `Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3)` |
+| `InventoryQuarantines` | `CK_InventoryQuarantines_Quantity_Positive` | `Quantity > 0` |
+| `InventoryDisposalRequestLines` | `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
+| `InventoryDisposalLines` | `CK_InventoryDisposalLines_DisposedQuantity_Positive` | `DisposedQuantity > 0` |
+| `StockIncreaseRequests` | `CK_StockIncreaseRequests_RequestedQuantity_Positive` | `RequestedQuantity > 0` |
