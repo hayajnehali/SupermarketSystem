@@ -417,3 +417,35 @@ The following deterministic row-local checks complete the F-47-06 design mapping
 - The Refunds actor CHECK enforces the channel-specific representation from §17.5. It does not replace the Central auth.Users/org.Employees FKs or Branch session/snapshot validation.
 
 These are row-local constraints only. Per-tender refund caps, refund/line aggregate totals, payment-provider environment matching, reconciliation totals and CentralCommandId requirement for POS refunds with electronic tenders remain explicit composite-FK or transaction/application contracts.
+
+## 19. Provider and settlement payload format/version/size contract — 2026-12-05
+
+| Table | Physical additions | Null | Contract |
+|---|---|---:|---|
+| `payments.PaymentProviders` | `SupportedCurrenciesSchemaVersion smallint` | Yes | NULL iff SupportedCurrencies is NULL; otherwise 1 |
+| `payments.PaymentProviderConfigurations` | `PublicConfigurationSchemaVersion smallint` | Yes | NULL iff PublicConfiguration is NULL; otherwise 1 |
+| `payments.PaymentProviderEvents` | `PayloadFormat nvarchar(10)`, `AdapterSchemaVersion nvarchar(40)`, `ProviderSchemaVersion nvarchar(40)` | Format/Adapter version No; provider version Yes | Format JSON/XML/TEXT; adapter schema version required; provider version retained when present |
+| `payments.PaymentReconciliations` | `ImportMetadataSchemaVersion smallint` | Yes | NULL iff SanitizedImportMetadata is NULL; otherwise 1 |
+
+### 19.1 Exact SQL Server 2025 CHECK predicates
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `payments.PaymentProviders` | `CK_PaymentProviders_SupportedCurrencies_Representation` | `(SupportedCurrencies IS NULL AND SupportedCurrenciesSchemaVersion IS NULL) OR (SupportedCurrencies IS NOT NULL AND SupportedCurrenciesSchemaVersion = 1 AND ISJSON(SupportedCurrencies, ARRAY) = 1 AND DATALENGTH(SupportedCurrencies) <= 4096)` |
+| `payments.PaymentProviderConfigurations` | `CK_PaymentProviderConfigurations_PublicConfiguration_Representation` | `(PublicConfiguration IS NULL AND PublicConfigurationSchemaVersion IS NULL) OR (PublicConfiguration IS NOT NULL AND PublicConfigurationSchemaVersion = 1 AND ISJSON(PublicConfiguration, OBJECT) = 1 AND DATALENGTH(PublicConfiguration) <= 16384)` |
+| `payments.PaymentProviderEvents` | `CK_PaymentProviderEvents_PayloadFormat_Code` | `PayloadFormat IN ('JSON','XML','TEXT')` |
+| `payments.PaymentProviderEvents` | `CK_PaymentProviderEvents_SanitizedPayload_Representation` | `(SanitizedPayload IS NULL OR DATALENGTH(SanitizedPayload) <= 65536) AND (PayloadFormat <> 'JSON' OR SanitizedPayload IS NULL OR ISJSON(SanitizedPayload, OBJECT) = 1)` |
+| `payments.PaymentReconciliations` | `CK_PaymentReconciliations_ImportMetadata_Representation` | `(SanitizedImportMetadata IS NULL AND ImportMetadataSchemaVersion IS NULL) OR (SanitizedImportMetadata IS NOT NULL AND ImportMetadataSchemaVersion = 1 AND ISJSON(SanitizedImportMetadata, OBJECT) = 1 AND DATALENGTH(SanitizedImportMetadata) <= 16384)` |
+
+### 19.2 Validation, ingress and redaction contract
+
+- `SupportedCurrencies` is a JSON ARRAY of unique three-letter ISO 4217 currency codes. Version 1 schema validation is application-owned; SQL Server enforces JSON array syntax, version pairing and the 4,096-byte UTF-16 storage bound.
+- `PublicConfiguration` is a JSON OBJECT validated against the selected provider adapter's version-1 allowlisted public schema, maximum 16,384 bytes. It must never contain credential values, webhook secrets, PAN/CVV, authentication tokens or signed request material. Only protected secret references remain in the separate secret-reference columns.
+- `PaymentProviderEvents.PayloadFormat` describes the provider-native received format. JSON must be an object and is checked by ISJSON; XML and TEXT are not forced through JSON validation and are accepted only by an adapter that explicitly supports them. `AdapterSchemaVersion` identifies the application adapter's sanitized event-envelope schema; `ProviderSchemaVersion` records the provider-declared version when supplied.
+- The raw webhook body is limited to 262,144 bytes at the HTTP ingress boundary before buffering or parsing. Oversized bodies are rejected, never truncated. `PayloadHash` is SHA-256 of the exact received raw bytes; `SanitizedPayload` is a separate redacted representation limited to 65,536 bytes.
+- Sanitization removes cardholder data, PAN/CVV, bearer tokens, API keys, webhook signatures/secrets, authentication headers, credentials and unrelated personal data before persistence. Store only the minimum event identifiers, status, currency, amount, timestamps and provider references needed for idempotency, audit and reconciliation.
+- `SanitizedImportMetadata` is a version-1 JSON OBJECT, maximum 16,384 bytes, containing parser/adapter metadata only. `SourcePayloadHash` remains SHA-256 of exact imported source bytes. Do not persist raw settlement files or credential-bearing source rows in this metadata field.
+- Any malformed JSON, wrong JSON root, unsupported adapter/schema version, unsupported format, invalid provider-specific schema or exceeded size limit is rejected before persistence/processing; no silent truncation or fallback to a different schema version.
+- Retention and redaction of sanitized payloads follow the approved legal retention/privacy matrix. A payload hash is retained as integrity evidence; it is not a reason to retain raw secrets or cardholder data.
+
+These limits use SQL Server `DATALENGTH` (bytes) for NVARCHAR storage. The HTTP ingress raw-body limit is enforced before SQL persistence and is not represented as a row-local CHECK.
