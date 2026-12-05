@@ -314,3 +314,5 @@ The following row-local CHECK constraints use deterministic TD-26 names and iden
 | Central + Branch projections | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
 
 The following remain outside row-local CHECK enforcement and require Application/Domain validation or transactional tests: exact RewardType-to-value-field population, ConditionType-to-Operator compatibility, promotion/coupon effective-period overlap across rows, global/per-customer quota aggregate caps, redemption uniqueness/operation idempotency and atomic quota consumption. Do not represent these cross-row or lifecycle invariants as a single-row CHECK.
+
+**Runtime test requirement:** for every named CHECK in this section, execute positive and negative SQL Server 2025 cases in Central and each Branch copy where the table is persisted; verify the constraint is enabled and trusted after initial deployment and after data backfill.
