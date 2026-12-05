@@ -108,7 +108,9 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 
 **Constraints and indexes**
 - Filtered unique index allowing at most one active snapshot row.
-- The active snapshot is advanced only after the full validated publication is durably applied.
+- Zero active rows are permitted only before the first successful complete publication (bootstrap). Until then, price-dependent Branch operations are blocked; no default or stale price fallback is allowed.
+- After first activation, exactly one active snapshot must exist at every committed operational state. Each later publication is serialized per Branch and atomically applies the full validated projection, deactivates the previous snapshot, inserts the new active snapshot last and commits. Failure rolls back to the prior active snapshot; no committed zero-active interval is permitted.
+- A restored/provisioned Branch that unexpectedly has no active snapshot is taken out of price-dependent service until an approved full publication is reapplied.
 - Branch cannot change version numbers, extend validity or create a local override.
 
 ## 4. Promotion publication and promotions

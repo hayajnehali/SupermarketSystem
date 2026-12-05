@@ -10,7 +10,10 @@
 - Central is the sole authority for base prices, branch-specific exceptions, promotions, coupons, approval, publication and global usage allocation.
 - Branches consume read-only approved versioned snapshots. Branch users cannot create, edit, approve, extend or deactivate Central pricing/promotion/coupon definitions.
 - Price and promotion/coupon data are one atomic publication unit. A Branch stages and validates the complete catalog/price/promotion/coupon payload and hash, then applies all changes in one Branch transaction and activates the new `BranchPricingSnapshots` row last. Any failure rolls back the whole apply; the active version does not advance partially.
-- A Branch maintains exactly one active `BranchPricingSnapshots` row. It records both PriceVersionNumber and PromotionVersionNumber plus the combined canonical payload hash.
+- **Bootstrap lifecycle:** before the first complete approved publication has been successfully applied, zero `BranchPricingSnapshots` rows and therefore zero active rows are permitted. While no active snapshot exists, the Branch is not pricing-ready: POS sale completion and any other price-dependent Branch operation must be rejected with a stable not-ready outcome; no default, stale or locally invented price may be used.
+- **Steady-state lifecycle:** after the first successful activation, exactly one active `BranchPricingSnapshots` row must exist at every committed operational state. Every later publication is serialized per Branch (transaction-owned application lock or equivalent). In one transaction, apply and validate the complete new projection, deactivate the prior snapshot, insert the new active snapshot last, and commit. No intermediate zero-active state is visible outside the transaction. A failed apply rolls back and preserves the previous active snapshot. The filtered unique index enforces at most one; this transaction protocol establishes at least one after bootstrap.
+- If recovery/restore leaves an already-provisioned Branch without an active snapshot, keep price-dependent operations disabled until a complete approved publication is reapplied; this is a maintenance recovery state, not a permitted normal lifecycle.
+- A Branch maintains exactly one active `BranchPricingSnapshots` row after bootstrap. It records both PriceVersionNumber and PromotionVersionNumber plus the combined canonical payload hash.
 - On reconnect, Central publication and Branch apply are idempotent by publication/version and payload hash.
 
 ## 2. Base pricing
@@ -130,6 +133,9 @@ Required fields:
 
 ## 9. Required tests
 
+- Bootstrap with zero snapshots; reject POS sale completion until the first complete approved snapshot is activated.
+- First publication creates the first active snapshot atomically; after bootstrap, every successful replacement leaves exactly one active row at commit.
+- Concurrent publication attempts for the same Branch are serialized; duplicate/replayed publication is idempotent, and a failed replacement preserves the previous active snapshot.
 - Atomic combined price/promotion publication with failure at each apply stage.
 - Stale publication replay, same version/same hash, and same version/different hash.
 - Branch-specific price exception and uniform fallback.
