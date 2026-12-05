@@ -1132,3 +1132,20 @@ Five findings remain open:
 See [TD-48 — Online Orders and Fulfillment Central/Branch Physical Audit](48-online-fulfillment-central-branch-physical-audit.md) for the 36-table crosswalk, exact findings and evidence gates.
 
 No physical schema shape was changed by this audit. Customer CRM/loyalty/complaints and remaining modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.25 Customer CRM, Loyalty and Complaints Central/Branch physical audit — 2026-12-05
+
+TD-49 records the ninth bounded batch of the Central/Branch physical audit: all 11 CRM/Loyalty/Complaints entries in TD-13 §3.10 have identifiable logical/physical sources across TD-22 and TD-32I. The batch reconciles Central customer/OTP authority, duplicate resolution, immutable loyalty ledger/lots, offline earning events and Central-only complaint workflows. This is source coverage, not SQL Server execution evidence.
+
+Five findings remain open:
+
+1. **Loyalty account/source references:** Central authoritative LoyaltyPointTransactions needs an explicit local FK to LoyaltyAccounts; Branch pending events keep the account GUID as a Central correlation. Define the typed SourceType-to-source mapping for POSInvoice, OnlineOrder, SalesReturn, Expiry and CentralAdjustment.
+2. **Same-account loyalty allocations:** current separate FKs do not prove that an earning transaction belongs to the lot's account or that a redemption transaction and allocated lot belong to the same account. Decide on composite alternate keys and a LoyaltyAccountId helper on allocations, or explicitly approve transaction-only enforcement with concurrency protection.
+3. **Customer/order and complaint assignment tuples:** separate CustomerId/RelatedOrderId FKs do not prove the order belongs to the customer; ComplaintActions optional assignment must belong to the same complaint. Define composite keys/FKs or atomic Application validation. Confirm one active assignment per complaint.
+4. **CRM/Loyalty actor FKs:** Central actor fields in rules, duplicate resolutions, complaints and assignments need explicit auth.Users/org.Employees FK or non-FK correlation decisions.
+5. **Row-local checks and rule payloads:** OTP, point lot/allocation, complaint assignment predicates need stable CHECK names. EarningRulePayload/RedemptionRulePayload need explicit serialization, schema version, size and validation contracts.
+
+See [TD-49 — Customer CRM, Loyalty and Complaints Central/Branch Physical Audit](49-customer-crm-loyalty-physical-audit.md) for the 11-table crosswalk, exact findings and evidence gates.
+
+No physical schema shape was changed by this audit. The current 227-entry inventory has 197 entries crosswalked in the first nine batches; 30 inventory entries remain across Operations, Maintenance, Alerts, Audit and Reporting. The global table-count reconciliation, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
