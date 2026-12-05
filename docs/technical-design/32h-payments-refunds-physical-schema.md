@@ -266,7 +266,7 @@ Provider accounts are deactivated rather than deleted after dependent configurat
 
 | Dependent table / FK | Referenced table / key | Nullability / shape | Delete behavior |
 |---|---|---|---|
-| `payments.RefundLines.RefundId` | Same-authority `payments.Refunds.RefundId` | Branch and Central online authority: required single-column; Central synchronized POS history: `(SourceBranchId, RefundId)` → `(SourceBranchId, SourceRecordId)` | NO ACTION |
+| `payments.RefundLines.RefundId` | Same-authority `payments.Refunds.RefundId` | Branch: required single-column; all Central rows: `(SourceBranchId, RefundId)` → `(SourceBranchId, SourceRecordId)` | NO ACTION |
 | `payments.RefundTenderAllocations.RefundId` | Same-authority `payments.Refunds` | Branch: required local single-column FK; Central: required `(SourceBranchId, RefundId)` → `(SourceBranchId, SourceRecordId)` | NO ACTION |
 | Central `payments.RefundTenderAllocations(SourceBranchId, OriginalPaymentTransactionId)` | Central `payments.PaymentTransactions(SourceBranchId, SourceRecordId)` | Required composite FK for Central online authority and synchronized POS history | NO ACTION |
 | Branch `payments.RefundTenderAllocations.OriginalPaymentTransactionId` | Branch `payments.PaymentTransactions.PaymentTransactionId` | Required local single-column FK | NO ACTION |
