@@ -95,7 +95,7 @@ TD-32G §8 describes row-local checks without deterministic names, while TD-32G 
 - SalesReturnInspections.InspectedQuantity > 0.
 - SalesReturnDispositions.Quantity > 0.
 
-**Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add them to TD-36/TD-37. Keep aggregate discount-allocation equality, cumulative return/inspection/disposition caps and concurrent refund caps in their explicit transaction contracts; they cannot be replaced by row-local CHECKs.
+**Disposition — design reconciled (2026-12-05):** TD-32G §20 now assigns 12 deterministic `CK_{Table}_{Rule}` names and exact row-local predicates for Branch POS/Sales/Returns tables and their Central immutable synchronized-history copies. The set covers positive invoice/base quantities and conversion factor, non-negative monetary amounts, discount cap and net-amount arithmetic, attribute display order and exact ValueType-to-single-typed-value-group mapping, positive allocation basis, non-negative allocated amount, positive inspected quantity and positive disposition quantity. TD-36 §12 and TD-37 now contain the matching source-index and manifest entries. Existing WeightSource and manual-weight actor checks remain separate. Aggregate basket-discount equality, cumulative inspection/disposition quantities and concurrent return/refund caps remain transaction/application invariants. No columns, tables or numeric codes are added or changed. SQL Server 2025 positive/negative constraint tests and bidirectional Architecture.Tests source-manifest parity remain pending; this closes the design naming/traceability gap only.
 
 ### F-46-04 — Return calculations must consume the immutable basket-discount allocations
 
@@ -132,7 +132,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
-- F-46-03 through F-46-05: **open**.
+- F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
+- F-46-04 and F-46-05: **open**.
 - F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
@@ -142,7 +143,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID.
 - TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
-- F-46-03 through F-46-05: **open**.
+- F-46-03: **design reconciled; SQL Server 2025 positive/negative CHECK and source-manifest parity evidence pending**.
+- F-46-04 and F-46-05: **open**.
 - F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
