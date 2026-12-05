@@ -353,7 +353,7 @@ No Central Domain enum inventory currently covers the remaining Central-owned nu
 
 ### 6.4 Automated parity and SQL integration test status
 
-The repository retains `tests/Central.SqlServer.IntegrationTests` for Central Infrastructure behavior. A dedicated `tests/PhysicalSchema.SqlServer2025.IntegrationTests` project now exercises Branch-authoritative POS batch/tender and SalesReturnDispositions inventory FKs (F-46-01), Central source-Branch-scoped POS batch/return-lineage tuples (F-46-05), and Central SalesReturnDispositions inventory projection FKs (partial F-46-02) directly against SQL Server 2025. The new F-46-02 coverage is limited to movement, quarantine and disposal-request references; the remaining Central POS projection matrix, replay/idempotency and broader Branch CHECK, inventory and transaction/concurrency coverage remains pending.
+The repository retains `tests/Central.SqlServer.IntegrationTests` for Central Infrastructure behavior. A dedicated `tests/PhysicalSchema.SqlServer2025.IntegrationTests` project exercises Branch-authoritative POS batch/tender and SalesReturnDispositions inventory FKs (F-46-01), Central source-Branch-scoped POS batch/return-lineage tuples (F-46-05), and the Central SalesReturnDispositions-to-InventoryDisposalRequests projection FK (partial F-46-02) directly against SQL Server 2025. Central movement/quarantine projection FK tests, the remaining Central POS projection matrix, replay/idempotency and broader Branch CHECK, inventory and transaction/concurrency coverage remain pending.
 
 Required tests before closing the registry:
 1. Reflection-based tests compare every persisted Domain enum numeric value to its TD-34 catalogue; explicitly whitelist the two intentionally Branch-scoped payment subsets.
