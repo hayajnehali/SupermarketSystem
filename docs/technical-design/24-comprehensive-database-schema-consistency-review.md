@@ -1115,3 +1115,20 @@ Five findings remain open:
 See [TD-47 — Payments and Refunds Central/Branch Physical Audit](47-payments-refunds-central-branch-physical-audit.md) for the 15-entry crosswalk, 14-table first-release scope, exact findings and evidence gates.
 
 No physical schema shape was changed by this audit. The remaining online/fulfillment modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.24 Online Orders and Fulfillment Central/Branch physical audit — 2026-12-05
+
+TD-48 records the eighth bounded batch of the Central/Branch physical audit: all 36 Online/Fulfillment entries in TD-13 §§3.8–3.9 have identifiable logical/physical sources across TD-22 and TD-32I. The review reconciles Central order authority, Branch stock reservation/picking/delivery/pickup execution, failed-delivery returns, notification history and pickup retention. This is source coverage, not SQL Server execution evidence.
+
+Five findings remain open:
+
+1. **Failed-delivery inventory references:** DeliveryReturnInspections.InventoryMovementId and InventoryQuarantineId are explicitly unresolved in TD-32I §8.5. Define exact Branch-local NO ACTION FKs/composite keys to the inventory facts, with no cross-database FK.
+2. **Composite tuple integrity:** separate FKs do not prove that an area belongs to its city, a fulfillment task belongs to the order's assigned Branch, or a notification/dispute customer is the order customer. OrderCancellationDecisionLines must also reference a line from the same order. Define composite alternate keys/FKs or document atomic Application enforcement.
+3. **Fulfillment task cardinality:** UNIQUE(OrderId, TaskType) ensures at most one task of each type, not exactly one Picking plus one terminal Delivery/Pickup task. Document the atomic creation invariant and tests.
+4. **Unnamed row-local checks:** cart quantity/unit precision, delivery fee/effective period, free-delivery rule, store policy, notification attempt, picking, failed-return, inspection and pickup-retention predicates need stable CHECK names and TD-36/TD-37 coverage.
+5. **FreeDeliveryRules payload:** ConditionPayload needs an explicit encoding/schema-version/size/validation contract; if JSON, define ISJSON and versioned Application validation.
+
+See [TD-48 — Online Orders and Fulfillment Central/Branch Physical Audit](48-online-fulfillment-central-branch-physical-audit.md) for the 36-table crosswalk, exact findings and evidence gates.
+
+No physical schema shape was changed by this audit. Customer CRM/loyalty/complaints and remaining modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
