@@ -1046,3 +1046,18 @@ Three findings remain open:
 See [TD-43 — Procurement Central/Branch Physical Audit](43-procurement-central-branch-physical-audit.md) for the 28-table crosswalk, confirmed boundaries, exact findings and remaining evidence gates.
 
 No schema shape was changed by this audit. The remaining 163 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.20 Inventory and Stock Central/Branch physical audit — 2026-12-05
+
+TD-44 records the fourth bounded batch of the final 226-table audit: all 36 Inventory/Stock entries in TD-13 §3.4 have identifiable logical/physical sources across TD-18, TD-32E, TD-32L and TD-32M. The review reconciles Branch stock authority, Central governance/projections, batch provenance, reservations, stocktake, partial transfers, quarantine and disposal. This is source coverage, not SQL Server execution evidence.
+
+Three findings remain open:
+
+1. **Branch catalogue FK parity:** TD-13 confirms Product Catalog projections exist in Branch, but TD-18 leaves Product/ProductUnit FKs conditional and TD-32E §12.1 explicitly defers exact per-table presence/composite alternate-key parity to the final audit. Enumerate all local Product/ProductUnit/Category FK tuples for Branch inventory dependents.
+2. **Same-batch tuple integrity:** Branch InventoryBalances and InventoryMovementLines carry InventoryBatchId, ProductId and ProductUnitId, but the Branch FK matrix lists only the single-column batch FK. Decide and document an InventoryBatches alternate key (InventoryBatchId, ProductId, ProductUnitId) and dependent composite FKs so stock rows cannot pair a batch with another product/unit.
+3. **Unnamed row-local stock checks:** batch quantity/cost, balance bucket, movement quantity, reservation conversion/allocation, stocktake snapshot, quarantine, disposal and stock-increase predicates need stable CHECK names and inclusion in TD-36/TD-37. Aggregate/concurrency invariants remain transactional.
+
+See [TD-44 — Inventory and Stock Central/Branch Physical Audit](44-inventory-stock-central-branch-physical-audit.md) for the 36-table crosswalk, exact findings and evidence gates.
+
+No physical schema shape was changed by this audit. The remaining 127 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
