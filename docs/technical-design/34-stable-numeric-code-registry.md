@@ -353,7 +353,7 @@ No Central Domain enum inventory currently covers the remaining Central-owned nu
 
 ### 6.4 Automated parity and SQL integration test status
 
-The repository currently has `tests/Central.SqlServer.IntegrationTests`; the solution tree does not contain a corresponding `Branch.SqlServer.IntegrationTests` project. This is a coverage gap for Branch-owned CHECK constraints and Central/Branch projection parity.
+The repository retains `tests/Central.SqlServer.IntegrationTests` for Central Infrastructure behavior. A dedicated `tests/PhysicalSchema.SqlServer2025.IntegrationTests` project now exercises Branch-authoritative POS batch/tender FKs and Central source-Branch-scoped POS projection FKs directly against SQL Server 2025. This closes the previously identified absence of Branch physical-schema integration coverage for the F-46 POS relationships; broader Branch CHECK and inventory coverage remains to be added as its findings are reconciled.
 
 Required tests before closing the registry:
 1. Reflection-based tests compare every persisted Domain enum numeric value to its TD-34 catalogue; explicitly whitelist the two intentionally Branch-scoped payment subsets.
