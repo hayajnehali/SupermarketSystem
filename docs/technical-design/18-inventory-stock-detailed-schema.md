@@ -103,7 +103,7 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Check OriginalQuantity > 0 and UnitCost >= 0.
+- Apply `CK_InventoryBatches_OriginalQuantity_Positive` (`OriginalQuantity > 0`) and `CK_InventoryBatches_UnitCost_NonNegative` (`UnitCost >= 0`) in Branch and Central copies.
 - ExpiryDate is mandatory only for products configured for expiry tracking; non-expiry products may have null expiry.
 - Prevent sale issue from expired, quarantined, depleted or otherwise ineligible batches.
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
@@ -133,7 +133,7 @@
 **Constraints and indexes**
 - Unique ProductId + ProductUnitId + WarehouseLocationId + InventoryBatchId.
 - Local NO ACTION FKs to WarehouseLocations and Products; composite NO ACTION FK `(ProductId, ProductUnitId)` → local ProductUnits; composite NO ACTION FK `(InventoryBatchId, ProductId, ProductUnitId)` → `AK_InventoryBatches_Batch_Product_Unit`. The batch tuple prevents a balance from pairing one batch with another product/unit.
-- Check all quantities are non-negative; Reserved + Quarantined + OtherUnavailable cannot exceed OnHand.
+- Apply `CK_InventoryBalances_QuantityBuckets_NonNegative` (`OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0`) and `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` (`ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity`) in Branch and Central copies.
 - Available quantity is derived as OnHand − Reserved − Quarantined − OtherUnavailable and is additionally constrained by expiry, product status, location sellability and active stocktake locks.
 - Balance updates occur in the same Branch transaction as the corresponding movement/reservation/quarantine effect.
 - Reconciliation can rebuild this projection from the ledger; it cannot silently change the immutable movement history.
@@ -179,7 +179,7 @@
 
 **Constraints and indexes**
 - Movement → MovementLines is 1:N.
-- Every line has a positive quantity and valid batch/unit/product relationship. ProductId has a local NO ACTION FK to Products; `(ProductId, ProductUnitId)` has a local composite NO ACTION FK to ProductUnits; `(InventoryBatchId, ProductId, ProductUnitId)` has a composite NO ACTION FK to `AK_InventoryBatches_Batch_Product_Unit`.
+- Apply `CK_InventoryMovementLines_Quantity_Positive` (`Quantity > 0`) in Branch and Central copies. ProductId has a local NO ACTION FK to Products; `(ProductId, ProductUnitId)` has a local composite NO ACTION FK to ProductUnits; `(InventoryBatchId, ProductId, ProductUnitId)` has a composite NO ACTION FK to `AK_InventoryBatches_Batch_Product_Unit`.
 - Receipt/transfer-in requires a destination; issue/transfer-out requires a source; location transfer requires both.
 - Sale issue lines retain exact batch and cost references for COGS.
 - Composite product consumption is recorded by the sales module and posts corresponding component issue movements.
@@ -226,14 +226,14 @@
 | ProductUnitId | uniqueidentifier | No | Helper inventory-base-unit tuple; local composite FK → catalog.ProductUnits |
 | InventoryBatchId | uniqueidentifier | No | Part of composite FK with ProductId/ProductUnitId → InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → WarehouseLocations |
-| AllocatedQuantity | decimal(18,3) | No | Positive batch/location allocation in inventory base unit |
+| AllocatedQuantity | decimal(18,3) | No | Positive batch/location allocation in inventory base unit; Branch CHECK `CK_StockReservationAllocations_AllocatedQuantity_Positive` (`AllocatedQuantity > 0`) |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
 - `StockReservations` exposes alternate key `AK_StockReservations_Reservation_Product_Unit` on `(StockReservationId, ProductId, ProductUnitId)`.
 - `StockReservationAllocations` uses composite NO ACTION FKs `(StockReservationId, ProductId, ProductUnitId)` → StockReservations and `(InventoryBatchId, ProductId, ProductUnitId)` → InventoryBatches `AK_InventoryBatches_Batch_Product_Unit`; it also references local Product/Unit projections. This proves the allocated batch belongs to the exact reservation product/base unit, not merely that both parent IDs exist.
 - Unique (OnlineOrderReservationId, OnlineOrderLineId) within the Branch DB; one Branch stock-reservation row exists per order line under the single Central order reservation. Unique (OperationId, OnlineOrderLineId) makes a retried checkout/reservation command idempotent without preventing one order operation from reserving multiple lines.
-- RequestedProductUnitId must match the Central order line commercial unit; ProductUnitId must be the Product's configured inventory base unit. CHECK RequestedQuantity > 0, BaseUnitConversionFactorSnapshot > 0 and Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3) using the approved three-decimal AwayFromZero midpoint rule. When RequestedProductUnitId equals ProductUnitId, the factor is exactly 1 and ConversionEffectiveFromUtc is NULL; otherwise the factor/effective timestamp must be valid at reservation time. The Central projection preserves this evidence and uses RequestedProductUnitId for its order-line composite FK.
+- RequestedProductUnitId must match the Central order line commercial unit; ProductUnitId must be the Product's configured inventory base unit. Apply `CK_StockReservations_RequestedQuantity_Positive` (`RequestedQuantity > 0`), `CK_StockReservations_Quantity_Positive` (`Quantity > 0`), `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` (`BaseUnitConversionFactorSnapshot > 0`) and `CK_StockReservations_BaseQuantity_Conversion_Consistent` (`Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3)`) in Branch and Central copies, using the approved three-decimal AwayFromZero midpoint rule. When RequestedProductUnitId equals ProductUnitId, the factor is exactly 1 and ConversionEffectiveFromUtc is NULL; otherwise the factor/effective timestamp must be valid at reservation time. The Central projection preserves this evidence and uses RequestedProductUnitId for its order-line composite FK.
 - Central OrderReservations remains one per confirmed order; Branch StockReservations is 1:N from that Central reservation, with one row per OnlineOrderLineId. Each line reservation → StockReservationAllocations is 1:N when exact batch allocation is used; one line reservation may span multiple batches/locations.
 - Sum of active allocations cannot exceed reservation quantity; reservation quantity cannot exceed currently available stock.
 - Acceptance, reserved-balance update and durable reservation record commit in one Branch DB transaction before Central acknowledgement.
@@ -440,7 +440,7 @@ TD-32M adds one immutable batch/location snapshot row for every physical batch/l
 
 - Unique (StocktakeScopeLineId, CentralInventoryBatchId, CentralWarehouseLocationId); composite FKs prove the scope, Branch, batch, Product/base unit and location belong together. Alternate key (StocktakeScopeLineId, StocktakeScopeLineBatchSnapshotId) supports exact variance-allocation FKs.
 - OnHandQuantitySnapshot is total physically held quantity and includes reserved, quarantined and other unavailable goods; the unavailable buckets remain separately visible only to authorized reconciliation users.
-- All quantity buckets are non-negative; Reserved + Quarantined + OtherUnavailable cannot exceed OnHand. The sum of OnHandQuantitySnapshot rows for a scope line must equal its ExpectedQuantitySnapshot exactly.
+- Apply Central CHECK `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` (`OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0`) and `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` (`UnitCostSnapshot >= 0`). Reserved + Quarantined + OtherUnavailable cannot exceed OnHand. The sum of OnHandQuantitySnapshot rows for a scope line must equal its ExpectedQuantitySnapshot exactly.
 - Snapshot rows are immutable after freeze acknowledgement. Central validates the exact batch/location snapshot before moving the session to Counting. Blind counters never receive expected quantities or snapshot rows.
 
 ### 7.7 `inventory.StocktakeVarianceDecisionAllocations` — Central
@@ -595,7 +595,7 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | QuarantineStatus | tinyint | No | Active=1 / ReleasedToSellable=2 / DisposalRequested=3 / Disposed=4 |
 | RowVersion | rowversion | No | Concurrency token |
 
-**Quarantine rules:** Quantity is positive and cannot exceed the currently available quantity in the exact batch/location under an atomic Branch transaction. Quarantine affects only that quantity; a partial quarantine does not change the whole InventoryBatch status. ReleasedToSellable requires an authorized inspection/release outcome and restores only eligible, unexpired quantity to available. DisposalRequested is set atomically when the quarantine is included in a disposal request; Disposed is recorded only after approved physical destruction. Quarantine reason Other requires ReasonDescription.
+**Quarantine rules:** Apply `CK_InventoryQuarantines_Quantity_Positive` (`Quantity > 0`) in Branch and Central copies. Quantity also cannot exceed the currently available quantity in the exact batch/location under an atomic Branch transaction. Quarantine affects only that quantity; a partial quarantine does not change the whole InventoryBatch status. ReleasedToSellable requires an authorized inspection/release outcome and restores only eligible, unexpired quantity to available. DisposalRequested is set atomically when the quarantine is included in a disposal request; Disposed is recorded only after approved physical destruction. Quarantine reason Other requires ReasonDescription.
 
 **Batch lifecycle rules (TD-32M):** BatchStatus describes the batch lifecycle, not an individual balance row. A partial quarantine does not change the whole batch status; Quarantined is set only when all remaining physical quantity across locations is quarantined. Expired is determined using the Branch local business date and blocks new issue from the day after ExpiryDate. Depleted requires total OnHand across all locations to be zero and Reserved/Quarantined/OtherUnavailable to be zero. Closed is explicit and terminal only after zero balances and all reservation, quarantine, disposal, return, transfer-receipt and stocktake workflows are reconciled. A later return/receipt creates a new batch with provenance to the original.
 
@@ -621,7 +621,7 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | InventoryDisposalRequestId | uniqueidentifier | No | FK to local request |
 | InventoryQuarantineId | uniqueidentifier | No | FK to local quarantine |
 | InventoryBatchId | uniqueidentifier | No | FK to local batch |
-| RequestedQuantity | decimal(18,3) | No | Positive requested quantity in inventory base unit; cannot exceed quarantined available quantity |
+| RequestedQuantity | decimal(18,3) | No | Positive requested quantity; Branch/Central CHECK `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` (`RequestedQuantity > 0`); cannot exceed quarantined available quantity |
 
 ### 9.3 `inventory.InventoryDisposalDecisions` and `InventoryDisposalDecisionLines` — Central
 
@@ -676,7 +676,7 @@ Unique (InventoryDisposalDecisionId, InventoryDisposalRequestLineId); composite 
 | InventoryDisposalDecisionLineId | uniqueidentifier | No | Central approval decision-line GUID; no cross-database FK |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
 | InventoryQuarantineId | uniqueidentifier | No | FK → local InventoryQuarantines |
-| DisposedQuantity | decimal(18,3) | No | Positive actual quantity in inventory base unit and not greater than approved quantity |
+| DisposedQuantity | decimal(18,3) | No | Positive actual quantity; Branch/Central CHECK `CK_InventoryDisposalLines_DisposedQuantity_Positive` (`DisposedQuantity > 0`); not greater than approved quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Batch cost per inventory base unit snapshot |
 
 **Constraints and indexes**
@@ -774,7 +774,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and rules**
-- Product/unit must be valid and compatible through Branch-local Product and composite ProductUnit FKs; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
+- Product/unit must be valid and compatible through Branch-local Product and composite ProductUnit FKs; enforce `CK_StockIncreaseRequests_RequestedQuantity_Positive` (`RequestedQuantity > 0`) in Branch and Central copies. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
 - StockIncreaseRequestDecisions are append-only and unique by (CentralStockIncreaseRequestId, DecisionSequence) and OperationId; DecisionSequence is allocated transactionally and the latest effective decision is the highest sequence. Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
 - A decision does not create stock or a purchase order by itself.
 - Stock changes only through approved procurement receiving or transfer workflows.
