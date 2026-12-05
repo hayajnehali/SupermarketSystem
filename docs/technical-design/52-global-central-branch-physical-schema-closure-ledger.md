@@ -121,7 +121,7 @@ PayrollTrackingRecords and RefundAttempts are confirmed release exclusions, not 
 
 The 50 findings should be closed through a small number of reviewable workstreams, with one PR open at a time:
 
-1. **FK and tuple decision package:** finalize the Central/Branch local FK matrix, composite alternate keys, typed source mappings, Branch correlation rules and actor identity disposition. First resolve any schema-shape proposals, especially F-49-02, before updating physical specs.
+1. **FK and tuple decision package:** finalize the Central/Branch local FK matrix, composite alternate keys, typed source mappings, Branch correlation rules and actor identity disposition. TD-53 proposes a disposition for all 28 workstream-A findings. Obtain owner approval for any schema-shape proposal—especially F-46-05, F-49-02, F-48-02 and F-50-03—before updating physical specs.
 2. **Payload contract package:** finalize serialization, schema versions, size limits, ISJSON and compatibility rules for Product, Procurement, Online, Loyalty and Sync payloads.
 3. **CHECK/registry package:** assign deterministic names, reconcile TD-34 where applicable, update TD-36/TD-37 and extend Architecture.Tests to compare exact predicates and code values.
 4. **Lifecycle/retention package:** close bootstrap, return valuation, task cardinality, lease/recovery, retention/purge/quarantine and release-exclusion decisions.
