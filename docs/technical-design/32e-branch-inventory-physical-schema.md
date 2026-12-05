@@ -68,7 +68,7 @@ Each Branch database is authoritative only for that Branch's physical stock, bat
 - Unique Product + Unit + Location + Batch balance row.
 - All balance quantities are non-negative and unavailable components cannot exceed OnHandQuantity.
 - Positive original batch quantity, positive movement-line quantity and non-negative batch/unit costs.
-- Local FKs from balances to location/batch; from batches to local warehouse and local product/unit projections where those projections exist.
+- Required Branch-local NO ACTION FKs from InventoryBatches, InventoryBalances, InventoryMovementLines, StockReservations, StockReservationAllocations, StockTransferReceiptLines and StockIncreaseRequests to the read-only Product/ProductUnit projections; StocktakeLocks has a Product FK. Whenever both ProductId and ProductUnitId are stored, use the exact composite ProductUnits(ProductId, ProductUnitId) key. InventoryBalances, InventoryMovementLines and StockReservationAllocations also use exact composite batch/reservation tuple FKs; no conditional “if projection exists” wording remains.
 - `InventoryBatches.SourcePurchaseReceiptLineId` is a Branch-local FK when the authoritative `procurement.PurchaseReceiptLines` row exists in the same Branch database. Enforce composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the receipt-line alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)`, plus a filtered unique index on non-null `SourcePurchaseReceiptLineId`; this gives one receipt line at most one batch and prevents product/unit mismatch. Receipt-line `InventoryBatchId` is not stored, avoiding a circular FK. Central synchronized receipt projections retain the source GUID only as correlation data and do not FK to Branch inventory.
 - `SourceStockTransferLineId` and Central order/reservation/command IDs remain correlation GUIDs unless a separately approved local authoritative copy exists; transfer-receipt batch provenance follows its distinct TD-32M contract.
 - Filtered/conditional unique keys prevent duplicate reservation acceptance and duplicate source movement posting.
@@ -153,6 +153,27 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.WarehouseLocations.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
 | `inventory.InventoryBatches.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
 | `inventory.InventoryBatches.SourcePurchaseReceiptLineId, ProductId, ProductUnitId` | `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` | Optional composite FK; filtered unique SourcePurchaseReceiptLineId | NO ACTION |
+| `inventory.InventoryBatches.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.InventoryBatches.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; alternate key `AK_ProductUnits_Product_ProductUnit` | NO ACTION |
+| `inventory.InventoryBalances.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.InventoryBalances.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.InventoryBalances.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK to `AK_InventoryBatches_Batch_Product_Unit` | NO ACTION |
+| `inventory.InventoryMovementLines.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.InventoryMovementLines.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.InventoryMovementLines.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK to `AK_InventoryBatches_Batch_Product_Unit` | NO ACTION |
+| `inventory.StockReservations.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.StockReservations.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK for inventory base unit | NO ACTION |
+| `inventory.StockReservations.ProductId, RequestedProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK for commercial requested unit | NO ACTION |
+| `inventory.StockReservationAllocations.ProductId` | `catalog.Products.ProductId` | Required helper-tuple FK | NO ACTION |
+| `inventory.StockReservationAllocations.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite helper-tuple FK | NO ACTION |
+| `inventory.StockReservationAllocations.StockReservationId, ProductId, ProductUnitId` | `inventory.StockReservations(StockReservationId, ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.StockReservationAllocations.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.StocktakeLocks.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.StockTransferReceiptLines.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.StockTransferReceiptLines.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK to exact destination batch | NO ACTION |
+| `inventory.StockIncreaseRequests.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
+| `inventory.StockIncreaseRequests.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
 | `inventory.InventoryBalances.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
 | `inventory.InventoryBalances.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryMovements.ReversesInventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional self-FK; required only for full Reversal | NO ACTION |
@@ -176,7 +197,7 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.InventoryDisposalLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryDisposalLines.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Required | NO ACTION |
 
-ProductId/ProductUnitId references to catalogue projections are local FKs only when those projection tables are physically present in the same Branch database, as TD-32E §7 states. Their exact per-table presence and composite alternate-key parity remain part of the final package audit. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
+Branch catalogue projections are part of the approved Branch database inventory; ProductId/ProductUnitId references listed in this matrix are mandatory local FKs, not conditional relationships. All use NO ACTION. `StocktakeLocks.ProductId` is a local Product FK; StocktakeId and StocktakeScopeLineId remain Central correlation GUIDs. StockTransferReceiptLines carries ProductId/ProductUnitId and references the exact batch tuple; the reverse batch-to-receipt-line FK is intentionally not added because it would create a circular relationship with StockTransferReceiptLines.InventoryBatchId. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
 
 ### 12.1 Retention boundary
 
