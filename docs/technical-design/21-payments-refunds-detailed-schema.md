@@ -216,12 +216,10 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | RefundId | uniqueidentifier | No | PK; UUID v4 |
-| OriginalPaymentTransactionId | uniqueidentifier | No | Original successful payment GUID |
 | SourceType | tinyint | No | POSReturn / OnlineOrderReturn / PaidInvoiceCancellation |
 | SourceTransactionId | uniqueidentifier | No | Return or order/invoice GUID |
 | RefundAmount | decimal(18,3) | No | Positive amount |
 | CurrencyCode | char(3) | No | Original payment currency |
-| OriginalPaymentMethodId | uniqueidentifier | No | Original tender method |
 | RefundPaymentMethodId | uniqueidentifier | No | Cash only; Branch cash drawer |
 | RefundStatus | tinyint | No | Requested / PendingApproval / Processing / PartiallyRefunded / Completed / Failed / Cancelled |
 | ExceptionDecisionId | uniqueidentifier | Yes | Central exception decision GUID when method differs |
@@ -234,11 +232,11 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints and indexes**
 - Unique IdempotencyKey per refund authority.
-- FK to local PaymentTransaction where the original payment is in the same database; cross-database original payment is a GUID correlation only.
+- Original tender identity and amount are represented only by `RefundTenderAllocations`; do not duplicate a single tender identity on the Refund aggregate. Its physical source FK/correlation shape is channel-specific and remains subject to F-47-02.
 - RefundPaymentMethodId must identify the approved Cash method. A refund against an invoice originally paid wholly or partly by an electronic method requires a valid Central approval decision and recorded reason before cash is paid.
-- Refunds remain linked to their original successful payment transaction(s) for cumulative refund-limit enforcement. Cash is the payout method; it does not change the original tender history.
+- Refunds remain linked to every original successful tender through one or more `RefundTenderAllocations` rows. Cash is the payout method; it does not change the original tender history.
 - A refund is not paid until the required Central approval has been received and validated by the Branch.
-- Cumulative successful refunds per original payment transaction cannot exceed the successfully paid amount; enforce with transaction-safe locking/conditional update.
+- Cumulative successful allocations per original payment transaction cannot exceed that tender's successfully paid amount; enforce with transaction-safe locking/conditional update across all refunds.
 - Partial refunds are represented as separate refund records and/or partial status transitions; never increase successful refunded total beyond the original paid amount.
 - Every POS/customer refund is paid in cash and recorded in Branch CashDrawerTransactions. No POS refund is paid back to a bank card or another electronic instrument.
 - Online order refunds are also fulfilled as cash at the responsible Branch only after the applicable Central approval and branch authorization workflow; the exact customer handover workflow must be defined in the fulfillment procedure.
@@ -259,6 +257,29 @@ POS and online transaction records preserve their source GUIDs when synchronized
 - Enforce `CK_RefundLines_RefundedQuantity_Positive_WhenPresent` (`RefundedQuantity IS NULL OR RefundedQuantity > 0`) and `CK_RefundLines_LineRefundAmount_Positive` (`LineRefundAmount > 0`); add an index on (RefundId).
 - Sum of line refund amounts must equal RefundAmount; if a refund is not line-based, use a single explicit adjustment line with reason.
 - Returned product quantities and eligible refund amounts must be validated against the original invoice/order/return.
+
+### 5.2A `payments.RefundTenderAllocations` — Same authority and database as Refunds
+
+This child table is the authoritative persisted mapping between one refund aggregate and each original successful payment tender. It is required even when a refund has only one original tender, so single- and split-tender refunds use one consistent model.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| RefundTenderAllocationId | uniqueidentifier | No | PK; UUID v4 |
+| RefundId | uniqueidentifier | No | Required same-database FK → Refunds |
+| OriginalPaymentTransactionId | uniqueidentifier | No | Original successful tender transaction identity; local FK only where the source row is local, otherwise channel/branch-scoped correlation per F-47-02 |
+| AllocatedRefundAmount | decimal(18,3) | No | Positive cash refund amount allocated to this original tender |
+| RowVersion | rowversion | No | Concurrency token |
+
+**Constraints and allocation rules**
+- Enforce one allocation per Refund and stable source-tender identity tuple; the exact Central Branch-scoped unique/alternate-key columns are deferred to F-47-02.
+- Index OriginalPaymentTransactionId for cumulative cap checks; exact Central POS composite/alternate key and Branch scope are deferred to F-47-02 and the physical TD-32H/TD-32G mapping.
+- `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` enforces AllocatedRefundAmount > 0.
+- The sum of AllocatedRefundAmount for a RefundId must equal the parent RefundAmount exactly at the currency precision; the sum of successful allocations across all refunds must never exceed each original PaymentTransaction's successful paid amount.
+- Allocation is proportional to the original successful tender amounts. For JOD (three decimal places), calculate rounded-down proportional shares first, then distribute any remaining 0.001 JOD units in a deterministic stable order by (SourceBranchId where applicable, OriginalPaymentTransactionId), skipping tenders with no remaining refundable capacity. Reject if the requested refund cannot be fully allocated without exceeding a tender cap.
+- Every allocation must reference a successful original tender in the same invoice/order payment set, with matching currency. Validate this cross-row/source invariant transactionally; do not model it as a row-local CHECK.
+- RefundLines continue to allocate by source invoice/order/return line. They are independent of tender allocations; their totals must separately equal RefundAmount when line allocation applies.
+- RefundTenderAllocations exists only alongside its owning Refunds authority: Branch for POS and Central for Online; Central synchronized POS history carries Branch source identity and must use the exact source/projection key decided under F-47-02.
+- The aggregate and all tender-allocation rows are inserted/updated atomically under the refund idempotency key and the invoice/tender concurrency controls.
 
 ### 5.3 `payments.RefundAttempts` — Not used for customer cash refunds
 
@@ -289,7 +310,6 @@ The customer refund policy is cash-only. This table is not part of the approved 
 |---|---|---:|---|
 | RefundMethodExceptionRequestId | uniqueidentifier | No | PK; stable GUID across copies |
 | RefundId | uniqueidentifier | No | Refund GUID |
-| OriginalPaymentMethodId | uniqueidentifier | No | Original method |
 | RequestedRefundMethodId | uniqueidentifier | No | Cash; customer payout method is fixed by policy |
 | Reason | nvarchar(1000) | No | Required reason |
 | RequestedByUserId | uniqueidentifier | No | Actor |
@@ -310,7 +330,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 | DecidedAtUtc | datetime2(3) | No | UTC |
 
 **Constraints**
-- The request is required when the original payment included an electronic tender; the requested payout method is Cash.
+- One request covers the Refund aggregate. It is required when any `RefundTenderAllocations` row identifies an electronic original tender; the decision validates all such allocations. The requested payout method is Cash; no single OriginalPaymentMethodId is stored on the request.
 - Central must approve or reject the cash payout before the Branch releases money from the drawer.
 - The approved decision is synchronized to the originating Branch and applied only through a valid authenticated command; no local self-approval.
 - Exactly one final Central decision is permitted per request. Enforce a UNIQUE constraint/index on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`; a new review after a rejection must be represented by a new request, preserving the original decision history.

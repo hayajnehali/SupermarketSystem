@@ -217,6 +217,7 @@ Branch pricing data is an approved versioned snapshot. Expired promotions stop a
 | `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Refund aggregate linked to original payment/sale; cash payout only. |
 | `payments.RefundExecutions` | B | Immutable cash handover record linked to local CashDrawerTransaction; same RefundId correlates to Central Online approval or POS synchronized history. |
 | `payments.RefundLines` | Same as parent | Returned invoice lines/quantities/amounts where line allocation is required. |
+| `payments.RefundTenderAllocations` | Same authority as Refunds | Explicit per-original-tender allocation for each refund; enforces per-tender cumulative refund caps for split-tender sales. |
 | `payments.RefundAttempts` | Excluded from first release; reserved proposal only | No customer cash refund invokes a provider refund attempt. Revisit only if a separately approved provider reversal use case is introduced. |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | Request to refund through a method other than the original payment method. |
 | `payments.RefundMethodExceptionDecisions` | C | Central approval/rejection and reason for refund-method exception. |

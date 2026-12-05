@@ -13,7 +13,7 @@ A documented physical rule is not proof of deployed SQL behavior. No SQL Server 
 
 ## 2. TD-13 inventory-to-source crosswalk
 
-All 15 Payments/Refunds candidate entries have an identifiable logical source. Fourteen are part of the first-release physical scope; `payments.RefundAttempts` remains an explicitly excluded proposal and must not become an initial-release table or migration.
+All 16 Payments/Refunds candidate entries have an identifiable logical source. Fifteen are part of the first-release physical scope; `payments.RefundAttempts` remains an explicitly excluded proposal and must not become an initial-release table or migration. The newly approved `payments.RefundTenderAllocations` logical model is included in the release scope; its physical FK/projection details remain gated by F-47-02.
 
 | # | Table | Logical source | Physical source / scope |
 |---:|---|---|---|
@@ -26,14 +26,15 @@ All 15 Payments/Refunds candidate entries have an identifiable logical source. F
 | 7 | `payments.PaymentProviderEvents` | TD-21 §4.3 | TD-32H §§2.1, 3, 11, 13, 16 |
 | 8 | `payments.Refunds` | TD-21 §5.1 | TD-32H §§5, 6, 13, 16 |
 | 9 | `payments.RefundLines` | TD-21 §5.2 | TD-32H §§8, 15.1, 16 |
-| 10 | `payments.RefundAttempts` | TD-21 §5.3 proposal | TD-32H §15.2 — explicitly excluded from first-release physical schema |
-| 11 | `payments.RefundMethodExceptionRequests` | TD-21 §5.4 | TD-32H §§9, 13, 16 |
-| 12 | `payments.RefundMethodExceptionDecisions` | TD-21 §5.4 | TD-32H §§9, 13, 16 |
-| 13 | `payments.RefundExecutions` | TD-21 §5.5 | TD-32H §§10, 13, 16; TD-32G §18 |
-| 14 | `payments.PaymentReconciliations` | TD-21 §6.1 | TD-32H §§7, 11, 16 |
-| 15 | `payments.PaymentReconciliationLines` | TD-21 §6.2 | TD-32H §§7, 16 |
+| 10 | `payments.RefundTenderAllocations` | TD-21 §5.2A | TD-32H physical mapping pending F-47-02 source-identity key reconciliation |
+| 11 | `payments.RefundAttempts` | TD-21 §5.3 proposal | TD-32H §15.2 — explicitly excluded from first-release physical schema |
+| 12 | `payments.RefundMethodExceptionRequests` | TD-21 §5.4 | TD-32H §§9, 13, 16; physical method-column adjustment pending |
+| 13 | `payments.RefundMethodExceptionDecisions` | TD-21 §5.4 | TD-32H §§9, 13, 16 |
+| 14 | `payments.RefundExecutions` | TD-21 §5.5 | TD-32H §§10, 13, 16; TD-32G §18 |
+| 15 | `payments.PaymentReconciliations` | TD-21 §6.1 | TD-32H §§7, 11, 16 |
+| 16 | `payments.PaymentReconciliationLines` | TD-21 §6.2 | TD-32H §§7, 16 |
 
-**Crosswalk result:** 15/15 candidate entries have logical/physical source locations. The initial-release schema scope is 14 tables because RefundAttempts is proposal-only; the candidate inventory count and deployed DDL count must remain distinct.
+**Crosswalk result:** 16/16 candidate entries have identifiable logical sources. Fourteen existing first-release tables have physical specifications; the approved RefundTenderAllocations logical table raises the intended first-release scope to 15, but its physical FK/projection mapping remains pending F-47-02. RefundAttempts remains proposal-only and excluded.
 
 ## 3. Reconciliations confirmed
 
@@ -57,7 +58,7 @@ All 15 Payments/Refunds candidate entries have an identifiable logical source. F
 
 TD-13 §3.7 defines PaymentMethods as Central-managed with an approved Branch configuration projection. The original audit identified missing local FK tuples for payment and refund method columns in TD-32H §16.3 and TD-32G §18.2; the disposition below supersedes that initial finding and records the exact Central/Branch targets.
 
-**Disposition — design reconciled (2026-12-05):** TD-32H §16.1–§16.2 and TD-32G §18.1–§18.2 now enumerate the exact same-database method relationships. Central `PaymentTransactions.PaymentMethodId` (online authority and synchronized POS history), Central `Refunds.OriginalPaymentMethodId` / `RefundPaymentMethodId` (online authority and synchronized POS refund history), the Central review copy's two `RefundMethodExceptionRequests` method roles and nullable `RefundMethodExceptionDecisions.ApprovedRefundMethodId` reference Central `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. Branch POS `PaymentTransactions.PaymentMethodId`, POS-owned `Refunds` method roles, Branch-origin `RefundMethodExceptionRequests` method roles and `SalePaymentAllocations.PaymentMethodId` reference the approved Branch `payments.PaymentMethods(PaymentMethodId)` projection with NO ACTION. The Central synchronized `SalePaymentAllocations` history copy uses the corresponding Central-local FK to Central `PaymentMethods`. All use the existing stable `PaymentMethodId`; no column/table or cross-database FK is added. Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation only. SQL Server 2025 positive/negative FK, nullability and NO ACTION delete tests remain pending.
+**Disposition — design reconciled with F-47-04 logical supersession (2026-12-05):** TD-32H §16.1–§16.2 and TD-32G §18.1–§18.2 enumerate the local PaymentMethod relationships. Central `PaymentTransactions.PaymentMethodId`, Central `Refunds.RefundPaymentMethodId` (online authority and synchronized POS refund history), the Central review copy's `RefundMethodExceptionRequests.RequestedRefundMethodId` and nullable `RefundMethodExceptionDecisions.ApprovedRefundMethodId` reference Central `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. Branch POS `PaymentTransactions.PaymentMethodId`, POS-owned `Refunds.RefundPaymentMethodId`, Branch-origin `RefundMethodExceptionRequests.RequestedRefundMethodId` and `SalePaymentAllocations.PaymentMethodId` reference the approved Branch `payments.PaymentMethods(PaymentMethodId)` projection with NO ACTION. Original tender methods are derived from each original PaymentTransactions row through `RefundTenderAllocations`; the former singular `Refunds.OriginalPaymentMethodId` and `RefundMethodExceptionRequests.OriginalPaymentMethodId` are removed from the logical model by F-47-04 and their physical TD-32H/TD-32G FK entries must be removed during the next physical reconciliation. The Central synchronized `SalePaymentAllocations` history copy uses the corresponding Central-local FK to Central `PaymentMethods`. All retained method FKs use the existing stable `PaymentMethodId`; no cross-database FK is added. Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation only. SQL Server 2025 positive/negative FK, nullability and NO ACTION delete tests remain pending.
 
 ### F-47-02 — Payment and refund source IDs need a complete typed relationship contract
 
@@ -83,7 +84,7 @@ The following boundaries are also confirmed:
 
 1. `RefundLines.RefundId` is specified as a required same-database FK to its owning Refunds aggregate; retain NO ACTION.
 2. `RefundLines.SourceLineId` is polymorphic under the parent Refund.SourceType, not a universal FK. POS-return lines can be resolved against Branch `sales.SalesReturnLines` and their Central synchronized projections; the exact line target for paid-invoice cancellation must be tied to the approved cancellation/return workflow. The OnlineOrderReturn line target is unresolved with the missing OrderReturn source model.
-3. `Refunds.OriginalPaymentTransactionId` can use a local FK only when the original transaction and Refunds aggregate share that database. For synchronized POS history in Central, the source Branch scope must be retained and the exact composite relationship must target the Central POS transaction projection, not a Central online transaction with a coincidentally valid GUID.
+3. Original tender identity is now owned by `RefundTenderAllocations.OriginalPaymentTransactionId`, not by a singular Refunds column. Branch POS and Central online allocations may use a same-database FK; Central synchronized POS allocations require the Branch-scoped source/projection identity resolved under this finding. Do not target a Central online transaction or a generated projection PK for a Branch tender.
 4. `RefundMethodExceptionRequests.RefundId`, Central decision IDs and `RefundExecutions.RefundId` retain the channel-specific local-FK versus correlation behavior already defined in TD-32H §16.2. No cross-database FK is permitted.
 5. Payment transaction source typing and refund source typing are separate catalogues. TD-32H §14's Central/Branch PaymentTransaction enum subsets remain unchanged; RefundExecutions.SourceType remains distinct from Refunds.SourceType.
 
@@ -96,7 +97,7 @@ The following boundaries are also confirmed:
 - Enumerate Central/Branch Refunds original-payment relationships by channel and preserve SourceBranchId for synchronized POS history.
 - Define transactional validation where a polymorphic target intentionally has no physical FK, including same-source-parent validation for each RefundLine.
 
-**Explicit exclusion:** F-47-04 remains a separate split-tender refund representation decision. This finding does not resolve the mismatch between the singular `Refunds.OriginalPaymentTransactionId` column and the business rule requiring per-tender cumulative refund caps. Do not treat `RefundLines` as tender allocations.
+**F-47-04 dependency:** the approved `RefundTenderAllocations` logical model now owns per-tender source identity. F-47-02 remains responsible for resolving its exact Central synchronized POS source-identity/alternate-key tuple and local-versus-correlation FK contract. Do not treat `RefundLines` as tender allocations.
 
 **Disposition:** Partially reconciled by source inspection; **F-47-02 remains open**. No columns, tables, indexes, code values, Domain enums or physical mappings are changed by this audit clarification. TD-14 and TD-32H are intentionally not edited until the unresolved source ownership and key shapes are decided.
 
@@ -108,17 +109,23 @@ The following boundaries are also confirmed:
 
 SQL Server 2025 positive/negative FK, NULL unmatched-row, matched-row, and NO ACTION delete-behavior tests remain pending. This is design-level closure only; it does not establish runtime evidence or final Central/Branch physical-schema approval.
 
-### F-47-04 — Split-tender refund allocation is not represented by an explicit persisted row model
+### F-47-04 — Split-tender refund allocation model approved; physical mapping remains gated
 
 **Severity:** High — refund cap, allocation and cash-payout correctness.
 
-TD-21 §1 and TD-32H §5 require a refund of a split-tender invoice to be allocated proportionally across the original successful tender amounts, preserve currency precision, assign any final rounding remainder deterministically and enforce a separate remaining-refund cap per original PaymentTransaction. However, `payments.Refunds` contains one `OriginalPaymentTransactionId`; `RefundLines` allocates refund value to a source invoice/order/return line, not to an original payment tender. No RefundTenderAllocations/RefundPaymentAllocations table or explicit one-Refund-row-per-original-tender rule is defined.
+**Owner disposition — approved (2026-12-05):** adopt one Refund aggregate with a required child `payments.RefundTenderAllocations` row for every original successful tender participating in the refund. Do not create one Refund aggregate per tender. This preserves one customer-facing refund operation, one cash-drawer payout, one idempotency identity and one Central approval workflow while enforcing a separate cumulative cap for each original tender.
 
-**Required reconciliation:** choose and document one representation before persistence implementation:
-- either one Refund aggregate per original successful PaymentTransaction, with a shared source-return identity and explicit deterministic per-tender RefundAmount allocation/idempotency rules; or
-- an approved child allocation table linking one Refund to one or more original PaymentTransactions with allocated amount, currency, tender cap and deterministic residual allocation.
+TD-21 §5.1/§5.2A now removes the singular `Refunds.OriginalPaymentTransactionId` and `Refunds.OriginalPaymentMethodId`; original tender identity is represented by allocation rows and original method is derived from each referenced PaymentTransaction. The same single-method assumption is removed from RefundMethodExceptionRequests: one request covers the Refund aggregate and Central approval is required when any allocation is an electronic tender. `RefundLines` remain source-line allocations and are never used as tender allocations.
 
-The selected model must prove that aggregate cash payout equals the requested refund, each tender allocation stays within its original successful paid amount, and cumulative successful refunds never exceed any tender cap. Do not silently treat RefundLines as tender allocations and do not add a table without approval.
+The approved allocation contract requires:
+1. One allocation per original successful PaymentTransaction per Refund; uniqueness is based on the stable source-tender identity tuple, with physical Central Branch-scoped key columns resolved under F-47-02.
+2. The sum of allocations equals RefundAmount exactly; the aggregate currency must match every source tender currency.
+3. Proportional allocation by original successful tender amounts, using currency precision and deterministic residual distribution in stable order by (SourceBranchId where applicable, OriginalPaymentTransactionId); never exceed a tender's remaining refundable cap.
+4. Transaction-safe aggregate and per-tender cap checks across concurrent partial refunds; refund, allocation rows, approval state and cash payout must preserve their existing atomic/idempotent boundaries.
+5. Local FK where the original tender is in the same database; Central synchronized POS tender identity must use the exact Branch-scoped projection key resolved under F-47-02. No cross-database FK.
+
+TD-13, TD-14 and TD-21 now record the approved logical model. **TD-32H/TD-32G physical columns, unique keys and FK shapes are not yet updated** because F-47-02 must first settle the exact Central POS source identity and projection keys. This is a logical owner decision, not SQL Server 2025 runtime evidence or final physical-schema approval.
+
 
 ### F-47-05 — Central and Branch payment actor identities lack a complete actor-FK/correlation matrix
 
@@ -171,12 +178,13 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 
 ## 6. Batch disposition
 
-- TD-13 Payments/Refunds source crosswalk: **15/15 located**.
-- First-release physical scope: **14 tables; RefundAttempts remains excluded proposal-only**.
+- TD-13 Payments/Refunds source crosswalk: **16/16 located**.
+- First-release intended scope: **15 tables** (14 with existing physical specifications plus the approved RefundTenderAllocations logical table whose physical mapping remains pending); RefundAttempts remains excluded proposal-only.
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
 - F-47-02: **partially reconciled by source inspection; remains open** because OnlineOrderReturn has no approved source header/line in TD-13/TD-22 and the exact Central POS composite-FK matrix still needs reconciliation; no schema shape changed.
-- F-47-04 through F-47-07: **open; no schema shape changed by this audit**.
+- F-47-04: **logical model approved as RefundTenderAllocations; physical TD-32H/TD-32G mapping pending F-47-02**.
+- F-47-05 through F-47-07: **open**.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
-Next Payments/Refunds work: resolve the F-47-02 owner decisions listed above, then reconcile the exact Central/Branch FK and projection keys in TD-14, TD-32G and TD-32H. F-47-03 is design-reconciled; retain its SQL Server 2025 evidence gate. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 and F-47-04 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
+Next Payments/Refunds work: resolve the F-47-02 owner decisions listed above, then reconcile the exact Central/Branch FK and projection keys in TD-14, TD-32G and TD-32H. F-47-03 is design-reconciled; retain its SQL Server 2025 evidence gate. Keep the approved F-47-04 logical model out of EF/DDL until its physical keys are reconciled with F-47-02. After F-47-02 and F-47-05 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
