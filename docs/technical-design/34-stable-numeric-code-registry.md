@@ -563,7 +563,7 @@ The owner approves the numeric mappings below for the complete Central-owned TD-
 | PaymentConfirmationSource | CashierRecorded=1, CentralProviderVerified=2 | payments.PaymentTransactions.ConfirmationSource |
 | PaymentAttemptStatus | Created=1, Pending=2, Confirmed=3, Failed=4, TimedOut=5 | payments.PaymentAttempts.AttemptStatus |
 | PaymentProviderEventProcessingStatus | Received=1, Verified=2, Processed=3, Rejected=4, Failed=5 | payments.PaymentProviderEvents.ProcessingStatus |
-| PaymentRefundSourceType | POSReturn=1, OnlineOrderReturn=2 (reserved), PaidInvoiceCancellation=3, OnlineOrderCancellation=4 | payments.Refunds.SourceType |
+| PaymentRefundSourceType | POSReturn=1, OnlineOrderReturn (reserved; numeric code 2), PaidInvoiceCancellation=3, OnlineOrderCancellation=4 | payments.Refunds.SourceType |
 | PaymentRefundStatus | Requested=1, PendingApproval=2, Processing=3, PartiallyRefunded=4, Completed=5, Failed=6, Cancelled=7 | payments.Refunds.RefundStatus |
 | RefundMethodExceptionRequestStatus | Submitted=1, Approved=2, Rejected=3 | payments.RefundMethodExceptionRequests.RequestStatus |
 | RefundMethodExceptionDecision | Approve=1, Reject=2 | payments.RefundMethodExceptionDecisions.Decision |
