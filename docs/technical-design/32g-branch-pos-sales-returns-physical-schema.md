@@ -357,6 +357,7 @@ The following delete-action mapping reconciles the physical relationships explic
 | `sales.SalePaymentAllocations.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
 | `sales.SalePaymentAllocations.PaymentTransactionId` | `payments.PaymentTransactions.PaymentTransactionId` | Required, Branch-local POS transaction; includes cash and independent terminal tenders | NO ACTION |
 | `sales.SalePaymentAllocations.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Branch-local approved read-only method projection | NO ACTION |
+| `payments.PaymentTransactions.SourceTransactionId` | `sales.SalesInvoices.SalesInvoiceId` | Required Branch POS source invoice FK; SourceType is POSInvoice only | NO ACTION |
 | `payments.RefundTenderAllocations.RefundId` | `payments.Refunds.RefundId` | Required, Branch-local refund aggregate FK | NO ACTION |
 | `payments.RefundTenderAllocations.OriginalPaymentTransactionId` | `payments.PaymentTransactions.PaymentTransactionId` | Required, Branch-local original successful tender FK, including single-tender refunds | NO ACTION |
 | `sales.InvoicePrintRecords.SalesInvoiceId` | `sales.SalesInvoices.SalesInvoiceId` | Required, single-column | NO ACTION |
