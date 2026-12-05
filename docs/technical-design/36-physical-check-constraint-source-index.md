@@ -26,6 +26,12 @@ L177: For Central `org.RegisteredDevices`, enforce `DeviceType` with named const
 L185: | `auth.Users.AccountType` | `CK_Users_AccountType_Code` | `AccountType IN (1,2)` |
 L186: | `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `Result IN (1,2,3)` |
 L187: | `auth.CustomerSessions.RevocationReason` | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` |
+L197: | Central | `org.Branches.Status` | BranchStatus | `CK_Branches_Status_Code` | `Status IN (1,2)` |
+L198: | Central | `org.Employees.EmploymentStatus` | EmployeeStatus | `CK_Employees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+L199: | Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | EmployeeStatus | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+L200: | Central | `org.EmployeePermissionGrants.Effect` | EmployeePermissionGrantEffect | `CK_EmployeePermissionGrants_Effect_Code` | `Effect IN (1,2)` |
+L293: - `org.RegisteredDevices`: `CK_RegisteredDevices_RevokedByActor_Representation`.
+L294: - `org.EmployeeSessions`: `CK_EmployeeSessions_RevokedByActor_Representation`.
 ```
 
 ### TD-32B — `docs/technical-design/32b-central-product-catalog-physical-schema.md`
@@ -34,6 +40,11 @@ L187: | `auth.CustomerSessions.RevocationReason` | `CK_CustomerSessions_Revocati
 L121: Central `catalog.Products.ProductStatus` must have named CHECK `CK_Products_ProductStatus_Code` with `ProductStatus IN (1,2,3)`. Central `catalog.ProductUnits.UnitKind` must have named CHECK `CK_ProductUnits_UnitKind_Code` with `UnitKind IN (1,2,3,4,5)`. The ProductStatus and ProductUnitKind values are explicitly declared in `Central.Domain.ProductCatalog` and must remain numerically aligned with TD-34. The existing `IsWeightBased`/UnitKind semantic rule remains an additional validation; it does not replace the allowlist CHECK.
 L129: | `catalog.ProductAttributeDefinitions.ValueType` | `CK_ProductAttributeDefinitions_ValueType_Code` | `ValueType IN (1,2,3,4)` |
 L130: | `catalog.ProductAttributes.ValueType` | `CK_ProductAttributes_ValueType_Code` | `ValueType IN (1,2,3,4)` |
+L151: | `catalog.ProductBranchAvailability.AvailabilityStatus` | `CK_ProductBranchAvailability_AvailabilityStatus_Code` | `AvailabilityStatus IN (1,2)` |
+L152: | `catalog.ProductBarcodes.BarcodeType` | `CK_ProductBarcodes_BarcodeType_Code` | `BarcodeType IN (1,2,3,4,5,6,7,8,9)` |
+L153: | `catalog.ProductMedia.MediaType` | `CK_ProductMedia_MediaType_Code` | `MediaType IN (1)` |
+L154: | `catalog.ProductRequests.RequestStatus` | `CK_ProductRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+L155: | `catalog.ProductRequestDecisions.Decision` | `CK_ProductRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
 ```
 
 ### TD-32C — `docs/technical-design/32c-central-procurement-physical-schema.md`
@@ -81,6 +92,7 @@ L120: - `inventory.InventoryBatches.BatchStatus`: `CK_InventoryBatches_BatchStat
 L121: - `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, predicate `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
 L122: - `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, predicate `ReservationStatus IN (1,2,3,4,5,6)`.
 L123: - Nullable `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, predicate `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
+L125: | Branch source fact | `inventory.StockTransferBranchEvents.BranchEventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_BranchEventType_Code` | `BranchEventType IN (1,2,3)` |
 ```
 
 ### TD-32F — `docs/technical-design/32f-central-pricing-promotions-physical-schema.md`
@@ -167,7 +179,7 @@ L205: | Central | `crm.Customers.CustomerStatus` | CustomerStatus | `CK_Customer
 L206: | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | CustomerVerificationStatus | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `VerificationStatus IN (1,2,3,4,5)` |
 L207: | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | CustomerMergeResolutionStatus | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
 L208: | Central | `online.Carts.CartStatus` | CartStatus | `CK_Carts_CartStatus_Code` | `CartStatus IN (1,2,3)` |
-L209: | Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2)` |
+L229: | Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2,3)` |
 L210: | Central and Branch order projection | `online.Orders.FulfillmentType` | FulfillmentType | `CK_Orders_FulfillmentType_Code` | `FulfillmentType IN (1,2)` |
 L211: | Central and Branch order projection | `online.Orders.OrderStatus` | OrderStatus | `CK_Orders_OrderStatus_Code` | `OrderStatus IN (1,2,3,4,5,6,7,8,9,10)` |
 L212: | Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | OrderStatus | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` |
@@ -241,6 +253,15 @@ L144: | Central and Branch-originated | `audit.SecurityEvents.Source` | Security
 L145: | Central and Branch-originated | `audit.SecurityEvents.ReviewStatus` | SecurityReviewStatus | `CK_SecurityEvents_ReviewStatus_Code` | `ReviewStatus IN (1,2,3,4)` |
 L146: | Central | `audit.SecurityEventReviews.ReviewOutcome` | SecurityReviewOutcome | `CK_SecurityEventReviews_ReviewOutcome_Code` | `ReviewOutcome IN (1,2,3,4)` |
 L147: | Central | `reporting.ReportRunRecords.RunStatus` | ReportRunStatus | `CK_ReportRunRecords_RunStatus_Code` | `RunStatus IN (1,2,3,4)` |
+L201: | `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+L202: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+L203: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
+L204: | `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
+L205: | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
+L206: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
+L207: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
+L208: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
+L209: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
 ```
 
 ### TD-32K — `docs/technical-design/32k-bilingual-product-catalog-physical-schema.md`
@@ -267,7 +288,7 @@ L412: | Central | `inventory.StockTransfers.TransferStatus` | TransferStatus | `
 L413: | Central | `inventory.StockTransferEvents.EventType` | StockTransferEventType | `CK_StockTransferEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6,7,8,9)` |
 L414: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | StockTransferBranchRole | `CK_StockTransferBranchEvents_BranchRole_Code` | `BranchRole IN (1,2)` |
 L415: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_EventType_Code` | `EventType IN (1,2,3)` |
-L125: | Branch source fact | `inventory.StockTransferBranchEvents.BranchEventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_BranchEventType_Code` | `BranchEventType IN (1,2,3)` |
+
 L416: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | QuarantineReason | `CK_InventoryQuarantines_QuarantineReason_Code` | `QuarantineReason IN (1,2,3,4)` |
 L417: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | QuarantineStatus | `CK_InventoryQuarantines_QuarantineStatus_Code` | `QuarantineStatus IN (1,2,3,4)` |
 L418: | Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | InventoryDisposalRequestStatus | `CK_InventoryDisposalRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4)` |
