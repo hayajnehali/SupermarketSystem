@@ -157,6 +157,8 @@ L264: | Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancell
 L265: | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
 L266: | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |
 L267: | Central | `sales.SalesReturnExceptionDecisions.Decision` | SalesReturnExceptionDecision | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+L466: | Branch | `payments.RefundExecutions` | `CK_RefundExecutions_RefundAmount_Positive` | `RefundAmount > 0` |
+L467: | Branch | `payments.RefundExecutions` | `CK_RefundExecutions_CentralCommandId_Representation` | `((SourceType = 2 AND CentralCommandId IS NOT NULL) OR SourceType = 1)` |
 ```
 
 ### TD-32H — `docs/technical-design/32h-payments-refunds-physical-schema.md`
@@ -186,6 +188,13 @@ L179: | Central | `payments.PaymentReconciliations.ReconciliationStatus` | Payme
 L180: | Central | `payments.PaymentReconciliationLines.MatchStatus` | PaymentReconciliationMatchStatus | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` |
 L181: | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | PaymentReconciliationResolutionStatus | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` |
 L392: `CK_Refunds_RequestedByActor_Representation`: `((SourceType IN (1,3) AND RequestedByEmployeeId IS NOT NULL AND RequestedByUserId IS NULL) OR (SourceType = 4 AND RequestedByEmployeeId IS NULL AND RequestedByUserId IS NOT NULL))`.
+L403: `CK_PaymentTransactions_Amount_Positive`: `Amount > 0` (Central and Branch).
+L404: `CK_PaymentAttempts_AttemptNumber_Positive`: `AttemptNumber > 0` (Central).
+L405: `CK_Refunds_RefundAmount_Positive`: `RefundAmount > 0` (Central and Branch).
+L406: `CK_PaymentProviderConfigurations_EffectivePeriod_Valid`: `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
+L407: `CK_PaymentReconciliationLines_Amounts_NonNegative`: `ProviderAmount >= 0 AND (SystemAmount IS NULL OR SystemAmount >= 0)`.
+L408: `CK_PaymentReconciliationLines_DifferenceAmount_Consistent`: `DifferenceAmount = ProviderAmount - COALESCE(SystemAmount, 0)`.
+L409: `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation`: `((Decision = 1 AND ApprovedRefundMethodId IS NOT NULL) OR (Decision = 2 AND ApprovedRefundMethodId IS NULL))`.
 ```
 
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`

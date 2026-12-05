@@ -141,22 +141,25 @@ TD-21 and TD-32H §17.5 now define an authority-specific actor contract without 
 
 **Disposition — design reconciled (2026-12-05):** TD-21, TD-32G §18.2 and TD-32H §§16.1/17.5 now define every Payments actor field, its namespace, local FK or session/snapshot validation rule, and Central synchronized provenance. SQL Server 2025 positive/negative actor-FK and wrong-Branch/session tests remain pending; this is design-level closure only.
 
-### F-47-06 — Several row-local Payments/Refunds predicates lack stable CHECK names
+### F-47-06 — Payments and Refunds row-local CHECK contracts reconciled (2026-12-05)
 
 **Severity:** Medium — physical constraint and source-manifest traceability gap.
 
-TD-26 §2 requires deterministic CHECK naming. TD-32H names code allowlists and two RefundLines predicates, but several non-code row-local predicates remain unnamed in the source, including:
+TD-26 §2 requires deterministic CHECK naming. F-47-06 has now enumerated the exact row-local predicates and ownership in TD-32G §20 and TD-32H §18:
 
-- PaymentTransactions.Amount > 0.
-- PaymentAttempts.AttemptNumber > 0.
-- Refunds.RefundAmount > 0.
-- RefundExecutions.RefundAmount > 0 and its row-local SourceType/CentralCommandId representation rules.
-- PaymentProviderAccounts.Environment IN (1,2).
-- PaymentProviderConfigurations.EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc.
-- PaymentReconciliationLines provider/system amount bounds and any row-local DifferenceAmount arithmetic predicate.
-- RefundMethodExceptionDecisions.ApprovedRefundMethodId required when Decision=Approve, if retained as a row-local rule.
+- `CK_PaymentTransactions_Amount_Positive` — Amount > 0 (Central and Branch).
+- `CK_PaymentAttempts_AttemptNumber_Positive` — AttemptNumber > 0 (Central).
+- `CK_Refunds_RefundAmount_Positive` — RefundAmount > 0 (Central and Branch).
+- `CK_RefundExecutions_RefundAmount_Positive` — RefundAmount > 0 (Branch).
+- `CK_RefundExecutions_CentralCommandId_Representation` — OnlineOrderRefund requires CentralCommandId; POSRefund may be NULL or populated according to the cross-row tender approval workflow.
+- `CK_PaymentProviderConfigurations_EffectivePeriod_Valid` — EffectiveToUtc is NULL or later than EffectiveFromUtc (Central).
+- `CK_PaymentReconciliationLines_Amounts_NonNegative` and `CK_PaymentReconciliationLines_DifferenceAmount_Consistent` — provider/system bounds and exact row-local difference arithmetic (Central).
+- `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation` — approved method required only for Decision=Approve.
+- `CK_Refunds_RequestedByActor_Representation` — channel-specific EmployeeId/UserId exclusivity, introduced with F-47-05.
 
-**Required reconciliation:** enumerate the exact row-local predicates, assign deterministic names following TD-26 §2, record Central/Branch ownership and add them to TD-36/TD-37. Keep cross-row refund caps, provider-account/environment matching, settlement matching and reconciliation aggregate totals in their explicit composite-FK or transaction contracts rather than pretending they are row-local CHECKs.
+`PaymentProviderAccounts.Environment IN (1,2)` was already named as `CK_PaymentProviderAccounts_Environment_Code` in TD-32H §13; it is not duplicated as a non-code check.
+
+**Disposition — design reconciled (2026-12-05):** TD-32G §20 and TD-32H §18 now define deterministic names, exact predicates and database ownership; TD-36/TD-37 index the source declarations. Cross-row refund caps, provider-account/environment equality, settlement matching, reconciliation aggregate totals and the POS electronic-tender CentralCommandId requirement remain explicit composite-FK or transaction/application contracts, not row-local CHECKs. SQL Server 2025 positive/negative tests remain pending.
 
 ### F-47-07 — Structured provider and settlement payloads need explicit format/version/size contracts
 
@@ -187,7 +190,9 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
 - F-47-02: **first-release source design reconciled** for POSReturn, PaidInvoiceCancellation and OnlineOrderCancellation, including Central Branch-scoped transaction/tender projection keys. OnlineOrderReturn is reserved/rejected pending a separately approved source model. SQL Server 2025 evidence remains pending.
 - F-47-04: **logical model and TD-32H §17.3 physical mapping specified**; SQL Server 2025 runtime evidence remains pending.
-- F-47-05 through F-47-07: **open**.
+- F-47-05: **design reconciled**; Central user/employee FKs and Branch employee session/snapshot validation are specified. SQL Server 2025 evidence pending.
+- F-47-06: **design reconciled**; deterministic Payments/Refunds row-local CHECK names and exact predicates are indexed in TD-36/TD-37. SQL Server 2025 evidence pending.
+- F-47-07: **open**; structured provider and settlement payload format/version/size contracts remain to be reconciled.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 

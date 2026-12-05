@@ -393,3 +393,27 @@ Central and Branch actor fields are not interchangeable. The identity namespace 
 - No System/Service actor is accepted in these required financial actor fields. Online cancellation refunds use the human Central decision actor; provider/reconciliation configuration actions use an authenticated Central user.
 
 No cross-database FK is created. Branch employee identity remains authenticated provenance, and Central user/employee FKs are only to Central-owned principals.
+
+## 18. Payments and Refunds row-local CHECK constraints — 2026-12-05
+
+The following deterministic row-local checks complete the F-47-06 design mapping. Code allowlists remain in §13; RefundLines positive checks remain in §15.1; RefundTenderAllocations positive allocation remains in §17.3. `PaymentProviderAccounts.Environment` already has `CK_PaymentProviderAccounts_Environment_Code` in §13 and must not receive a duplicate non-code check.
+
+| Owning database | Physical field | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central and Branch | `payments.PaymentTransactions.Amount` | `CK_PaymentTransactions_Amount_Positive` | `Amount > 0` |
+| Central | `payments.PaymentAttempts.AttemptNumber` | `CK_PaymentAttempts_AttemptNumber_Positive` | `AttemptNumber > 0` |
+| Central and Branch | `payments.Refunds.RefundAmount` | `CK_Refunds_RefundAmount_Positive` | `RefundAmount > 0` |
+| Central | `payments.PaymentProviderConfigurations.EffectiveToUtc` | `CK_PaymentProviderConfigurations_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central | `payments.PaymentReconciliationLines.ProviderAmount/SystemAmount` | `CK_PaymentReconciliationLines_Amounts_NonNegative` | `ProviderAmount >= 0 AND (SystemAmount IS NULL OR SystemAmount >= 0)` |
+| Central | `payments.PaymentReconciliationLines.DifferenceAmount` | `CK_PaymentReconciliationLines_DifferenceAmount_Consistent` | `DifferenceAmount = ProviderAmount - COALESCE(SystemAmount, 0)` |
+| Central | `payments.RefundMethodExceptionDecisions.ApprovedRefundMethodId` | `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation` | `((Decision = 1 AND ApprovedRefundMethodId IS NOT NULL) OR (Decision = 2 AND ApprovedRefundMethodId IS NULL))` |
+| Central | `payments.Refunds.RequestedByEmployeeId/RequestedByUserId` | `CK_Refunds_RequestedByActor_Representation` | `((SourceType IN (1,3) AND RequestedByEmployeeId IS NOT NULL AND RequestedByUserId IS NULL) OR (SourceType = 4 AND RequestedByEmployeeId IS NULL AND RequestedByUserId IS NOT NULL))` |
+
+**Predicate boundaries:**
+- `PaymentProviderAccounts.Environment IN (1,2)` is already enforced by `CK_PaymentProviderAccounts_Environment_Code`; it is a code allowlist, not an unnamed predicate.
+- Effective-period overlap for one provider account is cross-row and remains a Central serializable/range-locking transaction rule. The CHECK only rejects an invalid single-row end before its start.
+- Reconciliation line amounts permit zero because MissingInProvider may have ProviderAmount=0 and MissingInSystem may have SystemAmount=NULL. DifferenceAmount is always ProviderAmount minus COALESCE(SystemAmount,0); reconciliation header totals and line-sum equality remain transaction/application invariants.
+- RefundMethodExceptionDecisions uses Approve=1 and Reject=2. A rejected decision must not carry an ApprovedRefundMethodId; an approved decision must carry the approved Cash method FK.
+- The Refunds actor CHECK enforces the channel-specific representation from §17.5. It does not replace the Central auth.Users/org.Employees FKs or Branch session/snapshot validation.
+
+These are row-local constraints only. Per-tender refund caps, refund/line aggregate totals, payment-provider environment matching, reconciliation totals and CentralCommandId requirement for POS refunds with electronic tenders remain explicit composite-FK or transaction/application contracts.
