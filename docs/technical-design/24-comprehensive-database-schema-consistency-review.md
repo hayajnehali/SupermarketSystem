@@ -1183,3 +1183,16 @@ Five findings remain open:
 See [TD-51 — Durable Messaging and Offline/Sync Physical Audit](51-durable-messaging-physical-audit-2026-12-05.md) for the five-table crosswalk, exact findings and evidence gates.
 
 The inventory reconciliation now accounts for all **227/227** TD-13 entries. There are **226** detailed table specifications; PayrollTrackingRecords remains one deferred placeholder without approved columns or physical DDL. This completes source crosswalk coverage only; all findings across TD-43–TD-51, SQL Server 2025 execution evidence and final Central/Branch owner sign-off remain open. EF Core, DbContexts, DDL and migrations remain blocked pending the global closure review.
+
+
+## 14.28 Global Central/Branch physical schema reconciliation and closure ledger — 2026-12-05
+
+TD-52 consolidates all eleven bounded audits TD-41 through TD-51. The inventory source crosswalk is complete: **227/227 TD-13 entries accounted for**, comprising **226 detailed table specifications** and one deferred `operations.PayrollTrackingRecords` placeholder without approved columns or physical table mapping. The POS audit's missing `sales.SalesInvoiceDiscountLineAllocations` entry and its two TD-14 relationships were corrected in PR #245.
+
+The eleven batch counts reconcile exactly: 20 Identity/Access, 15 Product Catalog, 28 Procurement, 36 Inventory/Stock, 12 Pricing/Promotions, 24 POS/Sales, 15 Payments/Refunds, 36 Online/Fulfillment, 11 CRM/Loyalty, 25 Operations/Maintenance/Alerts/Audit/Reporting, and 5 Durable Messaging/Sync.
+
+**48 findings remain open** across FK/composite-key/source identity, payload/schema-version contracts, stable CHECK/code-registry parity, lifecycle/concurrency, actor references and retention/release-scope guardrails. TD-52 groups each finding and defines the closure workstreams.
+
+Source crosswalk completion does not mean physical schema approval. SQL Server 2025 execution evidence and explicit Central/Branch owner sign-off are still missing. EF Core entities, DbContexts, DDL and migrations remain blocked until the 48 findings are resolved or explicitly accepted as documented exceptions and the final approval gates pass.
+
+See [TD-52 — Global Central/Branch Physical Schema Closure Ledger](52-global-central-branch-physical-schema-closure-ledger.md) for the complete 48-finding register, recommended resolution policy and EF Core readiness gate.
