@@ -247,6 +247,11 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentProviderConfigurations(PaymentProviderAccountId, Environment)` | `payments.PaymentProviderAccounts(PaymentProviderAccountId, Environment)` | Required composite FK to the approved alternate key | NO ACTION |
 | `payments.PaymentProviderEvents.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
 | `payments.PaymentMethods.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; populated only for Central provider-integrated methods | NO ACTION |
+| `payments.PaymentTransactions.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central online transaction and synchronized POS history copy | NO ACTION |
+| `payments.Refunds.OriginalPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy | NO ACTION |
+| `payments.Refunds.RefundPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy; approved Cash method | NO ACTION |
+| `payments.RefundMethodExceptionRequests.OriginalPaymentMethodId` / `RequestedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central review copy; both method roles | NO ACTION |
+| `payments.RefundMethodExceptionDecisions.ApprovedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Nullable; populated for an approved decision | NO ACTION |
 | `payments.PaymentTransactions.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; Central provider-integrated online transactions only | NO ACTION |
 | `payments.PaymentAttempts.PaymentTransactionId` | `payments.PaymentTransactions.PaymentTransactionId` | Required, single-column; Central online | NO ACTION |
 | `payments.PaymentAttempts.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; provider-integrated attempts only | NO ACTION |
@@ -264,6 +269,8 @@ Provider accounts are deactivated rather than deleted after dependent configurat
 | `payments.RefundMethodExceptionDecisions.RefundMethodExceptionRequestId` | Central review copy of `payments.RefundMethodExceptionRequests.RefundMethodExceptionRequestId` | Required, single-column and UNIQUE; exactly one final decision | NO ACTION |
 | `payments.RefundExecutions.RefundId` | Branch-local `payments.Refunds.RefundId` | Branch-local FK only for POS refunds whose Refunds aggregate is local; Online Central RefundId remains a correlation GUID | NO ACTION |
 
+Branch-local payment-method relationships use the same stable `PaymentMethodId` as the approved read-only Branch projection and are enforced only inside Branch: `PaymentTransactions.PaymentMethodId`, `Refunds.OriginalPaymentMethodId`, `Refunds.RefundPaymentMethodId`, and both method columns on `RefundMethodExceptionRequests` reference Branch `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. These rows are required by their owning workflow. The Central review copy of each request and Central-owned Online refund/decision rows use the Central-local method FKs in §16.1. No cross-database FK is created.
+
 Only Branch-local `RefundExecutions.CashDrawerTransactionId` is a local FK and uses NO ACTION. `ExecutedByEmployeeId` is a Central Employee GUID correlation validated against the authenticated BranchEmployeeSession and active `org.BranchAccessSnapshotEmployees` snapshot entry; it is not a FK because Branch has no `org.Employees` master/projection table. No cross-database FK is introduced for Central approval commands, synchronized POS refund copies, online order/source IDs, or Branch-origin GUIDs.
 
 ### 16.3 Explicit non-FK boundaries
@@ -272,10 +279,8 @@ The following identifiers remain correlations or logical references and are not 
 
 - `PaymentProviderEvents` transaction references resolved through provider references; no direct PaymentTransaction FK is specified.
 - `PaymentReconciliationLines.PaymentTransactionId`, which identifies a Central transaction/projection for matching but is not defined as a physical FK in the approved schema.
-- `PaymentTransactions.PaymentMethodId`, `Refunds.OriginalPaymentMethodId`, `Refunds.RefundPaymentMethodId`, and `RefundMethodExceptionDecisions.ApprovedRefundMethodId`; the source specifications do not define the exact local FK tuples for these columns.
 - `RefundMethodExceptionRequests.RefundId`, source invoice/order/return identifiers, `Refunds.SourceTransactionId`, and `RefundLines.SourceLineId` where their target is in another database or is polymorphic.
-- Branch `PaymentMethods` provider-account identifiers, which are Central GUID correlations in the read-only Branch projection, not cross-database FKs.
-- `SalePaymentAllocations.PaymentMethodId` remains a logical reference unless a same-database persisted target and exact key are explicitly approved.
+- Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation and is not a Branch FK. POS `SalePaymentAllocations.PaymentMethodId` is handled by the Branch and Central POS-history local FK matrix in TD-32G §18; it is not a cross-database relationship.
 
 `RefundAttempts` remains excluded from the initial physical schema and has no FK or delete action. It must not be added to either database until a separate provider-initiated reversal use case is approved.
 

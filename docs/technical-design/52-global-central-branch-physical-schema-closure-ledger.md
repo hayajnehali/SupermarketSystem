@@ -55,8 +55,8 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-46-01 | **Design reconciled in PR:** optional Branch NO ACTION FKs to InventoryMovements, InventoryQuarantines and Branch-origin InventoryDisposalRequests; Central copy uses `(SourceBranchId, InventoryDisposalRequestId)` → `(SourceBranchId, SourceRecordId)` on its synchronized request projection. Movement/quarantine Central tuples deferred to F-46-02. SQL Server evidence pending. |
 | F-46-02 | **Design reconciled:** Central POS projections use `(SourceBranchId, original parent GUID)` to `(SourceBranchId, SourceRecordId)` local NO ACTION FKs; invoice-scoped alternate keys secure both discount-allocation parents. SQL Server 2025 projection-FK/wrong-Branch/replay evidence pending. |
 | F-46-05 | Complete sale/return batch provenance and same-product/source-line keys. |
-| F-46-06 | Complete Branch-local SalePaymentAllocations tender/method FK matrix. |
-| F-47-01 | Complete PaymentMethods local FK parity across POS, payments and refund method exceptions. |
+| F-46-06 | Complete the nullable Branch-local SalePaymentAllocations.PaymentTransactionId FK to PaymentTransactions; PaymentMethodId parity is reconciled under F-47-01. |
+| F-47-01 | **Design reconciled in PR:** exact Central/Branch PaymentMethods NO ACTION FKs for PaymentTransactions, SalePaymentAllocations, Refunds and refund-method exception requests/decisions; existing stable PaymentMethodId only. SQL Server 2025 positive/negative and delete-behavior evidence pending. |
 | F-47-02 | Define typed PaymentTransactions/Refunds/RefundLines source ID relationships. |
 | F-47-03 | Decide Central-local FK for non-NULL PaymentReconciliationLines.PaymentTransactionId. |
 | F-47-05 | Define Central payment actor FKs and Branch actor correlation/channel-specific identity rules. |

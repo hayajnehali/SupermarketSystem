@@ -214,7 +214,7 @@
 | `payments.PaymentProviders` | `payments.PaymentProviderConfigurations` | 1:N | Central provider configuration; secrets stored outside relational rows and referenced securely. |
 | `payments.PaymentProviders` | `payments.PaymentMethods` | 1:N optional | Electronic methods may use a provider; cash does not require one. |
 | `payments.PaymentReconciliations` | `payments.PaymentReconciliationLines` | 1:N | Central reconciliation batch to transaction-level matching outcomes. |
-| `payments.PaymentMethods` | `sales.SalePaymentAllocations` | 1:N logical reference | Central payment-method configuration is projected to Branch; no cross-db FK if not copied as a local table. |
+| `payments.PaymentMethods` | `sales.SalePaymentAllocations` | 1:N | Required local NO ACTION FK in Branch to its approved read-only PaymentMethods projection and in Central to the synchronized POS-history method row; both use the stable `PaymentMethodId`. No cross-database FK. |
 | `sales.SalesInvoices` | `sales.SalesReturns` | 1:N | Normal returns require original invoice. No-invoice exception is centrally referred and approved. |
 | `sales.SalesReturns` | `sales.SalesReturnLines` | 1:N | Return header and returned quantities. |
 | `sales.SalesInvoiceLines` | `sales.SalesReturnLines` | 1:N | Each return line references original sold line; cumulative returned quantity/weight cannot exceed eligible sold quantity. |
@@ -611,17 +611,17 @@ The Branch return quantity cap is transactional and batch-scoped. Active request
 
 ## 20. Payments and Refunds relationship reconciliation — 2026-12-05
 
-The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix remains subject to TD-47 findings.
+The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix is enumerated in TD-32H §16 and TD-32G §18; all listed local method FKs use NO ACTION.
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
-| `payments.PaymentMethods` | `payments.PaymentTransactions` | 1:N | Central-local method relationship; Branch POS transactions reference the approved local read-only PaymentMethods projection where persisted. Exact NO ACTION FK parity is recorded as an open TD-47 item; never use a cross-database FK. |
+| `payments.PaymentMethods` | `payments.PaymentTransactions` | 1:N | Required local NO ACTION FK in Central and Branch to each database's PaymentMethods authority/projection, using the stable `PaymentMethodId`; never use a cross-database FK. |
 | `payments.PaymentTransactions` | `payments.Refunds` | 1:0..N | Refunds reference original successful tender transactions. Same-database FK only where the original transaction and Refunds aggregate share a database; otherwise preserve the stable GUID correlation. Per-tender cumulative refund caps apply. |
-| `payments.PaymentMethods` | `payments.Refunds` | 1:N (two roles) | OriginalPaymentMethodId identifies the original tender; RefundPaymentMethodId identifies the cash payout method. The owning database's PaymentMethods row/projection is the logical target; exact local FK policy remains under TD-47. |
+| `payments.PaymentMethods` | `payments.Refunds` | 1:N (two roles) | `OriginalPaymentMethodId` and `RefundPaymentMethodId` each have required local NO ACTION FKs to the PaymentMethods authority/projection in the database owning the Refunds row (Branch POS authority or Central Online authority). |
 | `payments.Refunds` | `payments.RefundMethodExceptionRequests` | 1:0..N | Branch-origin request for Central approval of a cash refund when the original tender was electronic. RefundId is a local relationship only where the Refund aggregate exists in that same database; otherwise it is a correlation GUID. |
-| `payments.PaymentMethods` | `payments.RefundMethodExceptionRequests` | 1:N (two roles) | OriginalPaymentMethodId and RequestedRefundMethodId identify the original tender and requested cash method; local method configuration/projection is the logical target. |
+| `payments.PaymentMethods` | `payments.RefundMethodExceptionRequests` | 1:N (two roles) | `OriginalPaymentMethodId` and `RequestedRefundMethodId` have required local NO ACTION FKs in Branch and in the Central review copy to each database's PaymentMethods authority/projection. |
 | `payments.RefundMethodExceptionDecisions` | `payments.Refunds` | 1:0..N logical | Refunds.ExceptionDecisionId identifies the Central approval decision. Central-owned Refunds may reference the local decision; Branch POS Refunds retain the Central decision GUID as correlation only. |
-| `payments.PaymentMethods` | `payments.RefundMethodExceptionDecisions` | 1:0..N | ApprovedRefundMethodId identifies the method authorized by the Central decision; local Central PaymentMethods relationship, with exact FK policy under TD-47. |
+| `payments.PaymentMethods` | `payments.RefundMethodExceptionDecisions` | 1:0..N | Nullable Central-local NO ACTION FK on `ApprovedRefundMethodId`; populated only when the decision approves a specific refund method. |
 | `payments.PaymentTransactions` | `payments.PaymentReconciliationLines` | 1:0..N logical | PaymentReconciliationLines.PaymentTransactionId identifies a Central transaction/projection when matched; unmatched provider rows may leave it NULL. TD-32H §16.3 currently specifies no FK; the non-NULL local-FK decision remains open under TD-47. |
 | `payments.Refunds` | `payments.RefundLines` | 1:N | Same authority/database as the Refund aggregate; SourceLineId is resolved from the parent refund's SourceType and remains polymorphic correlation data, not a universal FK. |
 
