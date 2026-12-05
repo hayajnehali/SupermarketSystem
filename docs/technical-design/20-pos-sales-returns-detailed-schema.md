@@ -219,6 +219,7 @@ Branch-originated cancellation/return requests and all synchronized POS history 
 **Constraints and indexes**
 - Invoice → Lines is 1:N.
 - Unique `(SalesInvoiceId, LineNumber)`; `LineNumber > 0` and remains stable after invoice completion.
+- Expose alternate key `(SalesInvoiceLineId, ProductId, ProductUnitId)` for exact same-product/unit dependent rows, including batch issues.
 - `ProductId` + `ProductUnitId` must identify the same row in the Branch-local read-only `catalog.ProductUnits` projection. Enforce this with a composite FK; the referenced projection exposes a unique alternate key on `(ProductId, ProductUnitId)`. Delete behavior is Restrict/No Action.
 - `Quantity > 0`, `BaseQuantity > 0`, and `ConversionFactorSnapshot > 0`.
 - `UnitPrice`, `GrossLineAmount`, `DiscountAmount` and `NetLineAmount` are non-negative; `DiscountAmount <= GrossLineAmount`; `NetLineAmount = GrossLineAmount - DiscountAmount`.
@@ -317,15 +318,17 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 - Returns use the saved allocations for the original invoice line; never recalculate historical basket-discount shares from current promotion, price or catalogue state.
 - Central stores an immutable synchronized projection and does not recalculate or edit allocations.
 
-### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
+### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch authoritative; Central immutable history
 
 **`SalesInvoiceBatchIssues`**
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SalesInvoiceBatchIssueId | uniqueidentifier | No | PK; UUID v4 |
-| SalesInvoiceLineId | uniqueidentifier | No | FK → SalesInvoiceLines |
-| InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches |
+| SalesInvoiceLineId | uniqueidentifier | No | Part of composite FK → SalesInvoiceLines(SalesInvoiceLineId, ProductId, ProductUnitId) |
+| ProductId | uniqueidentifier | No | Copied from the immutable original SalesInvoiceLines row; part of both same-product/unit composite FKs |
+| ProductUnitId | uniqueidentifier | No | Copied from the immutable original SalesInvoiceLines row; part of both same-product/unit composite FKs |
+| InventoryBatchId | uniqueidentifier | No | Part of composite FK → local InventoryBatches(InventoryBatchId, ProductId, ProductUnitId) |
 | QuantityIssued | decimal(18,3) | No | Positive quantity |
 | UnitCostSnapshot | decimal(18,3) | No | Actual batch unit cost |
 | CostAmount | decimal(18,3) | No | Quantity × actual batch cost |
@@ -344,6 +347,9 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 | CostAmount | decimal(18,3) | No | Quantity × component batch cost |
 
 **Constraints and indexes**
+- `SalesInvoiceBatchIssues` exposes alternate key `(SalesInvoiceBatchIssueId, SalesInvoiceLineId)` for return-lineage enforcement.
+- `SalesInvoiceBatchIssues` has composite NO ACTION FKs `(SalesInvoiceLineId, ProductId, ProductUnitId)` → `SalesInvoiceLines(SalesInvoiceLineId, ProductId, ProductUnitId)` and `(InventoryBatchId, ProductId, ProductUnitId)` → `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)`. Both prove that the issued batch belongs to the exact sold product and unit; the helper columns are immutable copies from the invoice line.
+- `CompositeSaleComponentIssues` has composite NO ACTION FK `(InventoryBatchId, ComponentProductId, ComponentProductUnitId)` → `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)`. Component identity remains distinct from the composite parent product.
 - Each normal invoice line's batch issue quantities sum to its inventory base quantity.
 - Composite component issue rows record the actual component quantities and costs consumed; the composite invoice line retains the single approved total selling price.
 - FIFO applies to non-expiry-tracked products; FEFO applies to expiry-tracked products. Expired/quarantined/reserved stock cannot be issued.
@@ -471,13 +477,17 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | SalesReturnBatchAllocationId | uniqueidentifier | No | PK; UUID v4 |
-| SalesReturnLineId | uniqueidentifier | No | FK → SalesReturnLines |
-| SalesInvoiceBatchIssueId | uniqueidentifier | No | FK → original SalesInvoiceBatchIssues |
+| SalesReturnLineId | uniqueidentifier | No | Part of composite FK → SalesReturnLines(SalesReturnLineId, OriginalSalesInvoiceLineId) |
+| SalesInvoiceBatchIssueId | uniqueidentifier | No | Part of composite FK → original SalesInvoiceBatchIssues(SalesInvoiceBatchIssueId, SalesInvoiceLineId) |
+| OriginalSalesInvoiceLineId | uniqueidentifier | No | Immutable source-line GUID copied from the associated SalesReturnLines row; required so an allocation can only target an issue from that exact original invoice line |
 | ReturnedQuantity | decimal(18,3) | No | Portion returned from this original batch issue |
 | UnitCostSnapshot | decimal(18,3) | No | Original batch cost |
 | CostAmount | decimal(18,3) | No | Returned quantity × original cost |
 
 **Constraints**
+- `SalesReturnLines` exposes alternate key `(SalesReturnLineId, OriginalSalesInvoiceLineId)`; `SalesInvoiceBatchIssues` exposes alternate key `(SalesInvoiceBatchIssueId, SalesInvoiceLineId)`.
+- `SalesReturnBatchAllocations` has two required composite NO ACTION FKs: `(SalesReturnLineId, OriginalSalesInvoiceLineId)` → `SalesReturnLines(SalesReturnLineId, OriginalSalesInvoiceLineId)` and `(SalesInvoiceBatchIssueId, OriginalSalesInvoiceLineId)` → `SalesInvoiceBatchIssues(SalesInvoiceBatchIssueId, SalesInvoiceLineId)`. This proves the selected original batch issue belongs to the exact original invoice line on the return line.
+- `OriginalSalesInvoiceLineId` is non-null on every batch allocation. Approved no-invoice exception returns may not create original-invoice batch allocations.
 - A return line may map to multiple original batch issues.
 - Sum of batch allocations equals returned quantity after unit conversion.
 - An inspected sellable returned quantity is restored through a new Branch batch at the accepted destination, using its actual historical batch cost and preserving provenance to the original sale and contributing batch issues; never reopen or increase a depleted, transferred or closed original batch. Batch creation, disposition and inventory movement/balance update commit atomically.

@@ -204,8 +204,8 @@
 | `sales.SalesInvoiceLines` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Each allocation references an eligible line from the same invoice through the invoice-scoped composite FK in Branch and in the Central synchronized history projection. |
 | `sales.SalesInvoices` | `sales.InvoiceCancellationRequests` | 0..N | Paid invoice cancellation requires a Central decision; unpaid pre-payment cancellation follows permissions. |
 | `sales.InvoiceCancellationRequests` | `sales.InvoiceCancellationDecisions` | 1:0..1 | Exactly one final Central decision per request; UNIQUE on InvoiceCancellationDecisions.InvoiceCancellationRequestId. Reconsideration requires a new request. |
-| `sales.SalesInvoiceLines` | `sales.SalesInvoiceBatchIssues` | 1:N | Exact batch costs and quantities issued to each sold line. |
-| `sales.SalesInvoiceLines` | `sales.CompositeSaleComponentIssues` | 0..N | Only for composite products; each component consumption references its batch. |
+| `sales.SalesInvoiceLines` | `sales.SalesInvoiceBatchIssues` | 1:N | Exact batch costs and quantities issued to each sold line; composite FKs enforce same ProductId/ProductUnitId on the invoice line and InventoryBatch. |
+| `sales.SalesInvoiceLines` | `sales.CompositeSaleComponentIssues` | 0..N | Only for composite products; composite FK enforces the selected batch matches ComponentProductId/ComponentProductUnitId. |
 | `sales.CashierShifts` | `sales.CashDrawerTransactions` | 1:N | Branch-local FK. |
 | `sales.CashierShifts` | `sales.CashDrawerReconciliations` | 1:0..1 | One closing reconciliation per shift; expected/counted difference is immutable after close. |
 | `sales.SuspendedSales` | `sales.SuspendedSaleLines` | 1:N | Branch-local suspended cart; not an invoice and does not commit stock/payment. |
@@ -218,7 +218,7 @@
 | `sales.SalesInvoices` | `sales.SalesReturns` | 1:N | Normal returns require original invoice. No-invoice exception is centrally referred and approved. |
 | `sales.SalesReturns` | `sales.SalesReturnLines` | 1:N | Return header and returned quantities. |
 | `sales.SalesInvoiceLines` | `sales.SalesReturnLines` | 1:N | Each return line references original sold line; cumulative returned quantity/weight cannot exceed eligible sold quantity. |
-| `sales.SalesInvoiceBatchIssues` | `sales.SalesReturnBatchAllocations` | 1:N | Returned quantities trace to original batch issue and cost. |
+| `sales.SalesInvoiceBatchIssues` | `sales.SalesReturnBatchAllocations` | 1:N | Returned quantities trace to original batch issue and cost; composite FK includes OriginalSalesInvoiceLineId to prove the issue belongs to the return line's exact original invoice line. |
 | `sales.SalesReturnLines` | `sales.SalesReturnBatchAllocations` | 1:N | A return line may span multiple original batch issues. |
 | `sales.SalesReturns` | `sales.SalesReturnExceptionDecisions` | 0..N | Central decision is required when no original invoice is available. |
 | `sales.SalesReturnLines` | `sales.SalesReturnInspections` | 1:N | Each row records one inspected quantity portion and one outcome; total inspected quantity cannot exceed the returned line quantity. |
