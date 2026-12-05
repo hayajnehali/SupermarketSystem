@@ -58,7 +58,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-46-06 | Complete the nullable Branch-local SalePaymentAllocations.PaymentTransactionId FK to PaymentTransactions; PaymentMethodId parity is reconciled under F-47-01. |
 | F-47-01 | **Design reconciled in PR:** exact Central/Branch PaymentMethods NO ACTION FKs for PaymentTransactions, SalePaymentAllocations, Refunds and refund-method exception requests/decisions; existing stable PaymentMethodId only. SQL Server 2025 positive/negative and delete-behavior evidence pending. |
 | F-47-02 | Define typed PaymentTransactions/Refunds/RefundLines source ID relationships. |
-| F-47-03 | Decide Central-local FK for non-NULL PaymentReconciliationLines.PaymentTransactionId. |
+| F-47-03 | **Design reconciled:** nullable Central-local NO ACTION FK from PaymentReconciliationLines.PaymentTransactionId to online PaymentTransactions; unmatched settlement rows remain NULL. SQL Server 2025 positive/negative and delete-behavior evidence pending. |
 | F-47-05 | Define Central payment actor FKs and Branch actor correlation/channel-specific identity rules. |
 | F-50-05 | Enforce unique CashDepositLines shift/reconciliation source identity and row/aggregate amount rules.
 | F-48-01 | Define Branch-local DeliveryReturnInspections inventory movement/quarantine FKs. |

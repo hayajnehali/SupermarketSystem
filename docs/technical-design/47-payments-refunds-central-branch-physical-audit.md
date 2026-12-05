@@ -74,13 +74,13 @@ TD-32H §16.3 deliberately prohibits inferring one generic FK for these polymorp
 
 **Required reconciliation:** for every SourceType, define the exact source table and key in Central and Branch, whether a local FK exists, and the transactional validation contract where a FK is intentionally absent. Define RefundLines.SourceLineId's target from the parent Refund.SourceType and ensure it cannot reference a line from another source transaction. Preserve POS/online channel boundaries and do not create cross-database FKs.
 
-### F-47-03 — PaymentReconciliationLines.PaymentTransactionId is an unresolved Central transaction reference
+### F-47-03 — PaymentReconciliationLines.PaymentTransactionId — design reconciled (2026-12-05)
 
-**Severity:** Medium — reconciliation integrity gap.
+**Severity:** Medium — reconciliation integrity.
 
-TD-21 §6.2 and TD-32H §7 define PaymentReconciliationLines.PaymentTransactionId as a Central transaction/projection GUID. TD-32H §16.3 explicitly leaves it without an FK. When the line is matched to an existing Central online PaymentTransactions row, the same-database target appears to exist; unmatched settlement rows may legitimately keep PaymentTransactionId NULL.
+**Disposition — design reconciled (2026-12-05):** PaymentReconciliationLines belongs to the Central provider-settlement workflow. A non-NULL PaymentTransactionId therefore identifies only a Central-owned online PaymentTransactions row matched to that provider settlement line. TD-32H §16.1 now defines a nullable Central-local NO ACTION FK to PaymentTransactions(PaymentTransactionId); unmatched, missing-in-system or otherwise unresolved provider rows retain NULL and preserve ProviderTransactionReference as the external reconciliation evidence. No Branch POS payment projection or cross-database source GUID is a valid target for this field. TD-14 §8 records the optional transaction-to-reconciliation-line relationship. No column, table, index or code value is added or changed.
 
-**Required decision:** specify whether a non-NULL PaymentTransactionId must have a Central-local NO ACTION FK to PaymentTransactions, with NULL retained for unmatched rows. If the field can point to a non-local POS projection, define a source-channel discriminator and explicit correlation policy instead. Reconcile the relationship in TD-14 §8 and TD-32H §16.
+SQL Server 2025 positive/negative FK, NULL unmatched-row, matched-row, and NO ACTION delete-behavior tests remain pending. This is design-level closure only; it does not establish runtime evidence or final Central/Branch physical-schema approval.
 
 ### F-47-04 — Split-tender refund allocation is not represented by an explicit persisted row model
 
@@ -148,7 +148,8 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 - TD-13 Payments/Refunds source crosswalk: **15/15 located**.
 - First-release physical scope: **14 tables; RefundAttempts remains excluded proposal-only**.
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
-- F-47-02 through F-47-07: **open; no schema shape changed by this audit**.
+- F-47-02 and F-47-04 through F-47-07: **open; no schema shape changed by this audit**.
+- F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
-Next Payments/Refunds audit item is F-47-02: close the typed PaymentTransactions/Refunds/RefundLines source mapping and exact channel-specific local-FK versus transactional-validation contract. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
+Next Payments/Refunds audit item is F-47-02: close the typed PaymentTransactions/Refunds/RefundLines source mapping and exact channel-specific local-FK versus transactional-validation contract. F-47-03 is design-reconciled; retain its SQL Server 2025 evidence gate. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.

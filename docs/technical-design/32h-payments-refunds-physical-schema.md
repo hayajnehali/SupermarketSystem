@@ -257,6 +257,7 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentAttempts.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; provider-integrated attempts only | NO ACTION |
 | `payments.PaymentReconciliations.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
 | `payments.PaymentReconciliationLines.PaymentReconciliationId` | `payments.PaymentReconciliations.PaymentReconciliationId` | Required, single-column | NO ACTION |
+| `payments.PaymentReconciliationLines.PaymentTransactionId` | Central `payments.PaymentTransactions.PaymentTransactionId` | Nullable; populated only when a provider settlement line is matched to its Central online payment transaction; NULL for unmatched/unresolved rows | NO ACTION |
 
 Provider accounts are deactivated rather than deleted after dependent configuration, method, transaction, attempt, event or reconciliation history exists. The composite configuration FK also enforces that the configuration Environment matches its owning account's Environment.
 
@@ -278,7 +279,6 @@ Only Branch-local `RefundExecutions.CashDrawerTransactionId` is a local FK and u
 The following identifiers remain correlations or logical references and are not promoted to physical FKs by column name alone:
 
 - `PaymentProviderEvents` transaction references resolved through provider references; no direct PaymentTransaction FK is specified.
-- `PaymentReconciliationLines.PaymentTransactionId`, which identifies a Central transaction/projection for matching but is not defined as a physical FK in the approved schema.
 - `RefundMethodExceptionRequests.RefundId`, source invoice/order/return identifiers, `Refunds.SourceTransactionId`, and `RefundLines.SourceLineId` where their target is in another database or is polymorphic.
 - Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation and is not a Branch FK. POS `SalePaymentAllocations.PaymentMethodId` is handled by the Branch and Central POS-history local FK matrix in TD-32G §18; it is not a cross-database relationship.
 
