@@ -170,6 +170,120 @@ public sealed class SalesReturnTests
         Assert.Equal(invoice.FinalAmount, firstLine.EligibleRefundAmount + secondLine.EligibleRefundAmount);
     }
 
+
+    private static void CompleteInvoice(SalesInvoice invoice, string invoiceNumber, long sequenceNumber)
+    {
+        var paymentAmount = Math.Round(invoice.FinalAmount, 2, MidpointRounding.AwayFromZero);
+        var payment = Branch.Domain.Pos.Payments.PaymentTransaction.InitiatePos(
+            Guid.NewGuid(), invoice.CashierShiftId, invoice.PosDeviceId, Guid.NewGuid(),
+            invoice.Id, paymentAmount, "JOD", Guid.NewGuid(), Now);
+        payment.ConfirmByCashier(Guid.NewGuid(), Now.AddMinutes(1));
+        invoice.AddConfirmedPaymentAllocation(payment, paymentAmount, Now.AddMinutes(2), Guid.NewGuid());
+        invoice.Complete(invoiceNumber, 2026, sequenceNumber, Now.AddMinutes(3));
+    }
+
+    [Fact]
+    public void AddLine_ShouldUseEverySavedBasketDiscountAllocationForPartialReturns()
+    {
+        var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-MULTI", "منتج", "Product",
+            "قطعة", "Piece", "PCS", 4m, 4m, 1m, 10m, 40m, 4m);
+        var originalLine = Assert.Single(invoice.Lines);
+        invoice.AddLineDiscount(originalLine.Id, DiscountSourceType.ProductPromotion,
+            Guid.NewGuid(), 1, "Product promotion", 4m, Now.AddSeconds(1));
+
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1, "First basket promotion",
+            2m, Now.AddMinutes(1), new[] { originalLine.Id });
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 2, "Second basket promotion",
+            2m, Now.AddMinutes(2), new[] { originalLine.Id });
+
+        Assert.Equal(2, invoice.DiscountLineAllocations.Count);
+        Assert.All(invoice.DiscountLineAllocations, allocation =>
+        {
+            Assert.Equal(originalLine.Id, allocation.SalesInvoiceLineId);
+            Assert.Equal(2m, allocation.AllocatedAmount);
+        });
+        Assert.Equal(2, invoice.DiscountLineAllocations.Select(x => x.SalesInvoiceDiscountId).Distinct().Count());
+
+        CompleteInvoice(invoice, "BR01-2026-000201", 201);
+
+        var firstReturn = SalesReturn.Create("RET-MULTI-A", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Partial return");
+        var secondReturn = SalesReturn.Create("RET-MULTI-B", invoice, Guid.NewGuid(), Now.AddMinutes(5), "Partial return");
+        var first = firstReturn.AddLine(invoice, originalLine.Id, 2m, 0m);
+        var second = secondReturn.AddLine(invoice, originalLine.Id, 2m, 2m);
+
+        Assert.Equal(4m, first.OriginalDiscountSnapshot);
+        Assert.Equal(4m, second.OriginalDiscountSnapshot);
+        Assert.Equal(16m, first.EligibleRefundAmount);
+        Assert.Equal(16m, second.EligibleRefundAmount);
+        Assert.Equal(invoice.DiscountAmount, first.OriginalDiscountSnapshot + second.OriginalDiscountSnapshot);
+        Assert.Equal(invoice.FinalAmount, first.EligibleRefundAmount + second.EligibleRefundAmount);
+    }
+
+    [Fact]
+    public void AddLine_ShouldPreserveEligibleLineWithZeroShareFromSavedBasketDiscount()
+    {
+        var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-SMALL", "صغير", "Small",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 0.001m, 0.001m, 0m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-LARGE", "كبير", "Large",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 1000m, 1000m, 0m);
+        var smallLine = invoice.Lines.OrderBy(x => x.LineNumber).First();
+
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1, "Tiny basket discount",
+            0.001m, Now.AddMinutes(1), invoice.Lines.Select(x => x.Id).ToArray());
+
+        var smallAllocation = Assert.Single(invoice.DiscountLineAllocations.Where(x => x.SalesInvoiceLineId == smallLine.Id));
+        Assert.Equal(0m, smallAllocation.AllocatedAmount);
+        Assert.Equal(0.001m, invoice.DiscountLineAllocations
+            .Where(x => x.SalesInvoiceLineId != smallLine.Id)
+            .Sum(x => x.AllocatedAmount));
+
+        CompleteInvoice(invoice, "BR01-2026-000202", 202);
+
+        var salesReturn = SalesReturn.Create("RET-ZERO-SHARE", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Return zero-share line");
+        var returnedLine = salesReturn.AddLine(invoice, smallLine.Id, 1m, 0m);
+
+        Assert.Equal(0m, returnedLine.OriginalDiscountSnapshot);
+        Assert.Equal(0.001m, returnedLine.EligibleRefundAmount);
+    }
+
+    [Fact]
+    public void AddBasketDiscount_ShouldResolveLargestRemainderTieByInvoiceLineOrderAndReturnSavedShares()
+    {
+        var invoice = SalesInvoice.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Now, Guid.NewGuid());
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-TIE-1", "أول", "First",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 0m);
+        invoice.AddLine(Guid.NewGuid(), Guid.NewGuid(), "SKU-TIE-2", "ثان", "Second",
+            "قطعة", "Piece", "PCS", 1m, 1m, 1m, 10m, 10m, 0m);
+        var lines = invoice.Lines.OrderBy(x => x.LineNumber).ToArray();
+
+        invoice.AddBasketDiscount(
+            DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1, "Tie-case basket discount",
+            0.001m, Now.AddMinutes(1), lines.Select(x => x.Id).ToArray());
+
+        var firstAllocation = Assert.Single(invoice.DiscountLineAllocations.Where(x => x.SalesInvoiceLineId == lines[0].Id));
+        var secondAllocation = Assert.Single(invoice.DiscountLineAllocations.Where(x => x.SalesInvoiceLineId == lines[1].Id));
+        Assert.Equal(0.001m, firstAllocation.AllocatedAmount);
+        Assert.Equal(0m, secondAllocation.AllocatedAmount);
+
+        CompleteInvoice(invoice, "BR01-2026-000203", 203);
+
+        var firstReturn = SalesReturn.Create("RET-TIE-FIRST", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Return first line");
+        var secondReturn = SalesReturn.Create("RET-TIE-SECOND", invoice, Guid.NewGuid(), Now.AddMinutes(5), "Return second line");
+        var first = firstReturn.AddLine(invoice, lines[0].Id, 1m, 0m);
+        var second = secondReturn.AddLine(invoice, lines[1].Id, 1m, 0m);
+
+        Assert.Equal(0.001m, first.OriginalDiscountSnapshot);
+        Assert.Equal(0m, second.OriginalDiscountSnapshot);
+        Assert.Equal(9.999m, first.EligibleRefundAmount);
+        Assert.Equal(10m, second.EligibleRefundAmount);
+    }
+
+
     [Fact]
     public void AddLine_ShouldRejectOtherInvoiceUnknownLineAndCumulativeOverReturn()
     {
