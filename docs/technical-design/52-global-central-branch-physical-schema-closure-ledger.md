@@ -45,8 +45,8 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-41-03 | Reconcile BranchEmployeeSessions dependencies in TD-14. |
 | F-42-01 | Define Central Product Catalog actor FKs and Branch projection rules. |
 | F-43-01 | **Design resolved in PR:** original Branch receipt GUID; local NO ACTION FK in Branch and separate local NO ACTION FK in Central synchronized copy. SQL Server 2025 positive/negative FK and delete-behavior evidence remains pending. |
-| F-44-01 | Complete Branch Product/ProductUnit local FK parity. |
-| F-44-02 | Enforce same-batch Product/Unit identity for balances and movement lines. |
+| F-44-01 | **Design reconciled in PR:** mandatory Branch Catalog projection FKs; Product/ProductUnit tuple matrix; StockReservationAllocations integrity columns; StocktakeLocks Product FK; StockTransferReceiptLines batch/movement-line tuple. SQL Server 2025 FK evidence pending. |
+| F-44-02 | **Design reconciled in PR:** InventoryBatches alternate key `(InventoryBatchId, ProductId, ProductUnitId)` with composite FKs from balances, movement lines and reservation allocations. SQL Server 2025 positive/negative FK evidence pending. |
 | F-45-01 | Enumerate Branch-local Pricing/Promotion FKs. |
 | F-45-03 | Define typed redemption transaction/customer source relationships. |
 | F-45-05 | Decide Central pricing actor FK versus correlation policy. |
