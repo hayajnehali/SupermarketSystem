@@ -1,7 +1,7 @@
 # TD-47 — Payments and Refunds Central/Branch Physical Audit (Batch 7)
 
 **Date:** 2026-12-05  
-**Baseline:** `master` after PR #245 merge (`8d16d5daeed42c8799c5863cba27b9908db2dc11`)  
+**Baseline:** `master` after PR #265 merge (`bf2ed776e809c9b9bcf36468ce2f3f2f19f21cdf`)  
 **Scope:** TD-13 §3.7 Payments/Refunds; TD-14 §7–§8 relationships; TD-21 logical specifications; TD-32H physical rules, FK/delete inventory and code constraints; related POS tender and cash-drawer relationships in TD-32G.  
 **Status:** Source crosswalk and targeted physical-integrity review completed; findings remain open. Not final schema approval.
 
@@ -51,19 +51,13 @@ All 15 Payments/Refunds candidate entries have an identifiable logical source. F
 
 ## 4. Findings requiring resolution
 
-### F-47-01 — PaymentMethod local FK matrix is incomplete despite the Branch projection
+### F-47-01 — PaymentMethod local FK parity — design reconciled (2026-12-05)
 
 **Severity:** High — tender/refund configuration referential-integrity ambiguity.
 
 TD-13 §3.7 defines PaymentMethods as Central-managed with an approved Branch configuration projection. TD-32H §16.3 lists PaymentTransactions.PaymentMethodId, Refunds.OriginalPaymentMethodId, Refunds.RefundPaymentMethodId and RefundMethodExceptionDecisions.ApprovedRefundMethodId as references for which exact local FK tuples are not defined. TD-32G §18.2 also leaves SalePaymentAllocations.PaymentMethodId as a logical reference unless a same-database table is explicitly mapped. The same ambiguity applies to RefundMethodExceptionRequests.OriginalPaymentMethodId/RequestedRefundMethodId.
 
-**Required reconciliation:** define the exact local NO ACTION FKs wherever PaymentMethods is physically persisted:
-- Branch PaymentTransactions.PaymentMethodId and SalePaymentAllocations.PaymentMethodId → Branch PaymentMethods.
-- Central PaymentTransactions.PaymentMethodId and Central Refunds original/refund method IDs → Central PaymentMethods.
-- Branch Refunds original/refund method IDs and Branch refund-method exception request method IDs → Branch PaymentMethods.
-- Central RefundMethodExceptionDecisions.ApprovedRefundMethodId and Central exception request copy method IDs → Central PaymentMethods.
-
-Keep PaymentMethods.ProviderAccountId on Branch as a Central provider-account correlation unless a local provider-account projection is explicitly approved. Do not create a Branch FK to Central PaymentProviderAccounts.
+**Disposition — design reconciled (2026-12-05):** TD-32H §16.1–§16.2 and TD-32G §18.1–§18.2 now enumerate the exact same-database method relationships. Central `PaymentTransactions.PaymentMethodId`, Central-owned `Refunds.OriginalPaymentMethodId` / `RefundPaymentMethodId`, the Central review copy's two `RefundMethodExceptionRequests` method roles and nullable `RefundMethodExceptionDecisions.ApprovedRefundMethodId` reference Central `payments.PaymentMethods(PaymentMethodId)` with NO ACTION. Branch POS `PaymentTransactions.PaymentMethodId`, POS-owned `Refunds` method roles, Branch-origin `RefundMethodExceptionRequests` method roles and `SalePaymentAllocations.PaymentMethodId` reference the approved Branch `payments.PaymentMethods(PaymentMethodId)` projection with NO ACTION. The Central synchronized `SalePaymentAllocations` history copy uses the corresponding Central-local FK to Central `PaymentMethods`. All use the existing stable `PaymentMethodId`; no column/table or cross-database FK is added. Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation only. SQL Server 2025 positive/negative FK, nullability and NO ACTION delete tests remain pending.
 
 ### F-47-02 — Payment and refund source IDs need a complete typed relationship contract
 
@@ -153,7 +147,8 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 
 - TD-13 Payments/Refunds source crosswalk: **15/15 located**.
 - First-release physical scope: **14 tables; RefundAttempts remains excluded proposal-only**.
-- F-47-01 through F-47-07: **open; no schema shape changed by this audit**.
+- F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
+- F-47-02 through F-47-07: **open; no schema shape changed by this audit**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
-Next audit batch should cover Online Orders, Cart and Fulfillment using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
+Next Payments/Refunds audit item is F-47-02: close the typed PaymentTransactions/Refunds/RefundLines source mapping and exact channel-specific local-FK versus transactional-validation contract. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
