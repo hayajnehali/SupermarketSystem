@@ -48,7 +48,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-44-01 | **Design reconciled:** mandatory Branch Product/ProductUnit projection FKs enumerated for batches, balances, movement lines, reservations (base and commercial units), reservation allocations, transfer receipt lines, stock-increase requests and stocktake locks. SQL Server 2025 evidence pending. |
 | F-44-02 | **Design reconciled:** InventoryBatches alternate key `(InventoryBatchId, ProductId, ProductUnitId)` with composite dependent FKs for balances/movement lines; reservation allocations add Product/Unit helper columns and composite reservation/batch FKs; transfer receipt lines use an exact batch tuple FK. SQL Server 2025 evidence pending. |
 | F-45-01 | **Design reconciled in PR:** Branch-local NO ACTION FK matrix for pricing/promotion/catalogue/coupon/redemption/quota projections; no cross-database FK. SQL Server 2025 evidence pending. |
-| F-45-03 | Define typed redemption transaction/customer source relationships. |
+| F-45-03 | **Design reconciled in PR:** POSInvoice and OnlineOrder closed source map; Central CustomerId FKs and Branch correlation rules; TransactionType included in unique redemption indexes. SQL Server 2025 evidence pending. |
 | F-45-05 | Decide Central pricing actor FK versus correlation policy. |
 | F-46-01 | Add/decide local inventory FKs for SalesReturnDispositions movement/quarantine/disposal references. |
 | F-46-02 | Complete Central POS history-projection FK tuples. |
