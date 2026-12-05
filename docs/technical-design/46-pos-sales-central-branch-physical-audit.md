@@ -81,7 +81,7 @@ Application validation must still prove that each referenced movement, quarantin
 
 **Disposition — design reconciled (2026-12-05):** TD-32G §19 now enumerates the Central-local NO ACTION projection FK matrix for shifts/drawers, invoices and lines, discounts and invoice-scoped discount allocations, batch/component issues, payment allocations, cancellation requests, returns/return children, inspections/dispositions, inventory movement/quarantine/disposal projections and exchange links. Each relationship uses `(SourceBranchId, original Branch parent GUID)` → `(SourceBranchId, SourceRecordId)`; Central-generated projection PKs are never confused with Branch source identifiers. Invoice-scoped alternate keys on the Central discount and invoice-line projections make each basket-discount allocation resolve to both principals under the same invoice and Branch.
 
-No new column or table is introduced. The source Branch identity is bound into every tuple; there are no cross-database FKs. F-46-05 still owns the additional same-product/unit and exact original invoice-line provenance constraints, and F-46-06 still owns SalePaymentAllocations payment/method references. SQL Server 2025 positive/negative FK, wrong-Branch, replay and NO ACTION evidence remains pending; closure is design-level only.
+No new column or table is introduced. The source Branch identity is bound into every tuple; there are no cross-database FKs. F-46-05 still owns the additional same-product/unit and exact original invoice-line provenance constraints. F-46-06 remains open only for the Branch-local SalePaymentAllocations.PaymentTransactionId FK; PaymentMethodId local-FK parity is reconciled separately under F-47-01. SQL Server 2025 positive/negative FK, wrong-Branch, replay and NO ACTION evidence remains pending; closure is design-level only.
 
 ### F-46-03 — Several row-local POS/return CHECK predicates have no stable names
 
@@ -113,13 +113,13 @@ TD-20 §5.6 gives SalesInvoiceBatchIssues separate SalesInvoiceLineId and Invent
 
 **Required reconciliation:** define exact same-product/unit batch keys for normal and composite sale issues, using composite alternate keys/FKs or a strict transaction-only validation boundary where a relational tuple cannot be represented without approved integrity columns. For return allocations, enforce or transactionally validate that the selected original batch issue belongs to the exact original invoice line on the return line. Align the design with TD-44's open InventoryBatch tuple finding; never allow a batch from a different product/unit or invoice line to be consumed or returned.
 
-### F-46-06 — SalePaymentAllocations payment/method references need a final Branch-local FK matrix
+### F-46-06 — SalePaymentAllocations.PaymentTransactionId needs a Branch-local FK
 
 **Severity:** Medium — tender evidence integrity.
 
-TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID and PaymentMethodId as an approved payment-method GUID/projection. TD-32G §18.2 explicitly leaves both identifiers outside the enumerated FK matrix. TD-21/TD-32H define POS PaymentTransactions in Branch and an approved Branch projection of PaymentMethods, but the exact local key tuples and NO ACTION behavior are not reconciled in the POS physical matrix.
+TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID. TD-32G §18.2 leaves it outside the enumerated FK matrix, although POS PaymentTransactions are Branch-authoritative in the same database. PaymentMethodId is a separate method-configuration reference; its Branch and Central projection FK parity is now reconciled under TD-47 F-47-01 and TD-32G §18.1–§18.2.
 
-**Required reconciliation:** enumerate a Branch-local NO ACTION FK from SalePaymentAllocations.PaymentTransactionId to the POS PaymentTransactions row when both are persisted in the same Branch database. For PaymentMethodId, define the exact local FK to the approved Branch PaymentMethods projection where that row is persisted, or document a correlation-only exception and its validation boundary. Provider-account and Central-only configuration identifiers remain correlations; no cross-database FK is introduced.
+**Required reconciliation:** enumerate a nullable Branch-local NO ACTION FK from `SalePaymentAllocations.PaymentTransactionId` to `payments.PaymentTransactions(PaymentTransactionId)` when a tender transaction exists in the same Branch database. Cash allocations may keep PaymentTransactionId NULL under the approved cash-only contract. PaymentMethodId is reconciled under F-47-01 and must not be reopened here. Provider-account and Central-only configuration identifiers remain correlations; no cross-database FK is introduced.
 
 ## 5. Additional evidence gates
 
@@ -132,7 +132,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID 
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
-- F-46-03 through F-46-06: **open**.
+- F-46-03 through F-46-05: **open**.
+- F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
@@ -141,7 +142,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID 
 - TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
 - F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
-- F-46-03 through F-46-06: **open**.
+- F-46-03 through F-46-05: **open**.
+- F-46-06: **open only for SalePaymentAllocations.PaymentTransactionId; PaymentMethodId is design reconciled under F-47-01**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Payments and Refunds using TD-13 §3.7, TD-14 §7–§8, TD-21 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
