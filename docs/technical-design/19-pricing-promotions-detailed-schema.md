@@ -283,6 +283,15 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 | OperationId | uniqueidentifier | No | Idempotency key |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Typed transaction source contract — applies to both redemption tables**
+
+- `TransactionType=POSInvoice` (code 1 in the separate Promotion/Coupon redemption type catalogues): `TransactionId` identifies `sales.SalesInvoices.SalesInvoiceId`. For `PromotionRedemptions`, a non-null `TransactionLineId` identifies `sales.SalesInvoiceLines.SalesInvoiceLineId` and must belong to that exact invoice. The Branch invoice is authoritative; Central validates the synchronized immutable invoice/header-line copy before accepting the event.
+- `TransactionType=OnlineOrder` (code 2 in the separate Promotion/Coupon redemption type catalogues): `TransactionId` identifies `online.Orders.OrderId`. For `PromotionRedemptions`, a non-null `TransactionLineId` identifies `online.OrderLines.OrderLineId` and must belong to that exact order. Online orders and online redemptions originate in Central; Branch assigned-order projections do not originate or independently reapply an OnlineOrder redemption.
+- `CouponRedemptions` uses the same TransactionType-to-header mapping but has no TransactionLineId. The Promotion and Coupon redemption type catalogues remain separate stable code contracts; do not merge or renumber them.
+- `CustomerId` is nullable for POSInvoice and, when supplied, must equal the invoice's CustomerId. It is required for OnlineOrder and must equal `online.Orders.CustomerId`. Central enforces an optional local FK from each redemption CustomerId to `crm.Customers.CustomerId`; Branch keeps CustomerId as a Central-owned GUID correlation and validates it against the local invoice snapshot when present. No Branch CRM FK is introduced.
+- `BranchId` on POS-originated rows is trusted source context: Branch identity is supplied by the local database/operation context and Central derives the synchronized value from the authenticated Branch sync envelope. For OnlineOrder it must agree with the order's assigned BranchId when populated. It is not a cross-database FK.
+- Validate the closed TransactionType map, exact source header, optional same-header line, CustomerId and Branch context atomically with redemption insertion. Reject unknown TransactionType values, missing source rows, mismatched lines/customers/branches and unsupported source combinations. `TransactionId` and `TransactionLineId` remain typed GUID correlations, not generic SQL FKs to unrelated tables.
+
 **Constraints and indexes**
 - Promotion → PromotionConditions, PromotionRewards, PromotionRedemptions and PromotionUsageQuotas is 1:N.
 - Coupon → CouponRedemptions and CouponUsageQuotas is 1:N.
