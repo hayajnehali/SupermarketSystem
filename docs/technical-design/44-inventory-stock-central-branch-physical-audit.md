@@ -87,25 +87,46 @@ The exact per-table matrix is in TD-32E §12 and the logical relationship map TD
 
 The logical/physical contracts are reconciled across TD-18 §§4–9, TD-32E §§7/12, TD-32L §§3/5/10.5 and TD-32M §5. SQL Server 2025 positive/negative composite-FK and delete-behavior tests remain pending. This is design-level closure only; no EF Core/DDL/migration is authorized.
 
-### F-44-03 — Several row-local stock predicates lack stable CHECK names
+### F-44-03 — Stable names for row-local stock predicates
 
 **Severity:** Medium — physical mapping and source-manifest traceability gap.
 
-TD-26 §2 defines stable CHECK naming and §7 requires row-local database checks where possible. The Inventory specifications state these row-local predicates without assigning deterministic names in TD-18/TD-32E/TD-32M:
+**Disposition — design reconciled (2026-12-05):** TD-32E defines 14 Branch row-local quantity CHECKs, TD-32L defines 13 Central projection CHECKs, and TD-32M defines two Central stocktake-snapshot CHECKs. The same logical constraint names are used for Branch/Central copies of the same table. Exact predicates and owning database scopes are recorded in those physical documents and TD-36/TD-37.
 
-- InventoryBatches.OriginalQuantity > 0 and UnitCost >= 0.
-- InventoryBalances: all quantity buckets >= 0 and Reserved + Quarantined + OtherUnavailable <= OnHand.
-- InventoryMovementLines.Quantity > 0.
-- StockReservation requested/base-unit quantity and conversion-factor positivity/equation checks.
-- StockReservationAllocations.AllocatedQuantity > 0.
-- StocktakeScopeLineBatchSnapshots quantity buckets >= 0 and UnitCostSnapshot >= 0.
-- InventoryQuarantines.Quantity > 0.
-- InventoryDisposalRequestLines.RequestedQuantity > 0 and InventoryDisposalLines.DisposedQuantity > 0.
-- StockIncreaseRequests.RequestedQuantity > 0.
+**Named constraints:**
+- Branch: `CK_InventoryBatches_OriginalQuantity_Positive` — `OriginalQuantity > 0`.
+- Branch: `CK_InventoryBatches_UnitCost_NonNegative` — `UnitCost >= 0`.
+- Branch: `CK_InventoryBalances_QuantityBuckets_NonNegative` — `OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0`.
+- Branch: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — `ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity`.
+- Branch: `CK_InventoryMovementLines_Quantity_Positive` — `Quantity > 0`.
+- Branch: `CK_StockReservations_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Branch: `CK_StockReservations_Quantity_Positive` — `Quantity > 0`.
+- Branch: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — `BaseUnitConversionFactorSnapshot > 0`.
+- Branch: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — `Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3)`.
+- Branch: `CK_StockReservationAllocations_AllocatedQuantity_Positive` — `AllocatedQuantity > 0`.
+- Branch: `CK_InventoryQuarantines_Quantity_Positive` — `Quantity > 0`.
+- Branch: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Branch: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — `DisposedQuantity > 0`.
+- Branch: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Central: `CK_InventoryBatches_OriginalQuantity_Positive` — `OriginalQuantity > 0`.
+- Central: `CK_InventoryBatches_UnitCost_NonNegative` — `UnitCost >= 0`.
+- Central: `CK_InventoryBalances_QuantityBuckets_NonNegative` — `OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0`.
+- Central: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — `ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity`.
+- Central: `CK_InventoryMovementLines_Quantity_Positive` — `Quantity > 0`.
+- Central: `CK_StockReservations_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Central: `CK_StockReservations_Quantity_Positive` — `Quantity > 0`.
+- Central: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — `BaseUnitConversionFactorSnapshot > 0`.
+- Central: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — `Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3)`.
+- Central: `CK_InventoryQuarantines_Quantity_Positive` — `Quantity > 0`.
+- Central: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Central: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — `DisposedQuantity > 0`.
+- Central: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — `RequestedQuantity > 0`.
+- Central: `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` — `OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0`.
+- Central: `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` — `UnitCostSnapshot >= 0`.
 
-Aggregate/temporal rules such as allocation sums, lock-scope overlap, reservation availability and cumulative disposal/return caps remain transactional; they must not be misrepresented as row-local CHECKs.
+Aggregate reservation sums, availability, disposal caps, stocktake totals, cumulative execution and lock-scope overlap remain transaction/concurrency invariants; they are not misrepresented as row-local CHECKs.
 
-**Required reconciliation:** assign stable names and exact predicates for the row-local checks, state which definitions apply independently in Branch and Central projections, and add them to TD-36/TD-37. Keep transaction-only invariants in their explicit concurrency contracts and integration-test matrix.
+SQL Server 2025 positive/negative tests for every named predicate and both database scopes remain pending. This is design-level closure only.
 
 ## 5. Additional evidence gates
 
@@ -121,7 +142,7 @@ Aggregate/temporal rules such as allocation sums, lock-scope overlap, reservatio
 - TD-13 Inventory/Stock source crosswalk: **36/36 located**.
 - Branch/Central authority and stock lifecycle: **documented at source level; SQL/runtime proof pending**.
 - F-44-01 and F-44-02: **design reconciled; SQL Server 2025 composite-FK evidence pending**.
-- F-44-03: **open**.
+- F-44-03: **design reconciled; SQL Server 2025 positive/negative CHECK evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Pricing, Promotions and Coupons using TD-13 §3.5, TD-14 §6, TD-19 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
