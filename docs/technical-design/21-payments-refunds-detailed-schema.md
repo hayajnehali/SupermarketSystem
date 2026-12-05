@@ -271,14 +271,14 @@ This child table is the authoritative persisted mapping between one refund aggre
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and allocation rules**
-- Enforce one allocation per Refund and stable source-tender identity tuple; the exact Central Branch-scoped unique/alternate-key columns are deferred to F-47-02.
+- Enforce one allocation per Refund and stable source-tender identity tuple: Central unique `(SourceBranchId, RefundId, OriginalPaymentTransactionId)`; Branch unique `(RefundId, OriginalPaymentTransactionId)`.
 - Index OriginalPaymentTransactionId for cumulative cap checks. Central's `(SourceBranchId, OriginalPaymentTransactionId)` FK targets the PaymentTransactions alternate key `(SourceBranchId, SourceRecordId)`; Branch uses the local single-column FK.
 - `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` enforces AllocatedRefundAmount > 0.
 - The sum of AllocatedRefundAmount for a RefundId must equal the parent RefundAmount exactly at the currency precision; the sum of successful allocations across all refunds must never exceed each original PaymentTransaction's successful paid amount.
 - Allocation is proportional to the original successful tender amounts. For JOD (three decimal places), calculate rounded-down proportional shares first, then distribute any remaining 0.001 JOD units in a deterministic stable order by (SourceBranchId where applicable, OriginalPaymentTransactionId), skipping tenders with no remaining refundable capacity. Reject if the requested refund cannot be fully allocated without exceeding a tender cap.
 - Every allocation must reference a successful original tender in the same invoice/order payment set, with matching currency. Validate this cross-row/source invariant transactionally; do not model it as a row-local CHECK.
 - RefundLines continue to allocate by source invoice/order/return line. They are independent of tender allocations; their totals must separately equal RefundAmount when line allocation applies.
-- RefundTenderAllocations exists only alongside its owning Refunds authority: Branch for POS and Central for Online; Central synchronized POS history carries Branch source identity and must use the exact source/projection key decided under F-47-02.
+- RefundTenderAllocations exists only alongside its owning Refunds authority: Branch for POS and Central for Central-owned online authority plus synchronized POS history. Central uses SourceBranchId/SourceRecordId and the composite FKs defined in TD-32H §17.3; Branch uses local single-column FKs.
 - The aggregate and all tender-allocation rows are inserted/updated atomically under the refund idempotency key and the invoice/tender concurrency controls.
 
 **First-release source boundary:** `OnlineOrderReturn=2` remains a reserved registry value only. No OnlineOrderReturn Refund may be created until an owner-approved `OrderReturns` / `OrderReturnLines` source model, fulfillment/handover rules and Central/Branch projection contract are added. Do not substitute `online.Orders`, `OrderCancellationRequests`, POS `SalesReturns` or invoice lines for that missing return aggregate.
