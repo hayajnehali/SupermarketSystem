@@ -91,7 +91,9 @@ TD-19 describes row-local predicates without stable constraint names, while TD-3
 - Coupons.ValidToUtc > ValidFromUtc, MinimumOrderAmount is non-negative, and optional usage limits are positive.
 - PromotionUsageQuotas/CouponUsageQuotas allocated/consumed bounds and valid date range.
 
-**Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add all named checks to TD-36/TD-37. Keep quota aggregate caps, overlapping validity checks and promotion-type-specific operator compatibility in their explicit transactional/Application validation contracts; do not misrepresent them as row-local CHECKs.
+**Disposition — design reconciled (2026-12-05):** TD-32F §14 now defines 22 deterministic `CK_{Table}_{Rule}` constraints with exact predicates for version/effective periods, non-negative prices and reward values, promotion limits/condition thresholds, redemption amounts/quantities, coupon limits and quota bounds/validity. The same predicates apply to each Central and approved Branch copy where the table is persisted. TD-36 and TD-37 now index all 22 exact source lines. Aggregate quota caps, cross-row effective-period overlap, reward/condition type compatibility and redemption/idempotency invariants remain Application/transaction rules, not row-local CHECKs. No columns or tables were added.
+
+SQL Server 2025 positive/negative CHECK tests for all 22 constraints remain pending; this closes the naming/design gap only.
 
 ### F-45-05 — Central pricing actor columns lack an explicit FK/correlation policy
 
@@ -118,7 +120,8 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 - F-45-01: **design reconciled; SQL Server 2025 local-FK/delete-behavior evidence pending**.
 - F-45-02: **design reconciled; SQL Server 2025 bootstrap/activation/concurrency evidence pending**.
 - F-45-03: **design reconciled; SQL Server 2025 FK/unique-index and source-validation evidence pending**.
-- F-45-04 and F-45-05: **open**.
+- F-45-04: **design reconciled; SQL Server 2025 CHECK evidence pending**.
+- F-45-05: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
