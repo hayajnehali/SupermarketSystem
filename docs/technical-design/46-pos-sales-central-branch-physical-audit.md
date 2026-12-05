@@ -79,9 +79,9 @@ Application validation must still prove that each referenced movement, quarantin
 
 **Severity:** High — Central history integrity and source-projection ambiguity.
 
-TD-32G §8 lists Central synchronized projections for the Branch-owned POS/Sales tables, including SalesInvoiceDiscountLineAllocations. TD-32G §18.2 explicitly says the remaining Central projection tuple audit stays open and prohibits inferring Central projection FKs from Branch source relationships.
+**Disposition — design reconciled (2026-12-05):** TD-32G §19 now enumerates the Central-local NO ACTION projection FK matrix for shifts/drawers, invoices and lines, discounts and invoice-scoped discount allocations, batch/component issues, payment allocations, cancellation requests, returns/return children, inspections/dispositions, inventory movement/quarantine/disposal projections and exchange links. Each relationship uses `(SourceBranchId, original Branch parent GUID)` → `(SourceBranchId, SourceRecordId)`; Central-generated projection PKs are never confused with Branch source identifiers. Invoice-scoped alternate keys on the Central discount and invoice-line projections make each basket-discount allocation resolve to both principals under the same invoice and Branch.
 
-**Required reconciliation:** enumerate each Central projected dependent/principal pair, exact alternate-key tuple, SourceBranchId scope and NO ACTION delete action. At minimum reconcile invoice → lines, invoice/discount/line → discount allocations, invoice → batch issues/component issues, return → lines/allocations/inspections/dispositions, and source Branch identities. The Central projection of SalesInvoiceDiscountLineAllocations must prove that both the discount and line belong to the same Central invoice and source Branch. Do not copy a Branch FK blindly where the Central projection uses a different generated key.
+No new column or table is introduced. The source Branch identity is bound into every tuple; there are no cross-database FKs. F-46-05 still owns the additional same-product/unit and exact original invoice-line provenance constraints, and F-46-06 still owns SalePaymentAllocations payment/method references. SQL Server 2025 positive/negative FK, wrong-Branch, replay and NO ACTION evidence remains pending; closure is design-level only.
 
 ### F-46-03 — Several row-local POS/return CHECK predicates have no stable names
 
@@ -131,7 +131,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID 
 - Verify return calculations use immutable saved discount allocations after promotion/price/catalogue changes.
 - Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
-- F-46-02 through F-46-06: **open**.
+- F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
+- F-46-03 through F-46-06: **open**.
 - Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
@@ -139,7 +140,8 @@ TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID 
 - TD-13 POS/Sales source inventory: 23 entries were present; the missing approved allocation table has been added, yielding 24 explicit entries.
 - TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
 - F-46-01: **design reconciled; SQL Server 2025 local-FK and Central request-projection FK evidence pending**.
-- F-46-02 through F-46-06: **open**.
+- F-46-02: **design reconciled; SQL Server 2025 projection-FK and wrong-Branch evidence pending**.
+- F-46-03 through F-46-06: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Payments and Refunds using TD-13 §3.7, TD-14 §7–§8, TD-21 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
