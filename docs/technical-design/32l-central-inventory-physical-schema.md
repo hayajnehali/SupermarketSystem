@@ -36,7 +36,7 @@ The following tables exist in both databases under the same logical names where 
 
 ### 3.1 inventory.InventoryBatches — Branch authority; Central projection
 
-Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` preserves the Branch `InventoryBatchId` GUID; it is not reused as the Central PK. This permits identical source GUIDs from different Branch databases without collision. Add alternate keys `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)` and `(CentralInventoryBatchId, ProductId, ProductUnitId)` so dependent projections enforce same-Branch and batch/product/unit consistency. The third key supports the Central StockTransferLines composite FK described in §5.2; same-Branch validation remains against the parent transfer's SourceBranchId.
+Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` preserves the Branch `InventoryBatchId` GUID; it is not reused as the Central PK. This permits identical source GUIDs from different Branch databases without collision. Add alternate keys `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`, `(CentralInventoryBatchId, ProductId, ProductUnitId)` and `(SourceBranchId, SourceRecordId, ProductId, ProductUnitId)` so dependent projections enforce same-Branch and batch/product/unit consistency. The last key supports F-46-05 Central POS batch/component projection FKs that preserve original Branch batch GUIDs. The third key supports the Central StockTransferLines composite FK described in §5.2; same-Branch validation remains against the parent transfer's SourceBranchId.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
