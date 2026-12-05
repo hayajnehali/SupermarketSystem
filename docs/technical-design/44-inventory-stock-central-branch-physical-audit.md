@@ -71,39 +71,21 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 
 ## 4. Findings requiring resolution
 
-### F-44-01 — Branch inventory Product/ProductUnit FK parity is explicitly incomplete
+### F-44-01 — Branch inventory Product/ProductUnit FK parity
 
 **Severity:** High — referential-integrity gap across the Branch stock ledger.
 
-TD-13 §3.2 places read-only Product Catalog projections in Branch databases. TD-32B §2.3.1 and TD-32K §8 require the Branch `catalog.ProductUnits` alternate key `(ProductId, ProductUnitId)`. However:
+**Disposition — design reconciled (2026-12-05):** Branch Product Catalog projections are mandatory for every Branch database. All inventory tables that store ProductId/ProductUnitId now have explicit local NO ACTION FKs. ProductId references local catalog.Products; `(ProductId, ProductUnitId)` references the Branch ProductUnits alternate key. StockReservations also validates RequestedProductUnitId as a ProductUnit of the same Product. StocktakeLocks.ProductId is a local Product FK; Central stocktake/session/line GUIDs remain correlations.
 
-- TD-18 §4.1 says InventoryBatches.ProductId/ProductUnitId have local FKs only “if” a local catalogue projection exists.
-- TD-18 §4.2 lists InventoryBalances FKs to WarehouseLocations and InventoryBatches, but does not define the Product/ProductUnit composite FK or a same-batch tuple FK.
-- TD-18 §5.2 stores ProductId, ProductUnitId and InventoryBatchId and requires a valid batch/unit/product relationship, but only describes the InventoryBatchId FK.
-- TD-18 §6.1 stores both the inventory base ProductUnitId and commercial RequestedProductUnitId without an explicit complete Branch-local ProductUnit FK matrix.
-- TD-18 §9.6 stores ProductId/ProductUnitId on StockIncreaseRequests without an explicit Branch-local catalogue FK tuple.
-- TD-32E §12.1 explicitly says the exact per-table presence and composite alternate-key parity of Product/ProductUnit projection FKs remains part of the final package audit.
+The exact per-table matrix is in TD-32E §12 and the logical relationship map TD-14 §5. StockTransferReceiptLines now carries ProductId/ProductUnitId from the authorized transfer line. No cross-database FK is introduced.
 
-The Branch catalogue projections are already in the approved inventory; the “if a projection exists” condition therefore needs to be reconciled to the actual Branch schema rather than left conditional.
-
-**Required reconciliation:** enumerate every Branch inventory table that stores ProductId, ProductUnitId, RequestedProductUnitId or ProductCategoryId and specify its local FK(s). At minimum, decide and document:
-
-- InventoryBatches → local Products(ProductId) and ProductUnits(ProductId, ProductUnitId).
-- InventoryBalances → local Product/ProductUnit and an exact batch tuple FK.
-- InventoryMovementLines → local Product/ProductUnit and an exact batch tuple FK.
-- StockReservations → local Product/ProductUnit for both base and requested commercial units, while retaining Central order-line GUID correlation without cross-database FK.
-- StockIncreaseRequests and StockTransferReceiptLines → local Product/ProductUnit tuple FKs.
-- StocktakeLocks → whether ProductId is a local Product FK or a deliberate Central scope correlation.
-
-Also define an InventoryBatches alternate key `(InventoryBatchId, ProductId, ProductUnitId)` if used by InventoryBalances and InventoryMovementLines. This prevents a balance or movement line from pairing one batch with a different product/unit. Align TD-18, TD-32E §7/§12, TD-32L and TD-14. Do not add any cross-database FK.
-
-### F-44-02 — Same-batch Product/Unit identity is not explicit for Branch balances and movement lines
+### F-44-02 — Same-batch Product/Unit identity for Branch stock rows
 
 **Severity:** High — stock-ledger correctness risk.
 
-TD-18 §4.2 defines InventoryBalances with InventoryBatchId, ProductId and ProductUnitId but only a separate FK to InventoryBatches. TD-18 §5.2 similarly defines InventoryMovementLines with InventoryBatchId, ProductId and ProductUnitId and states that the relationship must be valid, without naming a composite FK to prove that the selected batch belongs to that exact ProductId/ProductUnitId tuple. TD-32E §12 lists only the single-column InventoryBatchId FKs for these tables.
+**Disposition — design reconciled (2026-12-05):** Branch InventoryBatches exposes alternate key `AK_InventoryBatches_Batch_Product_Unit` on `(InventoryBatchId, ProductId, ProductUnitId)`. InventoryBalances and InventoryMovementLines reference that exact tuple, not InventoryBatchId alone. StockReservationAllocations adds ProductId/ProductUnitId helper columns and composite FKs to both the matching StockReservations tuple and InventoryBatches tuple, so an allocation cannot reserve a batch belonging to another product/unit. StockTransferReceiptLines uses a composite FK to the exact destination InventoryBatch/Product/Unit tuple. Its source receipt identity remains a unique filtered correlation; no reverse FK is added, avoiding a circular dependency.
 
-**Required reconciliation:** explicitly decide the database-enforced tuple. The recommended Branch-local key is an alternate key on InventoryBatches `(InventoryBatchId, ProductId, ProductUnitId)`, referenced by composite FKs from InventoryBalances and InventoryMovementLines. Confirm whether the same tuple must also be enforced in any other Branch dependent table. Preserve the existing receipt-line and transfer-installment provenance keys; this is an additional consistency relationship, not a replacement.
+The logical/physical contracts are reconciled across TD-18 §§4–9, TD-32E §§7/12, TD-32L §§3/5/10.5 and TD-32M §5. SQL Server 2025 positive/negative composite-FK and delete-behavior tests remain pending. This is design-level closure only; no EF Core/DDL/migration is authorized.
 
 ### F-44-03 — Several row-local stock predicates lack stable CHECK names
 
@@ -138,7 +120,8 @@ Aggregate/temporal rules such as allocation sums, lock-scope overlap, reservatio
 
 - TD-13 Inventory/Stock source crosswalk: **36/36 located**.
 - Branch/Central authority and stock lifecycle: **documented at source level; SQL/runtime proof pending**.
-- F-44-01 through F-44-03: **open; no schema shape changed by this audit**.
+- F-44-01 and F-44-02: **design reconciled; SQL Server 2025 composite-FK evidence pending**.
+- F-44-03: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Pricing, Promotions and Coupons using TD-13 §3.5, TD-14 §6, TD-19 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
