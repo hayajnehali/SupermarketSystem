@@ -44,7 +44,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-41-01 | Define same-snapshot BranchEmployeeSessions employee/device FKs. |
 | F-41-03 | Reconcile BranchEmployeeSessions dependencies in TD-14. |
 | F-42-01 | Define Central Product Catalog actor FKs and Branch projection rules. |
-| F-43-01 | Resolve SupplierReturns.PurchaseReceiptId ownership and Branch/Central FK boundary. |
+| F-43-01 | **Design resolved in PR:** original Branch receipt GUID; local NO ACTION FK in Branch and separate local NO ACTION FK in Central synchronized copy. SQL Server 2025 positive/negative FK and delete-behavior evidence remains pending. |
 | F-44-01 | Complete Branch Product/ProductUnit local FK parity. |
 | F-44-02 | Enforce same-batch Product/Unit identity for balances and movement lines. |
 | F-45-01 | Enumerate Branch-local Pricing/Promotion FKs. |
