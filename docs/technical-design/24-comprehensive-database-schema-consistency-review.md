@@ -1200,3 +1200,14 @@ The eleven batch counts reconcile exactly: 20 Identity/Access, 15 Product Catalo
 Source crosswalk completion does not mean physical schema approval. SQL Server 2025 execution evidence and explicit Central/Branch owner sign-off are still missing. EF Core entities, DbContexts, DDL and migrations remain blocked until the 50 findings are resolved or explicitly accepted as documented exceptions and the final approval gates pass.
 
 See [TD-52 — Global Central/Branch Physical Schema Closure Ledger](52-global-central-branch-physical-schema-closure-ledger.md) for the complete 48-finding register, recommended resolution policy and EF Core readiness gate.
+
+
+## 14.29 FK and composite-key closure decision proposal — 2026-12-05
+
+TD-53 proposes a consistent disposition for the **28 FK/composite-key/typed-source findings** in TD-52 workstream A. The recommendations apply the approved Central/Branch boundary: same-database relationships use explicit local NO ACTION FKs and composite alternate keys where needed; cross-database relationships remain typed GUID correlations validated by the owning transaction/worker; Central user actors are mapped to auth.Users only when guaranteed to be Central users; Branch employee actors are validated through Branch access/session snapshots.
+
+TD-53 identifies the schema-shape additions that require explicit owner approval before any physical document is changed, including POS batch product/unit lineage, return batch original-line identity, LoyaltyPointLotAllocations.LoyaltyAccountId, CashDepositLines.SourceBranchId, and any missing Order/Branch/Customer tuple columns. It also records shared dependencies so Product/Inventory, POS/Payments and Loyalty source mappings do not define competing keys.
+
+This is a decision proposal only: no table, column, FK, unique index, CHECK, DDL, EF Core entity or migration is changed by TD-53. The owner must approve the target policy and each schema-shape addition before implementation PRs begin.
+
+See [TD-53 — Central/Branch FK and Composite-Key Closure Decision Proposal](53-fk-composite-key-closure-decision-proposal.md). All 50 TD-52 findings remain open; SQL Server 2025 evidence and final Central/Branch physical sign-off remain mandatory before EF Core.
