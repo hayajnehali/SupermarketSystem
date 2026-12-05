@@ -509,7 +509,7 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 | Quantity | decimal(18,3) | No | Positive disposition quantity |
 | InventoryMovementId | uniqueidentifier | Yes | Local inventory movement GUID when posted |
 | InventoryQuarantineId | uniqueidentifier | Yes | Local quarantine GUID when quarantined |
-| InventoryDisposalRequestId | uniqueidentifier | Yes | Central disposal request GUID when submitted |
+| InventoryDisposalRequestId | uniqueidentifier | Yes | Original Branch-generated `inventory.InventoryDisposalRequests.InventoryDisposalRequestId`, preserved unchanged in the Central synchronized history copy; NULL when no disposal request was submitted |
 | DecidedByEmployeeId | uniqueidentifier | No | Authorized verifier/actor |
 | DispositionAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
