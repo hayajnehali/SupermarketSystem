@@ -1016,3 +1016,18 @@ The batch identified three open items before whole-package sign-off:
 See [TD-41 — Central Identity and Branch Access Physical Audit](41-central-identity-branch-access-physical-audit.md) for the table crosswalk, source references, findings and evidence boundaries.
 
 No FK, column, index, CHECK, or lifecycle behavior was changed by this audit. The findings remain open pending an explicit design decision and cross-document reconciliation. SQL Server 2025 evidence, the remaining 206 inventory entries, whole-package Central/Branch sign-off, and security/legal evidence remain outstanding. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.18 Product Catalog Central/Branch physical audit — 2026-12-05
+
+TD-42 records the second bounded batch of the final 226-table audit: all 15 Product Catalog entries in TD-13 §3.2 have detailed table specifications in TD-16, with physical refinements in TD-32B and bilingual projection rules in TD-32K. This is source crosswalk coverage, not final field-level approval or SQL Server execution evidence.
+
+The batch identified three open items:
+
+1. **Actor references:** TD-16 identifies nine Central actor columns across ProductCategories, Products, ProductBranchAvailability, ProductBarcodes, ProductMedia and ProductRequestDecisions, but TD-14 §3 and TD-32B §14 do not explicitly define their Central auth.Users FK and Branch correlation/projection treatment.
+2. **Unnamed row-local CHECKs:** several Product Catalog invariants and optional localized-pair checks have predicates but no stable constraint names. Reconcile them with TD-26 naming rules and add the named predicates to TD-36/TD-37.
+3. **Structured request payload:** TD-16 ProductRequestLines.ProposedAdditionalInfo is described as structured data without an explicit encoding, schema version, size limit or strict validation contract. Clarify whether it is JSON and apply TD-26 §5 if so.
+
+See [TD-42 — Product Catalog Central/Branch Physical Audit](42-product-catalog-central-branch-physical-audit.md) for the 15-table crosswalk, confirmed design reconciliations, exact source references and evidence gates.
+
+No physical schema shape was changed by this audit. The 15/15 result does not close the remaining 191 inventory entries, SQL Server 2025 verification, security/object-storage evidence or explicit whole-package Central/Branch sign-off. EF Core, DbContexts, DDL and migrations remain blocked.
