@@ -214,6 +214,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints and indexes**
 - Enforce `CK_PaymentProviderEvents_PayloadFormat_Code` (`PayloadFormat IN ('JSON','XML','TEXT')`) and `CK_PaymentProviderEvents_SanitizedPayload_Representation` (SanitizedPayload is NULL or DATALENGTH <= 65,536 bytes; when PayloadFormat=JSON, non-NULL SanitizedPayload must satisfy `ISJSON(SanitizedPayload, OBJECT)=1`).
+- Enforce `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid`: AdapterSchemaVersion must be nonblank; ProviderSchemaVersion must be NULL or nonblank.
 - Reject raw webhook bodies larger than 262,144 bytes at ingress before buffering/persistence; never truncate. PayloadHash is SHA-256 of the exact received bytes, not the sanitized representation.
 - JSON payloads are validated against the recorded AdapterSchemaVersion; XML/TEXT are accepted only by an adapter that explicitly declares that format. Preserve ProviderSchemaVersion when the provider supplies it.
 - Unique PaymentProviderAccountId + ProviderEventId; duplicate webhook events resolve to the original event result.
