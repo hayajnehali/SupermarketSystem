@@ -318,7 +318,7 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 - Returns use the saved allocations for the original invoice line; never recalculate historical basket-discount shares from current promotion, price or catalogue state.
 - Central stores an immutable synchronized projection and does not recalculate or edit allocations.
 
-### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch
+### 5.6 `sales.SalesInvoiceBatchIssues` and `CompositeSaleComponentIssues` — Branch authoritative; Central immutable history
 
 **`SalesInvoiceBatchIssues`**
 
