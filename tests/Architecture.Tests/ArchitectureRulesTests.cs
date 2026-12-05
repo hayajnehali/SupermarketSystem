@@ -761,7 +761,7 @@ public sealed class ArchitectureRulesTests
             .Select(match => match.Groups["table"].Value)
             .ToArray();
 
-        Assert.Equal(226, tableNames.Length);
+        Assert.Equal(227, tableNames.Length);
         Assert.Equal(tableNames.Length, tableNames.Distinct(StringComparer.Ordinal).Count());
 
         var physicalDocuments = new[]
