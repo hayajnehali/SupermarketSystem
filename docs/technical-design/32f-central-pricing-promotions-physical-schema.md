@@ -242,11 +242,29 @@ This section records delete actions only for local FK relationships explicitly i
 
 ### 13.2 Branch-local copies and cross-database correlations
 
-- A Branch-local projection enforces only local FKs to corresponding Branch-local projected parents where those parent tables are actually persisted. Each such local FK uses NO ACTION. The same applies independently to Central synchronized copies; a Central copy must never reference a Branch database row.
-- `BranchPricingSnapshots` stores applied version numbers and payload hash as publication evidence; TD-14 explicitly classifies PriceVersions/PromotionVersions to snapshots as logical publication relationships, not cross-database FKs. Do not create FKs from the Branch snapshot to Central version rows.
-- Branch quota projections preserve the Central quota GUID, source version and payload hash; TD-32F §§6.1–6.2 explicitly prohibit cross-database FKs. Any FK from a Branch quota projection to a local Branch catalogue/customer row requires an explicit approved physical mapping; do not infer one from Central authority columns.
-- `PromotionRedemptions.PromotionId`, `CustomerId`, `TransactionId` and `BranchId`, and `CouponRedemptions.CouponId`, `CustomerId`, `TransactionId` and `BranchId`, are not automatically FKs in every copy. POS invoice vs Online order transaction identity and synchronized Central/Branch copies are source-specific correlations. Add a local FK only where the owning physical schema explicitly defines the same-database target and key tuple.
-- The TD-19/TD-14 logical Customer/Order usage relationships do not by themselves establish one polymorphic `TransactionId` FK. The exact Central customer/order key mapping and any local actor/Branch references remain in the final projection/relationship reconciliation; no new FK is inferred here.
+Every FK in the following matrix is local to the Branch database and uses `ON DELETE NO ACTION`. It applies only to the corresponding Branch projection rows included in the same approved publication. The same relationships are independently enforced in Central by §13.1 against Central-local rows; no FK crosses the Central/Branch database boundary.
+
+| Branch-local principal | Branch-local dependent / FK | Applicability and invariant |
+|---|---|---|
+| `pricing.PriceVersions` | `pricing.ProductPrices.PriceVersionId` | The projected price row references the exact local price-version row applied with the same publication. |
+| `catalog.Products` | `pricing.ProductPrices.ProductId` | The price row references the local projected product. |
+| `catalog.ProductUnits` | `pricing.ProductPrices(ProductId, ProductUnitId)` | Composite FK proves the selling unit belongs to the same projected product. |
+| `pricing.PromotionVersions` | `pricing.Promotions.PromotionVersionId` | The projected promotion references its local publication version. |
+| `pricing.Promotions` | `pricing.PromotionConditions.PromotionId`; `pricing.PromotionRewards.PromotionId` | Condition and reward rows cannot outlive or reference a different local promotion. |
+| `catalog.Products` | `pricing.PromotionConditions.ProductId`; `pricing.PromotionRewards.TargetProductId` | Optional target references are local when the catalogue projection is included; NULL values remain valid. |
+| `catalog.ProductCategories` | `pricing.PromotionConditions.ProductCategoryId` | Optional category scope references the local projected category when present. |
+| `catalog.ProductUnits` | `pricing.PromotionRewards(TargetProductId, TargetProductUnitId)` | Composite FK proves the optional target unit belongs to the same target product; nullable tuple is not enforced when either component is NULL. |
+| `pricing.Promotions` | `pricing.Coupons.PromotionId` | Required when Coupons are included in the Branch publication. |
+| `pricing.Promotions` | `pricing.PromotionRedemptions.PromotionId` | Local redemption event must reference the locally projected promotion; Central copy independently references Central Promotions. |
+| `pricing.Promotions` | `pricing.PromotionUsageQuotas.PromotionId` | A Branch quota projection is usable only when the corresponding Promotion is in the same active publication. |
+| `pricing.Coupons` | `pricing.CouponRedemptions.CouponId` | Required when Coupons are included in the Branch publication. |
+| `pricing.Coupons` | `pricing.CouponUsageQuotas.CouponId` | A Branch coupon-quota projection is usable only when the corresponding Coupon is in the same active publication. |
+| `pricing.PromotionRedemptions` | `pricing.CouponRedemptions.PromotionRedemptionId` | Local FK when the general promotion redemption and coupon redemption are persisted in the same Branch database; Central applies its own local FK to its synchronized copies. |
+
+- `BranchPricingSnapshots` stores applied version numbers and payload hash as publication evidence; PriceVersionNumber/PromotionVersionNumber are not FKs to Central version rows.
+- Branch quota projections preserve the Central quota GUID, source version and payload hash. `CustomerId`, `BranchId` and `IssuedByUserId` remain Central-owned scope/actor correlations in Branch; do not infer local CRM, Branch master or Identity FKs from these columns.
+- `PromotionRedemptions.TransactionType`, `TransactionId`, optional `TransactionLineId`, `CustomerId` and `BranchId`, and the corresponding `CouponRedemptions` transaction/customer/Branch fields remain typed source correlations under F-45-03. This matrix does not create a generic polymorphic transaction FK or a Branch customer FK.
+- The same-database NO ACTION rule applies independently to Central synchronized copies; a Central copy must never reference a Branch database row.
 
 ### 13.3 Retention rule and audit boundary
 
