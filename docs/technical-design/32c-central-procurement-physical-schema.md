@@ -464,6 +464,7 @@ This section makes the delete action explicit for every physical local FK relati
 | Central `procurement.PurchaseReceiptLines` projection | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve source receipt provenance in the Central batch projection. The Central receipt copy's matching composite alternate key and dependent filtered unique index `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine` are documented in TD-32C §18.6 and TD-32L §§3.1/10.5; uniqueness closure is recorded in TD-24 §14.32. |
 | Branch-local `procurement.PurchaseReceiptLines` | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve the source receipt evidence for each created batch. |
 | Branch-local `inventory.InventoryBatches` | `procurement.SupplierReturnLines.InventoryBatchId` FK | NO ACTION | Preserve stock batch provenance and return traceability. |
+| `procurement.PurchaseReceipts` | `SupplierReturns.PurchaseReceiptId` (Branch source and Central synchronized copy) | NO ACTION | The return header must reference its original receipt in each database's local copy; this is two local FKs, never a cross-database FK. |
 
 ### 16.3 Branch-local and synchronized-copy rules
 
@@ -471,6 +472,7 @@ This section makes the delete action explicit for every physical local FK relati
 - `PurchaseReceiptLines.PurchaseReceiptId` references the local `PurchaseReceipts` row. The receipt-to-lines FK is NO ACTION in Branch and in the Central synchronized copy.
 - `SupplierInvoiceLines.SupplierInvoiceId` references the local `SupplierInvoices` row. The invoice-to-lines FK is NO ACTION in Branch and in the Central synchronized copy.
 - `SupplierReturnLines.SupplierReturnId` and `SupplierReturnEvents.SupplierReturnId` reference the local `SupplierReturns` copy where the relationship is physically present. Their local FKs use NO ACTION.
+- `SupplierReturns.PurchaseReceiptId` references the local `PurchaseReceipts` header in both Branch and Central using a NO ACTION FK. The Branch value is the original Branch-generated receipt GUID; the Central FK targets only the synchronized Central receipt copy with the same GUID.
 - `SupplierReturnLines.PurchaseReceiptLineId` is retained as the original receipt-line GUID; do not treat it as a physical FK unless the final owning-module physical matrix explicitly defines that local constraint. The reference from Branch `SupplierReturnLines.InventoryBatchId` to `inventory.InventoryBatches` is Branch-local and uses NO ACTION. A Central inventory projection may be referenced only by a local FK if that projection is present in Central; it must never reference the Branch database.
 - Central receipt decisions retain the receipt GUID as a synchronized correlation unless a same-database FK is explicitly defined by the approved physical mapping. Do not infer a FK merely from a GUID column.
 
@@ -941,7 +943,7 @@ This section maps the four TD-17 §8 tables. All PKs are uniqueidentifier GUIDs.
 | RowVersion | rowversion | No | Mutable workflow/concurrency token |
 
 - PK PK_SupplierReturns; alternate key AK_SupplierReturns_Return_Branch on (SupplierReturnId, SourceBranchId) in both databases.
-- Branch PurchaseReceiptId and SupplierId remain Central GUID correlations unless their approved local projection is present. Central uses local NO ACTION FKs to Suppliers, Branches and PurchaseReceipts.
+- `PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in Central. Branch enforces a local NO ACTION FK to its own `PurchaseReceipts`; Central enforces a separate local NO ACTION FK to its synchronized `PurchaseReceipts` copy. The Branch FK is valid because both source rows are Branch-owned execution/workflow facts; it is not a cross-database relationship. `SupplierId` remains a Central-owned supplier GUID correlation in Branch. Central uses local NO ACTION FKs to Suppliers, Branches and PurchaseReceipts.
 - CHECK CK_SupplierReturns_ReturnStatus_Code: ReturnStatus IN (1,2,3,4,5,6,7,8), same definition in Branch and Central.
 - Index (SourceBranchId, ReturnStatus, RequestedAtUtc) and (PurchaseReceiptId, SourceBranchId).
 - The Central synchronized copy preserves source identity and advances only by newer source version; Central decision fields are owned by the Central workflow.
