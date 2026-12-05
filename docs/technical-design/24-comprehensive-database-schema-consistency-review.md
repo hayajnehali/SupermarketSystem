@@ -550,7 +550,7 @@ This checkpoint supersedes earlier historical readiness wording in §§7–14 th
 - TD-13 contains 226 unique table entries: 220 fully specified domain tables, five TD-12 synchronization tables and one intentionally deferred PayrollTrackingRecords placeholder.
 - TD-32A–TD-32M contain the module physical mappings and Central/Branch ownership/projection contracts. TD-14 records the logical relationship map; TD-26 defines the SQL Server/EF Core standards; TD-31 records owner-approved implementation contracts.
 - TD-14 covers all 221 domain-table entries through relationship rows or explicit deferred-scope notes; the five TD-12 synchronization infrastructure tables remain governed by TD-12 rather than ordinary business FK relationships. The confirmed-order relationship is Orders → OrderReservations 1:1, with source-specific 15-minute/5-hour expiry; StockIncreaseRequests → StockIncreaseRequestDecisions is 1:0..N.
-- TD-34 covers 19 existing persisted Domain enum declarations and 179 physical code families. TD-37/38/39/40 contain 285/212/182/207 data rows. All 179 registry families have at least one physical mapping row and none is unmatched; TD-40 reports 208/208 numeric predicate-set matches. TD-35's stale wording that described already specified Product/POS/Payment CHECK names as merely proposed or unspecified has been corrected.
+- TD-34 covers 19 existing persisted Domain enum declarations and 182 registry family labels. TD-37/38/39/40 contain 285/212/182/207 data rows. TD-39 maps all 182 labels to at least one TD-38 physical mapping row after 11 explicit label aliases; TD-40 reports 207/207 numeric predicate-set matches. TD-35's stale wording that described already specified Product/POS/Payment CHECK names as merely proposed or unspecified has been corrected.
 - These counts and comparisons describe documentation only. They do not establish that EF configurations, deployed SQL constraints, trusted CHECK constraints, indexes or migrations exist or have passed SQL Server tests.
 
 ### Remaining gates before EF Core and migrations
@@ -985,3 +985,19 @@ The historical findings in §§14.30–14.31 and §14.37 are resolved by the own
 - **§14.38 / §14.39 — Procurement physical table-shape inventory:** The 17 previously listed table shapes are now mapped across TD-32C §§17–20: supplier master/terms (§17), requests/orders/receiving (§18), supplier invoices/matching/discrepancies (§19), and supplier returns/events/settlements (§20). The per-table mappings define the applicable Branch source/Central authority or projection boundaries. The earlier 17-table gap list is retained as historical audit evidence, not as a current open mapping list.
 
 No Procurement table-shape mapping remains open. This is limited to Procurement documentation closure and does not certify the global 226-table audit, final Central/Branch package approval, generated SQL, deployed constraints, or SQL Server 2025 concurrency/integration evidence. No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized by this reconciliation.
+
+
+## 14.16 Numeric registry crosswalk count correction — 2026-12-05
+
+A fresh source-level recount of TD-37 through TD-40 was performed against the current default-branch CSV files and reconciled with TD-34 §§19.5–19.8. This section supersedes the historical 179-family / 208-comparison counts retained in §§14.13–14.14 and earlier checkpoints.
+
+| Artifact | Verified data rows | Additional verified result |
+|---|---:|---|
+| TD-37 physical CHECK source manifest | 285 | 261 distinct constraint names; 12 source documents represented |
+| TD-38 code-family physical mapping | 212 | 183 distinct physical CodeFamily labels; Central/Branch copies remain separate rows |
+| TD-39 registry-family coverage | 182 | 182 distinct TD-34 family labels; all have a physical mapping after 11 explicit label aliases |
+| TD-40 numeric predicate parity | 207 | 207/207 rows report Match; no numeric-set mismatch |
+
+The counts above were recomputed from the CSV contents, not copied from an earlier summary. TD-34 §§19.5–19.8 remains the semantic authority for the 182 registry labels and the 207-row predicate comparison. The 183 distinct CodeFamily strings in TD-38 are physical mapping labels and must not be confused with the 182 canonical TD-34 family labels; aliases account for the difference.
+
+**Scope limitation:** this correction validates document row counts, family coverage and numeric set comparison only. It does not verify that SQL CHECK constraints exist, are enabled/trusted, or behave correctly in SQL Server. It does not complete the 226-table column/FK/index/precision/rowversion/delete/projection/transaction audit, the final Central and Branch package sign-off, or the separate security and runtime evidence gates. EF Core mappings, DbContexts, DDL and migrations remain blocked.
