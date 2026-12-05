@@ -190,7 +190,9 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
 - F-47-02: **first-release source design reconciled** for POSReturn, PaidInvoiceCancellation and OnlineOrderCancellation, including Central Branch-scoped transaction/tender projection keys. OnlineOrderReturn is reserved/rejected pending a separately approved source model. SQL Server 2025 evidence remains pending.
 - F-47-04: **logical model and TD-32H §17.3 physical mapping specified**; SQL Server 2025 runtime evidence remains pending.
-- F-47-05 through F-47-07: **open**.
+- F-47-05: **design reconciled**; Central user/employee FKs and Branch employee session/snapshot validation are specified. SQL Server 2025 evidence pending.
+- F-47-06: **design reconciled**; deterministic Payments/Refunds row-local CHECK names and exact predicates are indexed in TD-36/TD-37. SQL Server 2025 evidence pending.
+- F-47-07: **open**; structured provider and settlement payload format/version/size contracts remain to be reconciled.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
