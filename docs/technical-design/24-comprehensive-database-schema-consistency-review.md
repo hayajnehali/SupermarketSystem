@@ -1067,12 +1067,13 @@ No physical schema shape was changed by this audit. The remaining 127 inventory 
 
 TD-45 records the fifth bounded batch of the final 226-table audit: all 12 Pricing/Promotions entries in TD-13 §3.5 have identifiable logical/physical sources across TD-19 and TD-32F. The batch reconciles Central publication authority, atomic Branch snapshots, deterministic promotion rules, offline quota issuance/consumption and redemption idempotency. This is source coverage, not SQL Server execution evidence.
 
-Four findings remain open:
+Five findings remain open:
 
 1. **Branch-local FK matrix:** enumerate exact local NO ACTION relationships for ProductPrices, PromotionVersions, Promotions, PromotionConditions, PromotionRewards, Coupons, redemptions and any local quota parents where the referenced projection is persisted. Keep version-number snapshots as Central correlations and prohibit cross-database FKs.
 2. **Active snapshot lifecycle:** the filtered unique index on BranchPricingSnapshots guarantees at most one active row, not existence. Define the initial provisioning state and block price-dependent operations until the first complete publication is atomically activated; thereafter require exactly one active row.
 3. **Typed redemption references:** TransactionType distinguishes POSInvoice from OnlineOrder, but the exact transaction/customer key mapping and local-FK/correlation policy remain open. Reconcile TD-14 and TD-32F §13 without creating a polymorphic FK.
-4. **Unnamed row-local checks:** version/date, price, promotion limits, condition thresholds and quota-bound predicates need stable names and inclusion in TD-36/TD-37.
+4. **Unnamed row-local checks:** version/date, price, promotion limits, condition thresholds, reward/redemption values and quota-bound predicates need stable names and inclusion in TD-36/TD-37.
+5. **Actor references:** TD-19 defines Central CreatedByUserId/ApprovedByUserId columns across pricing tables, but TD-14 §6 and TD-32F §13.1 do not enumerate their Central auth.Users FK or Branch source-correlation treatment.
 
 See [TD-45 — Pricing, Promotions and Coupons Central/Branch Physical Audit](45-pricing-promotions-central-branch-physical-audit.md) for the 12-table crosswalk, exact findings and remaining evidence gates.
 
