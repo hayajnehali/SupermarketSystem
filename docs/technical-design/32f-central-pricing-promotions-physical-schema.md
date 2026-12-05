@@ -282,3 +282,37 @@ Every FK in the following matrix is local to the Branch database and uses `ON DE
 ### 13.3 Retention rule and audit boundary
 
 Published price/promotion versions and their children are immutable. Redemptions are reversed through compensating status/event transitions, not deletion. Quotas are retained after exhaustion/revocation and replaced by a new validity period; they are not physically deleted. Consequently, all enumerated local FKs use NO ACTION. This is a focused documentation-level Pricing/Promotions delete-action slice, not the final whole-package FK audit. It does not authorize EF Core mappings, DbContexts, DDL or migrations.
+
+
+## 14. Named row-local CHECK constraints — Pricing and Promotions
+
+The following row-local CHECK constraints use deterministic TD-26 names and identical predicates in each independent database copy where the table is persisted (Central authority and the approved Branch projection/event copy). They complement the numeric-code CHECKs in §12. They are design declarations, not executable DDL.
+
+| Database copies | Table | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Central + Branch projections | `pricing.PriceVersions` | `CK_PriceVersions_VersionNumber_Positive` | `VersionNumber > 0` |
+| Central + Branch projections | `pricing.PriceVersions` | `CK_PriceVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central + Branch projections | `pricing.ProductPrices` | `CK_ProductPrices_UnitPrice_NonNegative` | `UnitPrice >= 0` |
+| Central + Branch projections | `pricing.ProductPrices` | `CK_ProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central + Branch projections | `pricing.PromotionVersions` | `CK_PromotionVersions_VersionNumber_Positive` | `VersionNumber > 0` |
+| Central + Branch projections | `pricing.PromotionVersions` | `CK_PromotionVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central + Branch projections | `pricing.Promotions` | `CK_Promotions_Version_Positive` | `Version > 0` |
+| Central + Branch projections | `pricing.Promotions` | `CK_Promotions_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` |
+| Central + Branch projections | `pricing.Promotions` | `CK_Promotions_BenefitLimits_NonNegative` | `(MaxBenefitQuantityPerOrder IS NULL OR MaxBenefitQuantityPerOrder >= 0) AND (MaxBenefitQuantityPerCustomer IS NULL OR MaxBenefitQuantityPerCustomer >= 0) AND (MaxUsesPerCustomer IS NULL OR MaxUsesPerCustomer >= 0)` |
+| Central + Branch projections | `pricing.PromotionConditions` | `CK_PromotionConditions_ConditionGroup_NonNegative` | `ConditionGroup >= 0` |
+| Central + Branch projections | `pricing.PromotionConditions` | `CK_PromotionConditions_NumericThresholds_NonNegative` | `(MinimumQuantity IS NULL OR MinimumQuantity >= 0) AND (MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0)` |
+| Central + Branch projections | `pricing.PromotionRewards` | `CK_PromotionRewards_NumericValues_NonNegative` | `(DiscountPercent IS NULL OR DiscountPercent >= 0) AND (DiscountAmount IS NULL OR DiscountAmount >= 0) AND (FixedUnitPrice IS NULL OR FixedUnitPrice >= 0) AND (RewardQuantity IS NULL OR RewardQuantity >= 0) AND (MaximumDiscountAmount IS NULL OR MaximumDiscountAmount >= 0)` |
+| Central + Branch projections | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_DiscountAmount_NonNegative` | `DiscountAmount >= 0` |
+| Central + Branch projections | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_AppliedQuantity_Positive_WhenPresent` | `AppliedQuantity IS NULL OR AppliedQuantity > 0` |
+| Central + Branch projections | `pricing.Coupons` | `CK_Coupons_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+| Central + Branch projections | `pricing.Coupons` | `CK_Coupons_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0` |
+| Central + Branch projections | `pricing.Coupons` | `CK_Coupons_UsageLimits_Positive_WhenPresent` | `(MaximumTotalUses IS NULL OR MaximumTotalUses > 0) AND (MaximumUsesPerCustomer IS NULL OR MaximumUsesPerCustomer > 0)` |
+| Central + Branch projections | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
+| Central + Branch projections | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_QuantityBounds` | `AllocatedQuantity >= 0 AND ConsumedQuantity BETWEEN 0 AND AllocatedQuantity` |
+| Central + Branch projections | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+| Central + Branch projections | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
+| Central + Branch projections | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+
+The following remain outside row-local CHECK enforcement and require Application/Domain validation or transactional tests: exact RewardType-to-value-field population, ConditionType-to-Operator compatibility, promotion/coupon effective-period overlap across rows, global/per-customer quota aggregate caps, redemption uniqueness/operation idempotency and atomic quota consumption. Do not represent these cross-row or lifecycle invariants as a single-row CHECK.
+
+**Runtime test requirement:** for every named CHECK in this section, execute positive and negative SQL Server 2025 cases in Central and each Branch copy where the table is persisted; verify the constraint is enabled and trusted after initial deployment and after data backfill.
