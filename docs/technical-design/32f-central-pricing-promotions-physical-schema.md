@@ -249,6 +249,16 @@ This section records delete actions only for local FK relationships explicitly i
 | `org.Branches` | `pricing.CouponUsageQuotas.BranchId` | NO ACTION | TD-32F §6.2; retain Branch quota allocation and reconciliation evidence. |
 | `crm.Customers` | `pricing.CouponUsageQuotas.CustomerId` (nullable) | NO ACTION | TD-32F §6.2; retain customer-specific quota history; NULL remains Branch-wide scope. |
 | `auth.Users` | `pricing.CouponUsageQuotas.IssuedByUserId` | NO ACTION | TD-32F §11; retain quota issuer identity. |
+| `auth.Users` | `pricing.PriceVersions.CreatedByUserId` | NO ACTION | Required Central Employee creator; TD-19 §5.6 and TD-32A §14.4. |
+| `auth.Users` | `pricing.PriceVersions.ApprovedByUserId` (nullable) | NO ACTION | Optional Central Employee approver; must be populated with approval metadata. |
+| `auth.Users` | `pricing.ProductPrices.CreatedByUserId` | NO ACTION | Required Central Employee creator; TD-19 §5.6 and TD-32A §14.4. |
+| `auth.Users` | `pricing.ProductPrices.ApprovedByUserId` | NO ACTION | Required Central Employee approver; TD-19 §3.2. |
+| `auth.Users` | `pricing.PromotionVersions.CreatedByUserId` | NO ACTION | Required Central Employee creator; TD-19 §5.6. |
+| `auth.Users` | `pricing.PromotionVersions.ApprovedByUserId` (nullable) | NO ACTION | Optional Central Employee approver; must be populated with approval metadata. |
+| `auth.Users` | `pricing.Promotions.CreatedByUserId` | NO ACTION | Required Central Employee creator; TD-19 §5.6. |
+| `auth.Users` | `pricing.Promotions.ApprovedByUserId` (nullable) | NO ACTION | Optional Central Employee approver; must be populated with approval metadata. |
+| `auth.Users` | `pricing.Coupons.CreatedByUserId` | NO ACTION | Required Central Employee creator; TD-19 §5.6. |
+| `auth.Users` | `pricing.Coupons.ApprovedByUserId` (nullable) | NO ACTION | Optional Central Employee approver; must be populated with approval metadata. |
 
 ### 13.2 Branch-local copies and cross-database correlations
 
@@ -272,7 +282,7 @@ Every FK in the following matrix is local to the Branch database and uses `ON DE
 | `pricing.PromotionRedemptions` | `pricing.CouponRedemptions.PromotionRedemptionId` | Local FK when the general promotion redemption and coupon redemption are persisted in the same Branch database; Central applies its own local FK to its synchronized copies. |
 
 - `BranchPricingSnapshots` stores applied version numbers and payload hash as publication evidence; PriceVersionNumber/PromotionVersionNumber are not FKs to Central version rows.
-- Branch quota projections preserve the Central quota GUID, source version and payload hash. `CustomerId`, `BranchId` and `IssuedByUserId` remain Central-owned scope/actor correlations in Branch; do not infer local CRM, Branch master or Identity FKs from these columns.
+- Branch quota projections preserve the Central quota GUID, source version and payload hash. `CreatedByUserId`, `ApprovedByUserId` and `IssuedByUserId` in every Branch pricing/promotion projection are Central-owned actor GUID provenance only; Branch has no local auth.Users FK and must not resolve them against local Employee/session identities. `CustomerId` and `BranchId` remain Central-owned scope correlations in Branch; do not infer local CRM or Branch master FKs from these columns.
 - `PromotionRedemptions` and `CouponRedemptions` use the closed typed source map in TD-19 §5.2–§5.3: `POSInvoice=1` maps to Branch `sales.SalesInvoices` / `sales.SalesInvoiceLines` and to their Central synchronized immutable history; `OnlineOrder=2` maps to Central `online.Orders` / `online.OrderLines`. A line ID, when present, must belong to the exact header identified by TransactionId. The owning transaction validates these relationships atomically; no generic polymorphic TransactionId/TransactionLineId FK is created.
 - Central `CustomerId` columns have nullable NO ACTION FKs to `crm.Customers`; Branch CustomerId remains a Central GUID correlation and is checked against the POS invoice snapshot when present. OnlineOrder CustomerId must match the Central Order.CustomerId. BranchId is authenticated source context for POS and must be populated from the sync envelope in Central; OnlineOrder BranchId is required and must match the assigned Branch. It is not a cross-database FK.
 - A CouponRedemption must match its linked PromotionRedemption's TransactionType, TransactionId and CustomerId, and the Coupon's PromotionId must equal the linked PromotionRedemption.PromotionId; validate atomically in the owning database transaction.
