@@ -161,7 +161,7 @@ TD-26 §2 requires deterministic CHECK naming. F-47-06 has now enumerated the ex
 
 **Disposition — design reconciled (2026-12-05):** TD-32G §20 and TD-32H §18 now define deterministic names, exact predicates and database ownership; TD-36/TD-37 index the source declarations. Cross-row refund caps, provider-account/environment equality, settlement matching, reconciliation aggregate totals and the POS electronic-tender CentralCommandId requirement remain explicit composite-FK or transaction/application contracts, not row-local CHECKs. SQL Server 2025 positive/negative tests remain pending.
 
-### F-47-07 — Structured provider and settlement payloads need explicit format/version/size contracts
+### F-47-07 — Provider and settlement payload contracts reconciled (2026-12-05)
 
 **Severity:** Medium — external-data validation and retention safety.
 
@@ -199,7 +199,7 @@ TD-21 and TD-32H §19 now define a per-field serialization, version, size, valid
 - F-47-04: **logical model and TD-32H §17.3 physical mapping specified**; SQL Server 2025 runtime evidence remains pending.
 - F-47-05: **design reconciled**; Central user/employee FKs and Branch employee session/snapshot validation are specified. SQL Server 2025 evidence pending.
 - F-47-06: **design reconciled**; deterministic Payments/Refunds row-local CHECK names and exact predicates are indexed in TD-36/TD-37. SQL Server 2025 evidence pending.
-- F-47-07: **open**; structured provider and settlement payload format/version/size contracts remain to be reconciled.
+- F-47-07: **design reconciled**; per-field format, schema version, size, validation, rejection and redaction contracts are specified in TD-21/TD-32H §19 and indexed in TD-36/TD-37. Adapter/security/retention runtime evidence remains pending.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
