@@ -127,15 +127,19 @@ The approved allocation contract requires:
 TD-13, TD-14 and TD-21 now record the approved logical model. **TD-32H/TD-32G physical columns, unique keys and FK shapes are not yet updated** because F-47-02 must first settle the exact Central POS source identity and projection keys. This is a logical owner decision, not SQL Server 2025 runtime evidence or final physical-schema approval.
 
 
-### F-47-05 — Central and Branch payment actor identities lack a complete actor-FK/correlation matrix
+### F-47-05 — Central and Branch payment actor identity matrix reconciled
 
 **Severity:** Medium — actor attribution and authorization audit integrity.
 
-TD-21 defines Central actor fields including PaymentProviders.CreatedByUserId, PaymentReconciliations.ReviewedByUserId and RefundMethodExceptionDecisions.DecidedByUserId. TD-32A §14.4 defines Central-local `auth.Users` FKs for its enumerated Identity/Organization actor columns, but the Payments actor fields are not added to that matrix or TD-32H §16.
+TD-21 and TD-32H §17.5 now define an authority-specific actor contract without a generic ActorKind column:
 
-Branch execution uses a different identity domain: PaymentTransactions.ConfirmedByEmployeeId, RefundMethodExceptionRequests.RequestedByUserId and RefundExecutions.ExecutedByEmployeeId identify the authenticated Branch employee/session and are validated through the active BranchAccessSnapshot; Branch has no `org.Employees` master table. Central synchronized copies retain these Branch actor GUIDs as provenance, not as Central user FKs. Refunds.RequestedByUserId is especially ambiguous because Refunds ownership is channel-specific (Branch for POS, Central for Online).
+- Central human-user actors `PaymentProviders.CreatedByUserId`, `PaymentReconciliations.ReviewedByUserId`, `RefundMethodExceptionDecisions.DecidedByUserId` and Central-owned `Refunds.RequestedByUserId` reference Central `auth.Users(UserId)` with NO ACTION.
+- Branch EmployeeId actors `PaymentTransactions.ConfirmedByEmployeeId`, POS `Refunds.RequestedByEmployeeId`, `RefundMethodExceptionRequests.RequestedByEmployeeId` and `RefundExecutions.ExecutedByEmployeeId` are validated against the authenticated `org.BranchEmployeeSessions.EmployeeId` and active `org.BranchAccessSnapshotEmployees` snapshot; Branch has no local Employee master and therefore no local Employee FK.
+- Central synchronized POS copies preserve the Branch EmployeeId and use Central-local `org.Employees(EmployeeId)` FKs, never Central `auth.Users` FKs.
+- Refund actor fields are channel-specific: Branch POS and Central POS history use RequestedByEmployeeId; Central-owned OnlineOrderCancellation refunds use RequestedByUserId, bound to the Central cancellation decision actor. The Central row-local representation is enforced by `CK_Refunds_RequestedByActor_Representation`.
+- All Central FKs are same-database NO ACTION; no cross-database FK is introduced. No System/Service actor is accepted for these required financial actions.
 
-**Required reconciliation:** add Central-local NO ACTION FKs to `auth.Users(UserId)` for Central actor fields that are guaranteed to identify real Central users. Explicitly define the Branch actor validation/correlation policy for cashier/employee IDs and preserve it in Central copies without cross-database FKs. Resolve Refunds.RequestedByUserId by channel—use an explicit actor-kind/reference representation or an equally precise authority-specific contract; do not assume every value is a Central auth user.
+**Disposition — design reconciled (2026-12-05):** TD-21, TD-32G §18.2 and TD-32H §§16.1/17.5 now define every Payments actor field, its namespace, local FK or session/snapshot validation rule, and Central synchronized provenance. SQL Server 2025 positive/negative actor-FK and wrong-Branch/session tests remain pending; this is design-level closure only.
 
 ### F-47-06 — Several row-local Payments/Refunds predicates lack stable CHECK names
 
