@@ -98,7 +98,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 | ProductId | uniqueidentifier | No | Central Product GUID reference |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
-| TermsPayload | nvarchar(max) | Yes | Structured supplier/product supply terms, schema-validated |
+| TermsPayload | nvarchar(max) | Yes | Optional JSON object with `schemaVersion=1` and `terms` object; strict `supplier-product-terms/v1` schema; max 16 KiB |
 | IsActive | bit | No | Current record |
 | RowVersion | rowversion | No | Concurrency token |
 
@@ -131,7 +131,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- `SupplierProductTerms`: enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`). Add an index on (SupplierId, ProductId, EffectiveFromUtc); the Application Layer validates TermsPayload against the approved schema.
+- `SupplierProductTerms`: enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`) and `CK_SupplierProductTerms_TermsPayload_Size` (`TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768`). The JSON envelope uses `schemaVersion=1`; Application validates the strict `supplier-product-terms/v1` schema and rejects unknown versions/properties. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
 - `SupplierProductPrices`: enforce `CK_SupplierProductPrices_UnitPurchasePrice_NonNegative` (`UnitPurchasePrice >= 0`) and `CK_SupplierProductPrices_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`). Add a unique index on (SupplierId, ProductId, ProductUnitId, EffectiveFromUtc); overlapping active periods for the same Supplier/Product/Unit are rejected transactionally.
 - `SupplierProductIdentifiers`: enforce `CK_SupplierProductIdentifiers_AtLeastOneIdentifier` (`NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL`). Add filtered unique indexes on (SupplierId, SupplierProductCode) and (SupplierId, SupplierBarcode), each where its respective value is NOT NULL. Application validation rejects whitespace-only values without rewriting submitted text.
 - A product may have multiple suppliers; each supplier may provide multiple products.
@@ -144,7 +144,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 | SupplierReturnTermId | uniqueidentifier | No | PK; UUID v4 |
 | SupplierId | uniqueidentifier | No | FK → Suppliers |
 | Version | int | No | Positive version per supplier |
-| AcceptedReasons | nvarchar(max) | Yes | Structured list of accepted return reasons |
+| AcceptedReasons | nvarchar(max) | Yes | Optional JSON object with `schemaVersion=1` and unique `acceptedReasonCodes` values from SupplierReturnReason (1–7); max 8 KiB |
 | ReturnWindowDays | int | Yes | Supplier-agreed time window, when specified |
 | GoodsConditionRequirements | nvarchar(1000) | Yes | Condition requirements |
 | PackagingRequirements | nvarchar(1000) | Yes | Packaging requirements |
@@ -160,7 +160,7 @@ For Branch-originated records, the same request/invoice/return GUID is preserved
 **Constraints and indexes**
 - Unique SupplierId + Version.
 - Check Version > 0 and ReturnWindowDays is null or non-negative.
-- Validate AcceptedReasons as structured JSON. Missing terms do not block a return request. Central must verify terms and decide before approval.
+- Validate AcceptedReasons using named `CK_SupplierReturnTerms_AcceptedReasons_Json` (`AcceptedReasons IS NULL OR ISJSON(AcceptedReasons)=1`) and `CK_SupplierReturnTerms_AcceptedReasons_Size` (`AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384`). When present, require the version-1 JSON envelope and unique known SupplierReturnReason codes only. Missing terms do not block a return request. Central must verify terms and decide before approval.
 - Preserve prior term versions so a later supplier agreement does not rewrite an existing return.
 
 ## 4. Branch purchase needs and Central decisions
@@ -455,7 +455,7 @@ Branch registers the invoice; Central owns the match review and approval.
 | SupplierId | uniqueidentifier | No | One payment header belongs to exactly one supplier |
 | CreatedByUserId | uniqueidentifier | No | Central actor who created the payment |
 | PaymentReference | nvarchar(100) | No | Unique Central payment reference |
-| PaymentAmount | decimal(18,3) | No | Positive payment amount |
+| PaymentAmount | decimal(18,3) | No | Positive payment amount; named Central CHECK `CK_SupplierPayments_PaymentAmount_Positive` (`PaymentAmount > 0`) |
 | CurrencyCode | char(3) | No | Currency |
 | PaymentMethod | tinyint | No | Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5 |
 | PaymentStatus | tinyint | No | Draft / Approved / Executed / Failed / Reversed |
