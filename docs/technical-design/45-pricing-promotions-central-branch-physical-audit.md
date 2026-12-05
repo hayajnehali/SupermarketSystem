@@ -82,7 +82,7 @@ PromotionRedemptions and CouponRedemptions carry TransactionType (POSInvoice/Onl
 
 **Required decision/reconciliation:** specify the exact key targets for each TransactionType in Central and Branch. Choose whether typed local relationships are represented by separate nullable InvoiceId/OrderId FKs plus an exact-one CHECK, a transaction registry, or an explicitly documented transaction-only correlation/validation contract. Include CustomerId's Central-local FK decision and Branch correlation behavior. Ensure unique redemption indexes include TransactionType wherever needed to distinguish POSInvoice and OnlineOrder identity scopes. Reconcile TD-14 §6 and TD-32F §13. Do not create one generic FK to two unrelated transaction tables.
 
-### F-45-04 — BranchPricingSnapshots bootstrap and Pricing row-local CHECK names need closure
+### F-45-04 — Pricing row-local CHECK predicates need stable names
 
 **Severity:** Medium — physical constraint traceability gap.
 
