@@ -435,6 +435,7 @@ These are row-local constraints only. Per-tender refund caps, refund/line aggreg
 | `payments.PaymentProviderConfigurations` | `CK_PaymentProviderConfigurations_PublicConfiguration_Representation` | `(PublicConfiguration IS NULL AND PublicConfigurationSchemaVersion IS NULL) OR (PublicConfiguration IS NOT NULL AND PublicConfigurationSchemaVersion = 1 AND ISJSON(PublicConfiguration, OBJECT) = 1 AND DATALENGTH(PublicConfiguration) <= 16384)` |
 | `payments.PaymentProviderEvents` | `CK_PaymentProviderEvents_PayloadFormat_Code` | `PayloadFormat IN ('JSON','XML','TEXT')` |
 | `payments.PaymentProviderEvents` | `CK_PaymentProviderEvents_SanitizedPayload_Representation` | `(SanitizedPayload IS NULL OR DATALENGTH(SanitizedPayload) <= 65536) AND (PayloadFormat <> 'JSON' OR SanitizedPayload IS NULL OR ISJSON(SanitizedPayload, OBJECT) = 1)` |
+| `payments.PaymentProviderEvents` | `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid` | `LEN(LTRIM(RTRIM(AdapterSchemaVersion))) > 0 AND (ProviderSchemaVersion IS NULL OR LEN(LTRIM(RTRIM(ProviderSchemaVersion))) > 0)` |
 | `payments.PaymentReconciliations` | `CK_PaymentReconciliations_ImportMetadata_Representation` | `(SanitizedImportMetadata IS NULL AND ImportMetadataSchemaVersion IS NULL) OR (SanitizedImportMetadata IS NOT NULL AND ImportMetadataSchemaVersion = 1 AND ISJSON(SanitizedImportMetadata, OBJECT) = 1 AND DATALENGTH(SanitizedImportMetadata) <= 16384)` |
 
 ### 19.2 Validation, ingress and redaction contract
