@@ -950,7 +950,7 @@ public sealed class ArchitectureRulesTests
             .Select(ParseCsvRow)
             .ToArray();
 
-        Assert.Equal(207, rows.Length);
+        Assert.Equal(208, rows.Length);
         Assert.Equal(
             rows.Length,
             rows.Select(cells => string.Join('\u001F', cells))
