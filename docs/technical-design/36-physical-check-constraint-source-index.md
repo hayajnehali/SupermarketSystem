@@ -26,6 +26,12 @@ L177: For Central `org.RegisteredDevices`, enforce `DeviceType` with named const
 L185: | `auth.Users.AccountType` | `CK_Users_AccountType_Code` | `AccountType IN (1,2)` |
 L186: | `auth.LoginAttempts.Result` | `CK_LoginAttempts_Result_Code` | `Result IN (1,2,3)` |
 L187: | `auth.CustomerSessions.RevocationReason` | `CK_CustomerSessions_RevocationReason_Code` | `RevocationReason IS NULL OR RevocationReason IN (1,2,3,4,5)` |
+L197: | Central | `org.Branches.Status` | BranchStatus | `CK_Branches_Status_Code` | `Status IN (1,2)` |
+L198: | Central | `org.Employees.EmploymentStatus` | EmployeeStatus | `CK_Employees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+L199: | Branch access snapshot | `org.BranchAccessSnapshotEmployees.EmploymentStatus` | EmployeeStatus | `CK_BranchAccessSnapshotEmployees_EmploymentStatus_Code` | `EmploymentStatus IN (1,2,3)` |
+L200: | Central | `org.EmployeePermissionGrants.Effect` | EmployeePermissionGrantEffect | `CK_EmployeePermissionGrants_Effect_Code` | `Effect IN (1,2)` |
+L293: - `org.RegisteredDevices`: `CK_RegisteredDevices_RevokedByActor_Representation`.
+L294: - `org.EmployeeSessions`: `CK_EmployeeSessions_RevokedByActor_Representation`.
 ```
 
 ### TD-32B — `docs/technical-design/32b-central-product-catalog-physical-schema.md`
@@ -70,17 +76,19 @@ L246: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
 ### TD-32D — `docs/technical-design/32d-branch-access-offline-physical-schema.md`
 
 ```text
-L140: On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.
+L142: On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.
+L146: For Branch `org.BranchAccessSnapshotPermissions`, enforce the final-result catalogue with named CHECK constraint `CK_BranchAccessSnapshotPermissions_Effect_Code`: `Effect IN (1,2)`, where `Granted=1` and `Denied=2`. A missing permission row in the active snapshot is denied by default. This result catalogue is independent of Central `EmployeePermissionGrantEffect` (`Grant=1`, `Revoke=2`); the latter records permission-change operations, not the final snapshot result. Snapshot application must reject unknown Effect values before activating the snapshot.
 ```
 
 ### TD-32E — `docs/technical-design/32e-branch-inventory-physical-schema.md`
 
 ```text
-L119: - `inventory.WarehouseLocations.LocationType`: `CK_WarehouseLocations_LocationType_Code`, predicate `LocationType IN (1,2,3,4)`.
-L120: - `inventory.InventoryBatches.BatchStatus`: `CK_InventoryBatches_BatchStatus_Code`, predicate `BatchStatus IN (1,2,3,4,5)`.
-L121: - `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, predicate `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
-L122: - `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, predicate `ReservationStatus IN (1,2,3,4,5,6)`.
-L123: - Nullable `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, predicate `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
+L120: - `inventory.WarehouseLocations.LocationType`: `CK_WarehouseLocations_LocationType_Code`, predicate `LocationType IN (1,2,3,4)`.
+L121: - `inventory.InventoryBatches.BatchStatus`: `CK_InventoryBatches_BatchStatus_Code`, predicate `BatchStatus IN (1,2,3,4,5)`.
+L122: - `inventory.InventoryMovements.MovementType`: `CK_InventoryMovements_MovementType_Code`, predicate `MovementType IN (1,2,3,4,5,6,7,8,9,10,11,12)`.
+L123: - `inventory.StockReservations.ReservationStatus`: `CK_StockReservations_ReservationStatus_Code`, predicate `ReservationStatus IN (1,2,3,4,5,6)`.
+L124: - Nullable `inventory.StockReservations.ReleaseReason`: `CK_StockReservations_ReleaseReason_Code`, predicate `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)`.
+L125: - `inventory.StockTransferBranchEvents.BranchEventType`: `CK_StockTransferBranchEvents_BranchEventType_Code`, predicate `BranchEventType IN (1,2,3)`.
 ```
 
 ### TD-32F — `docs/technical-design/32f-central-pricing-promotions-physical-schema.md`
@@ -267,7 +275,6 @@ L412: | Central | `inventory.StockTransfers.TransferStatus` | TransferStatus | `
 L413: | Central | `inventory.StockTransferEvents.EventType` | StockTransferEventType | `CK_StockTransferEvents_EventType_Code` | `EventType IN (1,2,3,4,5,6,7,8,9)` |
 L414: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.BranchRole` | StockTransferBranchRole | `CK_StockTransferBranchEvents_BranchRole_Code` | `BranchRole IN (1,2)` |
 L415: | Central synchronized Branch facts | `inventory.StockTransferBranchEvents.EventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_EventType_Code` | `EventType IN (1,2,3)` |
-L125: | Branch source fact | `inventory.StockTransferBranchEvents.BranchEventType` | StockTransferBranchEventType | `CK_StockTransferBranchEvents_BranchEventType_Code` | `BranchEventType IN (1,2,3)` |
 L416: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineReason` | QuarantineReason | `CK_InventoryQuarantines_QuarantineReason_Code` | `QuarantineReason IN (1,2,3,4)` |
 L417: | Branch and Central projection | `inventory.InventoryQuarantines.QuarantineStatus` | QuarantineStatus | `CK_InventoryQuarantines_QuarantineStatus_Code` | `QuarantineStatus IN (1,2,3,4)` |
 L418: | Branch origin and Central copy | `inventory.InventoryDisposalRequests.RequestStatus` | InventoryDisposalRequestStatus | `CK_InventoryDisposalRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4)` |
