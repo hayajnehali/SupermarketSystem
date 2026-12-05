@@ -117,6 +117,8 @@ A StockTransferLine may have multiple independently authorized and physically ac
 | StockTransferReceiptLineId | uniqueidentifier | No | PK; UUID v4, generated at destination Branch |
 | StockTransferId | uniqueidentifier | No | Central correlation GUID; no cross-DB FK |
 | StockTransferLineId | uniqueidentifier | No | Central correlation GUID; no cross-DB FK |
+| ProductId | uniqueidentifier | No | Product copied from the authorized Central StockTransferLine; Branch-local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Inventory base unit; Branch-local composite FK (ProductId, ProductUnitId) → catalog.ProductUnits |
 | ReceiptAuthorizationId | uniqueidentifier | No | Stable Central authorization for this installment |
 | ReceivedQuantity | decimal(18,3) | No | Positive accepted quantity in inventory base unit |
 | InventoryBatchId | uniqueidentifier | No | FK → local InventoryBatches; one batch per installment |
@@ -128,7 +130,8 @@ A StockTransferLine may have multiple independently authorized and physically ac
 
 Constraints:
 - Unique ReceiptAuthorizationId and unique OperationId; one Branch receipt fact can be committed for an authorization only once.
-- Unique InventoryBatchId and InventoryMovementLineId, plus alternate key (StockTransferReceiptLineId, InventoryBatchId).
+- Unique InventoryBatchId and InventoryMovementLineId, plus alternate key (StockTransferReceiptLineId, InventoryBatchId) and alternate key `AK_StockTransferReceiptLines_Receipt_Product_Unit` on (StockTransferReceiptLineId, ProductId, ProductUnitId).
+- Composite NO ACTION FK (InventoryBatchId, ProductId, ProductUnitId) → InventoryBatches(InventoryBatchId, ProductId, ProductUnitId); this proves the destination batch matches the transfer line's Product/Unit. ProductId and ProductUnitId also reference local Branch catalogue projections. InventoryBatches.SourceStockTransferReceiptLineId remains a unique filtered source correlation, validated in the same receipt transaction; no reverse FK is added, avoiding a circular relationship.
 - Receipt row, destination InventoryBatch, immutable InventoryMovement/lines, InventoryBalances, Inbox/ProcessedOperations and Outbox event commit atomically. The movement header uses SourceTransactionType=StockTransferReceiptLine, SourceTransactionId=StockTransferReceiptLineId and the same OperationId/OccurredAtUtc/ActorEmployeeId as the receipt row.
 - The destination batch OriginalQuantity in inventory base unit equals this installment's ReceivedQuantity and never changes. Its UnitCost is copied from the authorized source batch cost snapshot.
 - InventoryBatches.SourceStockTransferLineId remains a non-unique lineage correlation. Add nullable SourceStockTransferReceiptLineId with a unique filtered index; it identifies exactly one installment and is the authoritative one-batch-per-receipt link. Preserve original supplier-receipt lineage where it exists.
@@ -143,6 +146,8 @@ Constraints:
 | StockTransferLineId | uniqueidentifier | No | Composite FK → StockTransferLines |
 | DestinationBranchId | uniqueidentifier | No | FK → org.Branches |
 | SourceRecordId | uniqueidentifier | No | Branch StockTransferReceiptLineId |
+| ProductId | uniqueidentifier | No | FK → Central catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Composite FK (ProductId, ProductUnitId) → Central catalog.ProductUnits |
 | ReceiptAuthorizationId | uniqueidentifier | No | Same Central authorization |
 | ReceivedQuantity | decimal(18,3) | No | Branch accepted quantity in inventory base unit |
 | CentralDestinationInventoryBatchId | uniqueidentifier | No | Central projected batch FK, same destination Branch/Product/base unit |
@@ -156,6 +161,7 @@ Constraints:
 
 Constraints:
 - Unique (DestinationBranchId, SourceRecordId), unique (DestinationBranchId, SourceOperationId), unique ReceiptAuthorizationId, unique CentralInventoryMovementLineId, and unique (StockTransferLineId, ReceiptAuthorizationId).
+- ProductId has a Central-local FK to catalog.Products; (ProductId, ProductUnitId) has a Central-local composite FK to catalog.ProductUnits. Composite FK (CentralDestinationInventoryBatchId, DestinationBranchId, ProductId, ProductUnitId) → Central InventoryBatches proves the exact destination batch belongs to the same Branch/Product/Unit.
 - Composite FKs prove that the transfer line belongs to the transfer, the destination batch belongs to DestinationBranchId and matches ProductId/ProductUnitId, and the movement belongs to DestinationBranchId.
 - One receipt line maps to exactly one destination batch and one exact BranchTransferIn movement line. The movement line quantity and batch must equal the receipt quantity and batch; its source location is NULL and destination location is required. Multiple receipt lines may share a movement header only if each points to its own matching movement line. Different receipt lines may reference the same StockTransferLine but must never reference the same batch or movement line.
 - Central projection is read-only and advances only from a newer Branch source version.
