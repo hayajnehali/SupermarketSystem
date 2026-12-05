@@ -1161,7 +1161,7 @@ Five findings remain open:
 2. **Maintenance tuple integrity:** define Branch-local MaintainableAssets FK and same-Branch asset tuple for MaintenanceRequests; define a same-request composite relationship from MaintenanceWorkLogs to MaintenanceAssignments.
 3. **Cash deposit provenance:** decide whether Central CashDepositLines should FK to synchronized Central CashierShifts/CashDrawerReconciliations copies or retain correlation-only IDs with an explicit synchronization/validation contract.
 4. **Actor FK policy:** explicitly map Central typed UserId/EmployeeId fields to auth.Users/org.Employees or document non-FK actor correlations; keep generic AuditEntries.ActorId polymorphic.
-5. **Payroll placeholder:** keep PayrollTrackingRecords out of EF entities/DbSets, repositories, DDL and migrations until FIN-03 is approved and separately designed.
+5. **Cash-deposit source uniqueness and totals:** CashDepositLines lacks a named unique source key for shift/reconciliation GUIDs, and row-local amount checks plus aggregate deposit-total enforcement need explicit SQL/application contracts.
 
 See [TD-50 — Operations, Maintenance, Alerts, Audit and Reporting Physical Audit](50-operations-maintenance-audit-reporting-physical-audit.md) for the 25-entry crosswalk, exact findings and evidence gates.
 
