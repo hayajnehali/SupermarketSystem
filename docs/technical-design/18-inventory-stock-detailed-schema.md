@@ -87,8 +87,8 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | InventoryBatchId | uniqueidentifier | No | PK; UUID v4 |
-| ProductId | uniqueidentifier | No | Central product GUID; local FK only if local Catalog projection exists |
-| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID; local FK only if local Catalog projection exists |
+| ProductId | uniqueidentifier | No | Product GUID; required Branch-local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID; required Branch-local composite FK (ProductId, ProductUnitId) → catalog.ProductUnits |
 | WarehouseId | uniqueidentifier | No | FK → Warehouses |
 | SourcePurchaseReceiptLineId | uniqueidentifier | Yes | Branch-local source receipt-line GUID; part of the composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the authoritative `procurement.PurchaseReceiptLines` alternate key; Central synchronized projections retain GUID correlation only and have no FK to Branch inventory |
 | SourceStockTransferLineId | uniqueidentifier | Yes | Non-unique source transfer-line lineage correlation |
@@ -109,6 +109,7 @@
 - Index ProductId + ExpiryDate + ReceivedAtUtc for FEFO/FIFO selection.
 - Batch cost is immutable after receipt posting; cost corrections require an audited compensating workflow, not in-place rewriting.
 - Current remaining quantity is represented by InventoryBalances/ledger, not by rewriting OriginalQuantity.
+- Enforce alternate key `AK_InventoryBatches_Batch_Product_Unit` on `(InventoryBatchId, ProductId, ProductUnitId)` for same-batch dependent FKs. ProductId has a local FK to Branch catalog.Products; `(ProductId, ProductUnitId)` has a local composite FK to Branch catalog.ProductUnits. Both use NO ACTION.
 - `SourcePurchaseReceiptLineId` is nullable for batches not originating from supplier receipt. When non-null, enforce the Branch-local composite FK `(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` to the alternate key `(PurchaseReceiptLineId, ProductId, ProductUnitId)` on the authoritative Branch `procurement.PurchaseReceiptLines`; add a filtered unique index on `SourcePurchaseReceiptLineId` where it is not null. This enforces product/unit consistency and at most one inventory batch per purchase-receipt line. Each `PurchaseReceiptLine` represents one physical supplier batch; distinct supplier batches require distinct receipt lines, including when they belong to the same purchase-order line. Do not add a reverse `InventoryBatchId` column to `PurchaseReceiptLines`, avoiding a circular FK. Central synchronized receipt projections retain the source GUID as correlation data only; there is no cross-database FK to Branch inventory.
 - `SourceStockTransferLineId` is non-unique because one transfer line may have multiple accepted receipt installments. Add a filtered unique index on `SourceStockTransferReceiptLineId` WHERE it IS NOT NULL; each accepted installment maps to exactly one destination `InventoryBatch`. `OriginalQuantity` remains immutable and equals that installment's accepted quantity.
 - `SourceStocktakeVarianceDecisionAllocationId` is nullable for ordinary batches and unique when non-NULL; it identifies the single new adjustment batch created by one positive stocktake allocation. Apply the same source-allocation identity to the Central batch projection. TD-32M defines the Branch receipt-line fact and Central projection.
@@ -131,7 +132,7 @@
 
 **Constraints and indexes**
 - Unique ProductId + ProductUnitId + WarehouseLocationId + InventoryBatchId.
-- FKs to local WarehouseLocations and InventoryBatches.
+- Local NO ACTION FKs to WarehouseLocations and Products; composite NO ACTION FK `(ProductId, ProductUnitId)` → local ProductUnits; composite NO ACTION FK `(InventoryBatchId, ProductId, ProductUnitId)` → `AK_InventoryBatches_Batch_Product_Unit`. The batch tuple prevents a balance from pairing one batch with another product/unit.
 - Check all quantities are non-negative; Reserved + Quarantined + OtherUnavailable cannot exceed OnHand.
 - Available quantity is derived as OnHand − Reserved − Quarantined − OtherUnavailable and is additionally constrained by expiry, product status, location sellability and active stocktake locks.
 - Balance updates occur in the same Branch transaction as the corresponding movement/reservation/quarantine effect.
@@ -178,7 +179,7 @@
 
 **Constraints and indexes**
 - Movement → MovementLines is 1:N.
-- Every line has a positive quantity and valid batch/unit/product relationship.
+- Every line has a positive quantity and valid batch/unit/product relationship. ProductId has a local NO ACTION FK to Products; `(ProductId, ProductUnitId)` has a local composite NO ACTION FK to ProductUnits; `(InventoryBatchId, ProductId, ProductUnitId)` has a composite NO ACTION FK to `AK_InventoryBatches_Batch_Product_Unit`.
 - Receipt/transfer-in requires a destination; issue/transfer-out requires a source; location transfer requires both.
 - Sale issue lines retain exact batch and cost references for COGS.
 - Composite product consumption is recorded by the sales module and posts corresponding component issue movements.
@@ -200,9 +201,9 @@
 | OnlineOrderReservationId | uniqueidentifier | No | Central reservation GUID; no cross-db FK |
 | OnlineOrderId | uniqueidentifier | No | Central order GUID; no cross-db FK |
 | OnlineOrderLineId | uniqueidentifier | No | Central order line GUID; no cross-db FK |
-| ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
-| RequestedProductUnitId | uniqueidentifier | No | Commercial unit from the Central order line |
+| ProductId | uniqueidentifier | No | Product GUID; local Branch FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Inventory base unit; local composite FK (ProductId, ProductUnitId) → catalog.ProductUnits |
+| RequestedProductUnitId | uniqueidentifier | No | Commercial unit from the Central order line; local composite FK (ProductId, RequestedProductUnitId) → catalog.ProductUnits |
 | RequestedQuantity | decimal(18,3) | No | Original commercial order-line quantity; positive |
 | BaseUnitConversionFactorSnapshot | decimal(18,6) | No | Immutable conversion factor used for this reservation |
 | ConversionEffectiveFromUtc | datetime2(3) | Yes | Required when a non-base commercial unit conversion is used; NULL when requested unit is the base unit |
@@ -220,13 +221,17 @@
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | StockReservationAllocationId | uniqueidentifier | No | PK; UUID v4 |
-| StockReservationId | uniqueidentifier | No | FK → StockReservations |
-| InventoryBatchId | uniqueidentifier | No | FK → InventoryBatches |
+| StockReservationId | uniqueidentifier | No | Part of composite FK with ProductId/ProductUnitId → StockReservations |
+| ProductId | uniqueidentifier | No | Helper integrity tuple; local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Helper inventory-base-unit tuple; local composite FK → catalog.ProductUnits |
+| InventoryBatchId | uniqueidentifier | No | Part of composite FK with ProductId/ProductUnitId → InventoryBatches |
 | WarehouseLocationId | uniqueidentifier | No | FK → WarehouseLocations |
 | AllocatedQuantity | decimal(18,3) | No | Positive batch/location allocation in inventory base unit |
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- `StockReservations` exposes alternate key `AK_StockReservations_Reservation_Product_Unit` on `(StockReservationId, ProductId, ProductUnitId)`.
+- `StockReservationAllocations` uses composite NO ACTION FKs `(StockReservationId, ProductId, ProductUnitId)` → StockReservations and `(InventoryBatchId, ProductId, ProductUnitId)` → InventoryBatches `AK_InventoryBatches_Batch_Product_Unit`; it also references local Product/Unit projections. This proves the allocated batch belongs to the exact reservation product/base unit, not merely that both parent IDs exist.
 - Unique (OnlineOrderReservationId, OnlineOrderLineId) within the Branch DB; one Branch stock-reservation row exists per order line under the single Central order reservation. Unique (OperationId, OnlineOrderLineId) makes a retried checkout/reservation command idempotent without preventing one order operation from reserving multiple lines.
 - RequestedProductUnitId must match the Central order line commercial unit; ProductUnitId must be the Product's configured inventory base unit. CHECK RequestedQuantity > 0, BaseUnitConversionFactorSnapshot > 0 and Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3) using the approved three-decimal AwayFromZero midpoint rule. When RequestedProductUnitId equals ProductUnitId, the factor is exactly 1 and ConversionEffectiveFromUtc is NULL; otherwise the factor/effective timestamp must be valid at reservation time. The Central projection preserves this evidence and uses RequestedProductUnitId for its order-line composite FK.
 - Central OrderReservations remains one per confirmed order; Branch StockReservations is 1:N from that Central reservation, with one row per OnlineOrderLineId. Each line reservation → StockReservationAllocations is 1:N when exact batch allocation is used; one line reservation may span multiple batches/locations.
@@ -405,7 +410,7 @@
 | StocktakeLockId | uniqueidentifier | No | PK; UUID v4 |
 | StocktakeId | uniqueidentifier | No | Central session GUID; no cross-db FK |
 | StocktakeScopeLineId | uniqueidentifier | No | Central scope GUID; no cross-db FK |
-| ProductId | uniqueidentifier | No | Product GUID |
+| ProductId | uniqueidentifier | No | Product GUID; local NO ACTION FK → catalog.Products |
 | WarehouseLocationId | uniqueidentifier | Yes | Location scope |
 | LockedAtUtc | datetime2(3) | No | UTC |
 | ReleasedAtUtc | datetime2(3) | Yes | UTC; set only after authorized central release command |
@@ -554,9 +559,9 @@ Central stores a read-only projection with CentralStockTransferBranchEventId Gui
 
 A StockTransferLine may have multiple independently authorized receipt installments. Each accepted installment is one immutable Branch receipt fact and creates exactly one destination InventoryBatch and one BranchTransferIn InventoryMovementLine.
 
-**Branch source row:** StockTransferReceiptLineId Guid PK; StockTransferId and StockTransferLineId Central correlation GUIDs; ReceiptAuthorizationId Guid; ReceivedQuantity decimal(18,3) in inventory base unit; InventoryBatchId local FK; InventoryMovementId local FK; InventoryMovementLineId local FK to the exact BranchTransferIn line; ReceivedByEmployeeId Guid; ReceivedAtUtc datetime2(3); OperationId Guid. Enforce unique ReceiptAuthorizationId, OperationId, InventoryBatchId and InventoryMovementLineId. Receipt, destination batch, movement/line, balance, Inbox/ProcessedOperations and Outbox commit atomically. Batch OriginalQuantity equals this installment's ReceivedQuantity and remains immutable; UnitCost is copied from the authorized source batch cost snapshot.
+**Branch source row:** StockTransferReceiptLineId Guid PK; StockTransferId and StockTransferLineId Central correlation GUIDs; ProductId and ProductUnitId copied from the authorized Central StockTransferLine and validated by local Product/ProductUnit FKs; ReceiptAuthorizationId Guid; ReceivedQuantity decimal(18,3) in inventory base unit; InventoryBatchId local composite FK `(InventoryBatchId, ProductId, ProductUnitId)` to InventoryBatches; InventoryMovementId local FK; InventoryMovementLineId local FK to the exact BranchTransferIn line; ReceivedByEmployeeId Guid; ReceivedAtUtc datetime2(3); OperationId Guid. Enforce alternate key `(StockTransferReceiptLineId, ProductId, ProductUnitId)`. Enforce unique ReceiptAuthorizationId, OperationId, InventoryBatchId and InventoryMovementLineId. Receipt, destination batch, movement/line, balance, Inbox/ProcessedOperations and Outbox commit atomically. Batch OriginalQuantity equals this installment's ReceivedQuantity and remains immutable; UnitCost is copied from the authorized source batch cost snapshot.
 
-**Central projection:** CentralStockTransferReceiptLineId Guid PK; StockTransferId FK; StockTransferLineId FK; DestinationBranchId FK; SourceRecordId (Branch StockTransferReceiptLineId); ReceiptAuthorizationId; ReceivedQuantity; CentralDestinationInventoryBatchId; CentralInventoryMovementId; CentralInventoryMovementLineId; SourceOperationId; ReceivedAtUtc; SynchronizedAtUtc; SourceVersion binary(8); RowVersion. Enforce unique (DestinationBranchId, SourceRecordId), (DestinationBranchId, SourceOperationId), ReceiptAuthorizationId, CentralInventoryMovementLineId and (StockTransferLineId, ReceiptAuthorizationId). The projection is read-only and advances only from a newer Branch source version.
+**Central projection:** CentralStockTransferReceiptLineId Guid PK; StockTransferId FK; StockTransferLineId FK; DestinationBranchId FK; SourceRecordId (Branch StockTransferReceiptLineId); ProductId FK → Central catalog.Products; ProductUnitId composite FK `(ProductId, ProductUnitId)` → Central catalog.ProductUnits; ReceiptAuthorizationId; ReceivedQuantity; CentralDestinationInventoryBatchId composite FK `(CentralDestinationInventoryBatchId, DestinationBranchId, ProductId, ProductUnitId)` → Central InventoryBatches; CentralInventoryMovementId; CentralInventoryMovementLineId; SourceOperationId; ReceivedAtUtc; SynchronizedAtUtc; SourceVersion binary(8); RowVersion. Enforce unique (DestinationBranchId, SourceRecordId), (DestinationBranchId, SourceOperationId), ReceiptAuthorizationId, CentralInventoryMovementLineId and (StockTransferLineId, ReceiptAuthorizationId). The projection is read-only and advances only from a newer Branch source version.
 
 The receipt installment cannot exceed the remaining authorized/dispatched quantity unless a separate Central over-receipt exception explicitly authorizes it. StockTransferLines received/remaining/difference values are derived from these rows. The exact composite-FK and replay contract is in TD-32M §5.
 
@@ -742,8 +747,8 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 |---|---|---:|---|
 | StockIncreaseRequestId | uniqueidentifier | No | Branch source PK; Central copy uses CentralStockIncreaseRequestId and SourceRecordId |
 | SourceBranchId | uniqueidentifier | No | Branch identity; Central FK only in Central copy |
-| ProductId | uniqueidentifier | No | Product GUID |
-| ProductUnitId | uniqueidentifier | No | Product inventory base-unit GUID |
+| ProductId | uniqueidentifier | No | Product GUID; local FK → catalog.Products |
+| ProductUnitId | uniqueidentifier | No | Product inventory base unit; local composite FK (ProductId, ProductUnitId) → catalog.ProductUnits |
 | RequestedQuantity | decimal(18,3) | No | Positive requested quantity in inventory base unit |
 | Reason | nvarchar(1000) | No | Required reason |
 | RequestedByEmployeeId | uniqueidentifier | No | Branch employee |
@@ -769,7 +774,7 @@ Branch-originated requests are optional inputs; Central proactively monitors thr
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and rules**
-- Product/unit must be valid and compatible; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
+- Product/unit must be valid and compatible through Branch-local Product and composite ProductUnit FKs; RequestedQuantity > 0. The Branch source row uses the Product inventory base unit and has a unique (SourceBranchId, OperationId); Central projection preserves SourceBranchId, SourceRecordId, SourceOperationId, SourceOccurredAtUtc, SynchronizedAtUtc and SourceVersion with unique (SourceBranchId, SourceRecordId) and (SourceBranchId, SourceOperationId).
 - StockIncreaseRequestDecisions are append-only and unique by (CentralStockIncreaseRequestId, DecisionSequence) and OperationId; DecisionSequence is allocated transactionally and the latest effective decision is the highest sequence. Approve/Adjust requires ApprovedQuantity > 0; Reject requires ApprovedQuantity IS NULL. ApprovedQuantity cannot exceed RequestedQuantity.
 - A decision does not create stock or a purchase order by itself.
 - Stock changes only through approved procurement receiving or transfer workflows.
