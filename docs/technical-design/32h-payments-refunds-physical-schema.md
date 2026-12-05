@@ -171,7 +171,8 @@ The following named CHECKs enforce Central-owned payment/refund code families an
 | Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
 | Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
 | Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
-| Central and Branch | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3)`; OnlineOrderReturn=2 is reserved and rejected in the first release |
+| Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3,4)`; OnlineOrderReturn=2 is reserved and rejected |
+| Branch | `payments.Refunds.SourceType` | PaymentRefundSourceType POS subset | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3)`; online order sources are Central-owned |
 | Central | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
 | Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | RefundMethodExceptionRequestStatus | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
 | Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMethodExceptionDecision | `CK_RefundMethodExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
@@ -184,7 +185,7 @@ The following named CHECKs enforce Central-owned payment/refund code families an
 1. `PaymentProviderConfigurations.Environment` must equal its referenced `PaymentProviderAccounts.Environment`; the allowlist is a row-local CHECK, while equality is enforced by the composite FK/application contract.
 2. Central `PaymentTransactions.SourceType` supports POSInvoice=1 and OnlineOrder=2. Branch Domain `PaymentSourceType` remains POS-only with PosInvoice=1. Do not widen or reuse the Branch enum.
 3. Central `PaymentTransactions.ConfirmationSource` supports CashierRecorded=1 and CentralProviderVerified=2. Branch Domain `PaymentConfirmationSource` remains CashierRecorded=1 only.
-4. PaymentRefundSourceType is distinct from TD-32G RefundExecutions.SourceType (POSRefund/OnlineOrderRefund). `OnlineOrderReturn=2` remains reserved in the registry but is excluded from the first-release Refunds CHECK until an approved OrderReturns source model exists.
+4. PaymentRefundSourceType is distinct from TD-32G RefundExecutions.SourceType (POSRefund/OnlineOrderRefund). `OnlineOrderReturn=2` remains reserved and rejected until an approved OrderReturns source model exists; `OnlineOrderCancellation=4` is supported through the existing Central OrderCancellationRequests/Decisions workflow.
 5. RefundStatus is distinct from PaymentTransactionStatus. Reconciliation MatchStatus is distinct from ResolutionStatus.
 6. `PaymentProviderEvents.EventType` is nvarchar, not a tinyint code. `RefundAttempts.AttemptStatus` remains out of scope because RefundAttempts is explicitly unused for customer cash refunds.
 7. A valid code CHECK does not authorize a provider event, confirm a payment or execute a refund; signature verification, state transitions and ownership rules remain separate.
@@ -349,6 +350,7 @@ The logical table in TD-21 is created in Branch for POS refund authority and in 
 | POSReturn=1 | Branch SalesReturns / matching Central POS SalesReturns projection | SalesReturnLines / matching Central projection | Supported |
 | OnlineOrderReturn=2 | No approved OrderReturns header/line model exists | No approved OrderReturnLines target exists | Reserved; rejected in first release |
 | PaidInvoiceCancellation=3 | Original POS SalesInvoices row / matching Central projection, plus approved InvoiceCancellationRequest/Decision workflow | Original SalesInvoiceLines row / matching Central projection | Supported |
+| OnlineOrderCancellation=4 | Central `online.Orders` row plus its approved `OrderCancellationRequests` / `OrderCancellationDecisions` workflow | `online.OrderLines` restricted to approved `OrderCancellationDecisionLines` | Supported; Central-owned refund, Branch cash handover/execution |
 
 The source resolver must validate SourceType, SourceBranchId, source GUID, line ownership and cancellation/return eligibility inside the same transaction that creates the Refund and its child rows. `OnlineOrderReturn=2` remains a stable reserved registry assignment but is excluded by the first-release `CK_Refunds_SourceType_Code` predicate. Do not point it to online.Orders, OrderCancellationRequests or POS SalesReturns. A future online-return feature requires a separately approved source header/line model and a new physical mapping.
 
