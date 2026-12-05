@@ -156,7 +156,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 - Unique IdempotencyKey within its transaction authority.
 - Unique filtered (PaymentProviderAccountId, ExternalReference) for provider-integrated online rows when ExternalReference is non-null. POS cashier-recorded references use the Branch-local uniqueness boundary.
 - Amount > 0; currency must be enabled.
-- POS source links to Branch invoice; online source links to Central order. Cross-database copies use GUID correlation only.
+- Branch POS `PaymentTransactions.SourceTransactionId` identifies the local `SalesInvoices.SalesInvoiceId`. Central online rows identify `online.Orders.OrderId`; Central synchronized POS rows preserve the original Branch invoice GUID and Branch scope. Central validates this polymorphic source reference by `SourceType` in the owning transaction/synchronization workflow; it never guesses from GUID alone. Cross-database references remain correlations.
 - Online provider-integrated transactions reach Confirmed only through trusted backend provider verification/callback.
 - POS cash and independent bank-terminal transactions reach Confirmed only after the cashier records the observed successful outcome; ConfirmedByEmployeeId and confirmation time are mandatory for POS.
 - A cashier-recorded POS bank-terminal result is an operational attestation and is not represented as automated bank verification.
@@ -216,7 +216,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | RefundId | uniqueidentifier | No | PK; UUID v4 |
-| SourceType | tinyint | No | POSReturn / OnlineOrderReturn / PaidInvoiceCancellation |
+| SourceType | tinyint | No | POSReturn=1 / OnlineOrderReturn=2 (reserved; not enabled in first release pending an approved OrderReturns/OrderReturnLines model) / PaidInvoiceCancellation=3 |
 | SourceTransactionId | uniqueidentifier | No | Return or order/invoice GUID |
 | RefundAmount | decimal(18,3) | No | Positive amount |
 | CurrencyCode | char(3) | No | Original payment currency |
@@ -232,7 +232,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints and indexes**
 - Unique IdempotencyKey per refund authority.
-- Original tender identity and amount are represented only by `RefundTenderAllocations`; do not duplicate a single tender identity on the Refund aggregate. Its physical source FK/correlation shape is channel-specific and remains subject to F-47-02.
+- Original tender identity and amount are represented only by `RefundTenderAllocations`; do not duplicate a single tender identity on the Refund aggregate. Branch uses a local PaymentTransactions FK; Central uses the Branch-scoped source identity contract in TD-32H §17. Central synchronized POS rows must never target a Central online transaction with a coincidentally matching GUID.
 - RefundPaymentMethodId must identify the approved Cash method. A refund against an invoice originally paid wholly or partly by an electronic method requires a valid Central approval decision and recorded reason before cash is paid.
 - Refunds remain linked to every original successful tender through one or more `RefundTenderAllocations` rows. Cash is the payout method; it does not change the original tender history.
 - A refund is not paid until the required Central approval has been received and validated by the Branch.
@@ -272,7 +272,7 @@ This child table is the authoritative persisted mapping between one refund aggre
 
 **Constraints and allocation rules**
 - Enforce one allocation per Refund and stable source-tender identity tuple; the exact Central Branch-scoped unique/alternate-key columns are deferred to F-47-02.
-- Index OriginalPaymentTransactionId for cumulative cap checks; exact Central POS composite/alternate key and Branch scope are deferred to F-47-02 and the physical TD-32H/TD-32G mapping.
+- Index OriginalPaymentTransactionId for cumulative cap checks. Central's `(SourceBranchId, OriginalPaymentTransactionId)` FK targets the PaymentTransactions alternate key `(SourceBranchId, SourceRecordId)`; Branch uses the local single-column FK.
 - `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` enforces AllocatedRefundAmount > 0.
 - The sum of AllocatedRefundAmount for a RefundId must equal the parent RefundAmount exactly at the currency precision; the sum of successful allocations across all refunds must never exceed each original PaymentTransaction's successful paid amount.
 - Allocation is proportional to the original successful tender amounts. For JOD (three decimal places), calculate rounded-down proportional shares first, then distribute any remaining 0.001 JOD units in a deterministic stable order by (SourceBranchId where applicable, OriginalPaymentTransactionId), skipping tenders with no remaining refundable capacity. Reject if the requested refund cannot be fully allocated without exceeding a tender cap.
@@ -280,6 +280,8 @@ This child table is the authoritative persisted mapping between one refund aggre
 - RefundLines continue to allocate by source invoice/order/return line. They are independent of tender allocations; their totals must separately equal RefundAmount when line allocation applies.
 - RefundTenderAllocations exists only alongside its owning Refunds authority: Branch for POS and Central for Online; Central synchronized POS history carries Branch source identity and must use the exact source/projection key decided under F-47-02.
 - The aggregate and all tender-allocation rows are inserted/updated atomically under the refund idempotency key and the invoice/tender concurrency controls.
+
+**First-release source boundary:** `OnlineOrderReturn=2` remains a reserved registry value only. No OnlineOrderReturn Refund may be created until an owner-approved `OrderReturns` / `OrderReturnLines` source model, fulfillment/handover rules and Central/Branch projection contract are added. Do not substitute `online.Orders`, `OrderCancellationRequests`, POS `SalesReturns` or invoice lines for that missing return aggregate.
 
 ### 5.3 `payments.RefundAttempts` — Not used for customer cash refunds
 
