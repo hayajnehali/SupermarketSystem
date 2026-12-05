@@ -113,28 +113,28 @@ L204: | `pricing.CouponRedemptions.TransactionType` | CouponRedemptionTransactio
 L205: | `pricing.CouponRedemptions.RedemptionStatus` | RedemptionStatus | `CK_CouponRedemptions_RedemptionStatus_Code` | `RedemptionStatus IN (1,2,3)` |
 L206: | `pricing.PromotionUsageQuotas.QuotaStatus` | QuotaStatus | `CK_PromotionUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
 L207: | `pricing.CouponUsageQuotas.QuotaStatus` | QuotaStatus | `CK_CouponUsageQuotas_QuotaStatus_Code` | `QuotaStatus IN (1,2,3,4,5)` |
-L293: | Central + Branch | `pricing.PriceVersions` | `CK_PriceVersions_VersionNumber_Positive` | `VersionNumber > 0` |
-L294: | Central + Branch | `pricing.PriceVersions` | `CK_PriceVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
-L295: | Central + Branch | `pricing.ProductPrices` | `CK_ProductPrices_UnitPrice_NonNegative` | `UnitPrice >= 0` |
-L296: | Central + Branch | `pricing.ProductPrices` | `CK_ProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
-L297: | Central + Branch | `pricing.PromotionVersions` | `CK_PromotionVersions_VersionNumber_Positive` | `VersionNumber > 0` |
-L298: | Central + Branch | `pricing.PromotionVersions` | `CK_PromotionVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
-L299: | Central + Branch | `pricing.Promotions` | `CK_Promotions_Version_Positive` | `Version > 0` |
-L300: | Central + Branch | `pricing.Promotions` | `CK_Promotions_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` |
-L301: | Central + Branch | `pricing.Promotions` | `CK_Promotions_BenefitLimits_NonNegative` | `(MaxBenefitQuantityPerOrder IS NULL OR MaxBenefitQuantityPerOrder >= 0) AND (MaxBenefitQuantityPerCustomer IS NULL OR MaxBenefitQuantityPerCustomer >= 0) AND (MaxUsesPerCustomer IS NULL OR MaxUsesPerCustomer >= 0)` |
-L302: | Central + Branch | `pricing.PromotionConditions` | `CK_PromotionConditions_ConditionGroup_NonNegative` | `ConditionGroup >= 0` |
-L303: | Central + Branch | `pricing.PromotionConditions` | `CK_PromotionConditions_NumericThresholds_NonNegative` | `(MinimumQuantity IS NULL OR MinimumQuantity >= 0) AND (MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0)` |
-L304: | Central + Branch | `pricing.PromotionRewards` | `CK_PromotionRewards_NumericValues_NonNegative` | `(DiscountPercent IS NULL OR DiscountPercent >= 0) AND (DiscountAmount IS NULL OR DiscountAmount >= 0) AND (FixedUnitPrice IS NULL OR FixedUnitPrice >= 0) AND (RewardQuantity IS NULL OR RewardQuantity >= 0) AND (MaximumDiscountAmount IS NULL OR MaximumDiscountAmount >= 0)` |
-L305: | Central + Branch | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_DiscountAmount_NonNegative` | `DiscountAmount >= 0` |
-L306: | Central + Branch | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_AppliedQuantity_Positive_WhenPresent` | `AppliedQuantity IS NULL OR AppliedQuantity > 0` |
-L307: | Central + Branch | `pricing.Coupons` | `CK_Coupons_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
-L308: | Central + Branch | `pricing.Coupons` | `CK_Coupons_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0` |
-L309: | Central + Branch | `pricing.Coupons` | `CK_Coupons_UsageLimits_Positive_WhenPresent` | `(MaximumTotalUses IS NULL OR MaximumTotalUses > 0) AND (MaximumUsesPerCustomer IS NULL OR MaximumUsesPerCustomer > 0)` |
-L310: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
-L311: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_QuantityBounds` | `AllocatedQuantity >= 0 AND ConsumedQuantity BETWEEN 0 AND AllocatedQuantity` |
-L312: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
-L313: | Central + Branch | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
-L314: | Central + Branch | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+L303: | Central + Branch | `pricing.PriceVersions` | `CK_PriceVersions_VersionNumber_Positive` | `VersionNumber > 0` |
+L304: | Central + Branch | `pricing.PriceVersions` | `CK_PriceVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+L305: | Central + Branch | `pricing.ProductPrices` | `CK_ProductPrices_UnitPrice_NonNegative` | `UnitPrice >= 0` |
+L306: | Central + Branch | `pricing.ProductPrices` | `CK_ProductPrices_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+L307: | Central + Branch | `pricing.PromotionVersions` | `CK_PromotionVersions_VersionNumber_Positive` | `VersionNumber > 0` |
+L308: | Central + Branch | `pricing.PromotionVersions` | `CK_PromotionVersions_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+L309: | Central + Branch | `pricing.Promotions` | `CK_Promotions_Version_Positive` | `Version > 0` |
+L310: | Central + Branch | `pricing.Promotions` | `CK_Promotions_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` |
+L311: | Central + Branch | `pricing.Promotions` | `CK_Promotions_BenefitLimits_NonNegative` | `(MaxBenefitQuantityPerOrder IS NULL OR MaxBenefitQuantityPerOrder >= 0) AND (MaxBenefitQuantityPerCustomer IS NULL OR MaxBenefitQuantityPerCustomer >= 0) AND (MaxUsesPerCustomer IS NULL OR MaxUsesPerCustomer >= 0)` |
+L312: | Central + Branch | `pricing.PromotionConditions` | `CK_PromotionConditions_ConditionGroup_NonNegative` | `ConditionGroup >= 0` |
+L313: | Central + Branch | `pricing.PromotionConditions` | `CK_PromotionConditions_NumericThresholds_NonNegative` | `(MinimumQuantity IS NULL OR MinimumQuantity >= 0) AND (MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0)` |
+L314: | Central + Branch | `pricing.PromotionRewards` | `CK_PromotionRewards_NumericValues_NonNegative` | `(DiscountPercent IS NULL OR DiscountPercent >= 0) AND (DiscountAmount IS NULL OR DiscountAmount >= 0) AND (FixedUnitPrice IS NULL OR FixedUnitPrice >= 0) AND (RewardQuantity IS NULL OR RewardQuantity >= 0) AND (MaximumDiscountAmount IS NULL OR MaximumDiscountAmount >= 0)` |
+L315: | Central + Branch | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_DiscountAmount_NonNegative` | `DiscountAmount >= 0` |
+L316: | Central + Branch | `pricing.PromotionRedemptions` | `CK_PromotionRedemptions_AppliedQuantity_Positive_WhenPresent` | `AppliedQuantity IS NULL OR AppliedQuantity > 0` |
+L317: | Central + Branch | `pricing.Coupons` | `CK_Coupons_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+L318: | Central + Branch | `pricing.Coupons` | `CK_Coupons_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount IS NULL OR MinimumOrderAmount >= 0` |
+L319: | Central + Branch | `pricing.Coupons` | `CK_Coupons_UsageLimits_Positive_WhenPresent` | `(MaximumTotalUses IS NULL OR MaximumTotalUses > 0) AND (MaximumUsesPerCustomer IS NULL OR MaximumUsesPerCustomer > 0)` |
+L320: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
+L321: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_QuantityBounds` | `AllocatedQuantity >= 0 AND ConsumedQuantity BETWEEN 0 AND AllocatedQuantity` |
+L322: | Central + Branch | `pricing.PromotionUsageQuotas` | `CK_PromotionUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
+L323: | Central + Branch | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_UseBounds` | `AllocatedUses >= 0 AND ConsumedUses BETWEEN 0 AND AllocatedUses` |
+L324: | Central + Branch | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_ValidityPeriod_Valid` | `ValidToUtc > ValidFromUtc` |
 ```
 
 ### TD-32G — `docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md`
