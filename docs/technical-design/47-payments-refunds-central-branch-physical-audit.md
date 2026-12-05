@@ -34,7 +34,7 @@ All 16 Payments/Refunds candidate entries have an identifiable logical source. F
 | 15 | `payments.PaymentReconciliations` | TD-21 §6.1 | TD-32H §§7, 11, 16 |
 | 16 | `payments.PaymentReconciliationLines` | TD-21 §6.2 | TD-32H §§7, 16 |
 
-**Crosswalk result:** 16/16 candidate entries have logical/physical source locations. The initial-release logical/physical scope is 15 tables because RefundAttempts is proposal-only. RefundTenderAllocations is now approved logically; its exact physical FK/projection mapping remains pending F-47-02.
+**Crosswalk result:** 16/16 candidate entries have identifiable logical sources. Fourteen existing first-release tables have physical specifications; the approved RefundTenderAllocations logical table raises the intended first-release scope to 15, but its physical FK/projection mapping remains pending F-47-02. RefundAttempts remains proposal-only and excluded.
 
 ## 3. Reconciliations confirmed
 
@@ -179,7 +179,7 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 ## 6. Batch disposition
 
 - TD-13 Payments/Refunds source crosswalk: **16/16 located**.
-- First-release logical/physical scope: **15 tables; RefundAttempts remains excluded proposal-only**. The new RefundTenderAllocations logical model is approved; exact physical mapping remains pending F-47-02.
+- First-release intended scope: **15 tables** (14 with existing physical specifications plus the approved RefundTenderAllocations logical table whose physical mapping remains pending); RefundAttempts remains excluded proposal-only.
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
 - F-47-02: **partially reconciled by source inspection; remains open** because OnlineOrderReturn has no approved source header/line in TD-13/TD-22 and the exact Central POS composite-FK matrix still needs reconciliation; no schema shape changed.
 - F-47-04: **logical model approved as RefundTenderAllocations; physical TD-32H/TD-32G mapping pending F-47-02**.
