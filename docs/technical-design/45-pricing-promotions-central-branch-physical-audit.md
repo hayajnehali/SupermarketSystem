@@ -52,19 +52,9 @@ All 12 Pricing/Promotions tables in TD-13 §3.5 have identifiable logical and ph
 
 TD-13 and TD-19 state that Branch persists approved projections for PriceVersions, ProductPrices, PromotionVersions, Promotions, PromotionConditions, PromotionRewards and quota tables; Coupons are projected where required for local validation. TD-19 §3.2 explicitly makes Product/ProductUnit FKs conditional on the Branch catalogue projection. TD-32F §13.2 says local FKs may exist only where the same parent is physically persisted, but does not enumerate the complete Branch-local dependent/parent key matrix.
 
-**Required reconciliation:** publish a table-by-table Branch-local FK matrix, using NO ACTION, for every relationship whose parent is actually persisted locally. At minimum resolve:
+**Disposition — design reconciled (2026-12-05):** TD-32F §13.2 now enumerates the Branch-local NO ACTION FK matrix. Price and promotion definitions, catalogue product/unit/category targets, coupons, redemptions and quota projections reference only matching local projection rows. A quota is usable only when its Promotion/Coupon definition is included in the same active Branch publication. `CustomerId`, `BranchId` and `IssuedByUserId` remain Central-owned correlations/actor provenance in Branch; transaction/customer typed source rules remain in F-45-03. `BranchPricingSnapshots` version numbers remain publication evidence, not FKs to Central version rows. TD-14 §6 records the quota relationships. No columns or tables were added and no cross-database FK is created.
 
-- ProductPrices.PriceVersionId → local PriceVersions; ProductId → local Products; (ProductId, ProductUnitId) → local ProductUnits.
-- Promotions.PromotionVersionId → local PromotionVersions.
-- PromotionConditions.PromotionId → local Promotions; optional ProductId/ProductCategoryId → local catalogue projections when present.
-- PromotionRewards.PromotionId → local Promotions; target Product/ProductUnit tuple → local catalogue projections when present.
-- Coupons.PromotionId → local Promotions where Coupons are projected.
-- PromotionRedemptions.PromotionId → local Promotions.
-- CouponRedemptions.PromotionRedemptionId → local PromotionRedemptions where both are persisted; CouponId → local Coupons only where Coupons are projected.
-- PromotionUsageQuotas and CouponUsageQuotas: explicitly decide whether their PromotionId/CouponId are local FK targets or immutable Central correlation GUIDs in Branch.
-- Keep BranchPricingSnapshots.PriceVersionNumber/PromotionVersionNumber as publication evidence; do not create FKs to Central version rows.
-
-Do not add cross-database FKs or infer a Branch customer FK from Central CustomerId.
+SQL Server 2025 positive/negative FK and NO ACTION delete tests remain pending; this closes the design ambiguity only.
 
 ### F-45-02 — BranchPricingSnapshots “exactly one active” lifecycle exceeds the filtered unique guarantee
 
@@ -121,7 +111,8 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 
 - TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
 - Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
-- F-45-01 through F-45-05: **open; no schema shape changed by this audit**.
+- F-45-01: **design reconciled; SQL Server 2025 local-FK/delete-behavior evidence pending**.
+- F-45-02 through F-45-05: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
