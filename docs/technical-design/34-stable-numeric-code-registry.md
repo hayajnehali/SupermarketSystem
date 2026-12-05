@@ -788,17 +788,17 @@ The current 19 persisted Domain enum declarations are mapped to their source fil
 
 ### 19.5 Structured physical CHECK source manifest
 
-[TD-37 — Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 232 current source references expanded to one row per named constraint occurrence (216 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
+[TD-37 - Physical CHECK Source Manifest](37-physical-check-source-manifest.csv) contains 252 current source references expanded to one row per named constraint occurrence (236 distinct constraint names), with source document, exact source line, constraint name, provisional category and original source statement. The category is deliberately heuristic: any row marked `CodeAllowlistCandidate` still requires semantic review because compound CHECKs may include non-code invariants. The CSV is a review aid, not an implementation/deployment inventory.
 
 
 ### 19.6 Normalized code-family physical mapping
 
-[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 208 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
+[TD-38 — Code-Family Physical Mapping CSV](38-code-family-physical-mapping.csv) consolidates 212 source-grounded mapping rows into `CodeFamily → PhysicalColumn → ConstraintName → Predicate` records. It preserves Central/Branch copies separately and uses the exact family labels from TD-34. Where a source document did not include a database-scope cell, the scope is recorded from the owning TD-32 supplement; verify it against the full table ownership section before DDL. This manifest is still a design mapping and does not prove SQL deployment or constraint trust.
 
 
 ### 19.7 TD-34 registry-family coverage audit
 
-[TD-39 — Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 179 registry family labels from Sections 2, 8–16 and 20–22, including the newly approved Product Catalog families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 179 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
+[TD-39 - Registry Family Coverage CSV](39-registry-family-coverage.csv) compares 182 registry family labels from Sections 2, 8-16 and 20-22, including the newly approved Product Catalog families (including the separately approved TD-20 WeightSource code) against the normalized TD-38 physical mapping. All 182 have at least one physical mapping row after 11 explicit label aliases are reconciled. The aliases preserve the source family identity; they do not merge distinct code families. This is a specification-coverage result only: each mapped constraint still requires SQL Server implementation/metadata verification and semantic review of the predicate.
 
 
 ## 20. Inventory quarantine and disposal code families — OWNER APPROVED (2026-12-02)
@@ -823,7 +823,7 @@ The owner approves recording the four complete code families already explicitly 
 
 ### 19.8 Registry-to-physical predicate value comparison
 
-[TD-40 — Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 208 physical rows across 179 registry families: **208/208 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
+[TD-40 - Code Value / Predicate Parity CSV](40-code-value-predicate-parity.csv) compares the numeric members in TD-34 with the numeric allowlist values in every TD-38 physical mapping row. The current comparison covers 212 physical rows across 182 registry families: **212/212 match; no numeric-set mismatches were found**. The two intentionally Branch-scoped payment subsets are compared against their Branch-only value sets. This is a static comparison of design documents, not SQL Server execution evidence; actual named constraints must still be implemented, enabled, trusted and tested against SQL Server 2025.
 
 ## 21. Branch access snapshot permission result catalogue — OWNER APPROVED (2026-12-02)
 
