@@ -1031,3 +1031,18 @@ The batch identified three open items:
 See [TD-42 — Product Catalog Central/Branch Physical Audit](42-product-catalog-central-branch-physical-audit.md) for the 15-table crosswalk, confirmed design reconciliations, exact source references and evidence gates.
 
 No physical schema shape was changed by this audit. The 15/15 result does not close the remaining 191 inventory entries, SQL Server 2025 verification, security/object-storage evidence or explicit whole-package Central/Branch sign-off. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.19 Suppliers and Procurement Central/Branch physical audit — 2026-12-05
+
+TD-43 records the third bounded batch of the final 226-table audit: all 28 Procurement inventory entries have identifiable logical/physical sources across TD-17 and TD-32C. The batch reconciles the Central supplier/PO/payment authority, Branch-originated requests/receipts/invoices/returns, stable source GUIDs, composite integrity and NO ACTION local-FK policy. This is source coverage, not SQL Server execution evidence.
+
+Three findings remain open:
+
+1. **Supplier return receipt identity:** TD-17 identifies PurchaseReceiptId as the original receiving GUID, but TD-32C §20.1 describes the Branch value as a Central GUID correlation even though PurchaseReceipts are Branch-origin execution records with Central copies. Decide whether a Branch-local NO ACTION FK is required or explicitly document the transaction-only integrity contract and correct source-identity wording.
+2. **Payload schema versioning:** TermsPayload, AcceptedReasons, PurchaseOrderRevisions.SnapshotPayload and PurchaseRequestLines.ProposedAdditionalInfo need explicit serialization/schema-version/size/validation contracts consistent with TD-26 §5.
+3. **Unnamed row-local checks:** SupplierPayments.PaymentAmount, SupplierPaymentAllocations.AllocatedAmount and PurchaseOrderRevisions revision/payload predicates need stable constraint names and inclusion in TD-36/TD-37.
+
+See [TD-43 — Procurement Central/Branch Physical Audit](43-procurement-central-branch-physical-audit.md) for the 28-table crosswalk, confirmed boundaries, exact findings and remaining evidence gates.
+
+No schema shape was changed by this audit. The remaining 163 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
