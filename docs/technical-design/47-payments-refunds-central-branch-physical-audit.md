@@ -47,6 +47,7 @@ All 15 Payments/Refunds candidate entries have an identifiable logical source. F
 8. **Cash execution:** RefundExecutions is a Branch immutable cash-handover record tied to a local CashDrawerTransaction. Online Central RefundId/command references remain correlation identities when the authoritative Refund row is Central-only.
 9. **Reconciliation:** PaymentReconciliations is Central-only and scoped to one provider account/settlement. PaymentReconciliationLines preserve matched, mismatched and unresolved provider references; unmatched provider events remain durable.
 10. **Delete behavior:** TD-32H §16 defines local NO ACTION relationships and correlation-only identities. No cross-database FK is introduced.
+11. **Release exclusion:** RefundAttempts is a candidate/proposal only; TD-32H §15.2 excludes it from the first-release physical schema. It remains outside initial EF entities, DbContext mappings, DDL and migrations.
 
 ## 4. Findings requiring resolution
 
@@ -87,46 +88,72 @@ TD-21 §6.2 and TD-32H §7 define PaymentReconciliationLines.PaymentTransactionI
 
 **Required decision:** specify whether a non-NULL PaymentTransactionId must have a Central-local NO ACTION FK to PaymentTransactions, with NULL retained for unmatched rows. If the field can point to a non-local POS projection, define a source-channel discriminator and explicit correlation policy instead. Reconcile the relationship in TD-14 §8 and TD-32H §16.
 
-### F-47-04 — Several row-local Payments/Refunds predicates lack stable CHECK names
+### F-47-04 — Split-tender refund allocation is not represented by an explicit persisted row model
+
+**Severity:** High — refund cap, allocation and cash-payout correctness.
+
+TD-21 §1 and TD-32H §5 require a refund of a split-tender invoice to be allocated proportionally across the original successful tender amounts, preserve currency precision, assign any final rounding remainder deterministically and enforce a separate remaining-refund cap per original PaymentTransaction. However, `payments.Refunds` contains one `OriginalPaymentTransactionId`; `RefundLines` allocates refund value to a source invoice/order/return line, not to an original payment tender. No RefundTenderAllocations/RefundPaymentAllocations table or explicit one-Refund-row-per-original-tender rule is defined.
+
+**Required reconciliation:** choose and document one representation before persistence implementation:
+- either one Refund aggregate per original successful PaymentTransaction, with a shared source-return identity and explicit deterministic per-tender RefundAmount allocation/idempotency rules; or
+- an approved child allocation table linking one Refund to one or more original PaymentTransactions with allocated amount, currency, tender cap and deterministic residual allocation.
+
+The selected model must prove that aggregate cash payout equals the requested refund, each tender allocation stays within its original successful paid amount, and cumulative successful refunds never exceed any tender cap. Do not silently treat RefundLines as tender allocations and do not add a table without approval.
+
+### F-47-05 — Central and Branch payment actor identities lack a complete actor-FK/correlation matrix
+
+**Severity:** Medium — actor attribution and authorization audit integrity.
+
+TD-21 defines Central actor fields including PaymentProviders.CreatedByUserId, PaymentReconciliations.ReviewedByUserId and RefundMethodExceptionDecisions.DecidedByUserId. TD-32A §14.4 defines Central-local `auth.Users` FKs for its enumerated Identity/Organization actor columns, but the Payments actor fields are not added to that matrix or TD-32H §16.
+
+Branch execution uses a different identity domain: PaymentTransactions.ConfirmedByEmployeeId, RefundMethodExceptionRequests.RequestedByUserId and RefundExecutions.ExecutedByEmployeeId identify the authenticated Branch employee/session and are validated through the active BranchAccessSnapshot; Branch has no `org.Employees` master table. Central synchronized copies retain these Branch actor GUIDs as provenance, not as Central user FKs. Refunds.RequestedByUserId is especially ambiguous because Refunds ownership is channel-specific (Branch for POS, Central for Online).
+
+**Required reconciliation:** add Central-local NO ACTION FKs to `auth.Users(UserId)` for Central actor fields that are guaranteed to identify real Central users. Explicitly define the Branch actor validation/correlation policy for cashier/employee IDs and preserve it in Central copies without cross-database FKs. Resolve Refunds.RequestedByUserId by channel—use an explicit actor-kind/reference representation or an equally precise authority-specific contract; do not assume every value is a Central auth user.
+
+### F-47-06 — Several row-local Payments/Refunds predicates lack stable CHECK names
 
 **Severity:** Medium — physical constraint and source-manifest traceability gap.
 
-TD-26 §2 defines stable CHECK naming. TD-32H names the code allowlists but leaves several row-local predicates without deterministic names in the source:
+TD-26 §2 requires deterministic CHECK naming. TD-32H names code allowlists and two RefundLines predicates, but several non-code row-local predicates remain unnamed in the source, including:
 
 - PaymentTransactions.Amount > 0.
 - PaymentAttempts.AttemptNumber > 0.
 - Refunds.RefundAmount > 0.
-- RefundExecutions.RefundAmount > 0.
-- PaymentProviderConfigurations effective-period validity.
-- PaymentReconciliationLines provider amount non-negativity and reconciliation total predicates.
-- SanitizedImportMetadata JSON validity where the reconciliation import payload is persisted.
+- RefundExecutions.RefundAmount > 0 and its row-local SourceType/CentralCommandId representation rules.
+- PaymentProviderAccounts.Environment IN (1,2).
+- PaymentProviderConfigurations.EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc.
+- PaymentReconciliationLines provider/system amount bounds and any row-local DifferenceAmount arithmetic predicate.
+- RefundMethodExceptionDecisions.ApprovedRefundMethodId required when Decision=Approve, if retained as a row-local rule.
 
-**Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add the resulting checks to TD-36/TD-37. Keep cross-row refund caps, provider account/environment consistency and reconciliation aggregate matching in their explicit transactional contracts.
+**Required reconciliation:** enumerate the exact row-local predicates, assign deterministic names following TD-26 §2, record Central/Branch ownership and add them to TD-36/TD-37. Keep cross-row refund caps, provider-account/environment matching, settlement matching and reconciliation aggregate totals in their explicit composite-FK or transaction contracts rather than pretending they are row-local CHECKs.
 
-### F-47-05 — RefundAttempts must remain excluded from first-release EF/DDL
+### F-47-07 — Structured provider and settlement payloads need explicit format/version/size contracts
 
-**Severity:** Release-scope guardrail.
+**Severity:** Medium — external-data validation and retention safety.
 
-TD-13 marks `payments.RefundAttempts` as “Excluded from first release; reserved proposal only”; TD-32H §15.2 explicitly excludes it from the initial physical schema. TD-21 retains a proposal shape for future provider reversal use cases, but the approved first-release workflow is cash-only and does not invoke provider refund attempts.
+TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConfigurations.PublicConfiguration`, `PaymentProviderEvents.SanitizedPayload` and `PaymentReconciliations.SanitizedImportMetadata` as structured or sanitized variable-length data. TD-26 §2 requires JSON-designated payloads to use SQL ISJSON where supported and a versioned application schema. The current payment documents do not fully specify each field's serialization format, schema/version identifier, maximum accepted size, invalid-payload rejection behavior and redaction boundary.
 
-**Required implementation guardrail:** do not create a RefundAttempts DbSet, entity mapping, repository, table DDL or migration in the initial release. Keep the proposal in the candidate inventory with an explicit excluded status. Revisit only after a separately approved provider reversal use case and updated payment state machine.
+**Required reconciliation:** for each structured field, specify whether it is JSON or another provider-defined format, its schema/version contract, maximum size, validation layer and rejection behavior. Apply ISJSON plus versioned application-schema validation to JSON-designated fields; preserve exact received-payload hashes where required; sanitize secrets/cardholder data before persistence; and define bounded retention/redaction behavior. Do not force provider XML or opaque payloads into a JSON contract without an explicit adapter decision.
+
 
 ## 5. Additional evidence gates
 
-- SQL Server 2025 positive/negative tests for provider account/environment composite FKs, PaymentMethod local FK parity, payment/refund amount checks, attempt numbering, reconciliation references and NO ACTION delete behavior.
+- SQL Server 2025 positive/negative tests for provider account/environment composite FKs, PaymentMethod local FK parity, payment/refund amount checks, attempt numbering, reconciliation references, actor FKs and NO ACTION delete behavior.
+- Split-tender refund tests for proportional allocation, deterministic 0.001 JOD remainder assignment, multiple partial refunds and per-transaction tender caps.
+- Provider/settlement payload tests for versioned schema validation, ISJSON where applicable, maximum size, sanitization and invalid-payload rejection.
 - Provider webhook signature/authenticity tests, duplicate event replay, out-of-order callbacks, wrong-account/amount/currency rejection and idempotent state transition tests.
 - Concurrent payment-attempt creation and callback handling must not create duplicate transactions or mark an order paid twice.
 - Concurrent cash refund execution must not exceed the original refundable amount and must atomically commit RefundExecution with CashDrawerTransaction.
 - Payment reconciliation tests for matched, unmatched, duplicate, reversed and partially resolved provider settlement rows.
 - Secret reference access, rotation, provider environment isolation, sanitized payload retention and audit-log redaction must be verified before production provider integration.
-- Confirm RefundAttempts remains absent from initial-release DbContext/DDL/migrations.
+- Confirm RefundAttempts remains absent from initial-release DbContext/DDL/migrations; this is an approved exclusion, not an open schema finding.
 - Whole-package Central/Branch sign-off and runtime/security/retention evidence remain open.
 
 ## 6. Batch disposition
 
 - TD-13 Payments/Refunds source crosswalk: **15/15 located**.
 - First-release physical scope: **14 tables; RefundAttempts remains excluded proposal-only**.
-- F-47-01 through F-47-05: **open; no schema shape changed by this audit**.
+- F-47-01 through F-47-07: **open; no schema shape changed by this audit**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Online Orders, Cart and Fulfillment using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
