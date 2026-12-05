@@ -41,7 +41,7 @@
 
 ## 4. POS tender workflow
 
-- Cash and independent electronic terminal tender are recorded at the Branch.
+- Cash and independent electronic terminal tender are recorded at the Branch as Branch-local `payments.PaymentTransactions` rows; every `sales.SalePaymentAllocations` row references its corresponding transaction, including cash.
 - Cash tender and the related CashDrawerTransaction commit in the same transaction as invoice completion.
 - Electronic terminal tender requires an authorized cashier confirmation, amount/method, attempt time and optional bank receipt/reference. It does not call the Central provider adapter.
 - Payment transaction, tender allocation and invoice state are committed atomically. A failed/declined cashier-recorded terminal result leaves the sale incomplete and issues no stock; it is retained on the Branch PaymentTransactions record, not in PaymentAttempts.
