@@ -84,7 +84,7 @@ TD-31 is authoritative and supersedes the one-payment/one-invoice model.
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
-CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central under the explicitly configured business-reference collation; do not normalize or rewrite the stored display value.
+`CK_SupplierPayments_PaymentAmount_Positive` (`PaymentAmount > 0`) and `CK_SupplierPayments_PaymentStatus_Code` (`PaymentStatus IN (1,2,3,4,5)`) are required named CHECK constraints. ApprovedByUserId and ApprovedAtUtc are required from Approved onward; ExecutedByUserId and ExecutedAtUtc are required for Executed/Reversed. PaymentReference is unique in Central under the explicitly configured business-reference collation; do not normalize or rewrite the stored display value.
 
 `PaymentMethod` is a tinyint referencing the owner-approved `SupplierPaymentMethod` catalogue in TD-34: Cash=1, BankTransfer=2, Cheque=3, Card=4, OtherApproved=5. The physical implementation must add a named CHECK constraint allowing exactly (1,2,3,4,5); `OtherApproved` requires an explanatory external reference or payment note. This catalogue approval does not authorize migrations before the remaining physical-schema reconciliation gate.
 
@@ -101,6 +101,7 @@ CHECK PaymentAmount > 0; CHECK PaymentStatus IN (1,2,3,4,5). ApprovedByUserId an
 | CreatedByUserId | uniqueidentifier | No | Central actor |
 
 **Constraints and transactional rules**
+- CHECK `CK_SupplierPaymentAllocations_AllocatedAmount_Positive`: `AllocatedAmount > 0`.
 - One payment header may allocate to multiple invoices, but all invoices must belong to the same SupplierId as the payment.
 - Unique `(SupplierPaymentId, SupplierInvoiceId)`; an invoice appears at most once per payment.
 - Allocation currency equals payment/invoice currency.
@@ -170,7 +171,7 @@ Normalization contract:
 
 ### 10.3 `procurement.PurchaseOrderRevisions` — Central
 
-Add nullable `CurrentRevisionNumber int` to PurchaseOrders; it remains NULL while the PO is Draft and becomes 1 in the same transaction that creates the initial approved revision. CHECK CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1. Create an append-only `PurchaseOrderRevisions` table with PurchaseOrderRevisionId uniqueidentifier Guid PK, PurchaseOrderId uniqueidentifier FK, RevisionNumber int NOT NULL, ChangedByUserId uniqueidentifier NOT NULL FK → auth.Users, ChangedAtUtc datetime2(3) NOT NULL, ChangeReason nvarchar(1000) NOT NULL, SnapshotPayload nvarchar(max) NOT NULL with ISJSON validation, ApprovedByUserId uniqueidentifier NOT NULL FK → auth.Users and ApprovedAtUtc datetime2(3) NOT NULL. Enforce unique (PurchaseOrderId, RevisionNumber) and CHECK RevisionNumber >= 1. Only approved revisions are stored; revision rows are immutable and never updated/deleted. Add a composite FK from PurchaseOrders (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber) after both tables exist. The initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. Each approved amendment inserts the next revision and updates CurrentRevisionNumber in the same Central transaction under PurchaseOrders.RowVersion concurrency. A Draft PO has no current approved revision; historical approved snapshots are never overwritten.
+Add nullable `CurrentRevisionNumber int` to PurchaseOrders; it remains NULL while the PO is Draft and becomes 1 in the same transaction that creates the initial approved revision. CHECK `CK_PurchaseOrders_CurrentRevisionNumber_Valid`: `CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1`. Create an append-only `PurchaseOrderRevisions` table with PurchaseOrderRevisionId uniqueidentifier Guid PK, PurchaseOrderId uniqueidentifier FK, RevisionNumber int NOT NULL, ChangedByUserId uniqueidentifier NOT NULL FK → auth.Users, ChangedAtUtc datetime2(3) NOT NULL, ChangeReason nvarchar(1000) NOT NULL, SnapshotPayload nvarchar(max) NOT NULL with ISJSON validation, ApprovedByUserId uniqueidentifier NOT NULL FK → auth.Users and ApprovedAtUtc datetime2(3) NOT NULL. Enforce unique (PurchaseOrderId, RevisionNumber) and CHECK `CK_PurchaseOrderRevisions_RevisionNumber_Positive`: `RevisionNumber >= 1`. Only approved revisions are stored; revision rows are immutable and never updated/deleted. Add a composite FK from PurchaseOrders (PurchaseOrderId, CurrentRevisionNumber) to PurchaseOrderRevisions (PurchaseOrderId, RevisionNumber) after both tables exist. The initial approval inserts revision 1 and sets CurrentRevisionNumber=1 atomically. Each approved amendment inserts the next revision and updates CurrentRevisionNumber in the same Central transaction under PurchaseOrders.RowVersion concurrency. A Draft PO has no current approved revision; historical approved snapshots are never overwritten.
 
 The following column table is a structured restatement of the fields already specified above; it introduces no additional fields or lifecycle rules.
 
@@ -182,7 +183,7 @@ The following column table is a structured restatement of the fields already spe
 | ChangedByUserId | uniqueidentifier | No | FK to auth.Users; actor who submitted the approved revision |
 | ChangedAtUtc | datetime2(3) | No | UTC revision timestamp |
 | ChangeReason | nvarchar(1000) | No | Required reason for the approved revision |
-| SnapshotPayload | nvarchar(max) | No | Immutable versioned purchase-order snapshot; must satisfy ISJSON |
+| SnapshotPayload | nvarchar(max) | No | Immutable JSON object `{ "schemaVersion": 1, "purchaseOrder": { ... }, "lines": [ ... ] }`; business `RevisionNumber` is separate from payload schema version; max 1 MiB (1,048,576 bytes) |
 | ApprovedByUserId | uniqueidentifier | No | FK to auth.Users; approving actor |
 | ApprovedAtUtc | datetime2(3) | No | UTC approval timestamp |
 
@@ -190,7 +191,9 @@ The following column table is a structured restatement of the fields already spe
 - PK on PurchaseOrderRevisionId.
 - Unique alternate key on (PurchaseOrderId, RevisionNumber), targeted by the PurchaseOrders current-revision composite FK.
 - Central-local FKs from PurchaseOrderId to PurchaseOrders and from ChangedByUserId / ApprovedByUserId to auth.Users; all use ON DELETE NO ACTION.
-- CHECK RevisionNumber >= 1 and ISJSON(SnapshotPayload) = 1.
+- CHECK `CK_PurchaseOrderRevisions_RevisionNumber_Positive`: `RevisionNumber >= 1`.
+- CHECK `CK_PurchaseOrderRevisions_SnapshotPayload_Json`: `ISJSON(SnapshotPayload) = 1`.
+- CHECK `CK_PurchaseOrderRevisions_SnapshotPayload_Size`: `DATALENGTH(SnapshotPayload) <= 1048576`.
 - The PurchaseOrders pointer remains nullable while Draft and, when populated, references an approved revision belonging to that same order. Revision rows are append-only and immutable.
 
 
@@ -385,11 +388,11 @@ Restrict deletion of referenced Suppliers. Add index (SupplierId, IsActive) and 
 | ProductId | uniqueidentifier | No | FK → catalog.Products |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
-| TermsPayload | nvarchar(max) | Yes | Structured supplier/product supply terms |
+| TermsPayload | nvarchar(max) | Yes | Optional JSON object `{ "schemaVersion": 1, "terms": { ... } }`; strict `supplier-product-terms/v1` application schema; max 16 KiB (32,768 bytes) |
 | IsActive | bit | No | Current record |
 | RowVersion | rowversion | No | Concurrency token |
 
-Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`). The Application Layer validates the payload against the approved schema. Keep supplier/product terms distinct from supplier-level return terms; preserve prior effective versions and never rewrite a term snapshot already used by an approved transaction. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
+Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`) and `CK_SupplierProductTerms_TermsPayload_Size` (`TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768`). When present, TermsPayload must be a JSON object with integer `schemaVersion=1` and a `terms` object validated against the strict `supplier-product-terms/v1` Application schema. Unknown schema versions or properties are rejected; future versions require an explicitly supported validator. Preserve accepted payload bytes and never silently rewrite prior term versions. Keep supplier/product terms distinct from supplier-level return terms; preserve prior effective versions and never rewrite a term snapshot already used by an approved transaction. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
 
 ### 15.8 `procurement.PurchaseOrderLines` — Central authority
 
@@ -536,7 +539,7 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 | SupplierReturnTermId | uniqueidentifier | No | PK; Guid |
 | SupplierId | uniqueidentifier | No | Local FK → procurement.Suppliers |
 | Version | int | No | Positive, monotonically increasing version per supplier |
-| AcceptedReasons | nvarchar(max) | Yes | Structured JSON list of accepted return reasons |
+| AcceptedReasons | nvarchar(max) | Yes | Optional JSON object `{ "schemaVersion": 1, "acceptedReasonCodes": [ ... ] }`; unique integer codes from TD-34 `SupplierReturnReason` (1–7); max 8 KiB (16,384 bytes) |
 | ReturnWindowDays | int | Yes | Supplier-agreed return window; non-negative when supplied |
 | GoodsConditionRequirements | nvarchar(1000) | Yes | Goods condition requirements |
 | PackagingRequirements | nvarchar(1000) | Yes | Packaging requirements |
@@ -558,6 +561,8 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 - CHECK: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative`: `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
 - CHECK: `CK_SupplierReturnTerms_EffectivePeriod_Valid`: `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
 - CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Json`: `AcceptedReasons IS NULL OR ISJSON(AcceptedReasons) = 1`.
+- CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Size`: `AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384`.
+- When present, AcceptedReasons must be a JSON object with integer `schemaVersion=1` and an `acceptedReasonCodes` array containing unique integer values from TD-34 `SupplierReturnReason` (Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7). Application validation rejects malformed envelopes, duplicate/unknown codes and unsupported schema versions. Future versions require an explicitly supported validator.
 - Retain the existing nullable code checks in §14: `CK_SupplierReturnTerms_TransportCostResponsibility_Code` and `CK_SupplierReturnTerms_CompensationMethod_Code`. Do not renumber either code family.
 - Add a non-unique index on `(SupplierId, EffectiveFromUtc DESC)` to retrieve a supplier's effective-term history. The unique SupplierId/Version key does not replace this date-oriented access path.
 - No unique filtered index on EffectiveToUtc can prevent arbitrary interval overlap. Reject overlapping intervals for a supplier transactionally under a serializable/appropriately locked supplier-term write boundary. Allocate the next Version under the same serialized boundary; a concurrent writer must not create duplicate or skipped version decisions.
