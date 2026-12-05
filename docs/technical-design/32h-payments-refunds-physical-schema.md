@@ -280,7 +280,6 @@ The following identifiers remain correlations or logical references and are not 
 - `PaymentProviderEvents` transaction references resolved through provider references; no direct PaymentTransaction FK is specified.
 - `PaymentReconciliationLines.PaymentTransactionId`, which identifies a Central transaction/projection for matching but is not defined as a physical FK in the approved schema.
 - `RefundMethodExceptionRequests.RefundId`, source invoice/order/return identifiers, `Refunds.SourceTransactionId`, and `RefundLines.SourceLineId` where their target is in another database or is polymorphic.
-- Branch `PaymentMethods` provider-account identifiers, which are Central GUID correlations in the read-only Branch projection, not cross-database FKs.
 - Branch `PaymentMethods.PaymentProviderAccountId` remains a Central GUID correlation and is not a Branch FK. POS `SalePaymentAllocations.PaymentMethodId` is handled by the Branch and Central POS-history local FK matrix in TD-32G §18; it is not a cross-database relationship.
 
 `RefundAttempts` remains excluded from the initial physical schema and has no FK or delete action. It must not be added to either database until a separate provider-initiated reversal use case is approved.
