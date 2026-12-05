@@ -103,6 +103,22 @@ TD-32G §17.2 requires the exact basket discount to be allocated across eligible
 
 **Required implementation acceptance:** when EF Core implementation begins, update return valuation to consume the stored allocation rows associated with the original invoice line and discount. Never recompute historical basket-discount shares from current promotion definitions, prices or catalogue state. Add tests for partial returns, multiple basket discounts, zero-share rows and largest-remainder tie cases.
 
+### F-46-05 — Sale and return batch provenance lacks complete same-product/source-line keys
+
+**Severity:** High — stock-cost and return-provenance integrity.
+
+TD-20 §5.6 gives SalesInvoiceBatchIssues separate SalesInvoiceLineId and InventoryBatchId references, but the row has no ProductId/ProductUnitId tuple that can be constrained against both the invoice line and the batch. CompositeSaleComponentIssues stores ComponentProductId and ComponentProductUnitId, yet TD-32G §18.1 lists only its single-column InventoryBatchId FK. Separately, SalesReturnBatchAllocations points to a SalesReturnLine and a SalesInvoiceBatchIssue through independent single-column FKs; those keys do not prove that the issue belongs to the exact OriginalSalesInvoiceLineId of that return line.
+
+**Required reconciliation:** define exact same-product/unit batch keys for normal and composite sale issues, using composite alternate keys/FKs or a strict transaction-only validation boundary where a relational tuple cannot be represented without approved integrity columns. For return allocations, enforce or transactionally validate that the selected original batch issue belongs to the exact original invoice line on the return line. Align the design with TD-44's open InventoryBatch tuple finding; never allow a batch from a different product/unit or invoice line to be consumed or returned.
+
+### F-46-06 — SalePaymentAllocations payment/method references need a final Branch-local FK matrix
+
+**Severity:** Medium — tender evidence integrity.
+
+TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID and PaymentMethodId as an approved payment-method GUID/projection. TD-32G §18.2 explicitly leaves both identifiers outside the enumerated FK matrix. TD-21/TD-32H define POS PaymentTransactions in Branch and an approved Branch projection of PaymentMethods, but the exact local key tuples and NO ACTION behavior are not reconciled in the POS physical matrix.
+
+**Required reconciliation:** enumerate a Branch-local NO ACTION FK from SalePaymentAllocations.PaymentTransactionId to the POS PaymentTransactions row when both are persisted in the same Branch database. For PaymentMethodId, define the exact local FK to the approved Branch PaymentMethods projection where that row is persisted, or document a correlation-only exception and its validation boundary. Provider-account and Central-only configuration identifiers remain correlations; no cross-database FK is introduced.
+
 ## 5. Additional evidence gates
 
 - SQL Server 2025 positive/negative tests for invoice sequence uniqueness, shift uniqueness, invoice-line Product/ProductUnit FK, discount allocation composite FKs, return inspection/disposition constraints and all named code CHECKs.
@@ -111,13 +127,15 @@ TD-32G §17.2 requires the exact basket discount to be allocated across eligible
 - Central projection tests for source identity, parent-child key parity, duplicate replay and immutable history.
 - Verify Branch SalesReturnDispositions inventory references against exact local InventoryMovement, InventoryQuarantine and InventoryDisposalRequest rows.
 - Verify return calculations use immutable saved discount allocations after promotion/price/catalogue changes.
-- Global 226-table baseline reconciliation, whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
+- Current inventory: 227 unique entries; 135 source-crosswalked and 92 remaining. Further later-approved physical additions still require reconciliation.
+- F-46-01 through F-46-06: **open; no physical schema shape changed by this audit**.
+- Whole-package Central/Branch sign-off and SQL Server runtime evidence remain open.
 
 ## 6. Batch disposition
 
 - TD-13 POS/Sales source inventory: 23 entries were present; the missing approved allocation table has been added, yielding 24 explicit entries.
 - TD-14 relationships: the two SalesInvoiceDiscountLineAllocations parent relationships have been added in this branch.
-- F-46-01 through F-46-04: **open; no physical schema shape changed by this audit**.
+- F-46-01 through F-46-06: **open; no physical schema shape changed by this audit**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Payments and Refunds using TD-13 §3.7, TD-14 §7–§8, TD-21 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
