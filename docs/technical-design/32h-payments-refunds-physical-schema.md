@@ -319,7 +319,17 @@ Add the following Central-only projection columns:
 
 ### 17.3 `payments.RefundTenderAllocations` physical mapping
 
-The logical table in TD-21 is created in Branch for POS refund authority and in Central for online authority plus synchronized POS history. Central `payments.Refunds` must expose `SourceBranchId` (NOT NULL, the owning/fulfillment BranchId) and `SourceRecordId` (NOT NULL; equals the Central RefundId for Central-owned rows and the original Branch RefundId for synchronized POS history), with alternate key `AK_Refunds_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`. Central `payments.RefundLines` and `payments.RefundTenderAllocations` carry the same `SourceBranchId`; their `RefundId` columns retain the source RefundId and reference the parent through the composite key. Add `SourceRecordId` to Central RefundLines and RefundTenderAllocations for the common projection identity contract (Central-owned row: local PK; synchronized POS row: original Branch row GUID). Add the following Central-only identity columns to RefundTenderAllocations:
+The logical table in TD-21 is created in Branch for POS refund authority and in Central for Central-owned refund authority plus synchronized POS history. Central `payments.Refunds` must expose `SourceBranchId` (NOT NULL, the owning/fulfillment BranchId) and `SourceRecordId` (NOT NULL; equals the Central RefundId for Central-owned rows and the original Branch RefundId for synchronized POS history), with alternate key `AK_Refunds_SourceBranch_SourceRecord` on `(SourceBranchId, SourceRecordId)`. Central `payments.RefundLines` and `payments.RefundTenderAllocations` carry the same `SourceBranchId`; their `RefundId` columns retain the source RefundId and reference the parent through the composite key. Add `SourceRecordId` to Central RefundLines and RefundTenderAllocations for the common projection identity contract (Central-owned row: local PK; synchronized POS row: original Branch row GUID). Add the following Central-only identity columns to RefundTenderAllocations:
+
+| Central physical table | Added column | SQL Server type | Null | Rule |
+|---|---|---|---:|---|
+| `payments.Refunds` | SourceBranchId | uniqueidentifier | No | Owning/fulfillment BranchId |
+| `payments.Refunds` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundId; POS history: original Branch RefundId |
+| `payments.RefundLines` | SourceBranchId | uniqueidentifier | No | Must equal parent Refunds.SourceBranchId |
+| `payments.RefundLines` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundLineId; POS history: original Branch RefundLineId |
+| `payments.RefundTenderAllocations` | SourceBranchId | uniqueidentifier | No | Must equal parent Refunds.SourceBranchId |
+| `payments.RefundTenderAllocations` | SourceRecordId | uniqueidentifier | No | Central authority row: RefundTenderAllocationId; POS history: original Branch RefundTenderAllocationId |
+
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
