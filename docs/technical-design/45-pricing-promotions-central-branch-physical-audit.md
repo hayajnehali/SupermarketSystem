@@ -1,0 +1,118 @@
+# TD-45 — Pricing, Promotions and Coupons Central/Branch Physical Audit (Batch 5)
+
+**Date:** 2026-12-05  
+**Baseline:** `master` after PR #243 merge (`25de888762416d000b88d355a95f0b6129d534fc`)  
+**Scope:** TD-13 §3.5 Pricing/Promotions/Coupons inventory; TD-14 §6 relationships; TD-19 logical specifications; TD-32F physical, quota, code and delete-behavior supplements.  
+**Status:** Inventory/source crosswalk and targeted integrity review completed; findings remain open. Not final schema approval.
+
+## 1. Audit method and limits
+
+This batch reconciles the Pricing/Promotions inventory against detailed logical and physical sources, with emphasis on Central authority, Branch atomic publication, Product/ProductUnit relationships, deterministic promotion rules, offline quota safety, redemption idempotency, polymorphic transaction references and local FK/delete behavior.
+
+A physical design statement is not proof that SQL constraints have been deployed or tested. No SQL Server 2025 catalog/integration environment was available. No EF Core, DDL or migration is authorized by this audit.
+
+## 2. TD-13 inventory-to-source crosswalk
+
+All 12 Pricing/Promotions tables in TD-13 §3.5 have identifiable logical and physical source sections. The two quota tables are included in the later TD-13 inventory additions and are part of this 12-table count.
+
+| # | Table | Logical source | Physical source |
+|---:|---|---|---|
+| 1 | `pricing.PriceVersions` | TD-19 §3.1 | TD-32F §§1, 2, 8, 12, 13 |
+| 2 | `pricing.BranchPricingSnapshots` | TD-19 §3.3 | TD-32F §§1, 8, 13 |
+| 3 | `pricing.ProductPrices` | TD-19 §3.2 | TD-32F §§2, 8, 13 |
+| 4 | `pricing.PromotionVersions` | TD-19 §4.1 | TD-32F §§1, 8, 12, 13 |
+| 5 | `pricing.Promotions` | TD-19 §4.2 | TD-32F §§3, 4, 5, 12, 13 |
+| 6 | `pricing.PromotionConditions` | TD-19 §4.3 | TD-32F §§3, 12, 13 |
+| 7 | `pricing.PromotionRewards` | TD-19 §4.4 | TD-32F §§4, 12, 13 |
+| 8 | `pricing.Coupons` | TD-19 §5.1 | TD-32F §§5, 12, 13 |
+| 9 | `pricing.PromotionRedemptions` | TD-19 §5.2 | TD-32F §§7, 8, 12, 13 |
+| 10 | `pricing.CouponRedemptions` | TD-19 §5.3 | TD-32F §§7, 8, 12, 13 |
+| 11 | `pricing.PromotionUsageQuotas` | TD-19 §5.4; TD-13 inventory addition | TD-32F §§6.1, 11, 12, 13 |
+| 12 | `pricing.CouponUsageQuotas` | TD-19 §5.5; TD-13 inventory addition | TD-32F §§6.2, 11, 12, 13 |
+
+**Crosswalk result:** 12/12 Pricing/Promotions inventory entries have identifiable logical and physical sources. This is source coverage, not final field-level approval or SQL Server execution evidence.
+
+## 3. Reconciliations confirmed
+
+1. **Central authority:** Central alone creates, edits, approves, suspends and publishes price/promotion/coupon definitions. Branch consumes read-only approved projections.
+2. **Atomic publication:** Price, promotion and coupon data are one publication unit. Branch stages and validates the full payload/hash, applies it in one transaction, and activates BranchPricingSnapshots last. Failed publication must not advance the active version.
+3. **Pricing:** Company-wide price is the default; a Branch exception exists only when explicitly approved. Published price rows are immutable; corrections create new versions. ProductPrices references the exact Product/ProductUnit selling tuple.
+4. **Promotion rules:** Conditions, operators, rewards, precedence and stacking are closed/versioned and deterministic. A new condition/operator/reward requires a versioned code contract and compatibility review.
+5. **Redemption history:** PromotionRedemptions is the general promotion-use event; CouponRedemptions is the coupon-specific event. A coupon must not be counted twice against a shared promotion cap. Retries use stable OperationId and payload identity.
+6. **Offline quota safety:** Capped promotions/coupons cannot be redeemed offline without a valid Central-issued finite Branch quota. Per-customer caps require a known customer and customer-specific quota. Branch consumption and redemption event commit atomically.
+7. **Quota reconciliation:** Branch cannot increase, transfer or extend quota locally. Unused quota is reclaimed/reallocated only by Central after Branch synchronization and acknowledgement. Quota rows remain retained after exhaustion/revocation.
+8. **Delete behavior:** TD-32F §13 enumerates Central-local NO ACTION relationships and explicitly forbids cross-database FKs. Branch-local relationships are permitted only where the same parent is physically persisted in that Branch database.
+9. **Code contracts:** TD-32F §12 assigns named CHECK constraints for persisted numeric code fields, including version statuses, promotion condition/operator/reward types, redemption types/statuses and quota statuses.
+
+## 4. Findings requiring resolution
+
+### F-45-01 — Branch-local Pricing/Promotion FK matrix is not enumerated
+
+**Severity:** High — projection referential-integrity ambiguity.
+
+TD-13 and TD-19 state that Branch persists approved projections for PriceVersions, ProductPrices, PromotionVersions, Promotions, PromotionConditions, PromotionRewards and quota tables; Coupons are projected where required for local validation. TD-19 §3.2 explicitly makes Product/ProductUnit FKs conditional on the Branch catalogue projection. TD-32F §13.2 says local FKs may exist only where the same parent is physically persisted, but does not enumerate the complete Branch-local dependent/parent key matrix.
+
+**Required reconciliation:** publish a table-by-table Branch-local FK matrix, using NO ACTION, for every relationship whose parent is actually persisted locally. At minimum resolve:
+
+- ProductPrices.PriceVersionId → local PriceVersions; ProductId → local Products; (ProductId, ProductUnitId) → local ProductUnits.
+- Promotions.PromotionVersionId → local PromotionVersions.
+- PromotionConditions.PromotionId → local Promotions; optional ProductId/ProductCategoryId → local catalogue projections when present.
+- PromotionRewards.PromotionId → local Promotions; target Product/ProductUnit tuple → local catalogue projections when present.
+- Coupons.PromotionId → local Promotions where Coupons are projected.
+- PromotionRedemptions.PromotionId → local Promotions.
+- CouponRedemptions.PromotionRedemptionId → local PromotionRedemptions where both are persisted; CouponId → local Coupons only where Coupons are projected.
+- PromotionUsageQuotas and CouponUsageQuotas: explicitly decide whether their PromotionId/CouponId are local FK targets or immutable Central correlation GUIDs in Branch.
+- Keep BranchPricingSnapshots.PriceVersionNumber/PromotionVersionNumber as publication evidence; do not create FKs to Central version rows.
+
+Do not add cross-database FKs or infer a Branch customer FK from Central CustomerId.
+
+### F-45-02 — BranchPricingSnapshots “exactly one active” lifecycle exceeds the filtered unique guarantee
+
+**Severity:** Medium — bootstrap/lifecycle ambiguity.
+
+TD-32F §1 states that a Branch maintains exactly one active BranchPricingSnapshots row. TD-19 §3.3 and TD-32F §8 specify a filtered unique index allowing at most one active row. The index does not guarantee that an active row exists. The initial provisioning state before the first complete approved publication is not explicitly distinguished from steady state.
+
+**Required decision:** state whether zero active rows are allowed only during initial provisioning and whether the Branch must block price-dependent sales/checkout until the first complete snapshot is applied. After first successful activation, define exactly one active snapshot as a lifecycle invariant established by the atomic publication transaction. Preserve the filtered unique index for the at-most-one database guarantee.
+
+### F-45-03 — Redemption transaction/customer references need a complete typed relationship contract
+
+**Severity:** High — audit and transaction-integrity ambiguity.
+
+PromotionRedemptions and CouponRedemptions carry TransactionType (POSInvoice/OnlineOrder), TransactionId and optional TransactionLineId. CustomerId is also a Central customer GUID. TD-32F §13.2 explicitly leaves the exact Central customer/order key mapping and local actor/Branch references to final reconciliation and prohibits inferring a polymorphic TransactionId FK.
+
+**Required decision/reconciliation:** specify the exact key targets for each TransactionType in Central and Branch. Choose whether typed local relationships are represented by separate nullable InvoiceId/OrderId FKs plus an exact-one CHECK, a transaction registry, or an explicitly documented transaction-only correlation/validation contract. Include CustomerId's Central-local FK decision and Branch correlation behavior. Ensure unique redemption indexes include TransactionType wherever needed to distinguish POSInvoice and OnlineOrder identity scopes. Reconcile TD-14 §6 and TD-32F §13. Do not create one generic FK to two unrelated transaction tables.
+
+### F-45-04 — BranchPricingSnapshots bootstrap and Pricing row-local CHECK names need closure
+
+**Severity:** Medium — physical constraint traceability gap.
+
+TD-19 describes row-local predicates without stable constraint names, while TD-32F §12 currently names the numeric code allowlists. Examples include:
+
+- PriceVersions.VersionNumber > 0 and its effective date range.
+- ProductPrices.UnitPrice >= 0 and its effective date range.
+- PromotionVersions.VersionNumber > 0 and its effective date range.
+- Promotions.Version > 0, effective date range and non-negative usage/benefit limits.
+- PromotionConditions.ConditionGroup >= 0 and non-negative numeric thresholds.
+- Coupons.ValidToUtc > ValidFromUtc and positive optional usage limits.
+- PromotionUsageQuotas/CouponUsageQuotas allocated/consumed bounds and valid date range.
+
+**Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add all named checks to TD-36/TD-37. Keep quota aggregate caps, overlapping validity checks and promotion-type-specific operator compatibility in their explicit transactional/Application validation contracts; do not misrepresent them as row-local CHECKs.
+
+## 5. Additional evidence gates
+
+- SQL Server 2025 positive/negative tests for price/version/status/code checks, filtered unique indexes, local FKs and NO ACTION behavior.
+- Atomic Branch publication tests for valid payload, invalid child row, stale version, same-version/same-hash replay and same-version/different-hash conflict.
+- Concurrent quota issuance tests proving global/per-customer allocations never exceed configured caps.
+- Concurrent Offline redemption tests proving quota decrement and redemption insertion are atomic and idempotent.
+- Reconciliation tests proving a coupon redemption is not double-counted against its promotion and that quota reclaim waits for Branch acknowledgement.
+- Verify exact Branch-local FK presence only where parent projections exist; no cross-database FK.
+- Whole-package Central/Branch sign-off and runtime/security evidence remain open.
+
+## 6. Batch disposition
+
+- TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
+- Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
+- F-45-01 through F-45-04: **open; no schema shape changed by this audit**.
+- EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
+
+Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
