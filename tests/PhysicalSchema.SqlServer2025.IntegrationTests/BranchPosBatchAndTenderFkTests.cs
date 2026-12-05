@@ -14,6 +14,9 @@ public sealed class BranchPosBatchAndTenderFkTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchPosBatchFk");
         Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA inventory;");
+        await database.ExecuteAsync("CREATE SCHEMA sales;");
+        await database.ExecuteAsync("CREATE SCHEMA payments;");
         await database.ExecuteAsync(BranchSchemaSql);
         await database.ExecuteAsync(BranchSeedSql);
 
@@ -68,6 +71,9 @@ public sealed class BranchPosBatchAndTenderFkTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchPosReturnFk");
         Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA inventory;");
+        await database.ExecuteAsync("CREATE SCHEMA sales;");
+        await database.ExecuteAsync("CREATE SCHEMA payments;");
         await database.ExecuteAsync(BranchSchemaSql);
         await database.ExecuteAsync(BranchSeedSql);
         await database.ExecuteAsync("""
@@ -112,6 +118,9 @@ public sealed class BranchPosBatchAndTenderFkTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchPosTenderFk");
         Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA inventory;");
+        await database.ExecuteAsync("CREATE SCHEMA sales;");
+        await database.ExecuteAsync("CREATE SCHEMA payments;");
         await database.ExecuteAsync(BranchSchemaSql);
         await database.ExecuteAsync(BranchSeedSql);
 
@@ -152,10 +161,6 @@ public sealed class BranchPosBatchAndTenderFkTests
     }
 
     private const string BranchSchemaSql = """
-        CREATE SCHEMA inventory;
-        CREATE SCHEMA sales;
-        CREATE SCHEMA payments;
-
         CREATE TABLE inventory.InventoryBatches
         (
             InventoryBatchId uniqueidentifier NOT NULL CONSTRAINT PK_InventoryBatches PRIMARY KEY,
