@@ -199,7 +199,8 @@ L434: `CK_PaymentProviders_SupportedCurrencies_Representation`: JSON ARRAY, sche
 L435: `CK_PaymentProviderConfigurations_PublicConfiguration_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
 L436: `CK_PaymentProviderEvents_PayloadFormat_Code`: `PayloadFormat IN ('JSON','XML','TEXT')`.
 L437: `CK_PaymentProviderEvents_SanitizedPayload_Representation`: sanitized payload <=65,536 bytes; JSON format requires valid JSON OBJECT.
-L438: `CK_PaymentReconciliations_ImportMetadata_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
+L438: `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid`: AdapterSchemaVersion is nonblank; ProviderSchemaVersion is NULL or nonblank.
+L439: `CK_PaymentReconciliations_ImportMetadata_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
 ```
 
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`
