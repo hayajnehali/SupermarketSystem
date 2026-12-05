@@ -211,6 +211,9 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 ## 5. Refunds and refund-method exceptions
 
+**Actor identity contract:** Central user actors (`PaymentProviders.CreatedByUserId`, `PaymentReconciliations.ReviewedByUserId`, `RefundMethodExceptionDecisions.DecidedByUserId` and Central-owned online `Refunds.RequestedByUserId`) use Central `auth.Users.UserId`. Branch employee actors (`PaymentTransactions.ConfirmedByEmployeeId`, POS `Refunds.RequestedByEmployeeId`, `RefundMethodExceptionRequests.RequestedByEmployeeId` and `RefundExecutions.ExecutedByEmployeeId`) are validated against the authenticated `org.BranchEmployeeSessions.EmployeeId` and the active `org.BranchAccessSnapshotEmployees` entry. Central POS history copies retain employee GUIDs and use Central `org.Employees.EmployeeId`, never an `auth.Users` FK. No System/Service actor is permitted for these required financial actors.
+
+
 ### 5.1 `payments.Refunds` — Central approval/history; Branch cash payout
 
 | Column | SQL Server type | Null | Rule |
@@ -223,7 +226,8 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RefundPaymentMethodId | uniqueidentifier | No | Cash only; Branch cash drawer |
 | RefundStatus | tinyint | No | Requested / PendingApproval / Processing / PartiallyRefunded / Completed / Failed / Cancelled |
 | ExceptionDecisionId | uniqueidentifier | Yes | Central exception decision GUID when method differs |
-| RequestedByUserId | uniqueidentifier | No | Actor |
+| RequestedByEmployeeId | uniqueidentifier | Yes | Required for Branch POS refunds and Central synchronized POS history; Central Employee GUID |
+| RequestedByUserId | uniqueidentifier | Yes | Required for Central-owned OnlineOrderCancellation refunds; Central auth user who authorized/initiated refund processing |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | CompletedAtUtc | datetime2(3) | Yes | UTC |
 | Reason | nvarchar(1000) | No | Refund reason |
@@ -233,6 +237,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 **Constraints and indexes**
 - Unique IdempotencyKey per refund authority.
 - Original tender identity and amount are represented only by `RefundTenderAllocations`; do not duplicate a single tender identity on the Refund aggregate. Branch uses a local PaymentTransactions FK; Central uses the Branch-scoped source identity contract in TD-32H §17. Central synchronized POS rows must never target a Central online transaction with a coincidentally matching GUID.
+- `RequestedByEmployeeId` is required for Branch POS Refunds and their Central synchronized history copies; `RequestedByUserId` is required only for Central-owned OnlineOrderCancellation refunds. The two fields are mutually exclusive by source authority. Branch validates the employee against its active `BranchEmployeeSession` and `BranchAccessSnapshot`; Central online refunds use the Central user who approved/initiated the cancellation refund.
 - RefundPaymentMethodId must identify the approved Cash method. A refund against an invoice originally paid wholly or partly by an electronic method requires a valid Central approval decision and recorded reason before cash is paid.
 - Refunds remain linked to every original successful tender through one or more `RefundTenderAllocations` rows. Cash is the payout method; it does not change the original tender history.
 - A refund is not paid until the required Central approval has been received and validated by the Branch.
@@ -314,7 +319,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 | RefundId | uniqueidentifier | No | Refund GUID |
 | RequestedRefundMethodId | uniqueidentifier | No | Cash; customer payout method is fixed by policy |
 | Reason | nvarchar(1000) | No | Required reason |
-| RequestedByUserId | uniqueidentifier | No | Actor |
+| RequestedByEmployeeId | uniqueidentifier | No | Central Employee GUID for the authenticated Branch employee who submitted the request |
 | RequestedAtUtc | datetime2(3) | No | UTC |
 | RequestStatus | tinyint | No | Submitted / Approved / Rejected |
 | RowVersion | rowversion | No | Concurrency token |
@@ -333,6 +338,7 @@ The customer refund policy is cash-only. This table is not part of the approved 
 
 **Constraints**
 - One request covers the Refund aggregate. It is required when any `RefundTenderAllocations` row identifies an electronic original tender; the decision validates all such allocations. The requested payout method is Cash; no single OriginalPaymentMethodId is stored on the request.
+- `RefundMethodExceptionRequests.RequestedByEmployeeId` identifies the Branch employee and is validated against the authenticated BranchEmployeeSession and active BranchAccessSnapshot; it is not a local FK because Branch has no Employee master table.
 - Central must approve or reject the cash payout before the Branch releases money from the drawer.
 - The approved decision is synchronized to the originating Branch and applied only through a valid authenticated command; no local self-approval.
 - Exactly one final Central decision is permitted per request. Enforce a UNIQUE constraint/index on `RefundMethodExceptionDecisions.RefundMethodExceptionRequestId`; a new review after a rejection must be represented by a new request, preserving the original decision history.
