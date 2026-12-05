@@ -74,31 +74,33 @@ The logical relationship is recorded in TD-14 §4, the source identity is clarif
 
 **Severity:** Medium — payload evolution and validation ambiguity.
 
-The Procurement sources include several payload-like columns with incomplete schema-version wording:
+The Procurement sources include three payload columns whose serialization/version/size contracts were incomplete:
 
-- `SupplierProductTerms.TermsPayload`: TD-32C §15.7 adds JSON validity and says Application validates against an approved schema, but does not identify the schema version carried/selected by each stored terms version.
-- `SupplierReturnTerms.AcceptedReasons`: TD-32C §17.2 defines a structured JSON list and ISJSON CHECK, but does not define its versioned shape or strict application-schema validation.
-- `PurchaseOrderRevisions.SnapshotPayload`: TD-32C §10.3 requires ISJSON and calls the snapshot versioned, but does not distinguish the PurchaseOrder revision number from the payload schema version.
-- `PurchaseRequestLines.ProposedAdditionalInfo`: TD-17 §4.1 describes structured proposal data without defining its encoding, schema/version, size limit or strict validation/rejection behavior.
+- `SupplierProductTerms.TermsPayload`: TD-32C §15.7 had JSON validity but did not define a stored schema version or bounded size.
+- `SupplierReturnTerms.AcceptedReasons`: TD-32C §17.2 defined a structured JSON list but not a versioned envelope, strict schema or size limit.
+- `PurchaseOrderRevisions.SnapshotPayload`: TD-32C §10.3 required JSON and called the snapshot versioned, but did not distinguish the PurchaseOrder business revision number from payload schema version or bound its size.
 
-TD-26 §5 requires JSON payload columns to use SQL ISJSON where supported and to be validated against a versioned application schema.
+**Scope correction:** `ProductRequestLines.ProposedAdditionalInfo` is a Product Catalog field in TD-16 §3.11, not a Procurement field. It remains tracked separately by F-42-03 and is excluded from this finding.
 
-**Required decision/reconciliation:** document the encoding, schema version, supported version policy, maximum size and validation behavior for each field. For JSON, define the exact ISJSON CHECK name/predicate and the application schema/version used to validate it. If ProposedAdditionalInfo is not JSON, specify its serialization and validation contract explicitly. Do not assume the PurchaseOrder business RevisionNumber is also a payload-schema version.
+TD-26 §4.1 requires JSON payload columns to use SQL ISJSON checks where supported and to be validated against a versioned application schema.
+
+**Disposition — design reconciled (2026-12-05):** TD-32C now defines version-1 JSON envelopes, strict application validation, supported-version rejection behavior, byte limits, and named ISJSON/size CHECK constraints for all three Procurement payloads. `PurchaseOrderRevisions.RevisionNumber` remains distinct from `SnapshotPayload.schemaVersion`. Exact contracts are recorded in TD-32C §§10.3, 15.7 and 17.2. SQL Server 2025 positive/negative JSON, byte-limit and application-schema compatibility tests remain pending.
 
 ### F-43-03 — Several row-local Procurement CHECKs lack stable names
 
 **Severity:** Medium — physical source-manifest and migration traceability gap.
 
-TD-26 §2 defines stable CHECK naming, and §7 requires row-local CHECKs where possible. The following source predicates are described without deterministic names in TD-32C:
+TD-26 §2 defines stable CHECK naming, and §7 requires row-local CHECKs where possible. The previously unnamed predicates now have deterministic names in TD-32C:
 
-- SupplierPayments.PaymentAmount > 0 (TD-32C §6.1).
-- SupplierPaymentAllocations.AllocatedAmount > 0 (TD-32C §6.2).
-- PurchaseOrders.CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1 (TD-32C §10.3).
-- PurchaseOrderRevisions.RevisionNumber >= 1 and ISJSON(SnapshotPayload) = 1 (TD-32C §10.3).
+- `CK_SupplierPayments_PaymentAmount_Positive`: `PaymentAmount > 0`.
+- `CK_SupplierPaymentAllocations_AllocatedAmount_Positive`: `AllocatedAmount > 0`.
+- `CK_PurchaseOrders_CurrentRevisionNumber_Valid`: `CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1`.
+- `CK_PurchaseOrderRevisions_RevisionNumber_Positive`: `RevisionNumber >= 1`.
+- `CK_PurchaseOrderRevisions_SnapshotPayload_Json`: `ISJSON(SnapshotPayload) = 1`.
 
-Other Procurement constraints, including the payment code allowlists, supplier terms JSON/effective-period checks, receipt state predicates and invoice matching constraints, already have explicit names in TD-32C.
+The payload byte-limit constraints are separately named under F-43-02. The Draft-only nullable current-revision rule remains distinct from the positive revision-number rule.
 
-**Required decision/reconciliation:** assign deterministic names following TD-26 §2, record the exact predicates and owning database, and add the resulting rows to TD-36/TD-37. The Draft-only nullable current revision rule must remain distinct from the positive revision-number rule.
+**Disposition — design reconciled (2026-12-05):** Exact predicates and names are now included in TD-32C and the TD-36/TD-37 source indexes. SQL Server 2025 positive/negative CHECK tests remain pending.
 
 ## 5. Additional evidence gates
 
@@ -113,7 +115,7 @@ Other Procurement constraints, including the payment code allowlists, supplier t
 - TD-13 Procurement source crosswalk: **28/28 located**.
 - Central/Branch authority and synchronization boundaries: **documented at source level; runtime proof pending**.
 - F-43-01: **design decision reconciled; SQL Server 2025 FK/delete-behavior evidence pending**.
-- F-43-02 and F-43-03: **open**.
+- F-43-02 and F-43-03: **design contracts reconciled; SQL Server 2025 constraint/JSON validation evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Inventory, stocktaking, transfers and disposal using TD-13 §3.4, TD-14 §5, TD-18 and TD-32L. Findings must be recorded before any physical mapping is changed.
