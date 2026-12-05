@@ -111,17 +111,28 @@ Fields requiring an explicit local-FK or correlation decision include:
 
 **Required reconciliation:** map each Central typed UserId to auth.Users.UserId and each EmployeeId to org.Employees.EmployeeId where valid, using NO ACTION; where an actor may be Service/System/provider or a Branch-origin employee, document ActorType/ActorKind and the non-FK correlation policy. Keep generic audit ActorId polymorphic and do not add universal FKs.
 
-### F-50-05 — PayrollTrackingRecords remains intentionally unmapped
+### F-50-05 — Cash deposit source uniqueness and amount reconciliation need physical enforcement
 
-**Severity:** Release-scope guardrail.
+**Severity:** High — cash custody and duplicate-deposit integrity.
 
-TD-13 §3.11 and TD-23 §4.1 define PayrollTrackingRecords as a Central tracking placeholder. FIN-03 scope, columns, supporting entities and business calculations remain deferred. TD-32J explicitly prohibits inventing a payroll engine or statutory payroll workflow.
+TD-23 §5.2 requires that the same cashier shift/reconciliation cannot be included twice in active or closed deposit records and that deposit allocations equal the expected amount. TD-32J §12 lists unique indexes for expense requests/executions, assets and alert delivery/acknowledgement, but no unique index for CashDepositLines.CashierShiftId, CashDrawerReconciliationId or SourceBranchOperationId. TD-32J §13.1 also does not specify a local alternate key or unique source-identity constraint for these Branch-origin correlation GUIDs.
 
-**Required implementation guardrail:** keep PayrollTrackingRecords out of EF entities/DbSets, repositories, DDL and migrations until FIN-03 is explicitly approved and the schema is separately designed. Retain the inventory placeholder without adding assumed fields.
+The amount contract is not fully translated into named physical predicates: CashDeposits.DifferenceAmount is defined as ReceivedAmount minus ExpectedAmount, while CashDepositLines.IncludedAmount must be bounded by SourceCashAmount and aggregate line allocations must match the deposit header. The row-local and cross-row parts are not separated in TD-32J §12.1/TD-37.
+
+**Required reconciliation:**
+- Define the exact unique key(s) preventing one Branch shift/reconciliation from appearing in more than one active/closed deposit, and an idempotency key for repeated line ingestion.
+- Preserve SourceBranchId consistency between the Central deposit header and the referenced Branch source facts using a Central projection tuple or an explicit transaction-only validation contract.
+- Name row-local CHECKs for non-negative source/expected/received amounts, positive/bounded IncludedAmount and DifferenceAmount = ReceivedAmount - ExpectedAmount.
+- Enforce aggregate line-total versus deposit-header totals transactionally with concurrency protection; do not misrepresent a SUM across rows as a row-local CHECK.
+- Add all row-local predicates and unique index names to TD-36/TD-37 and TD-32J §12/§12.1.
+
+PayrollTrackingRecords remains a separately approved deferred placeholder, not a schema finding: keep it out of EF entities/DbSets, repositories, DDL and migrations until FIN-03 is approved and separately designed.
+
 
 ## 5. Additional evidence gates
 
-- SQL Server 2025 positive/negative tests for same-request expense approval, same-Branch maintenance asset, same-request work-log assignment and cash-deposit source uniqueness.
+- SQL Server 2025 positive/negative tests for same-request expense approval, same-Branch maintenance asset, same-request work-log assignment, duplicate cash-deposit source rows and amount checks.
+- Cash-deposit tests for duplicate shift/reconciliation inclusion, duplicate OperationId replay, same-Branch source identity, line/header total equality and concurrent deposit closure.
 - Expense tests for request revisions, exact approval amount, one-time execution, duplicate command replay and branch/central copy consistency.
 - Maintenance tests for unregistered assets, wrong-Branch assets, reassignment history, completion confirmation and Central closure.
 - Alert tests for duplicate EventKey ingestion, append-only retry sequence, terminal failure and idempotent acknowledgement.
