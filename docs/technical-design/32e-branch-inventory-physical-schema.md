@@ -148,6 +148,8 @@ These are documentation and mapping reconciliations only. Branch SQL Server 2025
 
 The following matrix records only Branch-local FKs explicitly defined by TD-18, TD-32E and TD-32M. Every enumerated relationship uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Branch databases do not reference Central tables through SQL FKs.
 
+The composite relationships below rely on alternate keys `catalog.ProductUnits(ProductId, ProductUnitId)`, `InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)`, `StockReservations(StockReservationId, ProductId, ProductUnitId)` and `InventoryMovementLines(InventoryMovementLineId, InventoryBatchId, ProductId, ProductUnitId)`.
+
 | Dependent Branch table / FK | Referenced Branch table / key | Nullability / shape | Delete behavior |
 |---|---|---|---|
 | `inventory.WarehouseLocations.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
@@ -175,18 +177,13 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.StockIncreaseRequests.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
 | `inventory.StockIncreaseRequests.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
 | `inventory.InventoryBalances.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
-| `inventory.InventoryBalances.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryMovements.ReversesInventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional self-FK; required only for full Reversal | NO ACTION |
 | `inventory.InventoryMovementLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
-| `inventory.InventoryMovementLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryMovementLines.SourceLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
 | `inventory.InventoryMovementLines.DestinationLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Optional | NO ACTION |
-| `inventory.StockReservationAllocations.StockReservationId` | `inventory.StockReservations.StockReservationId` | Required | NO ACTION |
-| `inventory.StockReservationAllocations.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.StockReservationAllocations.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
-| `inventory.StockTransferReceiptLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required, UNIQUE per receipt installment | NO ACTION |
 | `inventory.StockTransferReceiptLines.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Required | NO ACTION |
-| `inventory.StockTransferReceiptLines.InventoryMovementLineId` | `inventory.InventoryMovementLines.InventoryMovementLineId` | Required; exact BranchTransferIn line | NO ACTION |
+| `inventory.StockTransferReceiptLines.InventoryMovementLineId, InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryMovementLines(InventoryMovementLineId, InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK; exact BranchTransferIn line and destination batch/product/unit pairing | NO ACTION |
 | `inventory.InventoryQuarantines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryQuarantines.WarehouseLocationId` | `inventory.WarehouseLocations.WarehouseLocationId` | Required | NO ACTION |
 | `inventory.InventoryDisposalRequestLines.InventoryDisposalRequestId` | `inventory.InventoryDisposalRequests.InventoryDisposalRequestId` | Required | NO ACTION |
