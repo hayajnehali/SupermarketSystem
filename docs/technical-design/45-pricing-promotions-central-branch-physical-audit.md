@@ -62,7 +62,9 @@ SQL Server 2025 positive/negative FK and NO ACTION delete tests remain pending; 
 
 TD-32F §1 states that a Branch maintains exactly one active BranchPricingSnapshots row. TD-19 §3.3 and TD-32F §8 specify a filtered unique index allowing at most one active row. The index does not guarantee that an active row exists. The initial provisioning state before the first complete approved publication is not explicitly distinguished from steady state.
 
-**Required decision:** state whether zero active rows are allowed only during initial provisioning and whether the Branch must block price-dependent sales/checkout until the first complete snapshot is applied. After first successful activation, define exactly one active snapshot as a lifecycle invariant established by the atomic publication transaction. Preserve the filtered unique index for the at-most-one database guarantee.
+**Disposition — lifecycle resolved (2026-12-05):** zero active snapshots are permitted only before the first complete approved publication (bootstrap); price-dependent Branch operations are blocked until that publication succeeds. After bootstrap, exactly one active snapshot must exist at every committed operational state. Each later publication is serialized per Branch and atomically applies the complete projection, deactivates the prior snapshot, inserts the new active row last and commits. A failure preserves the prior active snapshot. The filtered unique index enforces at most one; the publication transaction protocol guarantees at least one after bootstrap. Recovery from an unexpected zero-active state requires taking the Branch out of price-dependent service and reapplying a complete approved publication. TD-19 §3.3, TD-32F §§1/9 are aligned. No new column or table is introduced.
+
+SQL Server 2025 filtered-index, concurrent-activation, rollback and bootstrap tests remain pending; this is design-level lifecycle reconciliation only.
 
 ### F-45-03 — Redemption transaction/customer references need a complete typed relationship contract
 
@@ -114,7 +116,7 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 - TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
 - Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
 - F-45-01: **design reconciled; SQL Server 2025 local-FK/delete-behavior evidence pending**.
-- F-45-02: **open**.
+- F-45-02: **design reconciled; SQL Server 2025 bootstrap/activation/concurrency evidence pending**.
 - F-45-03: **design reconciled; SQL Server 2025 FK/unique-index and source-validation evidence pending**.
 - F-45-04 and F-45-05: **open**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
