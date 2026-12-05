@@ -436,3 +436,26 @@ All FKs below are Central-local, composite and `ON DELETE NO ACTION`. Each depen
 5. Central invoice/return history is immutable. Corrections use approved compensating events; no parent is physically deleted. All FKs use NO ACTION.
 
 **Evidence boundary:** TD-32L §§3.1–3.4 already defines the unique `(SourceBranchId, SourceRecordId)` keys for the Central InventoryBatches, InventoryMovements and InventoryQuarantines projections. TD-20 §2 and TD-32G §8 define the same source identity contract for Central POS projections. SQL Server 2025 positive/negative tests must verify every FK, nullable tuple behavior, wrong-Branch rejection, invoice-scoped allocation alternate keys, duplicate source replay and NO ACTION deletes. This is design-level closure only; no EF Core, DDL or migrations are authorized.
+
+## 20. Named POS and return row-local CHECK constraints — 2026-12-05
+
+The following deterministic `CK_{Table}_{Rule}` constraints make the row-local predicates already required by TD-20 and this document explicit. They apply independently in the Branch authority and the corresponding Central immutable synchronized-history copy. Names are identical across databases; each database owns and enforces its own local constraint.
+
+| Owning database | Physical table | Required named CHECK | Exact predicate |
+|---|---|---|---|
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_Quantity_Positive` | `Quantity > 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_BaseQuantity_Positive` | `BaseQuantity > 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_ConversionFactorSnapshot_Positive` | `ConversionFactorSnapshot > 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_MonetaryAmounts_NonNegative` | `UnitPrice >= 0 AND GrossLineAmount >= 0 AND DiscountAmount >= 0 AND NetLineAmount >= 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_DiscountAmount_NotAboveGross` | `DiscountAmount <= GrossLineAmount` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLines` | `CK_SalesInvoiceLines_NetAmount_MatchesGrossLessDiscount` | `NetLineAmount = GrossLineAmount - DiscountAmount` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLineAttributeSnapshots` | `CK_SalesInvoiceLineAttributeSnapshots_DisplayOrder_NonNegative` | `DisplayOrder >= 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceLineAttributeSnapshots` | `CK_SalesInvoiceLineAttributeSnapshots_ValueGroup_MatchesType` | `(ValueType = 1 AND TextValueAr IS NOT NULL AND TextValueEn IS NOT NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (ValueType = 2 AND TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NOT NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (ValueType = 3 AND TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NOT NULL AND DateValue IS NULL) OR (ValueType = 4 AND TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NOT NULL)` |
+| Branch and Central synchronized history | `sales.SalesInvoiceDiscountLineAllocations` | `CK_SalesInvoiceDiscountLineAllocations_AllocationBasisAmount_Positive` | `AllocationBasisAmount > 0` |
+| Branch and Central synchronized history | `sales.SalesInvoiceDiscountLineAllocations` | `CK_SalesInvoiceDiscountLineAllocations_AllocatedAmount_NonNegative` | `AllocatedAmount >= 0` |
+| Branch and Central synchronized history | `sales.SalesReturnInspections` | `CK_SalesReturnInspections_InspectedQuantity_Positive` | `InspectedQuantity > 0` |
+| Branch and Central synchronized history | `sales.SalesReturnDispositions` | `CK_SalesReturnDispositions_Quantity_Positive` | `Quantity > 0` |
+
+The value-group CHECK is intentionally independent from the existing `ValueType IN (1,2,3,4)` allowlist: it rejects unknown values as well as partial bilingual text pairs and populated values in more than one typed group. The separate `WeightSource` and manual-weight-actor checks remain as previously declared.
+
+These are row-local checks only. Basket-discount allocation totals, cumulative inspected/disposition quantities, return/refund caps, and all concurrency-sensitive aggregate rules remain transaction/application invariants and must not be represented as per-row CHECK constraints. These declarations do not prove generated SQL or deployed constraints; SQL Server 2025 positive/negative tests remain required.

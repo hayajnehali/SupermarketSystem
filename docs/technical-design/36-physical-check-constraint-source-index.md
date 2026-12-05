@@ -489,3 +489,24 @@ The following 29 source declarations are row-local integrity checks. Branch and 
 - TD-32L L514: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
 - TD-32M L304: `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` — OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0.
 - TD-32M L305: `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` — UnitCostSnapshot >= 0.
+
+## 12. POS/Sales/Returns row-local CHECK constraints — 2026-12-05
+
+The named predicates below apply independently to Branch-authoritative rows and their Central immutable synchronized-history copies. They are row-local constraints; aggregate allocation/return/refund caps remain transaction-level invariants.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_Quantity_Positive` | `Quantity > 0` | TD-32G L446 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_BaseQuantity_Positive` | `BaseQuantity > 0` | TD-32G L447 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_ConversionFactorSnapshot_Positive` | `ConversionFactorSnapshot > 0` | TD-32G L448 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_MonetaryAmounts_NonNegative` | `UnitPrice >= 0 AND GrossLineAmount >= 0 AND DiscountAmount >= 0 AND NetLineAmount >= 0` | TD-32G L449 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_DiscountAmount_NotAboveGross` | `DiscountAmount <= GrossLineAmount` | TD-32G L450 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLines_NetAmount_MatchesGrossLessDiscount` | `NetLineAmount = GrossLineAmount - DiscountAmount` | TD-32G L451 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLineAttributeSnapshots_DisplayOrder_NonNegative` | `DisplayOrder >= 0` | TD-32G L452 |
+| Branch and Central synchronized history | `CK_SalesInvoiceLineAttributeSnapshots_ValueGroup_MatchesType` | `exact ValueType-to-single-typed-value-group mapping; see TD-32G §20` | TD-32G L453 |
+| Branch and Central synchronized history | `CK_SalesInvoiceDiscountLineAllocations_AllocationBasisAmount_Positive` | `AllocationBasisAmount > 0` | TD-32G L454 |
+| Branch and Central synchronized history | `CK_SalesInvoiceDiscountLineAllocations_AllocatedAmount_NonNegative` | `AllocatedAmount >= 0` | TD-32G L455 |
+| Branch and Central synchronized history | `CK_SalesReturnInspections_InspectedQuantity_Positive` | `InspectedQuantity > 0` | TD-32G L456 |
+| Branch and Central synchronized history | `CK_SalesReturnDispositions_Quantity_Positive` | `Quantity > 0` | TD-32G L457 |
+
+The typed-value-group CHECK is separate from the ValueType allowlist and enforces the exact one-group mapping, including a complete bilingual text pair. These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
