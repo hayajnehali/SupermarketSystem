@@ -1211,3 +1211,8 @@ TD-53 identifies the schema-shape additions that require explicit owner approval
 This is a decision proposal only: no table, column, FK, unique index, CHECK, DDL, EF Core entity or migration is changed by TD-53. The owner must approve the target policy and each schema-shape addition before implementation PRs begin.
 
 See [TD-53 — Central/Branch FK and Composite-Key Closure Decision Proposal](53-fk-composite-key-closure-decision-proposal.md). All 50 TD-52 findings remain open; SQL Server 2025 evidence and final Central/Branch physical sign-off remain mandatory before EF Core.
+
+
+## 14.30 Procurement SupplierReturns receipt-header FK reconciliation — 2026-12-05
+
+The owner-approved TD-53 FK policy is applied to F-43-01. `SupplierReturns.PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in the Central synchronized copy. Branch now has a local NO ACTION FK from SupplierReturns to its local PurchaseReceipts; Central has a separate local NO ACTION FK to its synchronized PurchaseReceipts copy. TD-14 §4, TD-17 §8.1 and TD-32C §§16.2–16.3/20.1 now agree. This adds no column/table and creates no cross-database FK. Existing return-line batch/receipt-line provenance and atomic quantity reservation checks remain required. The F-43-01 design ambiguity is reconciled; SQL Server 2025 positive/negative FK and delete-behavior tests remain pending, so this is not runtime evidence or final physical-schema approval.
