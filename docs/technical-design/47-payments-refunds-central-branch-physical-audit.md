@@ -63,16 +63,42 @@ TD-13 §3.7 defines PaymentMethods as Central-managed with an approved Branch co
 
 **Severity:** High — financial source lineage and audit ambiguity.
 
-TD-21/TD-32H use typed but polymorphic references:
-- PaymentTransactions.SourceType + SourceTransactionId identifies a POS invoice or online order.
-- Refunds.SourceType + SourceTransactionId identifies a POS return, online order return or paid-invoice cancellation.
-- RefundLines.SourceLineId identifies a source invoice/order/return line through the parent refund source type.
-- Refunds.OriginalPaymentTransactionId may be local only when the original transaction is persisted in the same database.
-- RefundMethodExceptionRequests.RefundId and RefundExecutions.RefundId may be local Branch IDs or Central approval/history correlations depending on channel.
+The source review confirms that this is not one generic FK problem. The same physical columns carry different source authorities by database and `SourceType`; Central also stores immutable Branch-origin POS projections whose source GUIDs must never be confused with Central-generated projection PKs.
 
-TD-32H §16.3 deliberately prohibits inferring one generic FK for these polymorphic identities, but the complete type-to-target validation matrix is not enumerated.
+**Source targets identified; physical enforcement still requires reconciliation:**
 
-**Required reconciliation:** for every SourceType, define the exact source table and key in Central and Branch, whether a local FK exists, and the transactional validation contract where a FK is intentionally absent. Define RefundLines.SourceLineId's target from the parent Refund.SourceType and ensure it cannot reference a line from another source transaction. Preserve POS/online channel boundaries and do not create cross-database FKs.
+| Record / database | SourceType | Authoritative source target | Required integrity boundary |
+|---|---|---|---|
+| Branch `PaymentTransactions` | POSInvoice=1 | Branch `sales.SalesInvoices.SalesInvoiceId` | Source target is identified; confirm and document the local FK or transactional validation contract. `SourceTransactionId` is the original invoice GUID. |
+| Central online `PaymentTransactions` | OnlineOrder=2 | Central `online.Orders.OrderId` | Source target is identified; confirm and document the Central-local FK or transactional validation contract. Retain the original OrderId. |
+| Central synchronized POS `PaymentTransactions` | POSInvoice=1 | Central `sales.SalesInvoices` projection | Candidate composite Central-local relationship `(SourceBranchId, SourceTransactionId)` → `(SourceBranchId, SourceRecordId)`; source-identity key exists for POS projections, but the dependent tuple is not yet specified in TD-32H. |
+| Branch POS `SalePaymentAllocations` | — | Branch `PaymentTransactions` | Existing required local `PaymentTransactionId` FK, including cash tenders. |
+| Central synchronized POS `SalePaymentAllocations` | — | Central synchronized POS `PaymentTransactions` | Candidate composite Central-local relationship `(SourceBranchId, PaymentTransactionId)` → `(SourceBranchId, SourceRecordId)`; exact key columns and uniqueness must be reconciled. Do not point at a Central online transaction or a generated projection PK. |
+| Branch POS `Refunds` | POSReturn=1 | Branch `sales.SalesReturns.SalesReturnId` | Source target is identified; confirm and document the local FK or transactional validation contract. |
+| Central synchronized POS `Refunds` | POSReturn=1 | Central `sales.SalesReturns` projection | Candidate composite Central-local relationship `(SourceBranchId, SourceTransactionId)` → `(SourceBranchId, SourceRecordId)`; exact dependent columns and key must be reconciled. |
+| Branch / Central `Refunds` | PaidInvoiceCancellation=3 | POS invoice source | Candidate target is the Branch invoice / Central synchronized invoice projection, respectively; confirm whether the refund is invoice-wide or line-specific and whether the request/decision identity also needs a separate correlation. |
+| Central `Refunds` | OnlineOrderReturn=2 | **No matching OrderReturn header appears in the approved TD-13 inventory or TD-22 table specification.** | Unresolved: identify an already-approved authoritative source record, or obtain a separate owner-approved source-model change. Do not silently point this value at `online.Orders` or `OrderCancellationRequests`. |
+
+The following boundaries are also confirmed:
+
+1. `RefundLines.RefundId` is specified as a required same-database FK to its owning Refunds aggregate; retain NO ACTION.
+2. `RefundLines.SourceLineId` is polymorphic under the parent Refund.SourceType, not a universal FK. POS-return lines can be resolved against Branch `sales.SalesReturnLines` and their Central synchronized projections; the exact line target for paid-invoice cancellation must be tied to the approved cancellation/return workflow. The OnlineOrderReturn line target is unresolved with the missing OrderReturn source model.
+3. `Refunds.OriginalPaymentTransactionId` can use a local FK only when the original transaction and Refunds aggregate share that database. For synchronized POS history in Central, the source Branch scope must be retained and the exact composite relationship must target the Central POS transaction projection, not a Central online transaction with a coincidentally valid GUID.
+4. `RefundMethodExceptionRequests.RefundId`, Central decision IDs and `RefundExecutions.RefundId` retain the channel-specific local-FK versus correlation behavior already defined in TD-32H §16.2. No cross-database FK is permitted.
+5. Payment transaction source typing and refund source typing are separate catalogues. TD-32H §14's Central/Branch PaymentTransaction enum subsets remain unchanged; RefundExecutions.SourceType remains distinct from Refunds.SourceType.
+
+**Unresolved decisions before design closure:**
+
+- Confirm the exact FK/alternate-key shapes for Branch PaymentTransactions → SalesInvoices and Central online PaymentTransactions → Orders, including whether all required parent columns/unique keys are already specified in the physical documents.
+- Add the Central POS PaymentTransactions source-identity and invoice-projection relationship, plus the Central SalePaymentAllocations-to-PaymentTransactions composite FK, to TD-32H/TD-32G and TD-14 only after exact column names and projection ownership are reconciled.
+- Resolve the missing OnlineOrderReturn header and line authority. This may be an existing workflow record not yet represented in TD-13/TD-22, or a schema-shape change; do not add a table or repurpose cancellation records without explicit owner approval.
+- Confirm the PaidInvoiceCancellation target and its line-level lineage against TD-20 cancellation request/decision semantics.
+- Enumerate Central/Branch Refunds original-payment relationships by channel and preserve SourceBranchId for synchronized POS history.
+- Define transactional validation where a polymorphic target intentionally has no physical FK, including same-source-parent validation for each RefundLine.
+
+**Explicit exclusion:** F-47-04 remains a separate split-tender refund representation decision. This finding does not resolve the mismatch between the singular `Refunds.OriginalPaymentTransactionId` column and the business rule requiring per-tender cumulative refund caps. Do not treat `RefundLines` as tender allocations.
+
+**Disposition:** Partially reconciled by source inspection; **F-47-02 remains open**. No columns, tables, indexes, code values, Domain enums or physical mappings are changed by this audit clarification. TD-14 and TD-32H are intentionally not edited until the unresolved source ownership and key shapes are decided.
 
 ### F-47-03 — PaymentReconciliationLines.PaymentTransactionId — design reconciled (2026-12-05)
 
@@ -148,8 +174,9 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 - TD-13 Payments/Refunds source crosswalk: **15/15 located**.
 - First-release physical scope: **14 tables; RefundAttempts remains excluded proposal-only**.
 - F-47-01: **design reconciled; SQL Server 2025 evidence pending**.
-- F-47-02 and F-47-04 through F-47-07: **open; no schema shape changed by this audit**.
+- F-47-02: **partially reconciled by source inspection; remains open** because OnlineOrderReturn has no approved source header/line in TD-13/TD-22 and the exact Central POS composite-FK matrix still needs reconciliation; no schema shape changed.
+- F-47-04 through F-47-07: **open; no schema shape changed by this audit**.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
-Next Payments/Refunds audit item is F-47-02: close the typed PaymentTransactions/Refunds/RefundLines source mapping and exact channel-specific local-FK versus transactional-validation contract. F-47-03 is design-reconciled; retain its SQL Server 2025 evidence gate. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
+Next Payments/Refunds work: resolve the F-47-02 owner decisions listed above, then reconcile the exact Central/Branch FK and projection keys in TD-14, TD-32G and TD-32H. F-47-03 is design-reconciled; retain its SQL Server 2025 evidence gate. Keep F-47-04's split-tender row-model decision blocked until explicit owner approval of any schema-shape change. After F-47-02 and F-47-04 through F-47-07 are reconciled, proceed to the Online Orders, Cart and Fulfillment batch using TD-13 §3.8–§3.9, TD-14 §9–§10, TD-22/TD-23 and the applicable TD-32 physical supplements.
