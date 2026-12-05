@@ -1001,3 +1001,18 @@ A fresh source-level recount of TD-37 through TD-40 was performed against the cu
 The counts above were recomputed from the CSV contents, not copied from an earlier summary. TD-34 §§19.5–19.8 remains the semantic authority for the 182 registry labels and the 207-row predicate comparison. The 183 distinct CodeFamily strings in TD-38 are physical mapping labels and must not be confused with the 182 canonical TD-34 family labels; aliases account for the difference.
 
 **Scope limitation:** this correction validates document row counts, family coverage and numeric set comparison only. It does not verify that SQL CHECK constraints exist, are enabled/trusted, or behave correctly in SQL Server. It does not complete the 226-table column/FK/index/precision/rowversion/delete/projection/transaction audit, the final Central and Branch package sign-off, or the separate security and runtime evidence gates. EF Core mappings, DbContexts, DDL and migrations remain blocked.
+
+
+## 14.17 Central Identity and Branch Access physical audit — 2026-12-05
+
+TD-41 records the first bounded batch of the final 226-table audit: the 20 Identity/Organization inventory entries in TD-13 §3.1. All 20 entries have an identifiable physical-definition source across TD-15, TD-32A and TD-32D; this is source crosswalk coverage, not complete field-level or SQL Server verification.
+
+The batch identified three open items before whole-package sign-off:
+
+1. **TD-32D BranchEmployeeSessions integrity:** the physical contract does not state whether EmployeeId and DeviceId must be protected by same-snapshot composite FKs to BranchAccessSnapshotEmployees and BranchAccessSnapshotDevices, or by an explicitly documented transaction-only enforcement boundary. TD-14 also omits these session dependencies.
+2. **Branch snapshot bootstrap:** TD-32D's filtered unique index guarantees at most one active snapshot, not existence of one. The initial no-snapshot provisioning state and the post-activation exactly-one invariant need explicit lifecycle wording.
+3. **Relationship traceability:** TD-14 must reflect the final enforcement decision for BranchEmployeeSessions and its snapshot employee/device dependencies.
+
+See [TD-41 — Central Identity and Branch Access Physical Audit](41-central-identity-branch-access-physical-audit.md) for the table crosswalk, source references, findings and evidence boundaries.
+
+No FK, column, index, CHECK, or lifecycle behavior was changed by this audit. The findings remain open pending an explicit design decision and cross-document reconciliation. SQL Server 2025 evidence, the remaining 206 inventory entries, whole-package Central/Branch sign-off, and security/legal evidence remain outstanding. EF Core, DbContexts, DDL and migrations remain blocked.
