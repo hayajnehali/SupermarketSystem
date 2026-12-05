@@ -1104,17 +1104,21 @@ No physical schema shape was changed by this audit. The current inventory contai
 
 TD-47 records the seventh bounded batch of the Central/Branch physical audit: all 15 Payments/Refunds candidate entries in TD-13 §3.7 have logical/physical source locations across TD-21 and TD-32H. Fourteen are first-release physical scope; RefundAttempts remains an excluded proposal and must not become an initial-release table or migration.
 
-Five findings remain open:
+Seven findings remain open:
 
 1. **PaymentMethod local FK matrix:** PaymentMethods is persisted in Central and as an approved Branch projection, but PaymentTransactions, SalePaymentAllocations, Refunds and refund-method exception method references do not have a complete exact local NO ACTION FK matrix.
 2. **Typed payment/refund source IDs:** PaymentTransactions, Refunds and RefundLines use SourceType with polymorphic source IDs. Define the exact source table/key and local-FK or transaction-only validation contract for each type and channel.
 3. **Reconciliation transaction reference:** PaymentReconciliationLines.PaymentTransactionId is a Central transaction/projection GUID without an FK. Decide whether non-NULL matched rows require a Central-local FK while unmatched rows remain NULL.
-4. **Unnamed row-local checks:** payment/refund amounts, attempt numbering, provider configuration effective periods, reconciliation amount predicates and JSON metadata validity need stable CHECK names and TD-36/TD-37 coverage.
-5. **RefundAttempts release exclusion:** preserve its proposal-only status and keep it out of initial-release EF entities, DbContext mappings, DDL and migrations.
+4. **Split-tender refund representation:** TD-21/TD-32H require proportional refund allocation and per-tender caps, but Refunds has one OriginalPaymentTransactionId and no explicit tender-allocation row model or one-refund-per-tender rule.
+5. **Actor identities:** Central payment/refund user actors need explicit auth.Users FK treatment; Branch employee actor IDs require session-snapshot validation/correlation, and Refunds.RequestedByUserId needs channel-specific semantics.
+6. **Unnamed row-local checks:** payment/refund amounts, attempt numbering, provider configuration effective periods and reconciliation amount predicates need stable CHECK names and TD-36/TD-37 coverage.
+7. **Structured payload contracts:** SupportedCurrencies, PublicConfiguration, SanitizedPayload and SanitizedImportMetadata need explicit format/schema-version/size/validation/redaction contracts under TD-26 §2.
+
+TD-14 §20 records the payment-method, original-payment/refund, refund-exception, reconciliation-line and refund-line logical relationships. RefundAttempts remains an explicitly excluded proposal, not an open schema finding.
 
 See [TD-47 — Payments and Refunds Central/Branch Physical Audit](47-payments-refunds-central-branch-physical-audit.md) for the 15-entry crosswalk, 14-table first-release scope, exact findings and evidence gates.
 
-No physical schema shape was changed by this audit. The remaining online/fulfillment modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
+No physical schema shape was changed by this audit. The current inventory contains 227 entries; source crosswalks completed to date cover 150/227, leaving 77 entries for the remaining batches. The remaining customer CRM/loyalty/complaints modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
 ## 14.24 Online Orders and Fulfillment Central/Branch physical audit — 2026-12-05
