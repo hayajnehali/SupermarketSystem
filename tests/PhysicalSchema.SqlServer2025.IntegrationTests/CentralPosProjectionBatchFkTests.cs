@@ -14,6 +14,8 @@ public sealed class CentralPosProjectionBatchFkTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("CentralPosProjectionF46");
         Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA inventory;");
+        await database.ExecuteAsync("CREATE SCHEMA sales;");
         await database.ExecuteAsync(CentralSchemaSql);
         await database.ExecuteAsync(CentralSeedSql);
 
@@ -125,9 +127,6 @@ public sealed class CentralPosProjectionBatchFkTests
     }
 
     private const string CentralSchemaSql = """
-        CREATE SCHEMA inventory;
-        CREATE SCHEMA sales;
-
         CREATE TABLE inventory.InventoryBatches
         (
             CentralInventoryBatchId uniqueidentifier NOT NULL CONSTRAINT PK_CentralInventoryBatches PRIMARY KEY,
