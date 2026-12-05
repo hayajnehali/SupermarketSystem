@@ -154,7 +154,7 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.InventoryBatches.WarehouseId` | `inventory.Warehouses.WarehouseId` | Required | NO ACTION |
 | `inventory.InventoryBatches.SourcePurchaseReceiptLineId, ProductId, ProductUnitId` | `procurement.PurchaseReceiptLines(PurchaseReceiptLineId, ProductId, ProductUnitId)` | Optional composite FK; filtered unique SourcePurchaseReceiptLineId | NO ACTION |
 | `inventory.InventoryBatches.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
-| `inventory.InventoryBatches.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK; alternate key `AK_ProductUnits_Product_ProductUnit` | NO ACTION |
+| `inventory.InventoryBatches.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK to the approved unique alternate key `(ProductId, ProductUnitId)` | NO ACTION |
 | `inventory.InventoryBalances.ProductId` | `catalog.Products.ProductId` | Required Branch-local projection FK | NO ACTION |
 | `inventory.InventoryBalances.ProductId, ProductUnitId` | `catalog.ProductUnits(ProductId, ProductUnitId)` | Required composite FK | NO ACTION |
 | `inventory.InventoryBalances.InventoryBatchId, ProductId, ProductUnitId` | `inventory.InventoryBatches(InventoryBatchId, ProductId, ProductUnitId)` | Required composite FK to `AK_InventoryBatches_Batch_Product_Unit` | NO ACTION |
