@@ -463,6 +463,8 @@ The following deterministic `CK_{Table}_{Rule}` constraints make the row-local p
 | Branch and Central synchronized history | `sales.SalesInvoiceDiscountLineAllocations` | `CK_SalesInvoiceDiscountLineAllocations_AllocatedAmount_NonNegative` | `AllocatedAmount >= 0` |
 | Branch and Central synchronized history | `sales.SalesReturnInspections` | `CK_SalesReturnInspections_InspectedQuantity_Positive` | `InspectedQuantity > 0` |
 | Branch and Central synchronized history | `sales.SalesReturnDispositions` | `CK_SalesReturnDispositions_Quantity_Positive` | `Quantity > 0` |
+| Branch | `payments.RefundExecutions` | `CK_RefundExecutions_RefundAmount_Positive` | `RefundAmount > 0` |
+| Branch | `payments.RefundExecutions` | `CK_RefundExecutions_CentralCommandId_Representation` | `((SourceType = 2 AND CentralCommandId IS NOT NULL) OR SourceType = 1)` |
 
 The value-group CHECK is intentionally independent from the existing `ValueType IN (1,2,3,4)` allowlist: it rejects unknown values as well as partial bilingual text pairs and populated values in more than one typed group. The separate `WeightSource` and manual-weight-actor checks remain as previously declared.
 
