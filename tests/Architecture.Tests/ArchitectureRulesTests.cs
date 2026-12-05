@@ -504,7 +504,7 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
-    public void All_225_defined_inventory_tables_must_have_physical_column_definitions()
+    public void All_226_defined_inventory_tables_must_have_physical_column_definitions()
     {
         var inventoryPath = "docs/technical-design/13-complete-database-table-inventory.md";
 
@@ -555,7 +555,7 @@ public sealed class ArchitectureRulesTests
         {
             "docs/technical-design/20-pos-sales-returns-detailed-schema.md",
             "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md"
-        }, expectedTableCount: 23);
+        }, expectedTableCount: 24);
 
         AssertPhysicalTableColumnCoverage("payments", inventoryPath, new[]
         {
@@ -680,7 +680,7 @@ public sealed class ArchitectureRulesTests
             .Select(match => match.Groups["table"].Value)
             .ToArray();
 
-        Assert.Equal(226, tableNames.Length);
+        Assert.Equal(227, tableNames.Length);
 
         var physicalDocuments = new[]
         {
@@ -751,7 +751,7 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
-    public void All_226_inventory_tables_must_be_covered_by_physical_schema_documents()
+    public void All_227_inventory_tables_must_be_covered_by_physical_schema_documents()
     {
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
         var tableNames = Regex.Matches(
@@ -761,7 +761,7 @@ public sealed class ArchitectureRulesTests
             .Select(match => match.Groups["table"].Value)
             .ToArray();
 
-        Assert.Equal(226, tableNames.Length);
+        Assert.Equal(227, tableNames.Length);
         Assert.Equal(tableNames.Length, tableNames.Distinct(StringComparer.Ordinal).Count());
 
         var physicalDocuments = new[]
@@ -1196,7 +1196,7 @@ public sealed class ArchitectureRulesTests
         Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
         Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
         Assert.Contains("No Procurement table-shape mapping remains open", review);
-        Assert.Contains("does not certify the global 226-table audit", review);
+        Assert.Contains("does not certify the global 227-table audit", review);
         Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
     }
 

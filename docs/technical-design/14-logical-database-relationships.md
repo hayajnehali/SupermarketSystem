@@ -178,6 +178,8 @@
 | `sales.CashierShifts` | `sales.SalesInvoices` | 1:N | Branch-local FK; each invoice belongs to the active shift that created it. |
 | `sales.SalesInvoices` | `sales.SalesInvoiceLines` | 1:N | Branch-local FK; invoice line snapshots product/unit/price/discount. |
 | `sales.SalesInvoices` / `sales.SalesInvoiceLines` | `sales.SalesInvoiceDiscounts` | 1:N logical reference | Detailed discount components retained in the invoice snapshot. |
+| `sales.SalesInvoiceDiscounts` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Each basket discount allocates its exact amount across eligible lines; Branch composite FKs preserve invoice ownership. |
+| `sales.SalesInvoiceLines` | `sales.SalesInvoiceDiscountLineAllocations` | 1:N | Each allocation references an eligible line from the same invoice through the invoice-scoped composite FK. |
 | `sales.SalesInvoices` | `sales.InvoiceCancellationRequests` | 0..N | Paid invoice cancellation requires a Central decision; unpaid pre-payment cancellation follows permissions. |
 | `sales.InvoiceCancellationRequests` | `sales.InvoiceCancellationDecisions` | 1:0..1 | Exactly one final Central decision per request; UNIQUE on InvoiceCancellationDecisions.InvoiceCancellationRequestId. Reconsideration requires a new request. |
 | `sales.SalesInvoiceLines` | `sales.SalesInvoiceBatchIssues` | 1:N | Exact batch costs and quantities issued to each sold line. |
