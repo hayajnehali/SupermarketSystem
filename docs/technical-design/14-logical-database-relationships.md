@@ -183,6 +183,12 @@
 | `online.Orders` | `pricing.CouponRedemptions` | 1:N typed source reference | `TransactionType=OnlineOrder`; Central validates the order and customer in one transaction. |
 | `pricing.Promotions` | `pricing.PromotionUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Promotion projection. |
 | `pricing.Coupons` | `pricing.CouponUsageQuotas` | 1:N | Central quota authority; Branch quota projection has a local NO ACTION FK only to its corresponding Branch-local Coupon projection. |
+| `auth.Users` | `pricing.PriceVersions.CreatedByUserId` / `ApprovedByUserId` | 1:N | Central human actor FKs; ApprovedBy is nullable until approval. Branch retains Central actor GUID provenance only. |
+| `auth.Users` | `pricing.ProductPrices.CreatedByUserId` / `ApprovedByUserId` | 1:N | Both are required Central human actor FKs. Branch retains Central actor GUID provenance only. |
+| `auth.Users` | `pricing.PromotionVersions.CreatedByUserId` / `ApprovedByUserId` | 1:N | Central human actor FKs; ApprovedBy is nullable until approval. Branch retains Central actor GUID provenance only. |
+| `auth.Users` | `pricing.Promotions.CreatedByUserId` / `ApprovedByUserId` | 1:N | Central human actor FKs; ApprovedBy is nullable until approval. Branch retains Central actor GUID provenance only. |
+| `auth.Users` | `pricing.Coupons.CreatedByUserId` / `ApprovedByUserId` | 1:N | Central human actor FKs; ApprovedBy is nullable until approval. Branch retains Central actor GUID provenance only. |
+| `auth.Users` | `pricing.PromotionUsageQuotas.IssuedByUserId` / `pricing.CouponUsageQuotas.IssuedByUserId` | 1:N | Required Central human issuer FKs; Branch quota projections preserve the Central actor GUID without a local FK. |
 
 ## 7. POS sales, returns, payments and cash shifts
 

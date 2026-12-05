@@ -101,7 +101,9 @@ SQL Server 2025 positive/negative CHECK tests for all 22 constraints remain pend
 
 TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPrices, PromotionVersions, Promotions and Coupons. TD-32F §13.1 explicitly lists the auth.Users FK for quota IssuedByUserId, but does not enumerate the other pricing actor columns. TD-14 §6 also does not list these actor relationships. Their Central-local FK status is therefore not explicit, and Branch projections must not accidentally treat Central user IDs as Branch-local users.
 
-**Required reconciliation:** decide and record Central-local NO ACTION FKs from each applicable non-null/required actor column to auth.Users, or document any intentional non-FK exception with its integrity rationale. For Branch projections, preserve actor IDs only as source provenance/correlation data unless a matching local user projection is explicitly approved; never create a cross-database FK. Reconcile the actor matrix in TD-14 §6 and TD-32F §13.1.
+**Disposition — actor policy reconciled (2026-12-05):** TD-32F §13.1 now lists Central-local NO ACTION FKs for every pricing actor column: PriceVersions, ProductPrices, PromotionVersions, Promotions, Coupons and both quota issuer columns. Required CreatedBy/IssuedBy actors and ProductPrices.ApprovedBy are non-null; optional ApprovedBy columns remain nullable until approval and reference auth.Users when populated. All populated pricing actors must be Central Employee accounts (`AccountType=Employee`) and pass the appropriate authorization check. System/Service actors are not permitted for pricing authoring/approval/issuance; TD-32A §14.4 allows them only in its two explicit revocation actor representations. Branch projections preserve the Central actor GUIDs as provenance only and create no local Branch auth.Users FK. TD-14 §6 and TD-19 §5.6 are aligned. No schema-shape change is introduced.
+
+SQL Server 2025 positive/negative tests for required/nullable actor FKs, NO ACTION delete behavior and Employee-account authorization remain pending; this closes the design policy only.
 
 ## 5. Additional evidence gates
 
@@ -121,7 +123,7 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 - F-45-02: **design reconciled; SQL Server 2025 bootstrap/activation/concurrency evidence pending**.
 - F-45-03: **design reconciled; SQL Server 2025 FK/unique-index and source-validation evidence pending**.
 - F-45-04: **design reconciled; SQL Server 2025 CHECK evidence pending**.
-- F-45-05: **open**.
+- F-45-05: **design reconciled; SQL Server 2025 actor-FK/delete-behavior and Employee-authorization evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.

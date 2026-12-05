@@ -357,6 +357,22 @@ A Branch redemption event and its Central synchronized copy share the same GUID.
 - Index (BranchId, QuotaStatus, ValidToUtc).
 - Central allocation never exceeds MaximumTotalUses or the applicable MaximumUsesPerCustomer. A Branch projection preserves the quota GUID/source version/payload hash and has no cross-database FK.
 
+## 5.6 Central actor provenance and identity contract
+
+| Table | Central actor columns | Nullability |
+|---|---|---|
+| `pricing.PriceVersions` | CreatedByUserId; ApprovedByUserId | CreatedBy required; ApprovedBy nullable until approval |
+| `pricing.ProductPrices` | CreatedByUserId; ApprovedByUserId | Both required |
+| `pricing.PromotionVersions` | CreatedByUserId; ApprovedByUserId | CreatedBy required; ApprovedBy nullable until approval |
+| `pricing.Promotions` | CreatedByUserId; ApprovedByUserId | CreatedBy required; ApprovedBy nullable until approval |
+| `pricing.Coupons` | CreatedByUserId; ApprovedByUserId | CreatedBy required; ApprovedBy nullable until approval |
+| `pricing.PromotionUsageQuotas` | IssuedByUserId | Required |
+| `pricing.CouponUsageQuotas` | IssuedByUserId | Required |
+
+Every populated actor column has a Central-local NO ACTION FK to `auth.Users(UserId)`. Pricing authoring/approval/issuance actors must be actual Central Employee accounts (`auth.Users.AccountType=Employee`), and the Application Layer must also enforce the relevant role/permission and approval workflow. A required actor is never null; an optional ApprovedByUserId is null before approval and must be a real Employee user when populated. These columns do not permit System/Service actors: TD-32A §14.4 reserves that representation for the two explicit nullable revocation actor contracts only. Do not fabricate a UserId for a worker/service.
+
+Branch projections preserve the original Central actor GUIDs as provenance only. Branch has no local FK for these Central actor IDs and must not resolve them against Branch employee/session identities or substitute a different Branch user. No cross-database FK is created.
+
 ## 6. Calculation and snapshot boundaries
 
 - Product price lookup resolves the active Product + ProductUnit price, applying a branch-specific exception only if Central has explicitly published one; otherwise use the uniform company-wide price.
