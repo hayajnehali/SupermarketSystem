@@ -35,9 +35,9 @@ Source crosswalk completion is not physical schema approval, deployed SQL verifi
 
 ## 2. Consolidated open findings
 
-The eleven batch reports identify **48 findings**. Each remains open until its exact physical decision, evidence or approved exception is recorded. Findings are grouped below by the primary closure action; some have dependencies across more than one group.
+The eleven batch reports identify **50 findings** after the post-merge Payments review corrected the Payments finding register and reclassified two explicit release exclusions as guardrails rather than open design findings. Each remains open until its exact physical decision, evidence or approved exception is recorded. Findings are grouped below by the primary closure action; some have dependencies across more than one group.
 
-### A. Local FK, composite-key and typed-source integrity — 26 findings
+### A. Local FK, composite-key and typed-source integrity — 28 findings
 
 | Finding | Required closure |
 |---|---|
@@ -57,6 +57,8 @@ The eleven batch reports identify **48 findings**. Each remains open until its e
 | F-47-01 | Complete PaymentMethods local FK parity across POS, payments and refund method exceptions. |
 | F-47-02 | Define typed PaymentTransactions/Refunds/RefundLines source ID relationships. |
 | F-47-03 | Decide Central-local FK for non-NULL PaymentReconciliationLines.PaymentTransactionId. |
+| F-47-05 | Define Central payment actor FKs and Branch actor correlation/channel-specific identity rules. |
+| F-50-05 | Enforce unique CashDepositLines shift/reconciliation source identity and row/aggregate amount rules.
 | F-48-01 | Define Branch-local DeliveryReturnInspections inventory movement/quarantine FKs. |
 | F-48-02 | Enforce same-order/customer/Branch/city-area composite tuples. |
 | F-49-01 | Add Central-local LoyaltyPointTransactions.LoyaltyAccountId FK and typed source map. |
@@ -70,7 +72,7 @@ The eleven batch reports identify **48 findings**. Each remains open until its e
 
 **Recommended default:** when both parent and child are persisted in the same database, use explicit local NO ACTION FKs and composite alternate keys to enforce same-owner/same-parent invariants. Across Central/Branch databases, never create cross-database FKs; use typed correlation IDs, authenticated source scope and atomic validation. Do not infer actor FKs from a column name—decide each typed UserId/EmployeeId target. For F-49-02, prefer adding LoyaltyAccountId to LoyaltyPointLotAllocations and composite FKs to both the lot and transaction; this is a schema-shape change and must be explicitly approved before editing TD-22/TD-32I.
 
-### B. JSON, structured payload and schema-version contracts — 5 findings
+### B. JSON, structured payload and schema-version contracts — 6 findings
 
 | Finding | Required closure |
 |---|---|
@@ -79,6 +81,7 @@ The eleven batch reports identify **48 findings**. Each remains open until its e
 | F-48-05 | Define FreeDeliveryRules.ConditionPayload serialization/version/size contract. |
 | F-49-05 | Define Loyalty earning/redemption rule payload format/version/size and validation. |
 | F-51-01 | Add ISJSON for JSON-designated durable messaging payloads and version ResultPayload/OutcomePayload. |
+| F-47-07 | Define provider/settlement payload format, schema version, size, validation and redaction contracts.
 
 **Recommended default:** use versioned JSON only for genuinely structured payloads, a strict allowlisted Application schema, a bounded size, canonical serialization and named ISJSON CHECKs where supported. Never store executable expressions, arbitrary SQL or credentials in rule/payload fields.
 
@@ -91,7 +94,7 @@ The eleven batch reports identify **48 findings**. Each remains open until its e
 | F-44-03 | Name Inventory/Stock row-local CHECKs. |
 | F-45-04 | Name Pricing/Promotion row-local CHECKs. |
 | F-46-03 | Name POS/Returns row-local CHECKs. |
-| F-47-04 | Name Payments/Refunds row-local CHECKs. |
+| F-47-06 | Name Payments/Refunds row-local CHECKs. |
 | F-48-04 | Name Online/Fulfillment row-local CHECKs. |
 | F-51-02 | Name TD-12 CHECKs and define SourceSystem numeric values/registry disposition. |
 
@@ -99,25 +102,24 @@ F-49-05 also includes CRM/Loyalty row-local checks and is counted under payload 
 
 **Recommended default:** apply TD-26 deterministic `CK_{Table}_{Rule}` names, update TD-36/TD-37 manifests and enforce bidirectional registry-to-SQL predicate parity in Architecture.Tests. Do not rename or renumber existing persisted codes without an explicit compatibility decision.
 
-### D. Lifecycle, concurrency, release-scope and retention — 9 findings
+### D. Lifecycle, concurrency and retention — 8 findings
 
 | Finding | Required closure |
 |---|---|
 | F-41-02 | Define initial active-snapshot bootstrap and exactly-one lifecycle. |
 | F-45-02 | Define BranchPricingSnapshots initial provisioning and exactly-one-active lifecycle. |
 | F-46-04 | Make returns consume immutable saved basket-discount allocations. |
-| F-47-05 | Keep RefundAttempts out of first-release EF/DDL/migrations. |
+| F-47-04 | Define the split-tender refund row model or an approved child tender-allocation table, including per-tender caps. |
 | F-48-03 | Prove exactly one Picking plus one correct terminal Delivery/Pickup task per paid order. |
-| F-50-05 | Keep PayrollTrackingRecords out of EF/DDL/migrations until FIN-03 approval. |
 | F-51-03 | Define lease/status/outcome row-local pairs and worker transition tests. |
 | F-51-04 | Approve replay/idempotency retention, purge, legal hold and quarantine remediation. |
 | F-51-05 | Obtain full TD-10 logical owner approval or list exact unapproved clauses. |
 
-F-47-05 and F-50-05 are release guardrails, not requests to add those tables.
+PayrollTrackingRecords and RefundAttempts are confirmed release exclusions, not open findings and not requests to add those tables.
 
 ## 3. Cross-cutting closure workstreams
 
-The 48 findings should be closed through a small number of reviewable workstreams, with one PR open at a time:
+The 50 findings should be closed through a small number of reviewable workstreams, with one PR open at a time:
 
 1. **FK and tuple decision package:** finalize the Central/Branch local FK matrix, composite alternate keys, typed source mappings, Branch correlation rules and actor identity disposition. First resolve any schema-shape proposals, especially F-49-02, before updating physical specs.
 2. **Payload contract package:** finalize serialization, schema versions, size limits, ISJSON and compatibility rules for Product, Procurement, Online, Loyalty and Sync payloads.
@@ -128,7 +130,7 @@ The 48 findings should be closed through a small number of reviewable workstream
 
 ## 4. EF Core readiness gate
 
-**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 48 findings are unresolved and SQL Server 2025 evidence plus whole-package owner sign-off are still missing.
+**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 50 findings are unresolved and SQL Server 2025 evidence plus whole-package owner sign-off are still missing.
 
 Start EF Core only after:
 - All schema-shape findings have an approved decision and the physical source documents are updated.
@@ -143,7 +145,7 @@ Then proceed in a separate implementation sequence: shared primitives/convention
 
 - Inventory source crosswalk: **227/227 complete**.
 - Detailed table specifications: **226/226 accounted for**; PayrollTrackingRecords remains a nonphysical placeholder.
-- Consolidated findings: **48 open**.
+- Consolidated findings: **50 open**.
 - SQL Server 2025 physical execution evidence: **not yet complete**.
 - Final Central/Branch physical sign-off: **not yet granted**.
 - EF Core/DbContext/migrations: **blocked pending closure gate**.
