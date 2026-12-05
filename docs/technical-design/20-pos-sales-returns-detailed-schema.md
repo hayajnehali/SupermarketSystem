@@ -370,6 +370,7 @@ This is the immutable line-level allocation snapshot for each basket-level invoi
 
 **Constraints**
 - Invoice → payment allocations is 1:N.
+- Every allocation requires a non-null Branch-local `payments.PaymentTransactions.PaymentTransactionId`, including cash tender; cash is represented by a Branch PaymentTransactions row and is not an exception to the FK.
 - Confirmed allocations must sum exactly to the full final invoice amount before invoice completion.
 - Failed/pending/unconfirmed electronic allocation does not complete the sale.
 - Split cash/electronic tender is supported; no remaining balance/credit record is created.
