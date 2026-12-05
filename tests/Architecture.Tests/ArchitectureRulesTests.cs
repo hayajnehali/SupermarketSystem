@@ -950,7 +950,7 @@ public sealed class ArchitectureRulesTests
             .Select(ParseCsvRow)
             .ToArray();
 
-        Assert.Equal(203, rows.Length);
+        Assert.Equal(207, rows.Length);
         Assert.Equal(
             rows.Length,
             rows.Select(cells => string.Join('\u001F', cells))
@@ -1056,7 +1056,7 @@ public sealed class ArchitectureRulesTests
             .ToArray();
 
         var familyGroups = parityRows.GroupBy(cells => cells[4], StringComparer.Ordinal).ToArray();
-        Assert.Equal(180, familyGroups.Length);
+        Assert.Equal(183, familyGroups.Length);
 
         var registryAliases = new Dictionary<string, string>(StringComparer.Ordinal)
         {
