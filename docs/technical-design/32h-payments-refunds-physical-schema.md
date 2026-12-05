@@ -247,9 +247,9 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentProviderConfigurations(PaymentProviderAccountId, Environment)` | `payments.PaymentProviderAccounts(PaymentProviderAccountId, Environment)` | Required composite FK to the approved alternate key | NO ACTION |
 | `payments.PaymentProviderEvents.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
 | `payments.PaymentMethods.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; populated only for Central provider-integrated methods | NO ACTION |
-| `payments.PaymentTransactions.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central online transaction | NO ACTION |
-| `payments.Refunds.OriginalPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate | NO ACTION |
-| `payments.Refunds.RefundPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate; approved Cash method | NO ACTION |
+| `payments.PaymentTransactions.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central online transaction and synchronized POS history copy | NO ACTION |
+| `payments.Refunds.OriginalPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy | NO ACTION |
+| `payments.Refunds.RefundPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy; approved Cash method | NO ACTION |
 | `payments.RefundMethodExceptionRequests.OriginalPaymentMethodId` / `RequestedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central review copy; both method roles | NO ACTION |
 | `payments.RefundMethodExceptionDecisions.ApprovedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Nullable; populated for an approved decision | NO ACTION |
 | `payments.PaymentTransactions.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; Central provider-integrated online transactions only | NO ACTION |
