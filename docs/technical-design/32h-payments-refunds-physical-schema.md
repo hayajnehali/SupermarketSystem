@@ -249,6 +249,13 @@ The following matrix enumerates only same-database foreign keys explicitly suppo
 | `payments.PaymentProviderEvents.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Required, single-column | NO ACTION |
 | `payments.PaymentMethods.PaymentProviderAccountId` | `payments.PaymentProviderAccounts.PaymentProviderAccountId` | Optional; populated only for Central provider-integrated methods | NO ACTION |
 | `payments.PaymentTransactions.PaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central online transaction and synchronized POS history copy | NO ACTION |
+| `payments.PaymentProviders.CreatedByUserId` | `auth.Users.UserId` | Required Central human actor | NO ACTION |
+| `payments.PaymentReconciliations.ReviewedByUserId` | `auth.Users.UserId` | Nullable Central reviewer | NO ACTION |
+| `payments.RefundMethodExceptionDecisions.DecidedByUserId` | `auth.Users.UserId` | Required Central decision actor | NO ACTION |
+| `payments.PaymentTransactions.ConfirmedByEmployeeId` | `org.Employees.EmployeeId` | Nullable Central synchronized POS history only; NULL for Central online transactions | NO ACTION |
+| `payments.Refunds.RequestedByEmployeeId` | `org.Employees.EmployeeId` | Nullable Central synchronized POS refund history only | NO ACTION |
+| `payments.Refunds.RequestedByUserId` | `auth.Users.UserId` | Nullable Central-owned OnlineOrderCancellation refund only | NO ACTION |
+| `payments.RefundMethodExceptionRequests.RequestedByEmployeeId` | `org.Employees.EmployeeId` | Required Central review copy of Branch-origin employee actor | NO ACTION |
 | `payments.Refunds.RefundPaymentMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central-owned Online refund aggregate and synchronized POS refund history copy; approved Cash method | NO ACTION |
 | `payments.RefundMethodExceptionRequests.RequestedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Required, Central review copy; requested cash payout method only | NO ACTION |
 | `payments.RefundMethodExceptionDecisions.ApprovedRefundMethodId` | `payments.PaymentMethods.PaymentMethodId` | Nullable; populated for an approved decision | NO ACTION |
@@ -355,3 +362,33 @@ The logical table in TD-21 is created in Branch for POS refund authority and in 
 The source resolver must validate SourceType, SourceBranchId, source GUID, line ownership and cancellation/return eligibility inside the same transaction that creates the Refund and its child rows. `OnlineOrderReturn=2` remains a stable reserved registry assignment but is excluded by the first-release `CK_Refunds_SourceType_Code` predicate. Do not point it to online.Orders, OrderCancellationRequests or POS SalesReturns. A future online-return feature requires a separately approved source header/line model and a new physical mapping.
 
 This mapping is a physical design contract only. It does not claim deployed constraints or SQL Server runtime evidence; dedicated SQL Server 2025 positive/negative tests are still required before physical-schema approval.
+
+### 17.5 Payment/refund actor identity and channel-specific FK/correlation rules
+
+Central and Branch actor fields are not interchangeable. The identity namespace is determined by the authoritative workflow and the actor field's type; never point a Branch EmployeeId at auth.Users.
+
+**Central-local actor FKs (all ON DELETE NO ACTION):**
+- PaymentProviders.CreatedByUserId → auth.Users.UserId (required).
+- PaymentReconciliations.ReviewedByUserId → auth.Users.UserId (nullable).
+- RefundMethodExceptionDecisions.DecidedByUserId → auth.Users.UserId (required).
+- PaymentTransactions.ConfirmedByEmployeeId → org.Employees.EmployeeId (nullable; populated only on synchronized POS history, NULL on Central online-provider rows).
+- Refunds.RequestedByEmployeeId → org.Employees.EmployeeId (nullable; populated only on synchronized POS refund history).
+- Refunds.RequestedByUserId → auth.Users.UserId (nullable; populated only on Central-owned OnlineOrderCancellation refunds, using the Central cancellation decision actor).
+- RefundMethodExceptionRequests.RequestedByEmployeeId → org.Employees.EmployeeId (required on the Central review copy; original Branch employee identity is preserved).
+
+**Branch actor validation (no local Employee FK):**
+- PaymentTransactions.ConfirmedByEmployeeId is required for a confirmed cashier-recorded POS transaction.
+- Refunds.RequestedByEmployeeId is required for Branch POS refund authority.
+- RefundMethodExceptionRequests.RequestedByEmployeeId is required for the Branch-origin cash-exception request.
+- RefundExecutions.ExecutedByEmployeeId is required for cash handover.
+- Each value must equal the authenticated org.BranchEmployeeSessions.EmployeeId and be active in the same current org.BranchAccessSnapshotEmployees snapshot. Validate employee status, Branch scope, session validity and permission in the same command transaction. Branch has no org.Employees master table; these are Central Employee GUID correlations, not Branch FKs.
+- Central synchronized POS rows preserve the Branch EmployeeId and use the Central-local org.Employees.EmployeeId FK listed above. They never use a Central auth.Users FK for a Branch EmployeeId.
+
+**Refund actor representation:**
+- Branch payments.Refunds stores RequestedByEmployeeId for POSReturn/PaidInvoiceCancellation and does not store RequestedByUserId.
+- Central synchronized POS Refunds rows store RequestedByEmployeeId and leave RequestedByUserId NULL.
+- Central-owned OnlineOrderCancellation=4 Refunds rows store RequestedByUserId (the Central OrderCancellationDecisions.DecidedByUserId) and leave RequestedByEmployeeId NULL.
+- Add CK_Refunds_RequestedByActor_Representation in Central: POSReturn/PaidInvoiceCancellation require RequestedByEmployeeId NOT NULL and RequestedByUserId IS NULL; OnlineOrderCancellation requires RequestedByEmployeeId IS NULL and RequestedByUserId NOT NULL. OnlineOrderReturn=2 remains rejected by the separate SourceType CHECK.
+- No System/Service actor is accepted in these required financial actor fields. Online cancellation refunds use the human Central decision actor; provider/reconciliation configuration actions use an authenticated Central user.
+
+No cross-database FK is created. Branch employee identity remains authenticated provenance, and Central user/employee FKs are only to Central-owned principals.
