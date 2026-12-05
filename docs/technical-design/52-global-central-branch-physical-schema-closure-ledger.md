@@ -51,7 +51,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-45-02 | **Design reconciled in PR:** zero active snapshots only before first publication; price-dependent operations blocked until bootstrap; exactly one active snapshot thereafter through serialized atomic replacement. SQL Server 2025 evidence pending. |
 | F-45-03 | **Design reconciled in PR:** POSInvoice and OnlineOrder closed source map; Central CustomerId FKs and Branch correlation rules; TransactionType included in unique redemption indexes. SQL Server 2025 evidence pending. |
 | F-45-04 | **Design reconciled in PR:** 22 deterministic row-local Pricing/Promotion CHECK names and exact predicates indexed in TD-36/TD-37; SQL Server 2025 evidence pending. |
-| F-45-05 | Decide Central pricing actor FK versus correlation policy. |
+| F-45-05 | **Design reconciled in PR:** all populated Central pricing actors reference auth.Users with NO ACTION; pricing actors are Employee-only (no System/Service); Branch preserves Central actor GUID provenance without local FK. SQL Server 2025 evidence pending. |
 | F-46-01 | Add/decide local inventory FKs for SalesReturnDispositions movement/quarantine/disposal references. |
 | F-46-02 | Complete Central POS history-projection FK tuples. |
 | F-46-05 | Complete sale/return batch provenance and same-product/source-line keys. |
