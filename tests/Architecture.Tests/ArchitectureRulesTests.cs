@@ -1196,7 +1196,7 @@ public sealed class ArchitectureRulesTests
         Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
         Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
         Assert.Contains("No Procurement table-shape mapping remains open", review);
-        Assert.Contains("does not certify the global 226-table audit", review);
+        Assert.Contains("does not certify the global 227-table audit", review);
         Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
     }
 
