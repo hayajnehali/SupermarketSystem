@@ -64,7 +64,7 @@ public sealed class PaymentPayloadContractTests
         await AssertCheckViolationAsync(database, """
             INSERT INTO payments.PaymentProviders
                 (PaymentProviderId, SupportedCurrencies, SupportedCurrenciesSchemaVersion)
-            VALUES ('91000000-0000-0000-0000-000000000007', REPLICATE(N'a', 2049), 1);
+            VALUES ('91000000-0000-0000-0000-000000000007', REPLICATE(CONVERT(nvarchar(max), N'a'), 2049), 1);
             """);
     }
 
@@ -118,7 +118,7 @@ public sealed class PaymentPayloadContractTests
         await AssertCheckViolationAsync(database, """
             INSERT INTO payments.PaymentProviderConfigurations
                 (PaymentProviderConfigurationId, PublicConfiguration, PublicConfigurationSchemaVersion)
-            VALUES ('92000000-0000-0000-0000-000000000006', REPLICATE(N'a', 8193), 1);
+            VALUES ('92000000-0000-0000-0000-000000000006', REPLICATE(CONVERT(nvarchar(max), N'a'), 8193), 1);
             """);
     }
 
@@ -182,7 +182,7 @@ public sealed class PaymentPayloadContractTests
         await AssertCheckViolationAsync(database, """
             INSERT INTO payments.PaymentProviderEvents
                 (PaymentProviderEventId, PayloadFormat, AdapterSchemaVersion, SanitizedPayload)
-            VALUES ('93000000-0000-0000-0000-000000000008', N'XML', N'1.0', REPLICATE(N'x', 32769));
+            VALUES ('93000000-0000-0000-0000-000000000008', N'XML', N'1.0', REPLICATE(CONVERT(nvarchar(max), N'x'), 32769));
             """);
         await AssertCheckViolationAsync(database, """
             INSERT INTO payments.PaymentProviderEvents
@@ -241,7 +241,7 @@ public sealed class PaymentPayloadContractTests
         await AssertCheckViolationAsync(database, """
             INSERT INTO payments.PaymentReconciliations
                 (PaymentReconciliationId, SanitizedImportMetadata, ImportMetadataSchemaVersion)
-            VALUES ('94000000-0000-0000-0000-000000000005', REPLICATE(N'a', 8193), 1);
+            VALUES ('94000000-0000-0000-0000-000000000005', REPLICATE(CONVERT(nvarchar(max), N'a'), 8193), 1);
             """);
     }
 
