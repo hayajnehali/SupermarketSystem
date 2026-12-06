@@ -71,6 +71,32 @@ internal sealed class SqlServer2025TestDatabase : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>
+    /// تنفيذ استعلام قراءة وإرجاع الصفوف بأسماء الأعمدة، للتحقق من كتالوج SQL Server الفعلي.
+    /// </summary>
+    public async Task<IReadOnlyList<Dictionary<string, object?>>> QueryAsync(string sql)
+    {
+        await using var connection = new SqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+
+        var rows = new List<Dictionary<string, object?>>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            for (var ordinal = 0; ordinal < reader.FieldCount; ordinal++)
+            {
+                row[reader.GetName(ordinal)] = reader.IsDBNull(ordinal) ? null : reader.GetValue(ordinal);
+            }
+
+            rows.Add(row);
+        }
+
+        return rows;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await using var connection = new SqlConnection(_adminConnectionString);
