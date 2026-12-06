@@ -111,7 +111,7 @@ F-49-05 also includes CRM/Loyalty row-local checks and is counted under payload 
 | F-41-02 | Define initial active-snapshot bootstrap and exactly-one lifecycle. |
 | F-45-02 | Define BranchPricingSnapshots initial provisioning and exactly-one-active lifecycle. |
 | F-46-04 | **Domain path implemented; acceptance tests added:** returns consume the original line-level discount plus immutable saved basket allocations; tests cover partial returns, multiple basket discounts, zero-share rows and largest-remainder ties. Branch CI and SQL Server 2025 persistence/concurrency evidence pending. |
-| F-47-04 | Define the split-tender refund row model or an approved child tender-allocation table, including per-tender caps. |
+| F-47-04 | **Logical model approved and physical mapping reconciled in PR #280:** one Refund aggregate with required RefundTenderAllocations per original successful tender; proportional currency-precision allocation, deterministic residual distribution and transaction-safe per-tender refundable caps. Branch local FKs and Central Branch-scoped composite identity/FKs are specified in TD-32H §17.3 and TD-32G §18. SQL Server 2025 positive/negative, uniqueness, concurrency and delete-behavior evidence remains pending. |
 | F-48-03 | Prove exactly one Picking plus one correct terminal Delivery/Pickup task per paid order. |
 | F-51-03 | Define lease/status/outcome row-local pairs and worker transition tests. |
 | F-51-04 | Approve replay/idempotency retention, purge, legal hold and quarantine remediation. |
