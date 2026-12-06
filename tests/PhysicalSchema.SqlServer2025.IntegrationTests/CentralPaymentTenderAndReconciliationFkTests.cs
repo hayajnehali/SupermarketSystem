@@ -43,6 +43,8 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                 RefundId uniqueidentifier NOT NULL,
                 OriginalPaymentTransactionId uniqueidentifier NOT NULL,
                 AllocatedRefundAmount decimal(18,3) NOT NULL,
+                CONSTRAINT AK_RefundTenderAllocations_SourceBranch_SourceRecord
+                    UNIQUE (SourceBranchId, SourceRecordId),
                 CONSTRAINT AK_RefundTenderAllocations_Refund_Tender
                     UNIQUE (SourceBranchId, RefundId, OriginalPaymentTransactionId),
                 CONSTRAINT CK_RefundTenderAllocations_AllocatedRefundAmount_Positive
@@ -93,7 +95,7 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                     '95000000-0000-0000-0000-000000000102', 1.000);
             """);
 
-        await AssertCheckViolationAsync(database, """
+        await AssertUniqueViolationAsync(database, """
             INSERT INTO payments.RefundTenderAllocations
                 (RefundTenderAllocationId, SourceBranchId, SourceRecordId, RefundId, OriginalPaymentTransactionId, AllocatedRefundAmount)
             VALUES ('95000000-0000-0000-0000-000000000304', '95000000-0000-0000-0000-000000000010',
@@ -184,6 +186,12 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
     {
         var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync(sql));
         Assert.Equal(547, exception.Number);
+    }
+
+    private static async Task AssertUniqueViolationAsync(SqlServer2025TestDatabase database, string sql)
+    {
+        var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync(sql));
+        Assert.Contains(exception.Number, new[] { 2601, 2627 });
     }
 
     private static async Task AssertDeleteBlockedAsync(SqlServer2025TestDatabase database, string sql)
