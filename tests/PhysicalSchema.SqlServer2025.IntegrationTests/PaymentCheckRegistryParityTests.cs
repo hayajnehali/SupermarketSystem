@@ -21,8 +21,9 @@ public sealed class PaymentCheckRegistryParityTests
         new(@"CONSTRAINT\s+(CK_\w+)\s+CHECK", RegexOptions.Compiled);
 
     /// <summary>
-    /// المجموعة الكاملة المتوقع لأسماء قيود payments في السجلين (36 اسمًا):
-    /// 28 اسمًا من عقد DDL المُختبَر + 6 قيود payload من TD-32H §19.1 + قيدي RefundLines من §15.1.
+    /// المجموعة الكاملة المتوقع لأسماء قيود payments في السجلين (37 اسمًا):
+    /// 28 اسمًا من عقد DDL المُختبَر + 6 قيود payload من TD-32H §19.1 + قيدي RefundLines من §15.1
+    /// + قيد AllocatedRefundAmount الإيجابي لـ RefundTenderAllocations من TD-21/TD-32H §17.3.
     /// </summary>
     private static readonly string[] ExpectedPaymentsCheckNames =
     {
@@ -62,6 +63,7 @@ public sealed class PaymentCheckRegistryParityTests
         "CK_Refunds_RefundStatus_Code",
         "CK_Refunds_SourceType_Code",
         "CK_Refunds_RequestedByActor_Representation",
+        "CK_RefundTenderAllocations_AllocatedRefundAmount_Positive",
     };
 
     /// <summary>
@@ -92,6 +94,7 @@ public sealed class PaymentCheckRegistryParityTests
             ["CK_PaymentTransactions_Amount_Positive"] = new[] { "Amount > 0" },
             ["CK_PaymentAttempts_AttemptNumber_Positive"] = new[] { "AttemptNumber > 0" },
             ["CK_Refunds_RefundAmount_Positive"] = new[] { "RefundAmount > 0" },
+            ["CK_RefundTenderAllocations_AllocatedRefundAmount_Positive"] = new[] { "AllocatedRefundAmount > 0" },
             ["CK_RefundExecutions_RefundAmount_Positive"] = new[] { "RefundAmount > 0" },
             ["CK_RefundExecutions_CentralCommandId_Representation"] = new[]
             {
@@ -146,7 +149,7 @@ public sealed class PaymentCheckRegistryParityTests
         };
 
     /// <summary>
-    /// TD-36 و TD-37 يسردان نفس أسماء قيود payments بالضبط (36 اسمًا)،
+    /// TD-36 و TD-37 يسردان نفس أسماء قيود payments بالضبط (37 اسمًا)،
     /// وكل اسم في عقد DDL المُختبَر موجود في السجلين.
     /// </summary>
     [Fact]
@@ -180,8 +183,8 @@ public sealed class PaymentCheckRegistryParityTests
     }
 
     /// <summary>
-    /// كل predicate في القاموس المعتمد محفوظ حرفيًا في TD-36 أو في شهادة صفّ TD-37 للمصدر؛
-    /// أي إعادة صياغة أو فقدان نص في أحد السجلين يُفشل الاختبار.
+    /// كل predicate في القاموس المعتمد محفوظ حرفيًا في TD-36 **معًا مع** شهادة صفّ TD-37 للمصدر؛
+    /// أي إعادة صياغة أو فقدان النص في أي من السجلين يُفشل الاختبار (لا يكفي وجوده في أحدهما).
     /// </summary>
     [Fact]
     public void Both_Registries_Preserve_The_Exact_Approved_Predicate_For_Every_Payments_Check()
@@ -206,8 +209,9 @@ public sealed class PaymentCheckRegistryParityTests
                     row.Line.Contains(predicate, StringComparison.Ordinal));
 
                 Assert.True(
-                    preservedInTd36 || preservedInTd37,
-                    $"Neither TD-36 nor TD-37 preserves the exact predicate for {entry.Key}: {predicate}");
+                    preservedInTd36 && preservedInTd37,
+                    $"Both registries must preserve the exact predicate for {entry.Key}. " +
+                    $"TD-36 preserved: {preservedInTd36}; TD-37 preserved: {preservedInTd37}. Predicate: {predicate}");
             }
         }
     }

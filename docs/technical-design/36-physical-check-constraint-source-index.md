@@ -187,6 +187,7 @@ L178: | Central | `payments.RefundMethodExceptionDecisions.Decision` | RefundMet
 L179: | Central | `payments.PaymentReconciliations.ReconciliationStatus` | PaymentReconciliationStatus | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `ReconciliationStatus IN (1,2,3,4,5,6)` |
 L180: | Central | `payments.PaymentReconciliationLines.MatchStatus` | PaymentReconciliationMatchStatus | `CK_PaymentReconciliationLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4,5)` |
 L181: | Central | `payments.PaymentReconciliationLines.ResolutionStatus` | PaymentReconciliationResolutionStatus | `CK_PaymentReconciliationLines_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3)` |
+L348: `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` remains required (§17.3); exact predicate `AllocatedRefundAmount > 0` (TD-21 L294, Central and Branch).
 L392: `CK_Refunds_RequestedByActor_Representation`: `((SourceType IN (1,3) AND RequestedByEmployeeId IS NOT NULL AND RequestedByUserId IS NULL) OR (SourceType = 4 AND RequestedByEmployeeId IS NULL AND RequestedByUserId IS NOT NULL))`.
 L403: `CK_PaymentTransactions_Amount_Positive`: `Amount > 0` (Central and Branch).
 L404: `CK_PaymentAttempts_AttemptNumber_Positive`: `AttemptNumber > 0` (Central).
@@ -195,12 +196,12 @@ L406: `CK_PaymentProviderConfigurations_EffectivePeriod_Valid`: `EffectiveToUtc 
 L407: `CK_PaymentReconciliationLines_Amounts_NonNegative`: `ProviderAmount >= 0 AND (SystemAmount IS NULL OR SystemAmount >= 0)`.
 L408: `CK_PaymentReconciliationLines_DifferenceAmount_Consistent`: `DifferenceAmount = ProviderAmount - COALESCE(SystemAmount, 0)`.
 L409: `CK_RefundMethodExceptionDecisions_ApprovedRefundMethod_Representation`: `((Decision = 1 AND ApprovedRefundMethodId IS NOT NULL) OR (Decision = 2 AND ApprovedRefundMethodId IS NULL))`.
-L434: `CK_PaymentProviders_SupportedCurrencies_Representation`: JSON ARRAY, schema version 1, maximum 4,096 bytes.
-L435: `CK_PaymentProviderConfigurations_PublicConfiguration_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
+L434: `CK_PaymentProviders_SupportedCurrencies_Representation`: `(SupportedCurrencies IS NULL AND SupportedCurrenciesSchemaVersion IS NULL) OR (SupportedCurrencies IS NOT NULL AND SupportedCurrenciesSchemaVersion = 1 AND ISJSON(SupportedCurrencies, ARRAY) = 1 AND DATALENGTH(SupportedCurrencies) <= 4096)` (JSON ARRAY, schema version 1, maximum 4,096 bytes).
+L435: `CK_PaymentProviderConfigurations_PublicConfiguration_Representation`: `(PublicConfiguration IS NULL AND PublicConfigurationSchemaVersion IS NULL) OR (PublicConfiguration IS NOT NULL AND PublicConfigurationSchemaVersion = 1 AND ISJSON(PublicConfiguration, OBJECT) = 1 AND DATALENGTH(PublicConfiguration) <= 16384)` (JSON OBJECT, schema version 1, maximum 16,384 bytes).
 L436: `CK_PaymentProviderEvents_PayloadFormat_Code`: `PayloadFormat IN ('JSON','XML','TEXT')`.
-L437: `CK_PaymentProviderEvents_SanitizedPayload_Representation`: sanitized payload <=65,536 bytes; JSON format requires valid JSON OBJECT.
-L438: `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid`: AdapterSchemaVersion is nonblank; ProviderSchemaVersion is NULL or nonblank.
-L439: `CK_PaymentReconciliations_ImportMetadata_Representation`: JSON OBJECT, schema version 1, maximum 16,384 bytes.
+L437: `CK_PaymentProviderEvents_SanitizedPayload_Representation`: `(SanitizedPayload IS NULL OR DATALENGTH(SanitizedPayload) <= 65536) AND (PayloadFormat <> 'JSON' OR SanitizedPayload IS NULL OR ISJSON(SanitizedPayload, OBJECT) = 1)` (sanitized payload <=65,536 bytes; JSON format requires valid JSON OBJECT).
+L438: `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid`: `LEN(LTRIM(RTRIM(AdapterSchemaVersion))) > 0 AND (ProviderSchemaVersion IS NULL OR LEN(LTRIM(RTRIM(ProviderSchemaVersion))) > 0)` (AdapterSchemaVersion nonblank; ProviderSchemaVersion NULL or nonblank).
+L439: `CK_PaymentReconciliations_ImportMetadata_Representation`: `(SanitizedImportMetadata IS NULL AND ImportMetadataSchemaVersion IS NULL) OR (SanitizedImportMetadata IS NOT NULL AND ImportMetadataSchemaVersion = 1 AND ISJSON(SanitizedImportMetadata, OBJECT) = 1 AND DATALENGTH(SanitizedImportMetadata) <= 16384)` (JSON OBJECT, schema version 1, maximum 16,384 bytes).
 ```
 
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`
