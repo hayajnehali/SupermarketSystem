@@ -5,8 +5,8 @@ using Xunit;
 namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
-/// SQL Server 2025 contract tests for Central Branch-scoped payment/refund source identities
-/// and nullable settlement-to-payment matching (F-47-02/F-47-03).
+/// اختبارات عقد SQL Server 2025 لهوية مصدر الفروع في Central لجداول الدفعات والاستردادات
+/// وقيود FK المركبة، وللمطابقة الاختيارية بين سطر التسوية ومعامل الدفع المركزي (F-47-02/F-47-03).
 /// </summary>
 public sealed class CentralPaymentTenderAndReconciliationFkTests
 {
@@ -65,7 +65,8 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                 (PaymentTransactionId, SourceBranchId, SourceRecordId)
             VALUES
                 ('95000000-0000-0000-0000-000000000001', '95000000-0000-0000-0000-000000000010', '95000000-0000-0000-0000-000000000101'),
-                ('95000000-0000-0000-0000-000000000002', '95000000-0000-0000-0000-000000000020', '95000000-0000-0000-0000-000000000102');
+                ('95000000-0000-0000-0000-000000000002', '95000000-0000-0000-0000-000000000020', '95000000-0000-0000-0000-000000000102'),
+                ('95000000-0000-0000-0000-000000000003', '95000000-0000-0000-0000-000000000010', '95000000-0000-0000-0000-000000000103');
 
             INSERT INTO payments.Refunds (RefundId, SourceBranchId, SourceRecordId)
             VALUES
@@ -79,7 +80,7 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                  '95000000-0000-0000-0000-000000000201', '95000000-0000-0000-0000-000000000101', 5.000);
             """);
 
-        await AssertCheckViolationAsync(database, """
+        await AssertConstraintViolationAsync(database, """
             INSERT INTO payments.RefundTenderAllocations
                 (RefundTenderAllocationId, SourceBranchId, SourceRecordId, RefundId, OriginalPaymentTransactionId, AllocatedRefundAmount)
             VALUES ('95000000-0000-0000-0000-000000000302', '95000000-0000-0000-0000-000000000010',
@@ -87,7 +88,7 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                     '95000000-0000-0000-0000-000000000101', 1.000);
             """);
 
-        await AssertCheckViolationAsync(database, """
+        await AssertConstraintViolationAsync(database, """
             INSERT INTO payments.RefundTenderAllocations
                 (RefundTenderAllocationId, SourceBranchId, SourceRecordId, RefundId, OriginalPaymentTransactionId, AllocatedRefundAmount)
             VALUES ('95000000-0000-0000-0000-000000000303', '95000000-0000-0000-0000-000000000010',
@@ -103,12 +104,12 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                     '95000000-0000-0000-0000-000000000101', 1.000);
             """);
 
-        await AssertCheckViolationAsync(database, """
+        await AssertConstraintViolationAsync(database, """
             INSERT INTO payments.RefundTenderAllocations
                 (RefundTenderAllocationId, SourceBranchId, SourceRecordId, RefundId, OriginalPaymentTransactionId, AllocatedRefundAmount)
             VALUES ('95000000-0000-0000-0000-000000000305', '95000000-0000-0000-0000-000000000010',
                     '95000000-0000-0000-0000-000000000305', '95000000-0000-0000-0000-000000000201',
-                    '95000000-0000-0000-0000-000000000101', 0.000);
+                    '95000000-0000-0000-0000-000000000103', 0.000);
             """);
 
         await AssertDeleteBlockedAsync(database, """
@@ -165,7 +166,7 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
                 ('96000000-0000-0000-0000-000000000102', '96000000-0000-0000-0000-000000000010', '96000000-0000-0000-0000-000000000001');
             """);
 
-        await AssertCheckViolationAsync(database, """
+        await AssertConstraintViolationAsync(database, """
             INSERT INTO payments.PaymentReconciliationLines
                 (PaymentReconciliationLineId, PaymentReconciliationId, PaymentTransactionId)
             VALUES ('96000000-0000-0000-0000-000000000103', '96000000-0000-0000-0000-000000000010',
@@ -182,7 +183,9 @@ public sealed class CentralPaymentTenderAndReconciliationFkTests
             """);
     }
 
-    private static async Task AssertCheckViolationAsync(SqlServer2025TestDatabase database, string sql)
+    // SQL Server reports both CHECK and FK constraint violations as error 547; the helper name
+    // reflects that it asserts either kind of named-constraint rejection, not only CHECK.
+    private static async Task AssertConstraintViolationAsync(SqlServer2025TestDatabase database, string sql)
     {
         var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync(sql));
         Assert.Equal(547, exception.Number);
