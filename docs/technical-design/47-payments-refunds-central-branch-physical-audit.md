@@ -161,13 +161,20 @@ TD-26 §2 requires deterministic CHECK naming. F-47-06 has now enumerated the ex
 
 **Disposition — design reconciled (2026-12-05):** TD-32G §20 and TD-32H §18 now define deterministic names, exact predicates and database ownership; TD-36/TD-37 index the source declarations. Cross-row refund caps, provider-account/environment equality, settlement matching, reconciliation aggregate totals and the POS electronic-tender CentralCommandId requirement remain explicit composite-FK or transaction/application contracts, not row-local CHECKs. SQL Server 2025 positive/negative tests remain pending.
 
-### F-47-07 — Structured provider and settlement payloads need explicit format/version/size contracts
+### F-47-07 — Provider and settlement payload contracts reconciled (2026-12-05)
 
 **Severity:** Medium — external-data validation and retention safety.
 
-TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConfigurations.PublicConfiguration`, `PaymentProviderEvents.SanitizedPayload` and `PaymentReconciliations.SanitizedImportMetadata` as structured or sanitized variable-length data. TD-26 §2 requires JSON-designated payloads to use SQL ISJSON where supported and a versioned application schema. The current payment documents do not fully specify each field's serialization format, schema/version identifier, maximum accepted size, invalid-payload rejection behavior and redaction boundary.
+TD-21 and TD-32H §19 now define a per-field serialization, version, size, validation, rejection and redaction contract:
 
-**Required reconciliation:** for each structured field, specify whether it is JSON or another provider-defined format, its schema/version contract, maximum size, validation layer and rejection behavior. Apply ISJSON plus versioned application-schema validation to JSON-designated fields; preserve exact received-payload hashes where required; sanitize secrets/cardholder data before persistence; and define bounded retention/redaction behavior. Do not force provider XML or opaque payloads into a JSON contract without an explicit adapter decision.
+- `PaymentProviders.SupportedCurrencies`: JSON ARRAY of unique ISO 4217 currency codes; schema version 1; maximum 4,096 bytes; SQL Server `ISJSON(..., ARRAY)` plus application-level code/uniqueness validation.
+- `PaymentProviderConfigurations.PublicConfiguration`: JSON OBJECT; provider-adapter schema version 1; maximum 16,384 bytes; `ISJSON(..., OBJECT)` plus adapter-specific allowlisted public-key validation. Secret values remain in protected secret storage, never in this JSON.
+- `PaymentProviderEvents.SanitizedPayload`: provider-native JSON/XML/TEXT, with required `PayloadFormat` and `AdapterSchemaVersion`, optional `ProviderSchemaVersion`, and a 65,536-byte sanitized-storage limit. JSON must be a valid object; XML/TEXT are accepted only by an adapter that explicitly supports them. The raw webhook ingress limit is 262,144 bytes before buffering; `PayloadHash` is SHA-256 of exact received raw bytes.
+- `PaymentReconciliations.SanitizedImportMetadata`: JSON OBJECT schema version 1; maximum 16,384 bytes; exact imported source bytes remain represented by `SourcePayloadHash`.
+- Malformed JSON, wrong JSON root, unsupported format/version, provider-schema rejection or any size overflow is rejected before persistence/processing; no truncation or fallback version is allowed.
+- Redaction removes PAN/CVV, cardholder data, bearer/API tokens, webhook signatures/secrets, credentials and unrelated personal data before persistence. Only minimum event identifiers, status, currency, amount, timestamps and provider references remain.
+
+**Disposition — design reconciled (2026-12-05):** TD-21, TD-32H §19, TD-36 and TD-37 now specify and index the payload contracts and row-local SQL Server 2025 checks. Provider adapter contract tests, malformed/oversized payload rejection, raw-hash fidelity, redaction, retention and SQL Server 2025 ISJSON positive/negative evidence remain pending before production provider integration.
 
 
 ## 5. Additional evidence gates
@@ -192,7 +199,7 @@ TD-21/TD-32H define `PaymentProviders.SupportedCurrencies`, `PaymentProviderConf
 - F-47-04: **logical model and TD-32H §17.3 physical mapping specified**; SQL Server 2025 runtime evidence remains pending.
 - F-47-05: **design reconciled**; Central user/employee FKs and Branch employee session/snapshot validation are specified. SQL Server 2025 evidence pending.
 - F-47-06: **design reconciled**; deterministic Payments/Refunds row-local CHECK names and exact predicates are indexed in TD-36/TD-37. SQL Server 2025 evidence pending.
-- F-47-07: **open**; structured provider and settlement payload format/version/size contracts remain to be reconciled.
+- F-47-07: **design reconciled**; per-field format, schema version, size, validation, rejection and redaction contracts are specified in TD-21/TD-32H §19 and indexed in TD-36/TD-37. Adapter/security/retention runtime evidence remains pending.
 - F-47-03: **design reconciled; SQL Server 2025 nullable-FK and NO ACTION evidence pending**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 

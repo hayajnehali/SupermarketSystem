@@ -51,7 +51,8 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | ProviderCode | nvarchar(50) | No | Unique stable code |
 | Name | nvarchar(150) | No | Provider display name |
 | ProviderStatus | tinyint | No | Pending / Active / Suspended |
-| SupportedCurrencies | nvarchar(max) | Yes | Validated structured list |
+| SupportedCurrencies | nvarchar(max) | Yes | JSON array of ISO 4217 currency codes; max 4,096 bytes |
+| SupportedCurrenciesSchemaVersion | smallint | Yes | Required value 1 when SupportedCurrencies is present; NULL otherwise |
 | CreatedAtUtc | datetime2(3) | No | UTC |
 | CreatedByUserId | uniqueidentifier | No | Central actor |
 | UpdatedAtUtc | datetime2(3) | Yes | UTC |
@@ -59,7 +60,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 
 **Constraints**
 - Unique ProviderCode.
-- Validate SupportedCurrencies as structured data; only configured currencies can be used.
+- `CK_PaymentProviders_SupportedCurrencies_Representation`: SupportedCurrencies is NULL with version NULL, or a JSON ARRAY with SchemaVersion=1 and DATALENGTH <= 4,096 bytes. Application validation requires unique supported ISO 4217 currency codes; only configured currencies can be used.
 - Provider status controls new payment initiation; historical transactions remain available.
 
 ### 3.1.1 `payments.PaymentProviderAccounts` — Central
@@ -90,7 +91,8 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | PaymentProviderConfigurationId | uniqueidentifier | No | PK; UUID v4 |
 | PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts |
 | Environment | tinyint | No | Must match the owning provider account environment |
-| PublicConfiguration | nvarchar(max) | Yes | Validated non-secret settings |
+| PublicConfiguration | nvarchar(max) | Yes | JSON object of validated non-secret settings; max 16,384 bytes |
+| PublicConfigurationSchemaVersion | smallint | Yes | Required value 1 when PublicConfiguration is present; NULL otherwise |
 | CredentialSecretReference | nvarchar(300) | No | Reference to protected secret store |
 | WebhookSecretReference | nvarchar(300) | Yes | Reference to protected webhook secret |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
@@ -102,6 +104,7 @@ POS and online transaction records preserve their source GUIDs when synchronized
 **Constraints**
 - Composite FK (PaymentProviderAccountId, Environment) → PaymentProviderAccounts(PaymentProviderAccountId, Environment); do not retain a standalone PaymentProviderId because provider identity is derived through the account.
 - Enforce `CK_PaymentProviderConfigurations_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`).
+- Enforce `CK_PaymentProviderConfigurations_PublicConfiguration_Representation`: PublicConfiguration is NULL with version NULL, or a JSON OBJECT with SchemaVersion=1 and DATALENGTH <= 16,384 bytes. Application validation applies the provider adapter's version-1 schema and allowlisted public keys.
 - Unique (PaymentProviderAccountId, EffectiveFromUtc); effective periods for one account cannot overlap.
 - Never store actual secret values in SQL. Rotate by creating a new configuration version and protected secret reference.
 
@@ -197,8 +200,11 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | ProviderEventId | nvarchar(180) | No | Provider's unique event ID |
 | ProviderTransactionReference | nvarchar(150) | Yes | Provider transaction reference |
 | EventType | nvarchar(80) | No | Provider event type |
-| PayloadHash | binary(32) | No | SHA-256 of exact received payload |
-| SanitizedPayload | nvarchar(max) | Yes | Sanitized payload only; no card secrets |
+| PayloadHash | binary(32) | No | SHA-256 of exact received raw bytes before sanitization |
+| PayloadFormat | nvarchar(10) | No | JSON / XML / TEXT |
+| AdapterSchemaVersion | nvarchar(40) | No | Version of the adapter's sanitized event-envelope schema |
+| ProviderSchemaVersion | nvarchar(40) | Yes | Provider-declared payload version, when supplied |
+| SanitizedPayload | nvarchar(max) | Yes | Sanitized representation only; max 65,536 bytes; no secrets/cardholder data |
 | SignatureVerified | bit | No | Server-side signature/authenticity result |
 | ReceivedAtUtc | datetime2(3) | No | UTC |
 | ProcessedAtUtc | datetime2(3) | Yes | UTC |
@@ -207,6 +213,10 @@ POS and online transaction records preserve their source GUIDs when synchronized
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
+- Enforce `CK_PaymentProviderEvents_PayloadFormat_Code` (`PayloadFormat IN ('JSON','XML','TEXT')`) and `CK_PaymentProviderEvents_SanitizedPayload_Representation` (SanitizedPayload is NULL or DATALENGTH <= 65,536 bytes; when PayloadFormat=JSON, non-NULL SanitizedPayload must satisfy `ISJSON(SanitizedPayload, OBJECT)=1`).
+- Enforce `CK_PaymentProviderEvents_AdapterSchemaVersion_Valid`: AdapterSchemaVersion must be nonblank; ProviderSchemaVersion must be NULL or nonblank.
+- Reject raw webhook bodies larger than 262,144 bytes at ingress before buffering/persistence; never truncate. PayloadHash is SHA-256 of the exact received bytes, not the sanitized representation.
+- JSON payloads are validated against the recorded AdapterSchemaVersion; XML/TEXT are accepted only by an adapter that explicitly declares that format. Preserve ProviderSchemaVersion when the provider supplies it.
 - Unique PaymentProviderAccountId + ProviderEventId; duplicate webhook events resolve to the original event result.
 - Provider signature/authenticity verification occurs before the event can change a transaction.
 - Event processing is idempotent and correlated to PaymentTransactionId through provider references; no client callback is trusted by itself.
@@ -387,9 +397,10 @@ This is the immutable record of the actual cash handover. It is not a provider r
 | PaymentProviderAccountId | uniqueidentifier | No | FK → PaymentProviderAccounts; exact merchant/provider account |
 | SettlementReference | nvarchar(150) | No | Provider settlement batch/reference within the account scope |
 | SourceReference | nvarchar(500) | No | Immutable source file/API reference; no credentials or signed secrets |
-| SourcePayloadHash | binary(32) | No | SHA-256 of exact imported source bytes |
+| SourcePayloadHash | binary(32) | No | SHA-256 of exact imported source bytes before parsing/sanitization |
 | SettlementTimeZoneId | nvarchar(100) | No | Provider/source time-zone identifier used to interpret SettlementDate |
-| SanitizedImportMetadata | nvarchar(max) | Yes | Sanitized processing metadata; validated JSON; no secrets or cardholder data |
+| SanitizedImportMetadata | nvarchar(max) | Yes | JSON object of sanitized processing metadata; max 16,384 bytes; no secrets/cardholder data |
+| ImportMetadataSchemaVersion | smallint | Yes | Required value 1 when SanitizedImportMetadata is present; NULL otherwise |
 | SettlementDate | date | No | Provider settlement business date |
 | CurrencyCode | char(3) | No | Currency |
 | ProviderTotalAmount | decimal(18,3) | No | Provider-reported total |
@@ -403,6 +414,8 @@ This is the immutable record of the actual cash handover. It is not a provider r
 | RowVersion | rowversion | No | Concurrency token |
 
 ### 6.2 `payments.PaymentReconciliationLines` — Central
+
+`SanitizedImportMetadata` is validated as a version-1 JSON OBJECT. Enforce `CK_PaymentReconciliations_ImportMetadata_Representation`: NULL metadata requires NULL version; non-NULL metadata requires SchemaVersion=1, `ISJSON(SanitizedImportMetadata, OBJECT)=1` and DATALENGTH <= 16,384 bytes. Invalid or oversized metadata rejects the reconciliation import; the exact source file bytes remain represented by SourcePayloadHash.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
