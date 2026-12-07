@@ -83,8 +83,8 @@ public sealed class PaymentRowLocalCheckContractTests
             VALUES ('e5000000-0000-0000-0000-000000000001', 1, 1, 1, 0.001);
 
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('e5000000-0000-0000-0000-000000000002', 1, 0.001, '{BranchEmployee}');
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('e5000000-0000-0000-0000-000000000002', 1, 1, 0.001, '{BranchEmployee}');
 
             INSERT INTO payments.RefundExecutions
                 (RefundExecutionId, SourceType, RefundAmount, CentralCommandId, ExecutedByEmployeeId)
@@ -103,13 +103,13 @@ public sealed class PaymentRowLocalCheckContractTests
             """);
         await AssertConstraintViolationAsync(branch, $"""
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('e5000000-0000-0000-0000-000000000006', 1, 0, '{BranchEmployee}');
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('e5000000-0000-0000-0000-000000000006', 1, 1, 0, '{BranchEmployee}');
             """);
         await AssertConstraintViolationAsync(branch, $"""
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('e5000000-0000-0000-0000-000000000007', 1, -0.001, '{BranchEmployee}');
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('e5000000-0000-0000-0000-000000000007', 1, 1, -0.001, '{BranchEmployee}');
             """);
         await AssertConstraintViolationAsync(branch, $"""
             INSERT INTO payments.RefundExecutions
@@ -124,8 +124,14 @@ public sealed class PaymentRowLocalCheckContractTests
 
         await AssertNotNullViolationAsync(branch, $"""
             INSERT INTO payments.Refunds
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('e5000000-0000-0000-0000-000000000010', 1, 1, NULL, '{BranchEmployee}');
+            """);
+        // RefundStatus إلزامي في Branch (TD-21 §5.1 + TD-32H §13 بعد قرار المالك): إغفاله يُرفض بـ515 قبل أي CHECK.
+        await AssertNotNullViolationAsync(branch, $"""
+            INSERT INTO payments.Refunds
                 (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('e5000000-0000-0000-0000-000000000010', 1, NULL, '{BranchEmployee}');
+            VALUES ('e5000000-0000-0000-0000-000000000012', 1, 1.000, '{BranchEmployee}');
             """);
         await AssertNotNullViolationAsync(branch, $"""
             INSERT INTO payments.RefundExecutions
@@ -592,10 +598,11 @@ public sealed class PaymentRowLocalCheckContractTests
                 ('ab000000-0000-0000-0000-000000000007', 1, 1, 5, 1.000);
 
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
             VALUES
-                ('ab000000-0000-0000-0000-000000000008', 1, 1.000, '{BranchEmployee}'),
-                ('ab000000-0000-0000-0000-000000000009', 3, 1.000, '{BranchEmployee}');
+                ('ab000000-0000-0000-0000-000000000008', 1, 1, 1.000, '{BranchEmployee}'),
+                ('ab000000-0000-0000-0000-000000000009', 3, 7, 1.000, '{BranchEmployee}'),
+                ('ab000000-0000-0000-0000-00000000000d', 1, 5, 1.000, '{BranchEmployee}');
 
             INSERT INTO payments.RefundMethodExceptionRequests
                 (RefundMethodExceptionRequestId, RequestStatus, RequestedByEmployeeId)
@@ -643,8 +650,16 @@ public sealed class PaymentRowLocalCheckContractTests
         foreach (var sourceType in new[] { 0, 2, 4 })
             await AssertConstraintViolationAsync(database, $"""
                 INSERT INTO payments.Refunds
-                    (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-                VALUES ('{Guid.NewGuid()}', {sourceType}, 1.000, '{BranchEmployee}');
+                    (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+                VALUES ('{Guid.NewGuid()}', {sourceType}, 1, 1.000, '{BranchEmployee}');
+                """);
+
+        // RefundStatus يقبل 1..7 في Branch بالضبط كما في Central؛0 و8 خارج النطاق يُرفضان بالقيد المسمّى.
+        foreach (var refundStatus in new[] { 0, 8 })
+            await AssertConstraintViolationAsync(database, $"""
+                INSERT INTO payments.Refunds
+                    (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+                VALUES ('{Guid.NewGuid()}', 1, {refundStatus}, 1.000, '{BranchEmployee}');
                 """);
 
         foreach (var requestStatus in new[] { 0, 4, 5 })
@@ -719,7 +734,7 @@ public sealed class PaymentRowLocalCheckContractTests
 
     /// <summary>
     /// كتالوج Branch: أسماء sys.check_constraints على جداول payments تطابق عقد TD-32H §13/TD-32G §20
-    /// (12 اسمًا) بالضبط، وكلها مفعّلة وموثوقة.
+    /// (13 اسمًا) بالضبط، وكلها مفعّلة وموثوقة.
     /// </summary>
     [Fact]
     public async Task Branch_Check_Contract_Catalog_Matches_The_Approved_Names_And_Is_Trusted()
@@ -752,6 +767,7 @@ public sealed class PaymentRowLocalCheckContractTests
             "CK_RefundExecutions_SourceType_Code",
             "CK_RefundMethodExceptionRequests_RequestStatus_Code",
             "CK_Refunds_RefundAmount_Positive",
+            "CK_Refunds_RefundStatus_Code",
             "CK_Refunds_SourceType_Code",
         };
 

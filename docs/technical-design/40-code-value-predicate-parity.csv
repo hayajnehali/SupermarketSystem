@@ -85,7 +85,7 @@
 "TD-32H","173","Central","payments.PaymentProviderEvents.ProcessingStatus","PaymentProviderEventProcessingStatus","CK_PaymentProviderEvents_ProcessingStatus_Code","1;2;3;4;5","1;2;3;4;5","Match"
 "TD-32H","174","Central","payments.Refunds.SourceType","PaymentRefundSourceType","CK_Refunds_SourceType_Code","1;3;4","1;3;4","Match"
 "TD-32H","175","Branch","payments.Refunds.SourceType","PaymentRefundSourceType","CK_Refunds_SourceType_Code","1;3","1;3","Match"
-"TD-32H","176","Central","payments.Refunds.RefundStatus","PaymentRefundStatus","CK_Refunds_RefundStatus_Code","1;2;3;4;5;6;7","1;2;3;4;5;6;7","Match"
+"TD-32H","176","Central and Branch","payments.Refunds.RefundStatus","PaymentRefundStatus","CK_Refunds_RefundStatus_Code","1;2;3;4;5;6;7","1;2;3;4;5;6;7","Match"
 "TD-32H","177","Branch request origin and Central copy","payments.RefundMethodExceptionRequests.RequestStatus","RefundMethodExceptionRequestStatus","CK_RefundMethodExceptionRequests_RequestStatus_Code","1;2;3","1;2;3","Match"
 "TD-32H","178","Central","payments.RefundMethodExceptionDecisions.Decision","RefundMethodExceptionDecision","CK_RefundMethodExceptionDecisions_Decision_Code","1;2","1;2","Match"
 "TD-32H","179","Central","payments.PaymentReconciliations.ReconciliationStatus","PaymentReconciliationStatus","CK_PaymentReconciliations_ReconciliationStatus_Code","1;2;3;4;5;6","1;2;3;4;5;6","Match"

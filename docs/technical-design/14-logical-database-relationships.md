@@ -432,7 +432,7 @@ AuditEntries uses the generic ActorId column consistently; ActorType identifies 
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
-| payments.Refunds | payments.RefundExecutions | 1:0..1 | Branch-local execution FK only where Refunds is local; Online Central RefundId is a GUID correlation. |
+| payments.Refunds | payments.RefundExecutions | 1:0..1 | No physical FK in any database: RefundId is a correlation GUID in every row (TD-21 §5.5 and TD-32G §12.1). Branch executes Central-approved Online refunds with no local Refunds row, so a row-conditional local FK is not expressible and would reject every Online execution. |
 | sales.CashDrawerTransactions | payments.RefundExecutions | 1:0..1 | Branch-local FK; the cash drawer event is the actual cash handover and cannot be reused by another refund execution. |
 | org.Employees | payments.RefundExecutions | 1:N logical correlation | ExecutedByEmployeeId is a Central Employee GUID validated against the authenticated BranchEmployeeSession and active BranchAccessSnapshotEmployees entry; no Branch org.Employees table or FK exists. |
 | inventory.StockIncreaseRequests (Branch source) | inventory.StockIncreaseRequestDecisions (Central) | 1:0..N logical | Branch-origin request is synchronized to Central; Central decision is authoritative and returns as a durable command/response. No cross-database FK. |

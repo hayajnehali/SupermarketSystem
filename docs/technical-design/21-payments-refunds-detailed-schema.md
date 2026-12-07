@@ -365,7 +365,7 @@ This is the immutable record of the actual cash handover. It is not a provider r
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | RefundExecutionId | uniqueidentifier | No | PK; Guid v4 |
-| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no cross-database FK |
+| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no local FK and no cross-database FK |
 | SourceType | tinyint | No | POSRefund=1 / OnlineOrderRefund=2 |
 | SourceTransactionId | uniqueidentifier | No | Local POS return/invoice or Online order correlation GUID |
 | RefundAmount | decimal(18,3) | No | Positive cash amount |

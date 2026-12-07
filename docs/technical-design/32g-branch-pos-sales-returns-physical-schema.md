@@ -201,13 +201,13 @@ The Branch is the physical cash-payout authority. The refund aggregate ownership
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | RefundExecutionId | uniqueidentifier | No | PK; Guid v4 |
-| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no cross-database FK |
+| RefundId | uniqueidentifier | No | Stable Central/Branch correlation GUID; no local FK and no cross-database FK |
 | SourceType | tinyint | No | POSRefund=1 / OnlineOrderRefund=2 |
 | SourceTransactionId | uniqueidentifier | No | Local POS return/invoice or Online order correlation GUID |
 | RefundAmount | decimal(18,3) | No | Positive cash amount |
 | CurrencyCode | char(3) | No | JOD in first release |
 | CashDrawerTransactionId | uniqueidentifier | No | Local FK → sales.CashDrawerTransactions |
-| ExecutedByEmployeeId | uniqueidentifier | No | Local FK → org.Employees |
+| ExecutedByEmployeeId | uniqueidentifier | No | Central Employee GUID correlation; no local FK because Branch has no org.Employees table |
 | ExecutedAtUtc | datetime2(3) | No | UTC |
 | OperationId | uniqueidentifier | No | Stable idempotency identity |
 | CentralCommandId | uniqueidentifier | Yes | Required for OnlineOrderRefund and for POSRefund when any original successful tender was electronic and Central approval is required; NULL only for cash-only POS refunds |

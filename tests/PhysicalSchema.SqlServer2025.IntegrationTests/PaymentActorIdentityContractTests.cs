@@ -329,8 +329,8 @@ public sealed class PaymentActorIdentityContractTests
             VALUES ('f1000000-0000-0000-0000-000000000001', 1, 1, 3, 4.500, '{UnknownEmployee}');
 
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('f1000000-0000-0000-0000-000000000002', 1, 4.500, '{UnknownEmployee}');
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('f1000000-0000-0000-0000-000000000002', 1, 1, 4.500, '{UnknownEmployee}');
 
             INSERT INTO payments.RefundMethodExceptionRequests
                 (RefundMethodExceptionRequestId, RequestStatus, RequestedByEmployeeId)
@@ -345,8 +345,8 @@ public sealed class PaymentActorIdentityContractTests
         // (إلزامه إلزامي في تدفق تأكيد POS عبر التطبيق، TD-21 §4.1).
         await AssertNotNullViolationAsync(database, """
             INSERT INTO payments.Refunds
-                (RefundId, SourceType, RefundAmount, RequestedByEmployeeId)
-            VALUES ('f1000000-0000-0000-0000-000000000011', 1, 1.000, NULL);
+                (RefundId, SourceType, RefundStatus, RefundAmount, RequestedByEmployeeId)
+            VALUES ('f1000000-0000-0000-0000-000000000011', 1, 1, 1.000, NULL);
             """);
         await AssertNotNullViolationAsync(database, """
             INSERT INTO payments.RefundMethodExceptionRequests

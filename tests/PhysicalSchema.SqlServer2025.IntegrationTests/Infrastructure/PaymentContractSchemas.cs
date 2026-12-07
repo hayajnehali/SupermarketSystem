@@ -202,9 +202,11 @@ internal static class PaymentContractSchemas
         (
             RefundId uniqueidentifier NOT NULL CONSTRAINT PK_Refunds PRIMARY KEY,
             SourceType tinyint NOT NULL,
+            RefundStatus tinyint NOT NULL,
             RefundAmount decimal(18,3) NOT NULL,
             RequestedByEmployeeId uniqueidentifier NOT NULL,
             CONSTRAINT CK_Refunds_SourceType_Code CHECK (SourceType IN (1,3)),
+            CONSTRAINT CK_Refunds_RefundStatus_Code CHECK (RefundStatus IN (1,2,3,4,5,6,7)),
             CONSTRAINT CK_Refunds_RefundAmount_Positive CHECK (RefundAmount > 0)
         );
 
