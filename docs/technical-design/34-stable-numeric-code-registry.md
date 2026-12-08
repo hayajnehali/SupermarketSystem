@@ -874,3 +874,19 @@ The ProductRequests predicate applies independently to the Branch-origin table a
 Barcode types are a closed initial list. EAN-13, EAN-8, UPC-A, UPC-E and ITF-14 use their applicable GTIN validation. GS1-128 and GS1 DataMatrix require GS1 Application Identifier parsing and GTIN validation when AI (01) is present. Code 128 and QR Code are general-purpose formats and do not receive blanket GTIN validation. Preserve leading zeros and symbology-specific data; canonicalization trims surrounding whitespace only.
 
 ProductMedia metadata is specified in TD-32B §12 and TD-16 §3.10: ContentType nvarchar(100) NOT NULL, SizeBytes bigint NOT NULL and >0, Sha256Hash binary(32) NOT NULL, OriginalFileName nvarchar(255) NULL. MediaType Image=1 is distinct from concrete MIME ContentType.
+
+## 23. Explicit exemption: durable messaging technical code families — OWNER DECIDED (2026-12-08)
+
+The following five durable messaging code families are **explicitly exempt** from this registry and from TD-38 / TD-39 / TD-40 business code-family and code-value parity coverage. This exemption is a recorded owner decision responding to TD-51 F-51-02; it is not an omission and it does not remove any approved constraint.
+
+| Exempted technical family | Physical column(s) | Authoritative values | Named CHECK |
+|---|---|---|---|
+| SourceSystem | `sync.OutboxMessages.SourceSystem`, `sync.InboxMessages.SourceSystem` | TD-12 §4: `1 = Central`, `2 = Branch` | `CK_OutboxMessages_SourceSystem_Code`, `CK_InboxMessages_SourceSystem_Code` (TD-12 §10.1) |
+| Outbox DeliveryStatus | `sync.OutboxMessages.DeliveryStatus` | TD-12 §4: `0 = Pending`, `1 = Leased`, `2 = Acknowledged`, `3 = Quarantined` | `CK_OutboxMessages_DeliveryStatus_Code` (TD-12 §10.1) |
+| Inbox ProcessingStatus | `sync.InboxMessages.ProcessingStatus` | TD-12 §4: `0 = Received`, `1 = Processing`, `2 = Applied`, `3 = Rejected`, `4 = Quarantined` | `CK_InboxMessages_ProcessingStatus_Code` (TD-12 §10.1) |
+| BranchCommand CommandStatus | `sync.BranchCommands.CommandStatus` | TD-12 §4: `0 = Pending`, `1 = Leased`, `2 = Acknowledged`, `4 = Quarantined` (`3` reserved, never written) | `CK_BranchCommands_CommandStatus_Code` (TD-12 §10.1) |
+| SyncCheckpoint Direction | `sync.SyncCheckpoints.Direction` | TD-12 §4: `1 = CentralToBranch`, `2 = BranchToCentral` | `CK_SyncCheckpoints_Direction_Code` (TD-12 §10.1) |
+
+**Rationale:** these are transport and worker runtime-state codes, not business code families. No Domain enum exists or is planned for them; they do not represent approved business meanings consumed by the Domain layer, and no Domain parity test targets them. Their numeric values are technical contracts whose authority is TD-12 §4, and their database enforcement is the named CHECK registry in TD-12 §9.2 and §10.1.
+
+**Effect of the exemption:** no rows are added to TD-38, TD-39 or TD-40; their approved counts and the parity tests asserting them remain unchanged. No value is renumbered, no constraint name is changed, and no Domain enum is created. Rule 4 of §1 above continues to apply to every business code family; this section only records which technical families are out of its scope. SQL Server 2025 positive/negative execution evidence for the named CHECKs remains pending under Phase 6.

@@ -122,6 +122,8 @@ TD-26 §2 defines stable CHECK naming. TD-22/TD-32I describe row-local predicate
 
 **Required reconciliation:** assign deterministic names following TD-26 §2, record exact predicates and owning databases, and add them to TD-36/TD-37. Keep cross-row quantity caps, task cardinality, active assignment overlap, delivery-fee overlap and order/customer/Branch tuple rules in their explicit transaction or composite-FK contracts.
 
+**Disposition — design reconciled (2026-12-08):** 10 deterministic names are assigned per TD-26 §2 in TD-32I §17 — seven Central Online CHECKs in §17.1 (`CK_CartLines_Quantity_Positive`, `CK_DeliveryFeeRules_FeeAmount_NonNegative`, `CK_DeliveryFeeRules_EffectivePeriod_Valid`, `CK_FreeDeliveryRules_EffectivePeriod_Valid`, `CK_StorePolicies_MinimumOrderAmount_NonNegative`, `CK_NotificationDeliveryAttempts_AttemptNumber_Positive`, `CK_PickupRetentionPolicies_RetentionDurationValue_Positive`) and three Branch Fulfillment CHECKs in §17.2 (`CK_PickingLines_PickedQuantity_Bounded`, `CK_PickingLineScans_ScannedBarcode_NotEmpty`, `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive`) — each with its exact predicate and owning database; TD-22 records each name at its table and all 10 are indexed in TD-36 §15 and TD-37. `CK_PickingLines_PickedQuantity_Bounded` (`PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity`) was owner-confirmed on 2026-12-08; shortage/overage and LineStatus transitions stay Application/transaction contracts. CartLine ProductUnit precision, DeliveryFeeRules period overlap, `ConditionPayload` semantic validity and cumulative returned-quantity inspection coverage remain transaction contracts because a row-local CHECK cannot inspect another row. `fulfillment.DeliveryReturnInspections` has no inspected-quantity column, so that predicate maps to the already named `CK_SalesReturnInspections_InspectedQuantity_Positive` (TD-32G §20) with full coverage enforced transactionally; the resolution is recorded in TD-22 §11.2 and TD-32I §17.3. SQL Server 2025 positive/negative tests remain pending; no column, table, DDL or migration is introduced.
+
 ### F-48-05 — FreeDeliveryRules.ConditionPayload needs an explicit serialization/version contract
 
 **Severity:** Medium — rule evolution and validation ambiguity.
@@ -147,7 +149,7 @@ TD-22 §4.3 defines ConditionPayload as structured condition data; TD-32I §2.2 
 
 - TD-13 Online/Fulfillment source crosswalk: **36/36 located**.
 - Central order authority and Branch fulfillment execution boundaries: **documented at source level; SQL/runtime proof pending**.
-- F-48-01 through F-48-04: **open**. F-48-05: **design reconciled 2026-12-08** (payload contract; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-48-01 through F-48-03: **open**. F-48-04 and F-48-05: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Customer CRM, loyalty and complaints using TD-13 §3.10, TD-14 §9, TD-22 §§2, 7–8 and the applicable TD-32I physical supplements. Findings must be recorded before any physical mapping is changed.

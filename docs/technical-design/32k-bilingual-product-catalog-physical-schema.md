@@ -123,7 +123,7 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 ## 8. Constraints, indexes and validation
 
 - Existing PKs, FKs, unique indexes, filtered indexes, rowversion columns, status constraints and delete behavior remain unchanged unless explicitly revised above.
-- Add pair CHECK constraints for each optional localized pair: both columns are NULL or both are NOT NULL.
+- Add pair CHECK constraints for each optional localized pair: both columns are NULL or both are NOT NULL. Deterministic names and exact predicates for every optional localized pair are declared in TD-32B §16; the `ProductAttributes` bilingual text pair is enforced by `CK_ProductAttributes_ValueGroup_ExactlyOne` (§4 above) rather than by a separate pair CHECK.
 - Required localized pairs are NOT NULL at the database level.
 - Domain validation rejects whitespace-only values. Database pair checks are defense in depth and do not replace Domain validation.
 - No index is added to localized description or text columns by default. Search indexing is a separate query/performance decision.

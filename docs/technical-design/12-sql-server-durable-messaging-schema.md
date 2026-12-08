@@ -210,8 +210,12 @@ Persist numeric values through explicit application constants and document them 
 | BranchCommand CommandStatus | 2 | Acknowledged |
 | BranchCommand CommandStatus | 3 | Reserved; not a valid runtime state and must never be written |
 | BranchCommand CommandStatus | 4 | Quarantined |
+| Outbox SourceSystem | 1 | Central |
+| Outbox SourceSystem | 2 | Branch |
+| Inbox SourceSystem | 1 | Central |
+| Inbox SourceSystem | 2 | Branch |
 
-A transport-level acknowledgement and a domain outcome remain separate concepts. A durably received command whose domain result is Rejected is a successfully acknowledged delivery: persist `CommandStatus = 2 (Acknowledged)` and store the business rejection in `OutcomeCode`/`OutcomePayload`. `CommandStatus = 3` is reserved and excluded from the valid-value CHECK constraint; retain `Quarantined = 4` to avoid numeric reassignment. Direction codes are fixed as `1 = CentralToBranch` and `2 = BranchToCentral`; the Direction CHECK constraint permits only these values. These numeric mappings are technical contracts and must not be casually reordered after deployment.
+A transport-level acknowledgement and a domain outcome remain separate concepts. A durably received command whose domain result is Rejected is a successfully acknowledged delivery: persist `CommandStatus = 2 (Acknowledged)` and store the business rejection in `OutcomeCode`/`OutcomePayload`. `CommandStatus = 3` is reserved and excluded from the valid-value CHECK constraint; retain `Quarantined = 4` to avoid numeric reassignment. Direction codes are fixed as `1 = CentralToBranch` and `2 = BranchToCentral`; the Direction CHECK constraint permits only these values. SourceSystem codes are fixed as `1 = Central` and `2 = Branch` (owner-confirmed 2026-12-08; no prior numeric assignment existed), and the SourceSystem CHECK constraints in `OutboxMessages` and `InboxMessages` permit only these values. These numeric mappings are technical contracts and must not be casually reordered after deployment.
 
 ## 5. Transaction and concurrency rules
 
@@ -300,3 +304,31 @@ The non-nullable `Payload` columns are always persisted as a JSON OBJECT; when a
 - Result/outcome version binding: the exact result schema version is bound to `OperationType` (ResultPayload) and `OutcomeCode` (OutcomePayload) — the no-new-column option. Application validators are selected as `operation-result/{OperationType}/v1` and `operation-outcome/{OutcomeCode}/v1`; an unknown OperationType/OutcomeCode or unsupported version is rejected at validation time. Replay returns the stored bytes unchanged, preserving backward-compatible replay of results previously stored under their original version binding.
 - Size and rejection behavior: an envelope body larger than 262,144 bytes or a result/outcome body larger than 65,536 bytes (measured with `DATALENGTH`) is rejected at ingress by the Application; the named size CHECKs are the database-level guard. A payload violating an ISJSON/size CHECK aborts the inserting transaction.
 - This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.
+
+## 10. Row-local CHECK registry — 2026-12-08
+
+This section closes TD-51 F-51-02 at design level. It assigns deterministic `CK_{Table}_{Rule}` names (TD-26 §2) and exact predicates to every remaining row-local TD-12 predicate, and records the stable SourceSystem numeric mapping in §4 above. Together with the twelve named payload CHECKs in §9.2, TD-12 now declares 25 named CHECK constraints.
+
+### 10.1 Named row-local CHECK constraints
+
+| Table | Named CHECK | Exact predicate | Owning databases |
+|---|---|---|---|
+| `sync.OutboxMessages` | `CK_OutboxMessages_SchemaVersion_Positive` | `SchemaVersion > 0` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_AttemptCount_NonNegative` | `AttemptCount >= 0` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_DeliveryStatus_Code` | `DeliveryStatus IN (0,1,2,3)` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_AggregateSequence_Positive` | `AggregateSequence IS NULL OR AggregateSequence > 0` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_SourceSystem_Code` | `SourceSystem IN (1,2)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_SchemaVersion_Positive` | `SchemaVersion > 0` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_AttemptCount_NonNegative` | `AttemptCount >= 0` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_ProcessingStatus_Code` | `ProcessingStatus IN (0,1,2,3,4)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_SourceSystem_Code` | `SourceSystem IN (1,2)` | Central and each Branch |
+| `sync.BranchCommands` | `CK_BranchCommands_SchemaVersion_Positive` | `SchemaVersion > 0` | Central only |
+| `sync.BranchCommands` | `CK_BranchCommands_CommandStatus_Code` | `CommandStatus IN (0,1,2,4)` | Central only |
+| `sync.SyncCheckpoints` | `CK_SyncCheckpoints_Direction_Code` | `Direction IN (1,2)` | Central and Branch |
+| `sync.SyncCheckpoints` | `CK_SyncCheckpoints_LastAcknowledgedSequence_NonNegative` | `LastAcknowledgedSequence IS NULL OR LastAcknowledgedSequence >= 0` | Central and Branch |
+
+The status allowlists reproduce exactly the §4 state constants: `DeliveryStatus IN (0,1,2,3)`, `ProcessingStatus IN (0,1,2,3,4)` and `CommandStatus IN (0,1,2,4)` — `CommandStatus = 3` stays reserved and is deliberately excluded. `SourceSystem IN (1,2)` encodes `1 = Central` and `2 = Branch`, the owner-confirmed mapping recorded in §4.
+
+### 10.2 Registry disposition and validation boundary
+
+The five technical messaging families (`SourceSystem`, Outbox `DeliveryStatus`, Inbox `ProcessingStatus`, BranchCommand `CommandStatus`, `SyncCheckpoint` `Direction`) are transport/runtime state codes, not business code families: no Domain enum exists for them, their numeric values are authoritative here in §4 and their named CHECKs in §9.2/§10.1. They are therefore explicitly exempted from the TD-34 business code registry and from TD-38/TD-39/TD-40 parity coverage; the exemption is recorded in TD-34. Worker state-machine transitions (lease acquisition/expiry, claim, acknowledgement, quarantine handling, checkpoint advancement) and cross-row duplicate-resolution rules remain Application/transaction contracts; these CHECKs validate only single-row values. This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.

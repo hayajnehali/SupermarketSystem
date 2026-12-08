@@ -2,7 +2,7 @@
 
 **Status:** Source-extracted audit index; not deployed-schema evidence  
 **Date:** 2026-12-03  
-**Scope:** Named CHECK constraint references in TD-32A through TD-32M  
+**Scope:** Named CHECK constraint references in TD-32A through TD-32M and the TD-12 durable messaging baseline  
 **Source baseline:** `master` at the time this index was generated
 
 ## 1. Purpose and limits
@@ -15,7 +15,7 @@ This index consolidates source lines containing named `CK_...` constraint refere
 - Repeated constraints across Branch/Central copies are expected where both databases enforce the same source contract. Where predicates differ by bounded context, the difference must remain explicit.
 - Absence of a `CK_` line in a document is not proof that the schema has no constraint; it means this extraction did not find a named CHECK reference in that file.
 
-**Extracted source references:** 384 reference lines across 12 documents (263 line citations, 50 summary-table rows and 71 contract bullets; recounted 2026-12-08).
+**Extracted source references:** 436 reference lines across 13 documents (263 line citations, 102 summary-table rows and 71 contract bullets; recounted 2026-12-08).
 
 ## 2. Source-extracted constraint references
 
@@ -531,7 +531,7 @@ The typed-value-group CHECK is separate from the ValueType allowlist and enforce
 
 ## 13. Product Catalog, CRM and Online payload/row-local CHECK declarations — 2026-12-08
 
-The named predicates below are declared by TD-32B §15 and TD-32I §16 (design declarations only; SQL Server 2025 execution evidence is pending). Durable messaging CHECKs declared in TD-12 §9 are indexed together with the remaining TD-12 CHECKs under F-51-02 and are deliberately not part of this section.
+The named predicates below are declared by TD-32B §15 and TD-32I §16 (design declarations only; SQL Server 2025 execution evidence is pending). Durable messaging CHECKs declared in TD-12 §9 and §10 are indexed in §16 below (F-51-02); they are deliberately not part of this section.
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
@@ -552,3 +552,82 @@ The named predicates below are declared by TD-32B §15 and TD-32I §16 (design d
 | Central | `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` | `AllocatedPoints > 0` | TD-32I L422 |
 | Central | `CK_ComplaintAssignments_UnassignedAfterAssigned` | `UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc` | TD-32I L423 |
 | Central | `CK_CustomerDuplicateResolutions_DifferentCustomers` | `DuplicateCustomerId <> CanonicalCustomerId` | TD-32I L424 |
+
+## 14. Product Catalog row-local and localized-pair CHECK declarations — 2026-12-08
+
+The named predicates below are declared by TD-32B §16 (design declarations only; SQL Server 2025 execution evidence is pending), closing TD-42 F-42-02.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Central + Branch projection | `CK_ProductCategories_DisplayOrder_NonNegative` | `DisplayOrder >= 0` | TD-32B L280 |
+| Central + Branch projection | `CK_ProductCategories_DifferentParent` | `ParentCategoryId <> ProductCategoryId` | TD-32B L281 |
+| Central + Branch projection | `CK_ProductBranchAvailability_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32B L282 |
+| Central + Branch projection | `CK_ProductUnits_QuantityPrecision_Valid` | `QuantityPrecision BETWEEN 0 AND 3` | TD-32B L283 |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_DisplayOrder_NonNegative` | `DisplayOrder >= 0` | TD-32B L284 |
+| Central + Branch projection | `CK_ProductAttributes_DisplayOrder_NonNegative` | `DisplayOrder >= 0` | TD-32B L285 |
+| Central + Branch projection | `CK_ProductAttributes_ValueGroup_ExactlyOne` | `(TextValueAr IS NOT NULL AND TextValueEn IS NOT NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NOT NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NOT NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NOT NULL)` | TD-32B L286 |
+| Central + Branch projection | `CK_ProductMedia_SizeBytes_Positive` | `SizeBytes > 0` | TD-32B L287 |
+| Central + Branch projection | `CK_ProductCategories_Description_Pair` | `(DescriptionAr IS NULL AND DescriptionEn IS NULL) OR (DescriptionAr IS NOT NULL AND DescriptionEn IS NOT NULL)` | TD-32B L297 |
+| Central + Branch projection | `CK_Brands_Description_Pair` | `(DescriptionAr IS NULL AND DescriptionEn IS NULL) OR (DescriptionAr IS NOT NULL AND DescriptionEn IS NOT NULL)` | TD-32B L298 |
+| Central + Branch projection | `CK_Products_Description_Pair` | `(DescriptionAr IS NULL AND DescriptionEn IS NULL) OR (DescriptionAr IS NOT NULL AND DescriptionEn IS NOT NULL)` | TD-32B L299 |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_Description_Pair` | `(DescriptionAr IS NULL AND DescriptionEn IS NULL) OR (DescriptionAr IS NOT NULL AND DescriptionEn IS NOT NULL)` | TD-32B L300 |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_UnitLabel_Pair` | `(UnitLabelAr IS NULL AND UnitLabelEn IS NULL) OR (UnitLabelAr IS NOT NULL AND UnitLabelEn IS NOT NULL)` | TD-32B L301 |
+| Central + Branch projection | `CK_ProductMedia_AltText_Pair` | `(AltTextAr IS NULL AND AltTextEn IS NULL) OR (AltTextAr IS NOT NULL AND AltTextEn IS NOT NULL)` | TD-32B L302 |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedDescription_Pair` | `(ProposedDescriptionAr IS NULL AND ProposedDescriptionEn IS NULL) OR (ProposedDescriptionAr IS NOT NULL AND ProposedDescriptionEn IS NOT NULL)` | TD-32B L303 |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedBrandName_Pair` | `(ProposedBrandNameAr IS NULL AND ProposedBrandNameEn IS NULL) OR (ProposedBrandNameAr IS NOT NULL AND ProposedBrandNameEn IS NOT NULL)` | TD-32B L304 |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedUnitDescription_Pair` | `(ProposedUnitDescriptionAr IS NULL AND ProposedUnitDescriptionEn IS NULL) OR (ProposedUnitDescriptionAr IS NOT NULL AND ProposedUnitDescriptionEn IS NOT NULL)` | TD-32B L305 |
+
+These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+
+## 15. Online/Fulfillment row-local CHECK declarations — 2026-12-08
+
+The named predicates below are declared by TD-32I §17 (design declarations only; SQL Server 2025 execution evidence is pending), closing TD-48 F-48-04.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Central | `CK_CartLines_Quantity_Positive` | `Quantity > 0` | TD-32I L438 |
+| Central | `CK_DeliveryFeeRules_FeeAmount_NonNegative` | `FeeAmount >= 0` | TD-32I L439 |
+| Central | `CK_DeliveryFeeRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L440 |
+| Central | `CK_FreeDeliveryRules_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` | TD-32I L441 |
+| Central | `CK_StorePolicies_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount >= 0` | TD-32I L442 |
+| Central | `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` | `AttemptNumber > 0` | TD-32I L443 |
+| Central | `CK_PickupRetentionPolicies_RetentionDurationValue_Positive` | `RetentionDurationValue > 0` | TD-32I L444 |
+| Branch | `CK_PickingLines_PickedQuantity_Bounded` | `PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity` | TD-32I L452 |
+| Branch | `CK_PickingLineScans_ScannedBarcode_NotEmpty` | `LEN(LTRIM(RTRIM(ScannedBarcode))) > 0` | TD-32I L453 |
+| Branch | `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` | `ReturnedQuantity > 0` | TD-32I L454 |
+
+These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+
+## 16. Durable messaging CHECK registry — 2026-12-08
+
+The named predicates below are declared by TD-12 §9.2 (payload) and TD-12 §10.1 (row-local), closing TD-51 F-51-01 and F-51-02 at design level. They are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Central and each Branch | `CK_OutboxMessages_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` | TD-12 L285 |
+| Central and each Branch | `CK_OutboxMessages_Payload_Size` | `DATALENGTH(Payload) <= 262144` | TD-12 L286 |
+| Central and each Branch | `CK_InboxMessages_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` | TD-12 L287 |
+| Central and each Branch | `CK_InboxMessages_Payload_Size` | `DATALENGTH(Payload) <= 262144` | TD-12 L288 |
+| Central and each Branch | `CK_InboxMessages_OutcomePayload_IsJson` | `OutcomePayload IS NULL OR ISJSON(OutcomePayload, OBJECT) = 1` | TD-12 L289 |
+| Central and each Branch | `CK_InboxMessages_OutcomePayload_Size` | `OutcomePayload IS NULL OR DATALENGTH(OutcomePayload) <= 65536` | TD-12 L290 |
+| Central and each Branch | `CK_ProcessedOperations_ResultPayload_IsJson` | `ResultPayload IS NULL OR ISJSON(ResultPayload, OBJECT) = 1` | TD-12 L291 |
+| Central and each Branch | `CK_ProcessedOperations_ResultPayload_Size` | `ResultPayload IS NULL OR DATALENGTH(ResultPayload) <= 65536` | TD-12 L292 |
+| Central only | `CK_BranchCommands_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` | TD-12 L293 |
+| Central only | `CK_BranchCommands_Payload_Size` | `DATALENGTH(Payload) <= 262144` | TD-12 L294 |
+| Central only | `CK_BranchCommands_OutcomePayload_IsJson` | `OutcomePayload IS NULL OR ISJSON(OutcomePayload, OBJECT) = 1` | TD-12 L295 |
+| Central only | `CK_BranchCommands_OutcomePayload_Size` | `OutcomePayload IS NULL OR DATALENGTH(OutcomePayload) <= 65536` | TD-12 L296 |
+| Central and each Branch | `CK_OutboxMessages_SchemaVersion_Positive` | `SchemaVersion > 0` | TD-12 L316 |
+| Central and each Branch | `CK_OutboxMessages_AttemptCount_NonNegative` | `AttemptCount >= 0` | TD-12 L317 |
+| Central and each Branch | `CK_OutboxMessages_DeliveryStatus_Code` | `DeliveryStatus IN (0,1,2,3)` | TD-12 L318 |
+| Central and each Branch | `CK_OutboxMessages_AggregateSequence_Positive` | `AggregateSequence IS NULL OR AggregateSequence > 0` | TD-12 L319 |
+| Central and each Branch | `CK_OutboxMessages_SourceSystem_Code` | `SourceSystem IN (1,2)` | TD-12 L320 |
+| Central and each Branch | `CK_InboxMessages_SchemaVersion_Positive` | `SchemaVersion > 0` | TD-12 L321 |
+| Central and each Branch | `CK_InboxMessages_AttemptCount_NonNegative` | `AttemptCount >= 0` | TD-12 L322 |
+| Central and each Branch | `CK_InboxMessages_ProcessingStatus_Code` | `ProcessingStatus IN (0,1,2,3,4)` | TD-12 L323 |
+| Central and each Branch | `CK_InboxMessages_SourceSystem_Code` | `SourceSystem IN (1,2)` | TD-12 L324 |
+| Central only | `CK_BranchCommands_SchemaVersion_Positive` | `SchemaVersion > 0` | TD-12 L325 |
+| Central only | `CK_BranchCommands_CommandStatus_Code` | `CommandStatus IN (0,1,2,4)` | TD-12 L326 |
+| Central and Branch | `CK_SyncCheckpoints_Direction_Code` | `Direction IN (1,2)` | TD-12 L327 |
+| Central and Branch | `CK_SyncCheckpoints_LastAcknowledgedSequence_NonNegative` | `LastAcknowledgedSequence IS NULL OR LastAcknowledgedSequence >= 0` | TD-12 L328 |
+
+The five technical messaging families (`SourceSystem`, Outbox `DeliveryStatus`, Inbox `ProcessingStatus`, BranchCommand `CommandStatus`, `SyncCheckpoint` `Direction`) are explicitly exempted from the TD-34 business registry and TD-38/TD-39/TD-40 parity coverage under the owner decision recorded in TD-34 §23; their authoritative numeric values are TD-12 §4.

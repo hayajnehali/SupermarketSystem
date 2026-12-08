@@ -268,3 +268,44 @@ Referenced catalogue masters are deactivated or versioned, not physically delete
 - Maximum size: 16,384 bytes measured with `DATALENGTH`, the established business-payload cap class shared with the Procurement `TermsPayload` contract. Oversized proposals are rejected at ingress by the Application; the size CHECK is the database-level guard.
 - Rejection behavior: a proposal failing JSON validity, version or size validation is not written; a violating write that still reaches SQL Server aborts on the named CHECK.
 - This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.
+
+## 16. Product Catalog row-local and localized-pair CHECK declarations — 2026-12-08
+
+This section assigns deterministic `CK_{Table}_{Rule}` names (TD-26 §2) to the remaining Product Catalog row-local predicates and to every optional localized pair required by TD-32K §8, closing TD-42 F-42-02 at design level. Each named CHECK applies to the Central catalogue authority and to every database copy that persists the same columns — the Branch read-only projection for master tables, and both the Branch-originating request copy and the Central review copy for `ProductRequestLines`. Named code allowlists and the TD-32B §13 conversion/component checks remain unchanged.
+
+### 16.1 Row-local CHECK constraints
+
+| Physical scope | Required named CHECK | Exact predicate |
+|---|---|---|
+| Central + Branch projection | `CK_ProductCategories_DisplayOrder_NonNegative` | `DisplayOrder >= 0` |
+| Central + Branch projection | `CK_ProductCategories_DifferentParent` | `ParentCategoryId <> ProductCategoryId` |
+| Central + Branch projection | `CK_ProductBranchAvailability_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central + Branch projection | `CK_ProductUnits_QuantityPrecision_Valid` | `QuantityPrecision BETWEEN 0 AND 3` |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_DisplayOrder_NonNegative` | `DisplayOrder >= 0` |
+| Central + Branch projection | `CK_ProductAttributes_DisplayOrder_NonNegative` | `DisplayOrder >= 0` |
+| Central + Branch projection | `CK_ProductAttributes_ValueGroup_ExactlyOne` | `(TextValueAr IS NOT NULL AND TextValueEn IS NOT NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NOT NULL AND BooleanValue IS NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NOT NULL AND DateValue IS NULL) OR (TextValueAr IS NULL AND TextValueEn IS NULL AND NumberValue IS NULL AND BooleanValue IS NULL AND DateValue IS NOT NULL)` |
+| Central + Branch projection | `CK_ProductMedia_SizeBytes_Positive` | `SizeBytes > 0` |
+
+The `ParentCategoryId <> ProductCategoryId` predicate relies on standard SQL CHECK semantics: a NULL parent (root category) evaluates to UNKNOWN and passes, while a self-reference evaluates to FALSE and is rejected. `CK_ProductAttributes_ValueGroup_ExactlyOne` treats the two text columns as one logical group and therefore also enforces the bilingual text pair; its Application companion only checks that the populated group matches the referenced definition's `ValueType`, which a SQL CHECK cannot do across rows.
+
+### 16.2 Localized-pair CHECK constraints
+
+Optional localized pairs use the pair predicate `(Ar IS NULL AND En IS NULL) OR (Ar IS NOT NULL AND En IS NOT NULL)`:
+
+| Physical scope | Required named CHECK | Paired columns |
+|---|---|---|
+| Central + Branch projection | `CK_ProductCategories_Description_Pair` | `DescriptionAr`, `DescriptionEn` |
+| Central + Branch projection | `CK_Brands_Description_Pair` | `DescriptionAr`, `DescriptionEn` |
+| Central + Branch projection | `CK_Products_Description_Pair` | `DescriptionAr`, `DescriptionEn` |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_Description_Pair` | `DescriptionAr`, `DescriptionEn` |
+| Central + Branch projection | `CK_ProductAttributeDefinitions_UnitLabel_Pair` | `UnitLabelAr`, `UnitLabelEn` |
+| Central + Branch projection | `CK_ProductMedia_AltText_Pair` | `AltTextAr`, `AltTextEn` |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedDescription_Pair` | `ProposedDescriptionAr`, `ProposedDescriptionEn` |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedBrandName_Pair` | `ProposedBrandNameAr`, `ProposedBrandNameEn` |
+| Branch-origin request copy + Central review copy | `CK_ProductRequestLines_ProposedUnitDescription_Pair` | `ProposedUnitDescriptionAr`, `ProposedUnitDescriptionEn` |
+
+Required localized pairs (`NameAr`/`NameEn`, `UnitNameAr`/`UnitNameEn`, `ProposedNameAr`/`ProposedNameEn`) are enforced as NOT NULL at the database level and need no pair CHECK. The `ProductAttributes` text pair is covered by `CK_ProductAttributes_ValueGroup_ExactlyOne` in §16.1 and is deliberately not duplicated.
+
+### 16.3 Validation boundary
+
+Category-cycle prevention, effective-period overlap for the same ProductId + BranchId, exactly-one-base-unit activation, category inheritance/ancestry validation, whitespace-only rejection and definition-ValueType matching remain Application/Domain and transaction contracts; a row-local CHECK cannot inspect another row. These declarations are design contracts only: SQL Server 2025 positive/negative execution evidence is pending and this section introduces no column, table, DDL, EF Core mapping or migration.

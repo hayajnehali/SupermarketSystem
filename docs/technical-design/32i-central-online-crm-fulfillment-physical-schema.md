@@ -426,3 +426,35 @@ This section completes the JSON payload contracts and the CRM/Loyalty row-local 
 ### 16.4 Validation boundary
 
 The row-local CHECKs above enforce only the single-row predicates listed. Duplicate-resolution merge-cycle prevention and one-canonical-target, point allocation/expiry totals, one-active-assignment rules and payload semantic validity remain Application/transaction and concurrency contracts. SQL Server 2025 positive/negative execution evidence for these declarations is pending; this section is a design contract only and authorizes no DDL, EF Core mapping or migration.
+
+## 17. Online/Fulfillment row-local CHECK declarations — 2026-12-08
+
+This section assigns deterministic `CK_{Table}_{Rule}` names (TD-26 §2) to the remaining Online/Fulfillment row-local predicates listed in TD-22 and required by TD-48 F-48-04, closing that finding at design level. Each named CHECK applies to the single owning database that persists the table.
+
+### 17.1 Central Online row-local CHECK constraints
+
+| Physical scope | Required named CHECK | Exact predicate |
+|---|---|---|
+| Central | `CK_CartLines_Quantity_Positive` | `Quantity > 0` |
+| Central | `CK_DeliveryFeeRules_FeeAmount_NonNegative` | `FeeAmount >= 0` |
+| Central | `CK_DeliveryFeeRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central | `CK_FreeDeliveryRules_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` |
+| Central | `CK_StorePolicies_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount >= 0` |
+| Central | `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` | `AttemptNumber > 0` |
+| Central | `CK_PickupRetentionPolicies_RetentionDurationValue_Positive` | `RetentionDurationValue > 0` |
+
+`DeliveryFeeRules.EffectiveToUtc` is nullable (absent end = open-ended), so its period CHECK treats NULL as valid; `FreeDeliveryRules.EffectiveFromUtc` and `EffectiveToUtc` are both NOT NULL, so its predicate is a direct comparison. Both period CHECKs validate only the row's own timestamps.
+
+### 17.2 Branch Fulfillment row-local CHECK constraints
+
+| Physical scope | Required named CHECK | Exact predicate |
+|---|---|---|
+| Branch | `CK_PickingLines_PickedQuantity_Bounded` | `PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity` |
+| Branch | `CK_PickingLineScans_ScannedBarcode_NotEmpty` | `LEN(LTRIM(RTRIM(ScannedBarcode))) > 0` |
+| Branch | `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` | `ReturnedQuantity > 0` |
+
+The `CK_PickingLines_PickedQuantity_Bounded` upper bound was confirmed by the owner on 2026-12-08: a picked quantity may never exceed the ordered quantity on the same line. Shortage/overage resolution, `LineStatus` transitions and exception reporting remain Application/transaction contracts; no weight tolerance or over-pick allowance is introduced.
+
+### 17.3 Validation boundary
+
+CartLine unit-precision validation against the referenced ProductUnit, DeliveryFeeRules effective-period overlap rejection, FreeDeliveryRules `ConditionPayload` semantic validity, notification attempt ordering, one-active-assignment and cumulative returned-quantity inspection coverage remain Application/transaction contracts; a row-local CHECK cannot inspect another row. `fulfillment.DeliveryReturnInspections` has no inspected-quantity column, so F-48-04's inspected-quantity predicate maps to the already named POS constraint `CK_SalesReturnInspections_InspectedQuantity_Positive` (TD-32G §20) with full returned-quantity coverage enforced transactionally. These declarations are design contracts only: SQL Server 2025 positive/negative execution evidence is pending and this section introduces no column, table, DDL, EF Core mapping or migration.

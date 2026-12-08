@@ -123,6 +123,7 @@
 
 **Constraints**
 - Cart → Lines is 1:N.
+- Named row-local CHECK `CK_CartLines_Quantity_Positive` (`Quantity > 0`); exact predicate in TD-32I §17. Unit-precision validation against the referenced ProductUnit is an Application validation; a SQL CHECK cannot inspect another row.
 - Customer must be Active and phone-verified to checkout.
 - Before confirmation, customer may change items/quantities/selected branch. Every relevant change revalidates stock, branch availability, prices, promotions, delivery fee and minimum order amount.
 - Cart price fields are not authoritative snapshots; checkout recalculates using current approved rules.
@@ -294,6 +295,7 @@ No reusable customer address table is created. The customer selects city/area an
 **Constraints**
 - DeliveryCity → DeliveryAreas is 1:N.
 - DeliveryArea → DeliveryFeeRules is 1:N effective-dated history.
+- Named row-local CHECKs: `CK_DeliveryFeeRules_FeeAmount_NonNegative` (`FeeAmount >= 0`), `CK_DeliveryFeeRules_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_FreeDeliveryRules_EffectivePeriod_Valid` (`EffectiveToUtc > EffectiveFromUtc`); exact predicates in TD-32I §17. Delivery-fee period overlap remains an Application transaction contract.
 - FreeDeliveryRules are centrally defined and may target one area or all areas.
 - Exactly one effective delivery fee applies to the selected area unless a valid free-delivery rule makes the fee zero.
 - Free delivery is centrally controlled; the website does not invent free-delivery conditions.
@@ -314,7 +316,7 @@ No reusable customer address table is created. The customer selects city/area an
 | ApprovedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
-Minimum order value is uniform across cities/areas. Confirmation is blocked below the effective centrally approved amount.
+Minimum order value is uniform across cities/areas. Confirmation is blocked below the effective centrally approved amount. Named row-local CHECK `CK_StorePolicies_MinimumOrderAmount_NonNegative` (`MinimumOrderAmount >= 0`); exact predicate in TD-32I §17.
 
 **Physical actor relationship (owner-approved 2026-12-01):** `ApprovedByUserId` is a local Central-database FK to `auth.Users.UserId` with restrictive delete behavior. The approving account must be an active Employee account with the required policy-approval permission; enforce the account/profile/permission condition in the Application Layer. Do not create a cross-database actor reference.
 
@@ -454,6 +456,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 **Constraints**
 - Order → notifications is 1:N; notification → attempts is 1:N.
+- Named row-local CHECK `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` (`AttemptNumber > 0`); exact predicate in TD-32I §17.
 - Channel allowlist is Website and Email. SMS is prohibited for customer order-status notifications.
 - Delivery failure does not change OrderStatus or PaymentTransaction status.
 
@@ -646,6 +649,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 **Constraints and indexes**
 - UNIQUE (PickingSessionId, OrderLineId); local FK to PickingSessions.
 - OrderLineId is a Central order-line correlation GUID, not a cross-database FK.
+- Named row-local CHECK `CK_PickingLines_PickedQuantity_Bounded` (`PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity`); exact predicate in TD-32I §17. Shortage/overage resolution and LineStatus transitions remain Application/transaction contracts.
 
 ### 9.2 `fulfillment.PickingLineScans` — Branch
 
@@ -661,6 +665,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 **Constraints**
 - Local FK to PickingLines; index (PickingLineId, ScannedAtUtc); retain every scan attempt.
+- Named row-local CHECK `CK_PickingLineScans_ScannedBarcode_NotEmpty` (`LEN(LTRIM(RTRIM(ScannedBarcode))) > 0`); exact predicate in TD-32I §17.
 - PickingSession → Lines → Scans is 1:N.
 - A mismatch or unknown barcode is rejected and cannot be recorded as the ordered product.
 - Ordered and actual picked product/quantity remain visible for Central review.
@@ -778,6 +783,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 **Constraints and indexes**
 - UNIQUE (FailedDeliveryReturnId, OrderLineId); local FK to FailedDeliveryReturns. OrderLineId remains a Central order-line correlation GUID.
+- Named row-local CHECK `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` (`ReturnedQuantity > 0`); exact predicate in TD-32I §17.
 
 **`DeliveryReturnInspections`**
 
@@ -794,6 +800,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 **Constraints and indexes**
 - Local FK to FailedDeliveryReturnLines; index (FailedDeliveryReturnLineId, InspectedAtUtc).
+- This table has no inspected-quantity column, so the F-48-04 inspected-quantity predicate does not apply here. The similarly named POS predicate `sales.SalesReturnInspections.InspectedQuantity > 0` is already covered by `CK_SalesReturnInspections_InspectedQuantity_Positive` (TD-32G §20). Full returned-quantity inspection coverage is a cross-row transaction contract, not a row-local CHECK (TD-32I §17).
 
 **Rules**
 - Exactly one failed delivery attempt is permitted.
@@ -847,6 +854,9 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | ApprovedByUserId | uniqueidentifier | No | Central actor |
 | ApprovedAtUtc | datetime2(3) | No | UTC |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Constraints**
+- Named row-local CHECK `CK_PickupRetentionPolicies_RetentionDurationValue_Positive` (`RetentionDurationValue > 0`); exact predicate in TD-32I §17.
 
 ### 12.2 `fulfillment.PickupNonCollectionCases` and `PickupNonCollectionDecisions` — Central
 
