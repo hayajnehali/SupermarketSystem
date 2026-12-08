@@ -50,6 +50,8 @@ TD-12 includes SchemaVersion for the main Outbox/Inbox/BranchCommand envelope, b
 
 **Required reconciliation:** identify which of these fields are JSON; for each JSON field define the schema version, maximum size, canonical serialization and validation/rejection behavior. Add named ISJSON CHECKs for JSON-designated fields. For ResultPayload/OutcomePayload, either add a version field or explicitly bind the exact result schema version to OperationType/OutcomeCode and preserve backward-compatible replay behavior.
 
+**Disposition — design reconciled (2026-12-08):** all six durable messaging payload fields are designated JSON in TD-12 §9 with 12 named ISJSON/size CHECKs. Envelope bodies `OutboxMessages.Payload`, `InboxMessages.Payload` and `BranchCommands.Payload` are JSON OBJECTs capped at 262,144 bytes under the single supported envelope `SchemaVersion = 1`; nullable `InboxMessages.OutcomePayload`, `ProcessedOperations.ResultPayload` and `BranchCommands.OutcomePayload` are capped at 65,536 bytes. Canonical serialization is deterministic-key JSON whose exact stored bytes feed `PayloadHash` (SHA-256 over UTF-8); oversized or malformed payloads are rejected at ingress and the CHECKs are the database-level guard. Result/outcome schema versions use the no-new-column option: they are bound to `OperationType`/`OutcomeCode` and selected as `operation-result/{OperationType}/v1` and `operation-outcome/{OutcomeCode}/v1`, with unchanged-bytes backward-compatible replay. Registry indexing of every TD-12 CHECK (including these twelve) follows under F-51-02. SQL Server 2025 positive/negative tests remain pending; no column, table, DDL or migration is introduced.
+
 ### F-51-02 — Durable messaging CHECKs are unnamed and SourceSystem code values are not registered
 
 **Severity:** Medium — physical constraint/code-registry parity gap.
@@ -101,7 +103,7 @@ TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical s
 
 - TD-13 Offline/Sync inventory: **5/5 crosswalked**.
 - TD-12 physical table definitions: **5/5 present and owner-approved as a baseline**.
-- F-51-01 through F-51-05: **open; no schema shape changed by this audit**.
+- F-51-01: **design reconciled 2026-12-08** (JSON payload contracts; SQL Server 2025 evidence pending). F-51-02 through F-51-05: **open; no schema shape changed by this audit**.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked pending global reconciliation and closure of physical approval gates**.
 
 This completes the 11 bounded inventory batches. The next step is not another module batch: perform the global 227-entry/226-defined-table reconciliation, consolidate all open findings, close approved physical decisions, and obtain Central/Branch owner sign-off before beginning EF Core.

@@ -69,6 +69,7 @@
 **Constraints and indexes**
 - Index PhoneNumber + VerificationStatus + ExpiresAtUtc.
 - OTP hash only; no plaintext OTP or reusable secret.
+- Named row-local CHECKs: `CK_CustomerPhoneVerifications_AttemptCount_NonNegative` (`AttemptCount >= 0`) and `CK_CustomerPhoneVerifications_ExpiryPeriod_Valid` (`ExpiresAtUtc > IssuedAtUtc`); exact predicates in TD-32I §16.
 - OTP expiry duration, maximum verification attempts, resend cooldown and resend/rate limits are fixed in application code as constants; they are not editable through Central settings and are not stored as configurable database policy values.
 - Customer account becomes Active only after successful verification of the same normalized phone number.
 
@@ -87,7 +88,7 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints**
-- DuplicateCustomerId must differ from CanonicalCustomerId.
+- DuplicateCustomerId must differ from CanonicalCustomerId; named CHECK `CK_CustomerDuplicateResolutions_DifferentCustomers` enforces `DuplicateCustomerId <> CanonicalCustomerId` (TD-32I §16). Merge-cycle prevention and one-canonical-target remain audited transaction rules, not row-local CHECKs.
 - A duplicate customer can be merged into only one canonical customer; enforce unique DuplicateCustomerId and prohibit merge cycles.
 - No physical deletion or destructive rewrite of historical order/payment/loyalty references. A resolution preserves both identities and records a canonical lookup/merge mapping.
 - Central-only operation; all affected customer profile/loyalty links are updated through an audited, transaction-safe process.
@@ -283,7 +284,7 @@ No reusable customer address table is created. The customer selects city/area an
 | RuleCode | nvarchar(60) | No | Unique code |
 | DeliveryAreaId | uniqueidentifier | Yes | Null = all areas; otherwise FK → DeliveryAreas |
 | ConditionType | tinyint | No | MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4 |
-| ConditionPayload | nvarchar(max) | No | Structured condition such as campaign/order condition; schema-validated |
+| ConditionPayload | nvarchar(max) | No | Version-1 JSON condition envelope (`schemaVersion=1`); `free-delivery-rule/v1` validated against ConditionType; maximum 8,192 bytes; contract in TD-32I §16 |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | No | UTC |
 | IsActive | bit | No | Current rule |
@@ -296,6 +297,7 @@ No reusable customer address table is created. The customer selects city/area an
 - FreeDeliveryRules are centrally defined and may target one area or all areas.
 - Exactly one effective delivery fee applies to the selected area unless a valid free-delivery rule makes the fee zero.
 - Free delivery is centrally controlled; the website does not invent free-delivery conditions.
+- `ConditionPayload` is a version-1 JSON object (`schemaVersion`, `conditionType`, `condition`) validated by the strict `free-delivery-rule/v1` Application schema against the selected `ConditionType` allowlist; maximum 8,192 bytes. Named CHECKs: `CK_FreeDeliveryRules_ConditionPayload_IsJson` and `CK_FreeDeliveryRules_ConditionPayload_Size` (exact predicates in TD-32I §16). It is never executable code, SQL or an arbitrary expression.
 
 ### 4.4 `online.StorePolicies` — Central
 
@@ -463,8 +465,8 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 |---|---|---:|---|
 | LoyaltyProgramRuleId | uniqueidentifier | No | PK; UUID v4 |
 | Version | bigint | No | Monotonic version |
-| EarningRulePayload | nvarchar(max) | No | Centrally configured earn calculation and eligible-spend basis |
-| RedemptionRulePayload | nvarchar(max) | No | Centrally configured redemption value, minimum and limits |
+| EarningRulePayload | nvarchar(max) | No | Centrally configured earn calculation and eligible-spend basis; version-1 JSON envelope (`schemaVersion=1`), `loyalty-earn-rules/v1`, maximum 16,384 bytes; contract in TD-32I §16 |
+| RedemptionRulePayload | nvarchar(max) | No | Centrally configured redemption value, minimum and limits; version-1 JSON envelope (`schemaVersion=1`), `loyalty-redemption-rules/v1`, maximum 16,384 bytes; contract in TD-32I §16 |
 | PointsValidityDays | int | No | Centrally defined validity period |
 | EffectiveFromUtc | datetime2(3) | No | UTC |
 | EffectiveToUtc | datetime2(3) | Yes | Exclusive end |
@@ -476,6 +478,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 **Constraints**
 - Unique Version; PointsValidityDays > 0.
 - Structured rule payloads are schema-validated and versioned; do not hardcode earning/redemption rates in invoice code.
+- Named CHECKs for this table: `CK_LoyaltyProgramRules_EarningRulePayload_IsJson`, `CK_LoyaltyProgramRules_EarningRulePayload_Size`, `CK_LoyaltyProgramRules_RedemptionRulePayload_IsJson`, `CK_LoyaltyProgramRules_RedemptionRulePayload_Size`, `CK_LoyaltyProgramRules_PointsValidityDays_Positive` (`PointsValidityDays > 0`) and `CK_LoyaltyProgramRules_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`); exact predicates in TD-32I §16.
 - Rule version applied is snapshotted in every loyalty transaction.
 - Points apply after discounts. Customers may earn points from completed, paid Branch POS and Online Store sales under Central rules. Redemption is Online Store only; Branch POS redemption is disabled in this release.
 
@@ -542,6 +545,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 **Constraints and rules**
 - Unique EarnTransactionId on LoyaltyPointLots.
 - Unique LoyaltyPointTransactionId + LoyaltyPointLotId + AllocationType on LoyaltyPointLotAllocations; idempotency is enforced by the parent LoyaltyPointTransactions.OperationId.
+- Named row-local CHECKs: `CK_LoyaltyPointLots_EarnedPoints_Positive` (`EarnedPoints > 0`), `CK_LoyaltyPointLots_RemainingPoints_Bounded` (`RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints`), `CK_LoyaltyPointLots_ExpiryPeriod_Valid` (`ExpiresAtUtc > EarnedAtUtc`) and `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` (`AllocatedPoints > 0`); exact predicates in TD-32I §16. Allocation/expiry totals remain transaction contracts.
 - Customer → LoyaltyAccount is 1:0..1.
 - Account → PointTransactions is 1:N.
 - Earn transaction creates one point lot with expiry based on the rule version used.
@@ -601,6 +605,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 - ComplaintNumber unique.
 - Complaint → Assignments and Actions are 1:N.
 - Current responsible employee is the latest active assignment; assignment history remains preserved.
+- Named row-local CHECK `CK_ComplaintAssignments_UnassignedAfterAssigned` (`UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc`); exact predicate in TD-32I §16. One-active-employee rules remain transaction contracts.
 - Complaint management is Central-only; Branch employees cannot browse customer profiles or complaints.
 
 ## 9. Picking and order preparation
@@ -919,7 +924,7 @@ TD-22 specifies Online Orders, Customer, Loyalty and Fulfillment only. It does n
 
 The following catalogues are complete and stable. Numeric values are local to each family; identical numbers across families do not imply shared semantics.
 
-- `FreeDeliveryRules.ConditionType`: MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4. `ConditionPayload` must be versioned structured data validated against the selected condition type; it is never executable code or an arbitrary expression.
+- `FreeDeliveryRules.ConditionType`: MinimumOrderAmount=1, Campaign=2, ProductCategory=3, SpecificProduct=4. `ConditionPayload` must be versioned structured data validated against the selected condition type; it is never executable code or an arbitrary expression. It is a version-1 JSON envelope capped at 8,192 bytes with named ISJSON/size CHECKs (TD-32I §16).
 - `FulfillmentExceptionDecisions.Decision`: ApproveResolution=1, RejectResolution=2. This is the Central header decision about the proposed resolution, not an order status or refund status.
 - `FulfillmentExceptionDecisionLines.ApprovedOutcome`: RemoveAffectedQuantity=1, ContinueAvailableQuantity=2. A line outcome applies only to the affected quantity; it cannot introduce a substitute. Any resulting monetary refund follows the separate payment/refund workflow.
 - `OrderNotifications.NotificationType`: OrderConfirmed=1, Preparing=2, ReadyForPickup=3, OutForDelivery=4, Delivered=5, PickupCompleted=6, Cancelled=7. Payment, refund and dispute state changes are not folded into this order-status notification catalogue.

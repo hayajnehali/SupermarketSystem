@@ -367,7 +367,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProposedCountryCode | char(2) | Yes | Proposed origin code |
 | ProposedUnitDescriptionAr | nvarchar(300) | Yes | Optional Arabic unit/packaging description; paired with ProposedUnitDescriptionEn |
 | ProposedUnitDescriptionEn | nvarchar(300) | Yes | Optional English unit/packaging description; paired with ProposedUnitDescriptionAr |
-| ProposedAdditionalInfo | nvarchar(max) | Yes | Structured proposal data validated at Central |
+| ProposedAdditionalInfo | nvarchar(max) | Yes | Optional version-1 JSON proposal envelope (`schemaVersion=1`), validated at Central against `product-request-proposal/v1`, maximum 16,384 bytes; contract in TD-32B §15 |
 
 **`catalog.ProductRequestDecisions`** — Central
 
@@ -388,6 +388,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - An approved request does not itself create or activate a product. Central creates the actual Product and selects its branch availability after approval.
 - Named CHECK `CK_ProductRequests_RequestStatus_Code`: `RequestStatus IN (1,2,3,4,5)` on both Branch-origin and Central-copy tables.
 - Named CHECK `CK_ProductRequestDecisions_Decision_Code`: `Decision IN (1,2,3)` on the Central decision table.
+- Named CHECKs on `ProductRequestLines.ProposedAdditionalInfo`: `CK_ProductRequestLines_ProposedAdditionalInfo_Json` (`ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1`) and `CK_ProductRequestLines_ProposedAdditionalInfo_Size` (`ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384`); exact contract in TD-32B §15.
 - Product requests and decisions are audited.
 - Required localized pairs are NOT NULL. Every optional localized pair has a CHECK constraint requiring both columns to be NULL or both to be NOT NULL; whitespace-only validation remains in Domain.
 - Column names, lengths and nullability for bilingual fields must match TD-32K identically in Central and Branch projections.
