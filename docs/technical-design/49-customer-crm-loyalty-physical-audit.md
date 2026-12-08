@@ -108,6 +108,8 @@ EarningRulePayload and RedemptionRulePayload are nvarchar(max) structured, versi
 
 **Required reconciliation:** assign deterministic CHECK names following TD-26 §2 for row-local predicates and add them to TD-36/TD-37. Document exact schema/version/size/validation for both rule payloads; if JSON, define ISJSON checks and versioned Application validation. Keep duplicate merge-cycle prevention and point allocation/expiry totals in their explicit transaction/concurrency contracts.
 
+**Disposition — design reconciled (2026-12-08):** TD-32I §16.3 assigns ten deterministic row-local CHECK names with exact predicates — CustomerPhoneVerifications attempt/expiry, LoyaltyProgramRules points-validity/effective period, LoyaltyPointLots earned/remaining/expiry bounds, LoyaltyPointLotAllocations positive allocation, ComplaintAssignments unassignment ordering and CustomerDuplicateResolutions distinct customers — all indexed in TD-36 §13/TD-37 and recorded in TD-22 §§2.2, 2.3, 7.1, 7.4 and 8.2. `EarningRulePayload` and `RedemptionRulePayload` are NOT NULL version-1 JSON envelopes capped at 16,384 bytes with named ISJSON/size CHECKs (`loyalty-earn-rules/v1`, `loyalty-redemption-rules/v1`; TD-32I §16.2). Merge-cycle prevention, one-canonical-target, allocation/expiry totals and payload semantic validity remain Application/transaction contracts as required. SQL Server 2025 positive/negative CHECK and payload tests remain pending; no column, table, DDL or migration is introduced.
+
 ## 5. Additional evidence gates
 
 - SQL Server 2025 positive/negative tests for Central Customers.UserId, LoyaltyAccount references, same-account lot/transaction allocations, customer/order tuple, complaint assignment tuple and all named CHECKs.
@@ -122,7 +124,7 @@ EarningRulePayload and RedemptionRulePayload are nvarchar(max) structured, versi
 
 - TD-13 Customer CRM/Loyalty/Complaints source crosswalk: **11/11 located**.
 - Central customer/loyalty authority and restricted Branch projection: **documented at source level; runtime/privacy proof pending**.
-- F-49-01 through F-49-05: **open; no schema shape changed by this audit**.
+- F-49-01 through F-49-04: **open**. F-49-05: **design reconciled 2026-12-08** (row-local CHECK names and rule-payload contracts; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Expenses, Cash Deposits, Maintenance, Alerts, Audit and Reporting using TD-13 §§3.11–3.15, TD-14 §§10–14, TD-23 and TD-32J. Findings must be recorded before any physical mapping is changed.

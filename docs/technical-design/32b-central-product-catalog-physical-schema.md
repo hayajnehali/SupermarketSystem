@@ -249,3 +249,22 @@ All Product Catalog foreign keys listed below use SQL Server `ON DELETE NO ACTIO
 The ProductRequests Branch-origin row retains Central Branch/Employee/Category identifiers as correlation or proposal GUIDs; they are not cross-database FKs. The Central received copy may enforce its local Branch, Employee and proposed-category references as specified by TD-14. All relationships remain local to their owning database.
 
 Referenced catalogue masters are deactivated or versioned, not physically deleted. Historical barcode, unit, attribute, media and request evidence must remain readable. No cascade path is introduced across Central/Branch boundaries. This is a physical-design clarification only; it does not authorize EF mappings, DbContexts, DDL or migrations.
+
+## 15. Product request proposal payload format/version/size contract — 2026-12-08
+
+`catalog.ProductRequestLines.ProposedAdditionalInfo` is designated JSON (TD-26 §5). It is an optional version-1 JSON document: a JSON object with integer `schemaVersion = 1` and a `proposal` object carrying the proposed product fields. The Application Layer validates the stored bytes against the strict `product-request-proposal/v1` schema at Central before a proposal decision is recorded; malformed JSON, an unsupported `schemaVersion` or unknown properties are rejected at ingress. The payload is data only: never executable code, SQL or an arbitrary expression. TD-16 §3.11 records the same contract.
+
+### 15.1 Exact SQL Server 2025 CHECK predicates
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `catalog.ProductRequestLines` | `CK_ProductRequestLines_ProposedAdditionalInfo_Json` | `ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1` |
+| `catalog.ProductRequestLines` | `CK_ProductRequestLines_ProposedAdditionalInfo_Size` | `ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384` |
+
+### 15.2 Validation, versioning and size contract
+
+- Serialization: the Application serializes the proposal as a JSON OBJECT with deterministic key ordering before persistence; SQL `ISJSON(..., OBJECT)` is the database-level validity guard.
+- Schema version: carried inside the envelope as integer `schemaVersion = 1`; no version column is added. Persisting a future version requires an explicitly supported `product-request-proposal/vN` Application validator first.
+- Maximum size: 16,384 bytes measured with `DATALENGTH`, the established business-payload cap class shared with the Procurement `TermsPayload` contract. Oversized proposals are rejected at ingress by the Application; the size CHECK is the database-level guard.
+- Rejection behavior: a proposal failing JSON validity, version or size validation is not written; a violating write that still reaches SQL Server aborts on the named CHECK.
+- This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.

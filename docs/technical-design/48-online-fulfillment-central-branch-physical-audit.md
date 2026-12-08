@@ -130,6 +130,8 @@ TD-22 §4.3 defines ConditionPayload as structured condition data; TD-32I §2.2 
 
 **Required reconciliation:** specify whether ConditionPayload is JSON. If JSON, define schema version, allowed shape/size, an ISJSON CHECK with stable name and versioned Application validation. If it is not JSON, specify the serialization format and strict validation/rejection behavior. The payload must remain data, never executable code, SQL or arbitrary expressions.
 
+**Disposition — design reconciled (2026-12-08):** `ConditionPayload` is designated JSON. The existing `CK_FreeDeliveryRules_ConditionPayload_IsJson` (TD-32I §7) is completed by `CK_FreeDeliveryRules_ConditionPayload_Size` (`DATALENGTH(ConditionPayload) <= 8192`) declared in TD-32I §16.1 and indexed in TD-36 §13/TD-37. The payload is a version-1 JSON object (`schemaVersion`, `conditionType`, `condition`) validated by the strict `free-delivery-rule/v1` Application schema against the selected `ConditionType` closed allowlist; it is never executable code, SQL or an arbitrary expression. TD-22 §4.3 records the same contract. SQL Server 2025 positive/negative JSON, size and semantic-validation tests remain pending; no column, table, DDL or migration is introduced.
+
 ## 5. Additional evidence gates
 
 - SQL Server 2025 positive/negative tests for same-city/area, same-order customer, same-order Branch, order-line ownership and local InventoryMovement/InventoryQuarantine references.
@@ -145,7 +147,7 @@ TD-22 §4.3 defines ConditionPayload as structured condition data; TD-32I §2.2 
 
 - TD-13 Online/Fulfillment source crosswalk: **36/36 located**.
 - Central order authority and Branch fulfillment execution boundaries: **documented at source level; SQL/runtime proof pending**.
-- F-48-01 through F-48-05: **open; no schema shape changed by this audit**.
+- F-48-01 through F-48-04: **open**. F-48-05: **design reconciled 2026-12-08** (payload contract; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Customer CRM, loyalty and complaints using TD-13 §3.10, TD-14 §9, TD-22 §§2, 7–8 and the applicable TD-32I physical supplements. Findings must be recorded before any physical mapping is changed.

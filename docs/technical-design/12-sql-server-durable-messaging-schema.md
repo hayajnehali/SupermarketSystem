@@ -258,3 +258,45 @@ This document does not define or change:
 - Application migrations or production DDL.
 
 TD-12 is the approved SQL Server physical schema baseline. Final DDL and EF Core migrations follow as a separate implementation step.
+
+## 9. JSON payload format/version/size contract — 2026-12-08
+
+This section closes TD-51 F-51-01 at design level. It designates the durable messaging payload fields as JSON, fixes their version, size, serialization and rejection contracts, and assigns named ISJSON/size CHECKs. It adds no column: envelope versioning uses the existing `SchemaVersion` columns, and result/outcome schema versions are bound to `OperationType`/`OutcomeCode`. Named CHECKs for the remaining TD-12 predicates (positive schema version, attempt count, status allowlists) are assigned separately under F-51-02.
+
+### 9.1 JSON designation, version binding and owning databases
+
+| Table.Column | JSON | Version contract | Maximum size | Owning databases |
+|---|---|---|---:|---|
+| `sync.OutboxMessages.Payload` | Yes | Envelope `SchemaVersion = 1` (the only supported envelope version) | 262,144 bytes | Central and each Branch |
+| `sync.InboxMessages.Payload` | Yes | Envelope `SchemaVersion = 1` | 262,144 bytes | Central and each Branch |
+| `sync.InboxMessages.OutcomePayload` | Yes (nullable) | Bound to `OutcomeCode`: `operation-outcome/{OutcomeCode}/v1` | 65,536 bytes | Central and each Branch |
+| `sync.ProcessedOperations.ResultPayload` | Yes (nullable) | Bound to `OperationType`: `operation-result/{OperationType}/v1` | 65,536 bytes | Central and each Branch |
+| `sync.BranchCommands.Payload` | Yes | Envelope `SchemaVersion = 1` | 262,144 bytes | Central only |
+| `sync.BranchCommands.OutcomePayload` | Yes (nullable) | Bound to `OutcomeCode`: `operation-outcome/{OutcomeCode}/v1` | 65,536 bytes | Central only |
+
+### 9.2 Exact SQL Server 2025 CHECK predicates
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `sync.OutboxMessages` | `CK_OutboxMessages_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` |
+| `sync.OutboxMessages` | `CK_OutboxMessages_Payload_Size` | `DATALENGTH(Payload) <= 262144` |
+| `sync.InboxMessages` | `CK_InboxMessages_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` |
+| `sync.InboxMessages` | `CK_InboxMessages_Payload_Size` | `DATALENGTH(Payload) <= 262144` |
+| `sync.InboxMessages` | `CK_InboxMessages_OutcomePayload_IsJson` | `OutcomePayload IS NULL OR ISJSON(OutcomePayload, OBJECT) = 1` |
+| `sync.InboxMessages` | `CK_InboxMessages_OutcomePayload_Size` | `OutcomePayload IS NULL OR DATALENGTH(OutcomePayload) <= 65536` |
+| `sync.ProcessedOperations` | `CK_ProcessedOperations_ResultPayload_IsJson` | `ResultPayload IS NULL OR ISJSON(ResultPayload, OBJECT) = 1` |
+| `sync.ProcessedOperations` | `CK_ProcessedOperations_ResultPayload_Size` | `ResultPayload IS NULL OR DATALENGTH(ResultPayload) <= 65536` |
+| `sync.BranchCommands` | `CK_BranchCommands_Payload_IsJson` | `ISJSON(Payload, OBJECT) = 1` |
+| `sync.BranchCommands` | `CK_BranchCommands_Payload_Size` | `DATALENGTH(Payload) <= 262144` |
+| `sync.BranchCommands` | `CK_BranchCommands_OutcomePayload_IsJson` | `OutcomePayload IS NULL OR ISJSON(OutcomePayload, OBJECT) = 1` |
+| `sync.BranchCommands` | `CK_BranchCommands_OutcomePayload_Size` | `OutcomePayload IS NULL OR DATALENGTH(OutcomePayload) <= 65536` |
+
+The non-nullable `Payload` columns are always persisted as a JSON OBJECT; when an envelope carries no business body the Application stores an empty JSON OBJECT (`{}`) so the NOT NULL column and the OBJECT ISJSON check both hold.
+
+### 9.3 Canonical serialization, versioning and rejection
+
+- Canonical serialization: the Application serializes each payload as a JSON OBJECT with deterministic (lexicographically ordered) keys and persists the exact validated nvarchar string. `PayloadHash` is SHA-256 over the UTF-8 bytes of that exact stored string, so hash verification never re-serializes stored bytes.
+- Envelope version: `SchemaVersion` is the envelope schema version; the only supported version at this release is 1. An unknown or unsupported envelope version is rejected by the producer Application and, on ingress, recorded against the existing quarantine/`LastErrorCode` lifecycle — never silently accepted. No new version column is added.
+- Result/outcome version binding: the exact result schema version is bound to `OperationType` (ResultPayload) and `OutcomeCode` (OutcomePayload) — the no-new-column option. Application validators are selected as `operation-result/{OperationType}/v1` and `operation-outcome/{OutcomeCode}/v1`; an unknown OperationType/OutcomeCode or unsupported version is rejected at validation time. Replay returns the stored bytes unchanged, preserving backward-compatible replay of results previously stored under their original version binding.
+- Size and rejection behavior: an envelope body larger than 262,144 bytes or a result/outcome body larger than 65,536 bytes (measured with `DATALENGTH`) is rejected at ingress by the Application; the named size CHECKs are the database-level guard. A payload violating an ISJSON/size CHECK aborts the inserting transaction.
+- This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.

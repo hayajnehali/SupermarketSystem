@@ -90,6 +90,8 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 **Required decision/reconciliation:** specify whether this field is JSON or another explicit representation. If JSON, define the schema version, allowed shape/size and exact `ISJSON` CHECK name/predicate, with Central validation against the supported version. If it is not JSON, document the serialization format and strict validation contract. Do not infer a JSON contract solely from the phrase “structured data.”
 
+**Disposition — design reconciled (2026-12-08):** `ProductRequestLines.ProposedAdditionalInfo` is designated JSON: an optional version-1 envelope (integer `schemaVersion = 1` plus a `proposal` object) validated at Central by the strict `product-request-proposal/v1` Application schema, capped at 16,384 bytes measured with `DATALENGTH`. Named CHECKs `CK_ProductRequestLines_ProposedAdditionalInfo_Json` (`ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1`) and `CK_ProductRequestLines_ProposedAdditionalInfo_Size` (`ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384`) are declared in TD-32B §15, recorded in TD-16 §3.11 and indexed in TD-36 §13/TD-37. Malformed JSON, unsupported versions or unknown properties are rejected at ingress. SQL Server 2025 positive/negative JSON and byte-limit tests remain pending; no column, table, DDL or migration is introduced.
+
 ## 5. Additional evidence gates
 
 - SQL Server 2025 tests must prove positive/negative behavior for SKU/CategoryCode collation uniqueness, barcode uniqueness/leading-zero preservation, ProductUnit base-unit and composite-key rules, conversion/component CHECKs, typed-value exclusivity, localized pairs, request status and media metadata.
@@ -103,7 +105,7 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 - TD-13 Product Catalog source crosswalk: **15/15 located**.
 - Central/Branch ownership and bilingual mapping: **documented at source level; projection runtime proof pending**.
-- F-42-01 through F-42-03: **open; no schema shape changed by this audit**.
+- F-42-01 and F-42-02: **open**. F-42-03: **design reconciled 2026-12-08** (payload contract; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Suppliers and Procurement using TD-13 §3.3, TD-14 §4, TD-17 and TD-32C. Findings must be recorded before any physical mapping is changed.

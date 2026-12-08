@@ -81,11 +81,11 @@ Table A holds 31 rows after the 2026-12-08 correction: the row that mislabeled `
 
 | Finding | Required closure |
 |---|---|
-| F-42-03 | Define ProductRequestLines.ProposedAdditionalInfo format, schema version, size and validation. |
+| F-42-03 | **Design reconciled:** ProposedAdditionalInfo is a version-1 JSON proposal envelope (`product-request-proposal/v1`, 16 KiB) with named ISJSON/size CHECKs in TD-32B §15, recorded in TD-16 and indexed in TD-36 §13/TD-37. SQL Server 2025 evidence pending. |
 | F-43-02 | **Design reconciled:** TermsPayload, AcceptedReasons and SnapshotPayload have versioned JSON envelopes, strict application validation, byte limits and named ISJSON/size CHECKs. ProductRequestLines.ProposedAdditionalInfo remains F-42-03. SQL Server 2025 evidence pending. |
-| F-48-05 | Define FreeDeliveryRules.ConditionPayload serialization/version/size contract. |
-| F-49-05 | Define Loyalty earning/redemption rule payload format/version/size and validation. |
-| F-51-01 | Add ISJSON for JSON-designated durable messaging payloads and version ResultPayload/OutcomePayload. |
+| F-48-05 | **Design reconciled:** ConditionPayload is a version-1 JSON condition envelope (`free-delivery-rule/v1`, 8 KiB); the existing IsJson CHECK is completed by a named size CHECK in TD-32I §16.1, indexed in TD-36 §13/TD-37. SQL Server 2025 evidence pending. |
+| F-49-05 | **Design reconciled:** ten deterministic CRM/Loyalty row-local CHECK names plus versioned loyalty rule-payload contracts (16 KiB, named ISJSON/size) recorded in TD-32I §16, TD-22 and TD-36 §13/TD-37. SQL Server 2025 evidence pending. |
+| F-51-01 | **Design reconciled:** all six messaging payload fields designated JSON in TD-12 §9 with 12 named ISJSON/size CHECKs; result/outcome schema versions bound to OperationType/OutcomeCode (no new column). Full TD-12 CHECK registry indexing follows under F-51-02. SQL Server 2025 evidence pending. |
 | F-47-07 | Define provider/settlement payload format, schema version, size, validation and redaction contracts. |
 
 **Recommended default:** use versioned JSON only for genuinely structured payloads, a strict allowlisted Application schema, a bounded size, canonical serialization and named ISJSON CHECKs where supported. Never store executable expressions, arbitrary SQL or credentials in rule/payload fields.
@@ -133,7 +133,7 @@ This matrix documents the recorded state of every finding from TD-41 through TD-
 | F-41-03 | No | — | Open; TD-14 reconciliation pending |
 | F-42-01 | No | — | Open; required decision pending |
 | F-42-02 | No | — | Open; CHECK naming pending |
-| F-42-03 | No | — | Open; payload contract pending |
+| F-42-03 | Yes (design reconciled 2026-12-08) | Pending | Design recorded; evidence gate open |
 | F-43-01 | Yes (design resolved 2026-12-05) | Pending | Design recorded; evidence gate open |
 | F-43-02 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
 | F-43-03 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
@@ -162,24 +162,24 @@ This matrix documents the recorded state of every finding from TD-41 through TD-
 | F-48-02 | No | — | Open |
 | F-48-03 | No | — | Open |
 | F-48-04 | No | — | Open |
-| F-48-05 | No | — | Open |
+| F-48-05 | Yes (design reconciled 2026-12-08) | Pending | Design recorded; evidence gate open |
 | F-49-01 | No | — | Open |
 | F-49-02 | No | — | Open; schema-shape approval required |
 | F-49-03 | No | — | Open |
 | F-49-04 | No | — | Open |
-| F-49-05 | No | — | Open |
+| F-49-05 | Yes (design reconciled 2026-12-08) | Pending | Design recorded; evidence gate open |
 | F-50-01 | No | — | Open |
 | F-50-02 | No | — | Open |
 | F-50-03 | No | — | Open; CashDepositLines uniqueness content re-attributed here 2026-12-08 |
 | F-50-04 | No | — | Open |
 | F-50-05 | Release guardrail (PayrollTrackingRecords) | n/a | Guardrail/release exclusion per this register; the TD-50 batch line still says "open" — discrepancy documented, no closure |
-| F-51-01 | No | — | Open |
+| F-51-01 | Yes (design reconciled 2026-12-08) | Pending | Design recorded; evidence gate open |
 | F-51-02 | No | — | Open |
 | F-51-03 | No | — | Open |
 | F-51-04 | No | — | Open; retention decision required |
 | F-51-05 | No | — | Open; TD-10 approval required |
 
-**Counts (2026-12-08):** 25 findings have no recorded disposition and remain fully open (F-41-01..03, F-42-01..03, F-48-01..05, F-49-01..05, F-50-01..04, F-51-01..05). 24 findings carry a recorded design disposition; of those, 10 record SQL Server 2025 contract evidence (F-46-01, F-46-02 partial, F-46-05, F-46-06, F-47-01, F-47-02, F-47-03, F-47-05, F-47-06, F-47-07) and 14 remain design-only (F-43-01..03, F-44-01..03, F-45-01..05, F-46-03, F-46-04, F-47-04). F-50-05 is a release guardrail. 25 + 24 + 1 = 50.
+**Counts (2026-12-08, updated after the payload-contract workstream):** 21 findings have no recorded disposition and remain fully open (F-41-01..03, F-42-01..02, F-48-01..04, F-49-01..04, F-50-01..04, F-51-02..05). 28 findings carry a recorded design disposition; of those, 10 record SQL Server 2025 contract evidence (F-46-01, F-46-02 partial, F-46-05, F-46-06, F-47-01, F-47-02, F-47-03, F-47-05, F-47-06, F-47-07) and 18 remain design-only (F-42-03, F-43-01..03, F-44-01..03, F-45-01..05, F-46-03, F-46-04, F-47-04, F-48-05, F-49-05, F-51-01). F-50-05 is a release guardrail. 21 + 28 + 1 = 50.
 
 **Corrections recorded in this pass (owner-approved, 2026-12-08):** (a) the F-50-05/CashDepositLines mislabel in this ledger and in TD-53 was corrected by re-attribution to F-50-03, and the "row/aggregate amount rules" element was dropped as undefined in TD-41–TD-51; (b) stale `**Status:**` lines in TD-43, TD-44, TD-45, TD-46 and TD-47 were updated to match the dispositions already recorded in those files; (c) stale per-finding "SQL evidence pending" lines in TD-46 (F-46-05) and TD-47 (F-47-05/06/07) were aligned with the batch-section evidence already recorded in the same files; (d) a finding-level disposition was added for F-46-06 from its existing §5/§6 evidence; (e) TD-53 rows F-43-01 and F-46-01 were marked superseded by the later recorded dispositions. No finding was closed, no schema shape changed and no business rule changed by this pass.
 
@@ -196,7 +196,7 @@ The 50 findings should be closed through a small number of reviewable workstream
 
 ## 4. EF Core readiness gate
 
-**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 2026-12-08 status recount (§2.E) shows 25 findings with no recorded disposition, 14 with design-level dispositions lacking SQL Server 2025 evidence, 10 with recorded SQL Server 2025 contract evidence (contract DDL only) and 1 release guardrail; whole-package owner sign-off is still missing.
+**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 2026-12-08 status recount (§2.E) shows 21 findings with no recorded disposition, 18 with design-level dispositions lacking SQL Server 2025 evidence, 10 with recorded SQL Server 2025 contract evidence (contract DDL only) and 1 release guardrail; whole-package owner sign-off is still missing.
 
 Start EF Core only after:
 - All schema-shape findings have an approved decision and the physical source documents are updated.
@@ -211,7 +211,7 @@ Then proceed in a separate implementation sequence: shared primitives/convention
 
 - Inventory source crosswalk: **227/227 complete**.
 - Detailed table specifications: **226/226 accounted for**; PayrollTrackingRecords remains a nonphysical placeholder.
-- Consolidated findings: **50 total — none formally closed**; per-finding recorded states are in §2.E (25 open with no disposition, 14 design-disposition recorded with evidence pending, 10 with SQL Server 2025 contract evidence, 1 release guardrail).
+- Consolidated findings: **50 total — none formally closed**; per-finding recorded states are in §2.E (21 open with no disposition, 18 design-disposition recorded with evidence pending, 10 with SQL Server 2025 contract evidence, 1 release guardrail).
 - SQL Server 2025 physical execution evidence: **not yet complete**.
 - Final Central/Branch physical sign-off: **not yet granted**.
 - EF Core/DbContext/migrations: **blocked pending closure gate**.

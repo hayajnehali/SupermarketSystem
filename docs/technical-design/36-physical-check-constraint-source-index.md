@@ -15,7 +15,7 @@ This index consolidates source lines containing named `CK_...` constraint refere
 - Repeated constraints across Branch/Central copies are expected where both databases enforce the same source contract. Where predicates differ by bounded context, the difference must remain explicit.
 - Absence of a `CK_` line in a document is not proof that the schema has no constraint; it means this extraction did not find a named CHECK reference in that file.
 
-**Extracted source references:** 284 lines across 12 documents.
+**Extracted source references:** 384 reference lines across 12 documents (263 line citations, 50 summary-table rows and 71 contract bullets; recounted 2026-12-08).
 
 ## 2. Source-extracted constraint references
 
@@ -528,3 +528,27 @@ The named predicates below apply independently to Branch-authoritative rows and 
 | Branch and Central synchronized history | `CK_SalesReturnDispositions_Quantity_Positive` | `Quantity > 0` | TD-32G L457 |
 
 The typed-value-group CHECK is separate from the ValueType allowlist and enforces the exact one-group mapping, including a complete bilingual text pair. These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+
+## 13. Product Catalog, CRM and Online payload/row-local CHECK declarations — 2026-12-08
+
+The named predicates below are declared by TD-32B §15 and TD-32I §16 (design declarations only; SQL Server 2025 execution evidence is pending). Durable messaging CHECKs declared in TD-12 §9 are indexed together with the remaining TD-12 CHECKs under F-51-02 and are deliberately not part of this section.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Central | `CK_ProductRequestLines_ProposedAdditionalInfo_Json` | `ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1` | TD-32B L261 |
+| Central | `CK_ProductRequestLines_ProposedAdditionalInfo_Size` | `ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384` | TD-32B L262 |
+| Central | `CK_FreeDeliveryRules_ConditionPayload_Size` | `DATALENGTH(ConditionPayload) <= 8192` | TD-32I L398 |
+| Central | `CK_LoyaltyProgramRules_EarningRulePayload_IsJson` | `ISJSON(EarningRulePayload, OBJECT) = 1` | TD-32I L406 |
+| Central | `CK_LoyaltyProgramRules_EarningRulePayload_Size` | `DATALENGTH(EarningRulePayload) <= 16384` | TD-32I L407 |
+| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_IsJson` | `ISJSON(RedemptionRulePayload, OBJECT) = 1` | TD-32I L408 |
+| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_Size` | `DATALENGTH(RedemptionRulePayload) <= 16384` | TD-32I L409 |
+| Central | `CK_CustomerPhoneVerifications_AttemptCount_NonNegative` | `AttemptCount >= 0` | TD-32I L415 |
+| Central | `CK_CustomerPhoneVerifications_ExpiryPeriod_Valid` | `ExpiresAtUtc > IssuedAtUtc` | TD-32I L416 |
+| Central | `CK_LoyaltyProgramRules_PointsValidityDays_Positive` | `PointsValidityDays > 0` | TD-32I L417 |
+| Central | `CK_LoyaltyProgramRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L418 |
+| Central | `CK_LoyaltyPointLots_EarnedPoints_Positive` | `EarnedPoints > 0` | TD-32I L419 |
+| Central | `CK_LoyaltyPointLots_RemainingPoints_Bounded` | `RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints` | TD-32I L420 |
+| Central | `CK_LoyaltyPointLots_ExpiryPeriod_Valid` | `ExpiresAtUtc > EarnedAtUtc` | TD-32I L421 |
+| Central | `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` | `AllocatedPoints > 0` | TD-32I L422 |
+| Central | `CK_ComplaintAssignments_UnassignedAfterAssigned` | `UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc` | TD-32I L423 |
+| Central | `CK_CustomerDuplicateResolutions_DifferentCustomers` | `DuplicateCustomerId <> CanonicalCustomerId` | TD-32I L424 |

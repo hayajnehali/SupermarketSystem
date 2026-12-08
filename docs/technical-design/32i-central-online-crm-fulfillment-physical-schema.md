@@ -384,3 +384,45 @@ The source specifications do not authorize inferring the following FKs from colu
 Customer identity resolution, order/payment/fulfillment history, loyalty ledgers/lots/allocations, complaints, delivery disputes, pickup decisions, picking scans and failed-delivery inspection evidence are retained. Corrective actions use audited state transitions, compensating ledger entries, or explicit workflow decisions; they do not physically delete financial or operational history. NO ACTION is the database safeguard and does not replace authorization, idempotency, stock/refund invariants, concurrency control or transaction boundaries.
 
 This closes only the documentation-level delete-action mapping for the enumerated Online / CRM / Fulfillment relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+
+## 16. CRM/loyalty payload format and row-local CHECK contract — 2026-12-08
+
+This section completes the JSON payload contracts and the CRM/Loyalty row-local CHECK names required by TD-48 F-48-05 and TD-49 F-49-05. It changes no column, table, code value or approved business rule.
+
+### 16.1 FreeDeliveryRules.ConditionPayload contract
+
+`online.FreeDeliveryRules.ConditionPayload` is designated JSON; its ISJSON CHECK already exists in §7 (`CK_FreeDeliveryRules_ConditionPayload_IsJson`, unchanged). It is a version-1 JSON object: integer `schemaVersion = 1`, `conditionType` matching the selected `ConditionType` code, and a `condition` object limited to that type's closed allowlist, validated by the strict `free-delivery-rule/v1` Application schema. SQL JSON validity alone does not establish semantic validity. The payload is never executable code, SQL or an arbitrary expression. Maximum size 8,192 bytes.
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `online.FreeDeliveryRules` | `CK_FreeDeliveryRules_ConditionPayload_Size` | `DATALENGTH(ConditionPayload) <= 8192` |
+
+### 16.2 LoyaltyProgramRules payload contract
+
+`crm.LoyaltyProgramRules.EarningRulePayload` and `RedemptionRulePayload` are NOT NULL version-1 JSON objects (integer `schemaVersion = 1` plus the `earning`/`redemption` rule document), validated by the strict `loyalty-earn-rules/v1` and `loyalty-redemption-rules/v1` Application schemas. Maximum size 16,384 bytes each; unknown versions or properties are rejected at ingress. The rule version applied is snapshotted in every loyalty transaction (TD-22 §7.1).
+
+| Table | Named CHECK | Exact predicate |
+|---|---|---|
+| `crm.LoyaltyProgramRules` | `CK_LoyaltyProgramRules_EarningRulePayload_IsJson` | `ISJSON(EarningRulePayload, OBJECT) = 1` |
+| `crm.LoyaltyProgramRules` | `CK_LoyaltyProgramRules_EarningRulePayload_Size` | `DATALENGTH(EarningRulePayload) <= 16384` |
+| `crm.LoyaltyProgramRules` | `CK_LoyaltyProgramRules_RedemptionRulePayload_IsJson` | `ISJSON(RedemptionRulePayload, OBJECT) = 1` |
+| `crm.LoyaltyProgramRules` | `CK_LoyaltyProgramRules_RedemptionRulePayload_Size` | `DATALENGTH(RedemptionRulePayload) <= 16384` |
+
+### 16.3 CRM/Loyalty row-local CHECK constraints
+
+| Owning database | Required named CHECK | Exact predicate |
+|---|---|---|
+| Central | `CK_CustomerPhoneVerifications_AttemptCount_NonNegative` | `AttemptCount >= 0` |
+| Central | `CK_CustomerPhoneVerifications_ExpiryPeriod_Valid` | `ExpiresAtUtc > IssuedAtUtc` |
+| Central | `CK_LoyaltyProgramRules_PointsValidityDays_Positive` | `PointsValidityDays > 0` |
+| Central | `CK_LoyaltyProgramRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
+| Central | `CK_LoyaltyPointLots_EarnedPoints_Positive` | `EarnedPoints > 0` |
+| Central | `CK_LoyaltyPointLots_RemainingPoints_Bounded` | `RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints` |
+| Central | `CK_LoyaltyPointLots_ExpiryPeriod_Valid` | `ExpiresAtUtc > EarnedAtUtc` |
+| Central | `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` | `AllocatedPoints > 0` |
+| Central | `CK_ComplaintAssignments_UnassignedAfterAssigned` | `UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc` |
+| Central | `CK_CustomerDuplicateResolutions_DifferentCustomers` | `DuplicateCustomerId <> CanonicalCustomerId` |
+
+### 16.4 Validation boundary
+
+The row-local CHECKs above enforce only the single-row predicates listed. Duplicate-resolution merge-cycle prevention and one-canonical-target, point allocation/expiry totals, one-active-assignment rules and payload semantic validity remain Application/transaction and concurrency contracts. SQL Server 2025 positive/negative execution evidence for these declarations is pending; this section is a design contract only and authorizes no DDL, EF Core mapping or migration.
