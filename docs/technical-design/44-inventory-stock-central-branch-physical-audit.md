@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #242 merge (`65dd976f91445bc965bef96233ea4faa3f4dea5d`)  
 **Scope:** TD-13 §3.4 Inventory and Stock; TD-14 §5 relationships; TD-18 logical specifications; TD-32E Branch physical rules; TD-32L Central projection/stocktake rules; TD-32M reconciliation and provenance rules.  
-**Status:** Inventory/source crosswalk and targeted integrity review completed; findings remain open. Not final schema approval.
+**Status:** Inventory/source crosswalk and targeted integrity review completed; all three findings (F-44-01..03) carry recorded design dispositions (2026-12-05); SQL Server 2025 evidence remains pending. Not final schema approval.
 
 ## 1. Audit method and limits
 

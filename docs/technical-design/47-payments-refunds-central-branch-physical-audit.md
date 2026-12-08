@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #265 merge (`bf2ed776e809c9b9bcf36468ce2f3f2f19f21cdf`)  
 **Scope:** TD-13 §3.7 Payments/Refunds; TD-14 §7–§8 relationships; TD-21 logical specifications; TD-32H physical rules, FK/delete inventory and code constraints; related POS tender and cash-drawer relationships in TD-32G.  
-**Status:** Source crosswalk and targeted physical-integrity review completed; findings remain open. Not final schema approval.
+**Status:** Source crosswalk and targeted physical-integrity review completed; all seven findings (F-47-01..07) carry recorded physical decisions, six with SQL Server 2025 contract evidence recorded (2026-12-08) and F-47-04 by reference; remaining items are runtime gates. Not final schema approval.
 
 ## 1. Audit method and limits
 
@@ -143,7 +143,7 @@ TD-21 and TD-32H §17.5 now define an authority-specific actor contract without 
 - Refund actor fields are channel-specific: Branch POS and Central POS history use RequestedByEmployeeId; Central-owned OnlineOrderCancellation refunds use RequestedByUserId, bound to the Central cancellation decision actor. The Central row-local representation is enforced by `CK_Refunds_RequestedByActor_Representation`.
 - All Central FKs are same-database NO ACTION; no cross-database FK is introduced. No System/Service actor is accepted for these required financial actions.
 
-**Disposition — design reconciled (2026-12-05):** TD-21, TD-32G §18.2 and TD-32H §§16.1/17.5 now define every Payments actor field, its namespace, local FK or session/snapshot validation rule, and Central synchronized provenance. SQL Server 2025 positive/negative actor-FK and wrong-Branch/session tests remain pending; this is design-level closure only.
+**Disposition — design reconciled (2026-12-05):** TD-21, TD-32G §18.2 and TD-32H §§16.1/17.5 now define every Payments actor field, its namespace, local FK or session/snapshot validation rule, and Central synchronized provenance. SQL Server 2025 positive/negative actor-FK and wrong-Branch/session tests passed in PR #287 (recorded in §6; line aligned 2026-12-08).
 
 ### F-47-06 — Payments and Refunds row-local CHECK contracts reconciled (2026-12-05)
 
@@ -163,7 +163,7 @@ TD-26 §2 requires deterministic CHECK naming. F-47-06 has now enumerated the ex
 
 `PaymentProviderAccounts.Environment IN (1,2)` was already named as `CK_PaymentProviderAccounts_Environment_Code` in TD-32H §13; it is not duplicated as a non-code check.
 
-**Disposition — design reconciled (2026-12-05):** TD-32G §20 and TD-32H §18 now define deterministic names, exact predicates and database ownership; TD-36/TD-37 index the source declarations. Cross-row refund caps, provider-account/environment equality, settlement matching, reconciliation aggregate totals and the POS electronic-tender CentralCommandId requirement remain explicit composite-FK or transaction/application contracts, not row-local CHECKs. SQL Server 2025 positive/negative tests remain pending.
+**Disposition — design reconciled (2026-12-05):** TD-32G §20 and TD-32H §18 now define deterministic names, exact predicates and database ownership; TD-36/TD-37 index the source declarations. Cross-row refund caps, provider-account/environment equality, settlement matching, reconciliation aggregate totals and the POS electronic-tender CentralCommandId requirement remain explicit composite-FK or transaction/application contracts, not row-local CHECKs. SQL Server 2025 positive/negative behavior tests, bidirectional registry-parity assertions and enabled+trusted catalog assertions are recorded in the §6 batch disposition (2026-12-08; line aligned this pass).
 
 ### F-47-07 — Provider and settlement payload contracts reconciled (2026-12-05)
 
@@ -178,7 +178,7 @@ TD-21 and TD-32H §19 now define a per-field serialization, version, size, valid
 - Malformed JSON, wrong JSON root, unsupported format/version, provider-schema rejection or any size overflow is rejected before persistence/processing; no truncation or fallback version is allowed.
 - Redaction removes PAN/CVV, cardholder data, bearer/API tokens, webhook signatures/secrets, credentials and unrelated personal data before persistence. Only minimum event identifiers, status, currency, amount, timestamps and provider references remain.
 
-**Disposition — design reconciled (2026-12-05):** TD-21, TD-32H §19, TD-36 and TD-37 now specify and index the payload contracts and row-local SQL Server 2025 checks. Provider adapter contract tests, malformed/oversized payload rejection, raw-hash fidelity, redaction, retention and SQL Server 2025 ISJSON positive/negative evidence remain pending before production provider integration.
+**Disposition — design reconciled (2026-12-05):** TD-21, TD-32H §19, TD-36 and TD-37 now specify and index the payload contracts and row-local SQL Server 2025 checks. SQL Server 2025 payload CHECK evidence is recorded in the §6 batch disposition from PR #285 (2026-12-08; line aligned this pass). Provider adapter contract tests, malformed/oversized payload rejection, raw-hash fidelity, redaction and retention remain pending before production provider integration.
 
 
 ## 5. Additional evidence gates

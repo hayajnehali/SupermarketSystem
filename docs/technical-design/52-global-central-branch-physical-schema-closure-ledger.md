@@ -37,7 +37,7 @@ Source crosswalk completion is not physical schema approval, deployed SQL verifi
 
 The eleven batch reports identify **50 findings** after the post-merge Payments review corrected the Payments finding register and reclassified two explicit release exclusions as guardrails rather than open design findings. Each remains open until its exact physical decision, evidence or approved exception is recorded. Findings are grouped below by the primary closure action; some have dependencies across more than one group.
 
-### A. Local FK, composite-key and typed-source integrity — 28 findings
+### A. Local FK, composite-key and typed-source integrity — 31 findings
 
 | Finding | Required closure |
 |---|---|
@@ -62,7 +62,6 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-47-05 | **Design reconciled and SQL Server 2025-verified:** Central auth.Users FKs for Central user actors; Central org.Employees FKs for synchronized Branch employee provenance; Branch actor fields validated against active BranchEmployeeSessions and BranchAccessSnapshotEmployees. Refunds.RequestedByEmployeeId/RequestedByUserId are source-channel specific with a named representation CHECK. Tests prove all seven Central actor FKs (4× auth.Users, 3× org.Employees) exist with the approved nullability, `ON DELETE NO ACTION`, enabled and trusted in `sys.foreign_keys`, with no polymorphic or cross-database FK; positive inserts and missing-parent rejection (error 547) run against real SQL Server 2025. System/Service actor representation follows TD-32A §14.4 (`RevokedByActorKind`/`RevokedByActorReference`) as a contract-parity test only — no Payments actor column and no approved decision changed. Contract DDL tests only; no production migration claimed. |
 | F-47-06 | **Design reconciled and SQL Server 2025-verified:** deterministic named row-local CHECKs for PaymentTransactions/Attempts amounts, Refunds/RefundExecutions amounts and command representation, provider configuration effective period, reconciliation line amount bounds/difference arithmetic, refund-method decision and refund actor representation. PaymentProviderAccounts.Environment already uses its named code allowlist. Behavior tests cover positive/negative values, NULL and boundary cases, Central/Branch code allowlists (Branch POS rejects Central-only codes) against real SQL Server 2025; catalog tests assert the exact 25 Central and 12 Branch constraint names are present, enabled and trusted in `sys.check_constraints`. Registry parity tests prove TD-36 ↔ TD-37 ↔ expected 37-name set equality and exact predicate preservation **in both registries** (a predicate present in only one registry fails). Registry gap closed: `CK_RefundTenderAllocations_AllocatedRefundAmount_Positive` (TD-21 L294, TD-32H §17.3) is now indexed in both TD-36 and TD-37 with its approved predicate `AllocatedRefundAmount > 0`; no business rule or approved decision changed. Contract DDL tests only; no production migration claimed. |
 | F-47-07 | **Design reconciled:** SupportedCurrencies JSON ARRAY v1/4 KiB; PublicConfiguration JSON OBJECT v1/16 KiB; provider events JSON/XML/TEXT with adapter/provider versions, sanitized 64 KiB payload and 256 KiB ingress cap; reconciliation metadata JSON OBJECT v1/16 KiB. SQL Server ISJSON and size CHECKs are indexed in TD-36/TD-37; adapter/security/retention runtime evidence pending. |
-| F-50-05 | Enforce unique CashDepositLines shift/reconciliation source identity and row/aggregate amount rules.
 | F-48-01 | Define Branch-local DeliveryReturnInspections inventory movement/quarantine FKs. |
 | F-48-02 | Enforce same-order/customer/Branch/city-area composite tuples. |
 | F-49-01 | Add Central-local LoyaltyPointTransactions.LoyaltyAccountId FK and typed source map. |
@@ -71,8 +70,10 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-49-04 | Decide Central CRM/Loyalty actor FKs. |
 | F-50-01 | Prove ExpenseExecutions approval belongs to the same ExpenseRequest. |
 | F-50-02 | Enforce same-Branch asset and same-request maintenance assignment tuples. |
-| F-50-03 | Decide Central cash-deposit source FK to synchronized shift/reconciliation projections versus correlation-only validation. |
+| F-50-03 | Decide Central cash-deposit source FK to synchronized shift/reconciliation projections versus correlation-only validation. Also enforce unique CashDepositLines source identity (a Branch shift/reconciliation cannot appear in more than one active/closed deposit) and idempotent line ingestion; the SourceBranchId helper shape requires approval (TD-53 §2). Re-attributed from a mislabeled F-50-05 row on 2026-12-08; the "row/aggregate amount rules" element has no basis in TD-41–TD-51 and was dropped as undefined. |
 | F-50-04 | Decide Central Operations/Maintenance/Alerts/Audit/Reporting actor FKs. |
+
+Table A holds 31 rows after the 2026-12-08 correction: the row that mislabeled `F-50-05` with CashDepositLines uniqueness content was merged into F-50-03 (its true scope), and source finding F-50-05 (the PayrollTrackingRecords release guardrail) is recorded under the release-exclusion note after table D. Four IDs (F-45-02, F-45-04, F-47-06, F-47-07) are cross-listed in more than one table and are counted once in the 50-finding total.
 
 **Recommended default:** when both parent and child are persisted in the same database, use explicit local NO ACTION FKs and composite alternate keys to enforce same-owner/same-parent invariants. Across Central/Branch databases, never create cross-database FKs; use typed correlation IDs, authenticated source scope and atomic validation. Do not infer actor FKs from a column name—decide each typed UserId/EmployeeId target. For F-49-02, prefer adding LoyaltyAccountId to LoyaltyPointLotAllocations and composite FKs to both the lot and transaction; this is a schema-shape change and must be explicitly approved before editing TD-22/TD-32I.
 
@@ -85,7 +86,7 @@ The eleven batch reports identify **50 findings** after the post-merge Payments 
 | F-48-05 | Define FreeDeliveryRules.ConditionPayload serialization/version/size contract. |
 | F-49-05 | Define Loyalty earning/redemption rule payload format/version/size and validation. |
 | F-51-01 | Add ISJSON for JSON-designated durable messaging payloads and version ResultPayload/OutcomePayload. |
-| F-47-07 | Define provider/settlement payload format, schema version, size, validation and redaction contracts.
+| F-47-07 | Define provider/settlement payload format, schema version, size, validation and redaction contracts. |
 
 **Recommended default:** use versioned JSON only for genuinely structured payloads, a strict allowlisted Application schema, a bounded size, canonical serialization and named ISJSON CHECKs where supported. Never store executable expressions, arbitrary SQL or credentials in rule/payload fields.
 
@@ -119,13 +120,74 @@ F-49-05 also includes CRM/Loyalty row-local checks and is counted under payload 
 | F-51-04 | Approve replay/idempotency retention, purge, legal hold and quarantine remediation. |
 | F-51-05 | Obtain full TD-10 logical owner approval or list exact unapproved clauses. |
 
-PayrollTrackingRecords and RefundAttempts are confirmed release exclusions, not open findings and not requests to add those tables.
+PayrollTrackingRecords (source finding **F-50-05** in TD-50) and RefundAttempts are confirmed release exclusions, not open schema findings and not requests to add those tables. The TD-50 batch line still lists "F-50-01 through F-50-05: open"; this register's guardrail classification governs and the discrepancy is documented in §2.E below.
+
+### E. Finding status matrix (all 50 findings, recorded 2026-12-08)
+
+This matrix documents the recorded state of every finding from TD-41 through TD-51. It does not close any finding: closure still requires recorded evidence or an explicit owner exception plus whole-package sign-off. "Design disposition" means the source batch report contains a `**Disposition`/`**Owner disposition`/`**Implementation disposition` paragraph. "SQL evidence" means the source report records SQL Server 2025 test evidence, usually naming a merged PR.
+
+| Finding | Design disposition | SQL Server 2025 evidence | Recorded state |
+|---|---|---|---|
+| F-41-01 | No | — | Open; required decision pending |
+| F-41-02 | No | — | Open; required decision pending |
+| F-41-03 | No | — | Open; TD-14 reconciliation pending |
+| F-42-01 | No | — | Open; required decision pending |
+| F-42-02 | No | — | Open; CHECK naming pending |
+| F-42-03 | No | — | Open; payload contract pending |
+| F-43-01 | Yes (design resolved 2026-12-05) | Pending | Design recorded; evidence gate open |
+| F-43-02 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-43-03 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-44-01 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-44-02 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-44-03 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-45-01 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-45-02 | Yes (lifecycle resolved) | Pending | Design recorded; evidence gate open |
+| F-45-03 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-45-04 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-45-05 | Yes (actor policy reconciled) | Pending | Design recorded; evidence gate open |
+| F-46-01 | Yes (design reconciled) | Recorded — PR #276 | Contract-DDL evidence recorded |
+| F-46-02 | Yes (design reconciled) | Partial — PR #277 | Central movement/quarantine tuples pending |
+| F-46-03 | Yes (design reconciled) | Pending | Design recorded; evidence gate open |
+| F-46-04 | Yes (implementation disposition; tests PR #269) | Pending (persistence/concurrency) | Domain path recorded; evidence gate open |
+| F-46-05 | Yes (owner-approved; disposition line aligned this pass) | Recorded — PR #273 | Contract-DDL evidence recorded |
+| F-46-06 | Yes (disposition recorded this pass from §5/§6 evidence) | Recorded — PRs #272/#273 | Branch scope recorded; Central projection evidence pending |
+| F-47-01 | Yes (design reconciled) | Recorded — 2026-12-08 `PaymentMethodFkMatrixTests` | Contract-DDL evidence recorded |
+| F-47-02 | Yes (first-release design reconciled) | Recorded — PR #286 | OnlineOrderReturn reserved; typed source validation = Application gate |
+| F-47-03 | Yes (design reconciled) | Recorded — PR #286 | Contract-DDL evidence recorded |
+| F-47-04 | Yes (owner-approved `203e5bb`) | By reference — F-47-02 | Per-tender cap arithmetic = Application runtime gate |
+| F-47-05 | Yes (design reconciled; disposition line aligned this pass) | Recorded — PR #287 | Contract-DDL evidence recorded |
+| F-47-06 | Yes (design reconciled; disposition line aligned this pass) | Recorded — §6 batch disposition (2026-12-08) | Contract-DDL evidence recorded |
+| F-47-07 | Yes (design reconciled; disposition line aligned this pass) | Recorded — PR #285 | Adapter/security/retention = runtime gate |
+| F-48-01 | No | — | Open |
+| F-48-02 | No | — | Open |
+| F-48-03 | No | — | Open |
+| F-48-04 | No | — | Open |
+| F-48-05 | No | — | Open |
+| F-49-01 | No | — | Open |
+| F-49-02 | No | — | Open; schema-shape approval required |
+| F-49-03 | No | — | Open |
+| F-49-04 | No | — | Open |
+| F-49-05 | No | — | Open |
+| F-50-01 | No | — | Open |
+| F-50-02 | No | — | Open |
+| F-50-03 | No | — | Open; CashDepositLines uniqueness content re-attributed here 2026-12-08 |
+| F-50-04 | No | — | Open |
+| F-50-05 | Release guardrail (PayrollTrackingRecords) | n/a | Guardrail/release exclusion per this register; the TD-50 batch line still says "open" — discrepancy documented, no closure |
+| F-51-01 | No | — | Open |
+| F-51-02 | No | — | Open |
+| F-51-03 | No | — | Open |
+| F-51-04 | No | — | Open; retention decision required |
+| F-51-05 | No | — | Open; TD-10 approval required |
+
+**Counts (2026-12-08):** 25 findings have no recorded disposition and remain fully open (F-41-01..03, F-42-01..03, F-48-01..05, F-49-01..05, F-50-01..04, F-51-01..05). 24 findings carry a recorded design disposition; of those, 10 record SQL Server 2025 contract evidence (F-46-01, F-46-02 partial, F-46-05, F-46-06, F-47-01, F-47-02, F-47-03, F-47-05, F-47-06, F-47-07) and 14 remain design-only (F-43-01..03, F-44-01..03, F-45-01..05, F-46-03, F-46-04, F-47-04). F-50-05 is a release guardrail. 25 + 24 + 1 = 50.
+
+**Corrections recorded in this pass (owner-approved, 2026-12-08):** (a) the F-50-05/CashDepositLines mislabel in this ledger and in TD-53 was corrected by re-attribution to F-50-03, and the "row/aggregate amount rules" element was dropped as undefined in TD-41–TD-51; (b) stale `**Status:**` lines in TD-43, TD-44, TD-45, TD-46 and TD-47 were updated to match the dispositions already recorded in those files; (c) stale per-finding "SQL evidence pending" lines in TD-46 (F-46-05) and TD-47 (F-47-05/06/07) were aligned with the batch-section evidence already recorded in the same files; (d) a finding-level disposition was added for F-46-06 from its existing §5/§6 evidence; (e) TD-53 rows F-43-01 and F-46-01 were marked superseded by the later recorded dispositions. No finding was closed, no schema shape changed and no business rule changed by this pass.
 
 ## 3. Cross-cutting closure workstreams
 
 The 50 findings should be closed through a small number of reviewable workstreams, with one PR open at a time:
 
-1. **FK and tuple decision package:** finalize the Central/Branch local FK matrix, composite alternate keys, typed source mappings, Branch correlation rules and actor identity disposition. TD-53 proposes a disposition for all 28 workstream-A findings. Obtain owner approval for any schema-shape proposal—especially F-46-05, F-49-02, F-48-02 and F-50-03—before updating physical specs.
+1. **FK and tuple decision package:** finalize the Central/Branch local FK matrix, composite alternate keys, typed source mappings, Branch correlation rules and actor identity disposition. TD-53 proposes a disposition for 27 of the 31 workstream-A findings (the four cross-listed IDs F-45-02/F-45-04/F-47-06/F-47-07 are covered where they are listed, and source F-50-05 is a release guardrail outside this workstream). Obtain owner approval for any schema-shape proposal—especially F-46-05, F-49-02, F-48-02 and F-50-03—before updating physical specs.
 2. **Payload contract package:** finalize serialization, schema versions, size limits, ISJSON and compatibility rules for Product, Procurement, Online, Loyalty and Sync payloads.
 3. **CHECK/registry package:** assign deterministic names, reconcile TD-34 where applicable, update TD-36/TD-37 and extend Architecture.Tests to compare exact predicates and code values.
 4. **Lifecycle/retention package:** close bootstrap, return valuation, task cardinality, lease/recovery, retention/purge/quarantine and release-exclusion decisions.
@@ -134,7 +196,7 @@ The 50 findings should be closed through a small number of reviewable workstream
 
 ## 4. EF Core readiness gate
 
-**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 50 findings are unresolved and SQL Server 2025 evidence plus whole-package owner sign-off are still missing.
+**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, but the 2026-12-08 status recount (§2.E) shows 25 findings with no recorded disposition, 14 with design-level dispositions lacking SQL Server 2025 evidence, 10 with recorded SQL Server 2025 contract evidence (contract DDL only) and 1 release guardrail; whole-package owner sign-off is still missing.
 
 Start EF Core only after:
 - All schema-shape findings have an approved decision and the physical source documents are updated.
@@ -149,14 +211,14 @@ Then proceed in a separate implementation sequence: shared primitives/convention
 
 - Inventory source crosswalk: **227/227 complete**.
 - Detailed table specifications: **226/226 accounted for**; PayrollTrackingRecords remains a nonphysical placeholder.
-- Consolidated findings: **50 open** (global figure predating the Payments evidence PRs; see the Payments note below).
+- Consolidated findings: **50 total — none formally closed**; per-finding recorded states are in §2.E (25 open with no disposition, 14 design-disposition recorded with evidence pending, 10 with SQL Server 2025 contract evidence, 1 release guardrail).
 - SQL Server 2025 physical execution evidence: **not yet complete**.
 - Final Central/Branch physical sign-off: **not yet granted**.
 - EF Core/DbContext/migrations: **blocked pending closure gate**.
 
 ### Payments/Refunds scope closure note (2026-12-08)
 
-Within the Payments/Refunds scope (TD-47) there is **no remaining open design gap**: F-47-01 through F-47-07 each carry a recorded physical decision and, where a physical constraint exists, SQL Server 2025 contract evidence. The **50 open** global figure above must be recounted across all eleven batches at final sign-off rather than adjusted here, because several non-Payments findings were also closed in earlier PRs.
+Within the Payments/Refunds scope (TD-47) there is **no remaining open design gap**: F-47-01 through F-47-07 each carry a recorded physical decision and, where a physical constraint exists, SQL Server 2025 contract evidence. The global figure was recounted across all eleven batches on 2026-12-08 and is recorded per finding in §2.E; that recount records states and does not close any finding — final closure still requires the SQL Server 2025 evidence gate and whole-package owner sign-off.
 
 Three same-class documentation contradictions were found in this pass and corrected with the owner's approval, aligning them to the dominant correlation-without-FK rule already enforced by TD-21 §5.5, TD-32G §12.1/§18.1, TD-13 and the `Branch_Actor_Fields_Are_Correlation_Identity_Without_Local_Employee_Fk` test:
 
