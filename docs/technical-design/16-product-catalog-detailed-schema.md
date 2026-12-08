@@ -67,7 +67,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - PK clustered on ProductCategoryId.
 - Unique index on CategoryCode using the approved case-insensitive/accent-sensitive comparison collation; preserve the original stored text exactly. See TD-32B §10.
 - FK ParentCategoryId → ProductCategories; restrict delete.
-- Check DisplayOrder >= 0 and ParentCategoryId <> ProductCategoryId.
+- Named CHECKs `CK_ProductCategories_DisplayOrder_NonNegative` (`DisplayOrder >= 0`) and `CK_ProductCategories_DifferentParent` (`ParentCategoryId <> ProductCategoryId`); exact predicates in TD-32B §16.
 - Prevent category cycles in the application/domain validation; a simple self-FK alone cannot prevent deeper cycles.
 - Deactivate categories; do not delete categories used by products or historical transactions.
 
@@ -151,7 +151,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Unique ProductId + BranchId + EffectiveFromUtc.
 - Named CHECK `CK_ProductBranchAvailability_AvailabilityStatus_Code`: `AvailabilityStatus IN (1,2)`.
 - FKs to Products and Central org.Branches; restrict delete.
-- Check EffectiveToUtc is null or later than EffectiveFromUtc.
+- Named CHECK `CK_ProductBranchAvailability_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`); exact predicate in TD-32B §16.
 - A filtered unique index or equivalent temporal validation must prevent overlapping active effective periods for the same ProductId + BranchId.
 - Branch receives the approved versioned projection and cannot change availability.
 
@@ -202,7 +202,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Unique ProductId + UnitCode.
 - Unique alternate key on (ProductId, ProductUnitId), retained alongside the ProductUnitId PK, so dependent composite FKs prove the unit belongs to the referenced product.
 - Unique filtered index on ProductId where IsInventoryBaseUnit = 1; domain validation ensures at least one base unit before product activation. The base unit of an active product cannot be deactivated; replace it only through a controlled unit/conversion change.
-- Check QuantityPrecision between 0 and 3.
+- Named CHECK `CK_ProductUnits_QuantityPrecision_Valid` (`QuantityPrecision BETWEEN 0 AND 3`); exact predicate in TD-32B §16.
 - Check open-pack/weight flags are compatible with the selected unit configuration; exact allowed combinations are validated in the domain model.
 - Product unit prices are not stored here; Pricing owns price history per ProductId + ProductUnitId.
 - Fractional quantities are accepted only where the unit configuration permits them.
@@ -293,6 +293,8 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Unique AttributeCode.
 - Unique ProductId + ProductAttributeDefinitionId.
 - CHECK ValueType IN (1,2,3,4); Application validation also requires ProductAttributes.ValueType to equal the referenced ProductAttributeDefinitions.ValueType.
+- Named CHECKs `CK_ProductAttributeDefinitions_DisplayOrder_NonNegative` (`DisplayOrder >= 0`) and `CK_ProductAttributes_DisplayOrder_NonNegative` (`DisplayOrder >= 0`); exact predicates in TD-32B §16.
+- Named CHECK `CK_ProductAttributes_ValueGroup_ExactlyOne` enforces that exactly one logical typed value group is populated (exact predicate in TD-32B §16 / TD-32K §4).
 - Check that exactly one logical typed value group is populated: the pair (TextValueAr, TextValueEn), NumberValue, BooleanValue or DateValue. For Text, both language columns are populated together; the other three groups remain null.
 - Application validation additionally confirms that the populated logical group matches the referenced definition ValueType; SQL CHECK cannot inspect another row.
 - A definition with ProductCategoryId = null is global and is available to products in every category.
@@ -327,7 +329,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 
 **Constraints and indexes**
 - Named CHECK `CK_ProductMedia_MediaType_Code`: `MediaType IN (1)`.
-- CHECK `SizeBytes > 0`; `Sha256Hash` is fixed at 32 bytes by `binary(32)`.
+- Named CHECK `CK_ProductMedia_SizeBytes_Positive` (`SizeBytes > 0`); exact predicate in TD-32B §16. `Sha256Hash` is fixed at 32 bytes by `binary(32)`.
 - Application upload validation verifies the actual file signature/content against the approved image MIME allowlist; do not trust the client-supplied ContentType or filename extension.
 - FK Product; restrict delete.
 - Unique filtered index on ProductId where IsPrimary = 1 and IsActive = 1.
@@ -390,7 +392,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 - Named CHECK `CK_ProductRequestDecisions_Decision_Code`: `Decision IN (1,2,3)` on the Central decision table.
 - Named CHECKs on `ProductRequestLines.ProposedAdditionalInfo`: `CK_ProductRequestLines_ProposedAdditionalInfo_Json` (`ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1`) and `CK_ProductRequestLines_ProposedAdditionalInfo_Size` (`ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384`); exact contract in TD-32B §15.
 - Product requests and decisions are audited.
-- Required localized pairs are NOT NULL. Every optional localized pair has a CHECK constraint requiring both columns to be NULL or both to be NOT NULL; whitespace-only validation remains in Domain.
+- Required localized pairs are NOT NULL. Every optional localized pair has a CHECK constraint requiring both columns to be NULL or both to be NOT NULL; whitespace-only validation remains in Domain. Deterministic names and exact predicates for every optional localized pair (descriptions, unit labels, text attribute values, media alt text and ProductRequestLines proposal fields) are declared in TD-32B §16.
 - Column names, lengths and nullability for bilingual fields must match TD-32K identically in Central and Branch projections.
 
 ## 4. Pricing and supplier boundaries

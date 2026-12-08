@@ -82,6 +82,8 @@ The named code checks and TD-32B §13 conversion/component checks are separately
 
 **Required decision/reconciliation:** assign stable names following TD-26 §2, record exact predicates and owning database copies, and add every named rule to TD-36/TD-37. Confirm which constraints apply to Central only and which must also exist on Branch projections. Do not treat Application validation as a replacement for row-local CHECK enforcement where TD-26 requires a database CHECK.
 
+**Disposition — design reconciled (2026-12-08):** 17 deterministic names are assigned per TD-26 §2 in TD-32B §16 — eight row-local CHECKs in §16.1 (`CK_ProductCategories_DisplayOrder_NonNegative`, `CK_ProductCategories_DifferentParent`, `CK_ProductBranchAvailability_EffectivePeriod_Valid`, `CK_ProductUnits_QuantityPrecision_Valid`, `CK_ProductAttributeDefinitions_DisplayOrder_NonNegative`, `CK_ProductAttributes_DisplayOrder_NonNegative`, `CK_ProductAttributes_ValueGroup_ExactlyOne`, `CK_ProductMedia_SizeBytes_Positive`) and nine localized-pair CHECKs in §16.2 (descriptions, unit labels, media alt text and the three ProductRequestLines proposal pairs), each with its exact predicate and owning database copies (Central + Branch projection for master tables; Branch-origin request copy + Central review copy for ProductRequestLines). TD-16 §§3.1/3.4/3.6/3.9/3.10/3.11 and TD-32K §8 now cite the names, and all 17 are indexed in TD-36 §14 and TD-37. `CK_ProductAttributes_ValueGroup_ExactlyOne` uses the four-disjunct typed-value-group predicate and also enforces the bilingual text pair, so no separate pair CHECK exists for it. Category-cycle prevention, effective-period overlap, exactly-one-base-unit activation and definition-ValueType matching remain Application/transaction contracts because a row-local CHECK cannot inspect another row. SQL Server 2025 positive/negative tests remain pending; no column, table, DDL or migration is introduced.
+
 ### F-42-03 — ProductRequestLines.ProposedAdditionalInfo has no explicit structured-payload contract
 
 **Severity:** Medium — payload validation and compatibility ambiguity.
@@ -105,7 +107,7 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 - TD-13 Product Catalog source crosswalk: **15/15 located**.
 - Central/Branch ownership and bilingual mapping: **documented at source level; projection runtime proof pending**.
-- F-42-01 and F-42-02: **open**. F-42-03: **design reconciled 2026-12-08** (payload contract; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-42-01: **open**. F-42-02 and F-42-03: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Suppliers and Procurement using TD-13 §3.3, TD-14 §4, TD-17 and TD-32C. Findings must be recorded before any physical mapping is changed.
