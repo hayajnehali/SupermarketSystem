@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #243 merge (`25de888762416d000b88d355a95f0b6129d534fc`)  
 **Scope:** TD-13 §3.5 Pricing/Promotions/Coupons inventory; TD-14 §6 relationships; TD-19 logical specifications; TD-32F physical, quota, code and delete-behavior supplements.  
-**Status:** Inventory/source crosswalk and targeted integrity review completed; findings remain open. Not final schema approval.
+**Status:** Inventory/source crosswalk and targeted integrity review completed; all five findings (F-45-01..05) carry recorded design dispositions (2026-12-05); SQL Server 2025 evidence remains pending. Not final schema approval.
 
 ## 1. Audit method and limits
 

@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #244 merge (`7e4c1468a7769a6d0982fe9c9b628a259a77b290`)  
 **Scope:** TD-13 §3.6 POS/Sales/Cash Drawers; TD-14 §7 relationships; TD-20 logical specifications; TD-32G Branch physical decisions and FK/delete audit.  
-**Status:** Source crosswalk completed and two inventory/relationship omissions reconciled in this branch; additional physical-integrity findings remain open. Not final schema approval.
+**Status:** Source crosswalk completed and two inventory/relationship omissions reconciled; all six findings (F-46-01..06) carry recorded dispositions. SQL Server 2025 evidence is recorded for F-46-01/02/05/06; F-46-03 and F-46-04 evidence remains pending. Not final schema approval.
 
 ## 1. Audit method and limits
 
@@ -119,7 +119,7 @@ Before reconciliation, TD-20 §5.6 gave SalesInvoiceBatchIssues separate SalesIn
 
 **Central synchronized-history parity:** TD-32G §19 now defines Central-local composite FKs scoped by `SourceBranchId` for all five product/unit and original-line relationships. The required keys are `(SourceBranchId, SourceRecordId, ProductId, ProductUnitId)` on Central `inventory.InventoryBatches` (TD-32L §3.1), `(SourceBranchId, SourceRecordId, ProductId, ProductUnitId)` on Central `sales.SalesInvoiceLines`, `(SourceBranchId, SourceRecordId, SalesInvoiceLineId)` on Central `sales.SalesInvoiceBatchIssues`, and `(SourceBranchId, SourceRecordId, OriginalSalesInvoiceLineId)` on Central `sales.SalesReturnLines`. Central retains original Branch GUIDs and never creates cross-database FKs or substitutes Central-generated projection IDs.
 
-**Disposition — design reconciled; owner approval recorded (2026-12-05):** the three helper columns and all Branch/Central composite keys are incorporated in TD-20, TD-32G, TD-32L and TD-14. No cross-database FK is introduced. SQL Server 2025 positive/negative composite-FK, wrong-product/unit, wrong-source-line, wrong-Branch and NO ACTION tests remain pending; no runtime EF Core/DDL/migration implementation is claimed.
+**Disposition — design reconciled; owner approval recorded (2026-12-05):** the three helper columns and all Branch/Central composite keys are incorporated in TD-20, TD-32G, TD-32L and TD-14. No cross-database FK is introduced. SQL Server 2025 positive/negative composite-FK, wrong-product/unit, wrong-source-line, wrong-Branch and NO ACTION tests passed in PR #273 (recorded in §5/§6 below; line aligned 2026-12-08); no runtime EF Core/DDL/migration implementation is claimed.
 
 ### F-46-06 — SalePaymentAllocations.PaymentTransactionId needs a Branch-local FK
 
@@ -128,6 +128,8 @@ Before reconciliation, TD-20 §5.6 gave SalesInvoiceBatchIssues separate SalesIn
 TD-20 §5.7 describes PaymentTransactionId as a local Payments transaction GUID. TD-32G §18.2 leaves it outside the enumerated FK matrix, although POS PaymentTransactions are Branch-authoritative in the same database. PaymentMethodId is a separate method-configuration reference; its Branch and Central projection FK parity is now reconciled under TD-47 F-47-01 and TD-32G §18.1–§18.2.
 
 **Required reconciliation:** enumerate a required Branch-local NO ACTION FK from `sales.SalePaymentAllocations.PaymentTransactionId` to `payments.PaymentTransactions(PaymentTransactionId)`. TD-20 §5.7 already marks the column NOT NULL, and TD-21/TD-32H establish Branch PaymentTransactions rows for both cash and independent terminal tenders; therefore no cash NULL exception is valid. Central also stores synchronized POS PaymentTransactions history. Its exact SourceBranchId/source GUID key and Central-local composite FK from synchronized SalePaymentAllocations are now specified in TD-32H §17.1–§17.2 and TD-32G §19 under F-47-02; Central SQL Server 2025 evidence remains pending. PaymentMethodId is reconciled under F-47-01 and must not be reopened here. Provider-account and Central-only configuration identifiers remain correlations; no cross-database FK is introduced.
+
+**Disposition — design reconciled and SQL Server 2025-verified (recorded 2026-12-08):** the required Branch-local NO ACTION FK `SalePaymentAllocations.PaymentTransactionId` → Branch `PaymentTransactions.PaymentTransactionId` is specified in TD-32G; the Branch design was required in PR #272 and validated on SQL Server 2025 in PR #273 (missing-parent rejection, NULL rejection and NO ACTION delete blocking), as already recorded in §5 and §6 below. Central synchronized POS transaction source identity and the composite allocation FK remain specified under F-47-02 with Central SQL Server 2025 evidence pending. PaymentMethodId remains reconciled under F-47-01. No cross-database FK is introduced.
 
 ## 5. Additional evidence gates
 
