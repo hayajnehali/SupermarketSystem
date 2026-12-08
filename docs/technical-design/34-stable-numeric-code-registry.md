@@ -266,8 +266,9 @@ The names and predicates below are specified in the physical-design documents. T
 | Central | `payments.PaymentProviderAccounts.Environment` | `CK_PaymentProviderAccounts_Environment_Code` | `IN (1,2)` | TD-21 / TD-32H |
 | Central | `payments.PaymentAttempts.AttemptStatus` | `CK_PaymentAttempts_AttemptStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
 | Central | `payments.PaymentProviderEvents.ProcessingStatus` | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `IN (1,2,3,4,5)` | TD-21 / TD-32H |
-| Central | `payments.Refunds.SourceType` | `CK_Refunds_SourceType_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
-| Central | `payments.Refunds.RefundStatus` | `CK_Refunds_RefundStatus_Code` | `IN (1,2,3,4,5,6,7)` | TD-21 / TD-32H |
+| Central | `payments.Refunds.SourceType` | `CK_Refunds_SourceType_Code` | `IN (1,3,4)` | TD-21 / TD-32H |
+| Branch POS | `payments.Refunds.SourceType` | `CK_Refunds_SourceType_Code` | `IN (1,3)` | TD-32H; Branch subset |
+| Central and Branch | `payments.Refunds.RefundStatus` | `CK_Refunds_RefundStatus_Code` | `IN (1,2,3,4,5,6,7)` | TD-21 / TD-32H |
 | Branch request origin and Central copy | `payments.RefundMethodExceptionRequests.RequestStatus` | `CK_RefundMethodExceptionRequests_RequestStatus_Code` | `IN (1,2,3)` | TD-21 / TD-32H |
 | Central | `payments.RefundMethodExceptionDecisions.Decision` | `CK_RefundMethodExceptionDecisions_Decision_Code` | `IN (1,2)` | TD-21 / TD-32H |
 | Central | `payments.PaymentReconciliations.ReconciliationStatus` | `CK_PaymentReconciliations_ReconciliationStatus_Code` | `IN (1,2,3,4,5,6)` | TD-21 / TD-32H |
