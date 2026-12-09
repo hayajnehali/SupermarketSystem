@@ -245,8 +245,16 @@ All Product Catalog foreign keys listed below use SQL Server `ON DELETE NO ACTIO
 | org.Branches | catalog.ProductRequests | SourceBranchId | Central received copy only | NO ACTION |
 | org.Employees | catalog.ProductRequests | RequestedByEmployeeId, where the Central received-copy FK is configured | Central received copy only | NO ACTION |
 | catalog.ProductCategories | catalog.ProductRequestLines | ProposedCategoryId (nullable proposal reference) | Central received copy only | NO ACTION |
+| auth.Users | catalog.ProductCategories | CreatedByUserId, UpdatedByUserId | Central only | NO ACTION |
+| auth.Users | catalog.Products | CreatedByUserId, UpdatedByUserId, DeactivatedByUserId | Central only | NO ACTION |
+| auth.Users | catalog.ProductBranchAvailability | UpdatedByUserId | Central only | NO ACTION |
+| auth.Users | catalog.ProductBarcodes | CreatedByUserId | Central only | NO ACTION |
+| auth.Users | catalog.ProductMedia | CreatedByUserId | Central only | NO ACTION |
+| auth.Users | catalog.ProductRequestDecisions | DecidedByUserId | Central only | NO ACTION |
 
 The ProductRequests Branch-origin row retains Central Branch/Employee/Category identifiers as correlation or proposal GUIDs; they are not cross-database FKs. The Central received copy may enforce its local Branch, Employee and proposed-category references as specified by TD-14. All relationships remain local to their owning database.
+
+Catalog actor fields (`CreatedByUserId`, `UpdatedByUserId`, `DeactivatedByUserId`, `DecidedByUserId`) are Central-local NO ACTION FKs to `auth.Users(UserId)` on the authoritative Central rows. Branch read-only catalogue projections carry the originating Central actor GUID as correlation data with no local FK, because Branch has no local Identity store (F-42-01, owner-approved 2026-12-09). This physical-design clarification does not authorize EF mappings, DbContexts, DDL or migrations.
 
 Referenced catalogue masters are deactivated or versioned, not physically deleted. Historical barcode, unit, attribute, media and request evidence must remain readable. No cascade path is introduced across Central/Branch boundaries. This is a physical-design clarification only; it does not authorize EF mappings, DbContexts, DDL or migrations.
 

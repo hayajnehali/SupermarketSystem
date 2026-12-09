@@ -517,6 +517,10 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | Reason | nvarchar(500) | Yes | Required for adjustment/reversal exception |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints**
+- Central authoritative rows: local NO ACTION FK `LoyaltyAccountId` → `crm.LoyaltyAccounts.LoyaltyAccountId` (F-49-01). A Branch durable pending event keeps its Central account GUID as correlation data validated atomically at Central posting; Branch has no local loyalty account store.
+- Closed `SourceType` map (numeric codes per TD-34 `LoyaltySourceType`): `POSInvoice=1` → Branch `sales.SalesInvoices`/`sales.SalesInvoiceLines` and their Central synchronized history; `OnlineOrder=2` → Central `online.Orders`/`online.OrderLines`; `SalesReturn=3` → Branch `sales.SalesReturns` and its Central synchronized copy; `Expiry=4` and `CentralAdjustment=5` are internal events with no external source row. `SourceTransactionId` is a typed correlation validated atomically in the posting transaction — no universal polymorphic FK, no typed FK column and no new column (F-49-01, owner-approved 2026-12-09).
+
 ### 7.4 `crm.LoyaltyPointLots` and `LoyaltyPointLotAllocations` — Central
 
 **`LoyaltyPointLots`**
@@ -576,6 +580,10 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | ClosedAtUtc | datetime2(3) | Yes | UTC |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints**
+- Composite FK `(RelatedOrderId, CustomerId)` → `online.Orders(OrderId, CustomerId)` when `RelatedOrderId` is populated: the referenced order belongs to the same customer; `CustomerId` keeps its plain FK → `crm.Customers` (F-49-03, owner-approved 2026-12-09).
+- `CreatedByUserId` is a Central-local NO ACTION FK → `auth.Users(UserId)` (F-49-04).
+
 ### 8.2 `crm.ComplaintAssignments` and `ComplaintActions` — Central
 
 **`ComplaintAssignments`**
@@ -608,7 +616,10 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 - ComplaintNumber unique.
 - Complaint → Assignments and Actions are 1:N.
 - Current responsible employee is the latest active assignment; assignment history remains preserved.
-- Named row-local CHECK `CK_ComplaintAssignments_UnassignedAfterAssigned` (`UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc`); exact predicate in TD-32I §16. One-active-employee rules remain transaction contracts.
+- Named row-local CHECK `CK_ComplaintAssignments_UnassignedAfterAssigned` (`UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc`); exact predicate in TD-32I §16.
+- At most one active assignment per complaint is database-enforced by filtered unique index `UNIQUE (CustomerComplaintId) WHERE UnassignedAtUtc IS NULL` on `ComplaintAssignments` (F-49-03, owner-approved 2026-12-09); a reassignment closes the previous row first in the same transaction.
+- Alternate key `ComplaintAssignments (ComplaintAssignmentId, CustomerComplaintId)` and composite FK from `ComplaintActions (ComplaintAssignmentId, CustomerComplaintId)` prove the optional assignment belongs to the same complaint (F-49-03).
+- `ComplaintAssignments.AssignedEmployeeId` is a Central-local NO ACTION FK → `org.Employees(EmployeeId)`; `AssignedByUserId` and `ComplaintActions.ActorUserId` are Central-local NO ACTION FKs → `auth.Users(UserId)` (F-49-04).
 - Complaint management is Central-only; Branch employees cannot browse customer profiles or complaints.
 
 ## 9. Picking and order preparation
@@ -800,6 +811,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 
 **Constraints and indexes**
 - Local FK to FailedDeliveryReturnLines; index (FailedDeliveryReturnLineId, InspectedAtUtc).
+- Optional Branch-local NO ACTION FKs when populated: `InventoryMovementId` → `inventory.InventoryMovements.InventoryMovementId` and `InventoryQuarantineId` → `inventory.InventoryQuarantines.InventoryQuarantineId` (exact Branch PK targets per TD-18; F-48-01, owner-approved 2026-12-09). No Central synchronized copy of this table exists; any future copy must reference only same-database Central projections by `(SourceBranchId, SourceRecordId)` and never a cross-database FK.
 - This table has no inspected-quantity column, so the F-48-04 inspected-quantity predicate does not apply here. The similarly named POS predicate `sales.SalesReturnInspections.InspectedQuantity > 0` is already covered by `CK_SalesReturnInspections_InspectedQuantity_Positive` (TD-32G §20). Full returned-quantity inspection coverage is a cross-row transaction contract, not a row-local CHECK (TD-32I §17).
 
 **Rules**

@@ -353,6 +353,13 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `fulfillment.PickupNonCollectionCases.OrderId` | `online.Orders.OrderId` | Required, UNIQUE | NO ACTION |
 | `fulfillment.PickupNonCollectionCases.PickupRetentionPolicyId` | `fulfillment.PickupRetentionPolicies.PickupRetentionPolicyId` | Required | NO ACTION |
 | `fulfillment.PickupNonCollectionDecisions.PickupNonCollectionCaseId` | `fulfillment.PickupNonCollectionCases.PickupNonCollectionCaseId` | Required | NO ACTION |
+| `crm.LoyaltyPointTransactions.LoyaltyAccountId` | `crm.LoyaltyAccounts.LoyaltyAccountId` | Required on authoritative Central rows; the Branch durable pending event keeps the Central account GUID as correlation validated at posting (F-49-01) | NO ACTION |
+| `crm.CustomerComplaints (RelatedOrderId, CustomerId)` | `online.Orders (OrderId, CustomerId)` | Composite; optional, populated only when `RelatedOrderId` is set — proves the referenced order belongs to the same customer (F-49-03) | NO ACTION |
+| `crm.ComplaintActions (ComplaintAssignmentId, CustomerComplaintId)` | `crm.ComplaintAssignments (ComplaintAssignmentId, CustomerComplaintId)` | Composite; optional — proves the assignment belongs to the same complaint (F-49-03) | NO ACTION |
+| `crm.LoyaltyProgramRules.ApprovedByUserId`, `crm.CustomerDuplicateResolutions.DecidedByUserId`, `crm.CustomerComplaints.CreatedByUserId`, `crm.ComplaintAssignments.AssignedByUserId`, `crm.ComplaintActions.ActorUserId` | `auth.Users.UserId` | Required typed Central actor FKs (F-49-04) | NO ACTION |
+| `crm.ComplaintAssignments.AssignedEmployeeId` | `org.Employees.EmployeeId` | Required (F-49-03/F-49-04) | NO ACTION |
+
+At most one active `ComplaintAssignments` row per complaint is enforced by filtered unique index `UNIQUE (CustomerComplaintId) WHERE UnassignedAtUtc IS NULL` (F-49-03, owner-approved 2026-12-09).
 
 ### 8.4 Branch-local fulfillment execution relationships
 
@@ -365,6 +372,8 @@ The Branch database stores operational facts only. Central task, order, order-li
 | `fulfillment.FailedDeliveryReturns.DeliveryAttemptId` | `fulfillment.DeliveryAttempts.DeliveryAttemptId` | Required, UNIQUE | NO ACTION |
 | `fulfillment.FailedDeliveryReturnLines.FailedDeliveryReturnId` | `fulfillment.FailedDeliveryReturns.FailedDeliveryReturnId` | Required | NO ACTION |
 | `fulfillment.DeliveryReturnInspections.FailedDeliveryReturnLineId` | `fulfillment.FailedDeliveryReturnLines.FailedDeliveryReturnLineId` | Required | NO ACTION |
+| `fulfillment.DeliveryReturnInspections.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional Branch-local FK when goods return to sellable stock; exact Branch PK target (F-48-01) | NO ACTION |
+| `fulfillment.DeliveryReturnInspections.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Optional Branch-local FK when goods are isolated; exact Branch PK target (F-48-01) | NO ACTION |
 
 The Central synchronized copies of Branch-origin facts use local FKs only for their explicitly persisted same-database parent/child relationships. They do not point back to Branch rows. The Branch `PickingSessions.FulfillmentTaskId/OrderId`, `PickingLines.OrderLineId`, `DeliveryAttempts.OrderId/DeliveryAssignmentId`, `PickupHandovers.FulfillmentTaskId/OrderId`, `FailedDeliveryReturnLines.OrderLineId`, and delivery dispute attempt identifiers are Central correlation GUIDs, not cross-database FKs.
 
@@ -372,12 +381,12 @@ The Central synchronized copies of Branch-origin facts use local FKs only for th
 
 The source specifications do not authorize inferring the following FKs from column names alone; they remain actor references, correlation GUIDs or logical invariants until the final row-by-row package audit establishes the exact local target and key:
 
-- Generic actor/employee/user identifiers such as CreatedByUserId, DecidedByUserId, AssignedByUserId, AssignedEmployeeId, PickedByEmployeeId, RecordedByEmployeeId, and other audit actor fields, except the explicit Central FK relationships separately listed in TD-14/TD-32A/TD-32D.
+- Generic actor/employee/user identifiers such as CreatedByUserId, DecidedByUserId, AssignedByUserId, AssignedEmployeeId, PickedByEmployeeId, RecordedByEmployeeId, and other audit actor fields, except the explicit Central FK relationships separately listed in TD-14/TD-32A/TD-32D and the enumerated Central CRM/Loyalty actor FKs now defined in §8.3 (F-49-03/F-49-04).
 - Branch-side Central OrderId, OrderLineId, FulfillmentTaskId, DeliveryAssignmentId, customer and product identifiers; these are projection/correlation values, never cross-database FKs.
 - Central `fulfillment.DeliveryDisputes.DeliveryAttemptId`, which identifies the Branch execution attempt.
-- `crm.LoyaltyPointTransactions.LoyaltyAccountId` and `SourceTransactionId` as currently described in TD-22: the account identifier on a Branch-origin pending event is a Central correlation GUID; the Central authoritative transaction must resolve it to its Central account. A same-database Central FK for the authoritative row requires explicit physical mapping in the final row-level pass.
-- `fulfillment.DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` pending confirmation of the exact local composite key/ownership contract in the Inventory physical documents.
-- Composite same-Branch / same-order / same-city-area tuple parity, including whether any single-column FK must be replaced by a composite FK, remains subject to the final row-by-row audit. This section does not invent composite constraints.
+- Composite same-Branch / same-order / same-city-area tuple parity for the remaining online/fulfillment rows (F-48-02/F-48-03) remains subject to the final row-by-row audit; the customer/complaint and complaint-assignment tuples are resolved in §8.3 (F-49-03).
+
+Resolved on 2026-12-09 and removed from this unresolved list: `crm.LoyaltyPointTransactions.LoyaltyAccountId` now has an explicit Central-local NO ACTION FK to `crm.LoyaltyAccounts` with the closed `SourceType` map recorded in TD-22 §7.3 and TD-14 §9 (F-49-01); `fulfillment.DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` now have optional Branch-local NO ACTION FKs to the exact Branch inventory PKs in §8.4 (F-48-01). `SourceTransactionId` remains a typed correlation validated atomically in the posting transaction — no universal polymorphic FK.
 
 ### 8.6 Retention and implementation boundary
 

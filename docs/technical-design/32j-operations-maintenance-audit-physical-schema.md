@@ -226,10 +226,11 @@ This section enumerates only same-database FKs explicitly supported by TD-23, TD
 | `operations.ExpenseApprovals.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Central-local approval to Central request copy | NO ACTION |
 | `operations.ExpenseExecutions.ExpenseRequestId` | `operations.ExpenseRequests.ExpenseRequestId` | Branch execution to Branch request; Central synchronized projection to Central request copy | NO ACTION |
 | `operations.ExpenseExecutions.ApprovedExpenseApprovalId` | `operations.ExpenseApprovals.ExpenseApprovalId` | Central synchronized execution projection only; Branch execution stores Central approval GUID as correlation | NO ACTION |
+| `operations.ExpenseExecutions (ApprovedExpenseApprovalId, ExpenseRequestId)` | `operations.ExpenseApprovals (ExpenseApprovalId, ExpenseRequestId)` | Central synchronized execution projection only; composite FK proves the approval belongs to the executed request (F-50-01) | NO ACTION |
 | `operations.CashDeposits.SourceBranchId` | `org.Branches.BranchId` | Central-local | NO ACTION |
 | `operations.CashDepositLines.CashDepositId` | `operations.CashDeposits.CashDepositId` | Central-local | NO ACTION |
 
-`ExpenseCategoryId` on Branch-originated requests is a Central category correlation GUID, not a Branch FK; the Central synchronized request copy has a local FK to ExpenseCategories. Likewise, SourceBranchId on the Branch request is local branch context, while the Central synchronized request copy has a local FK to org.Branches. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs.
+`ExpenseCategoryId` on Branch-originated requests is a Central category correlation GUID, not a Branch FK; the Central synchronized request copy has a local FK to ExpenseCategories. Likewise, SourceBranchId on the Branch request is local branch context, while the Central synchronized request copy has a local FK to org.Branches. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs. `ExpenseApprovals` exposes alternate key `(ExpenseApprovalId, ExpenseRequestId)` on existing columns (owner-approved 2026-12-09, F-50-01) so the composite execution FK cannot attach an approval evaluated for another request.
 
 ### 13.2 Maintenance relationships
 
@@ -237,14 +238,16 @@ This section enumerates only same-database FKs explicitly supported by TD-23, TD
 |---|---|---|---|
 | `maintenance.MaintainableAssets.BranchId` | `org.Branches.BranchId` | Central-local asset master | NO ACTION |
 | `maintenance.MaintenanceRequests.BranchId` | `org.Branches.BranchId` | Central synchronized request copy only; Branch origin retains its local branch context | NO ACTION |
-| `maintenance.MaintenanceRequests.MaintainableAssetId` | `maintenance.MaintainableAssets.MaintainableAssetId` | Local FK only when the asset projection/master is persisted in the same database; optional for unregistered equipment | NO ACTION |
+| `maintenance.MaintenanceRequests.MaintainableAssetId` | `maintenance.MaintainableAssets.MaintainableAssetId` | Branch-local projection (approved) and Central-local copy when persisted in the same database; optional for unregistered equipment (F-50-02 explicit Branch mapping) | NO ACTION |
+| `maintenance.MaintenanceRequests (BranchId, MaintainableAssetId)` | `maintenance.MaintainableAssets (BranchId, MaintainableAssetId)` | Branch-local projection and Central-local copy; alternate key on MaintainableAssets proves same-Branch asset ownership (F-50-02) | NO ACTION |
 | `maintenance.MaintenanceAssignments.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local | NO ACTION |
 | `maintenance.MaintenanceWorkLogs.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Central-local work-log authority | NO ACTION |
 | `maintenance.MaintenanceWorkLogs.MaintenanceAssignmentId` | `maintenance.MaintenanceAssignments.MaintenanceAssignmentId` | Central-local | NO ACTION |
+| `maintenance.MaintenanceWorkLogs (MaintenanceRequestId, MaintenanceAssignmentId)` | `maintenance.MaintenanceAssignments (MaintenanceRequestId, MaintenanceAssignmentId)` | Central-local; alternate key on MaintenanceAssignments proves the assignment belongs to the same request (F-50-02) | NO ACTION |
 | `maintenance.MaintenanceDocuments.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Local to the database owning the corresponding request/document metadata copy | NO ACTION |
 | `maintenance.MaintenanceRequestEvents.MaintenanceRequestId` | `maintenance.MaintenanceRequests.MaintenanceRequestId` | Local to the database owning the corresponding request/event copy | NO ACTION |
 
-Branch request IDs and Branch-originated confirmation evidence are synchronized by stable GUID identity. Central work-log and request copies use only local parent relationships; they do not reference Branch rows through SQL. The exact Branch-side MaintenanceWorkLogs column subset and whether MaintainableAssetId is a physical FK in each projection remain subject to the final Central/Branch projection-key audit.
+Branch request IDs and Branch-originated confirmation evidence are synchronized by stable GUID identity. Central work-log and request copies use only local parent relationships; they do not reference Branch rows through SQL. The Branch-side MaintenanceWorkLogs column subset remains subject to the final Central/Branch projection-key audit. Both alternate keys of F-50-02 (`MaintainableAssets(MaintainableAssetId, BranchId)` and `MaintenanceAssignments(MaintenanceAssignmentId, MaintenanceRequestId)`) use existing columns only (owner-approved 2026-12-09); no helper column is added.
 
 ### 13.3 Alerts relationships
 
@@ -257,7 +260,7 @@ Branch request IDs and Branch-originated confirmation evidence are synchronized 
 | `alerts.AlertAcknowledgements.AlertRecipientId` | `alerts.AlertRecipients.AlertRecipientId` | Required, UNIQUE (at most one acknowledgement per recipient) | NO ACTION |
 | `alerts.AlertActions.AlertAcknowledgementId` | `alerts.AlertAcknowledgements.AlertAcknowledgementId` | Required | NO ACTION |
 
-EmployeeId, AssignedRoleCode and actor identifiers in alert rows remain identity/routing references; no additional Employee/User FK is inferred from those columns. SourceEntityId and CorrelationId are polymorphic/correlation identifiers, not universal FKs.
+EmployeeId, AssignedRoleCode and actor identifiers in alert rows remain identity/routing references; no additional Employee/User FK is inferred from those columns except the typed Central actor fields enumerated in §13.7 (F-50-04): `AlertDefinitions.CreatedByUserId` → `auth.Users`, `AlertRecipients.EmployeeId` → `org.Employees`, `AlertAcknowledgements.AcknowledgedByUserId` → `auth.Users` and `AlertActions.RecordedByUserId` → `auth.Users`, all Central-local NO ACTION. SourceEntityId and CorrelationId are polymorphic/correlation identifiers, not universal FKs.
 
 ### 13.4 Audit, security and reporting relationships
 
@@ -266,7 +269,7 @@ EmployeeId, AssignedRoleCode and actor identifiers in alert rows remain identity
 | `audit.AuditChangeDetails.AuditEntryId` | `audit.AuditEntries.AuditEntryId` | Local to Central or Branch AuditEntries copy | NO ACTION |
 | `audit.SecurityEventReviews.SecurityEventId` | `audit.SecurityEvents.SecurityEventId` | Central-local review of the Central synchronized event | NO ACTION |
 
-No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or DeviceId; ActorType supports Employee, Customer, Service and System identities and the target entity is polymorphic. SecurityEvents.ActorUserId, DeviceId and BranchId remain source/correlation identifiers unless a separately approved same-database relationship is explicitly defined. ReportRunRecords are standalone execution history and protected-output metadata; no source-report FK is inferred.
+No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or DeviceId; ActorType supports Employee, Customer, Service and System identities and the target entity is polymorphic. `SecurityEventReviews.ReviewedByUserId` (Central reviewer) and `ReportRunRecords.RequestedByUserId` (Central user) are typed Central actors with Central-local NO ACTION FKs to `auth.Users` (F-50-04); `SecurityEvents.ActorUserId` (employee/customer/service identity), DeviceId and BranchId remain source/correlation identifiers with no FK. ReportRunRecords source-report references remain un-inferred.
 
 ### 13.5 Explicit cross-database and unresolved boundaries
 
@@ -282,3 +285,30 @@ No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or Devi
 Expense approvals/executions/documents, cash deposits, maintenance requests/assignments/work logs/events, alert events/delivery attempts/acknowledgements/actions, audit changes and security events/reviews are retained as financial, operational or security history. Corrections use new revisions, compensating entries or append-only review/action records; ordinary workflows do not physically delete history. NO ACTION is the database safeguard and does not replace authorization, append-only permissions, idempotency, transaction boundaries or controlled archival.
 
 This closes only the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronized projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+
+### 13.7 Central actor/employee per-field FK disposition — 2026-12-09
+
+F-50-04 requires an explicit per-field disposition instead of the blanket no-inference rule. The policy (owner-approved 2026-12-09): a typed Central `UserId` labelled Central actor/reviewer/user gets a Central-local NO ACTION FK to `auth.Users(UserId)`; a typed Central `EmployeeId` gets a Central-local NO ACTION FK to `org.Employees(EmployeeId)`; multi-namespace or Branch-origin actor values remain typed correlations with no FK; generic polymorphic audit actor IDs stay polymorphic. Branch rows never create FKs to Central identity tables — Branch-origin actor values are validated through the session/snapshot context.
+
+| Field | Actor namespace | Disposition |
+|---|---|---|
+| `operations.ExpenseApprovals.DecidedByUserId` | Central actor | Central-local NO ACTION FK → `auth.Users` |
+| `operations.ExpenseExecutions.ReviewedByUserId` | Central reviewer | Central synchronized projection: NO ACTION FK → `auth.Users`; Branch origin row keeps the Central reviewer GUID as correlation (same split as `ApprovedExpenseApprovalId`) |
+| `operations.CashDeposits.ReceivedByUserId` | Central receiving actor | Central-local NO ACTION FK → `auth.Users` |
+| `operations.CashDeposits.ReviewedByUserId` | Central reviewer | Central-local NO ACTION FK → `auth.Users` |
+| `maintenance.MaintenanceAssignments.AssignedByUserId` | Central actor | Central-local NO ACTION FK → `auth.Users` |
+| `maintenance.MaintenanceAssignments.AssignedEmployeeId` | — | **Not present** in the approved TD-23 §6.3 column set (assignment identifies the technician by `TechnicianName`/`ServiceProviderName`); documented absent, no FK. Any future addition requires explicit owner approval and the `org.Employees` policy |
+| `maintenance.MaintenanceWorkLogs.TechnicianEmployeeId` | — | **Not present** in the approved TD-23 §6.4 column set (work logs carry Branch `ConfirmedByEmployeeId` only); documented absent, no FK. Any future addition requires explicit owner approval and the `org.Employees` policy |
+| `maintenance.MaintenanceDocuments.UploadedByUserId` | Mixed Central and Branch-origin actor (Branch-origin fault evidence uploads possible) | Typed correlation, no FK for the column as a whole |
+| `maintenance.MaintenanceRequestEvents.ActorUserId` | Mixed Central and Branch-origin actor (`Submitted`/`BranchConfirmed` are Branch-origin) | Typed correlation, no FK for the column as a whole |
+| `alerts.AlertDefinitions.CreatedByUserId` | Central actor | Central-local NO ACTION FK → `auth.Users` |
+| `alerts.AlertRecipients.EmployeeId` | Central employee | Central-local NO ACTION FK → `org.Employees` |
+| `alerts.AlertAcknowledgements.AcknowledgedByUserId` | Recipient/authorized Central actor | Central-local NO ACTION FK → `auth.Users` |
+| `alerts.AlertActions.RecordedByUserId` | Central actor on Central row | Central-local NO ACTION FK → `auth.Users` |
+| `audit.SecurityEvents.ActorUserId` | Employee/customer/service identity (multi-namespace) | Typed correlation with documented ActorType/ActorKind policy, no FK |
+| `audit.SecurityEventReviews.ReviewedByUserId` | Central reviewer | Central-local NO ACTION FK → `auth.Users` |
+| `reporting.ReportRunRecords.RequestedByUserId` | Central user | Central-local NO ACTION FK → `auth.Users` |
+| `audit.AuditEntries.ActorId` | Polymorphic (Employee/Customer/Service/System) | No FK — unchanged polymorphic rule |
+| Branch-origin actor fields on Branch rows | Branch-origin | Correlation validated through session/snapshot context; no FK to Central identity tables |
+
+This is a physical-design disposition only: it introduces no column, table, DDL, EF Core mapping or migration, and SQL Server 2025 positive/negative FK evidence remains pending.

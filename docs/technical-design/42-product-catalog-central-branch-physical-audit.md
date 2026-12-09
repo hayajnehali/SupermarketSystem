@@ -65,6 +65,8 @@ TD-14 §3 does not list their relationships to `auth.Users`, and TD-32B §14's F
 
 **Required decision/reconciliation:** for each listed actor field, explicitly state whether the Central row has a local FK to `auth.Users(UserId)` with NO ACTION, and whether a Branch projection carries the originating Central actor GUID as correlation data without a local FK. If any field is intentionally not an FK, document the validation/audit boundary and reason. Reconcile the selected relationships in TD-14 and TD-32B §14. Do not add a Branch FK to a nonexistent local Identity store.
 
+**Disposition — design reconciled (2026-12-09):** every listed Central actor field now has an explicit Central-local `ON DELETE NO ACTION` FK to `auth.Users(UserId)`, enumerated in TD-32B §14 and TD-14 §3: `ProductCategories.CreatedByUserId`/`UpdatedByUserId`, `Products.CreatedByUserId`/`UpdatedByUserId`/`DeactivatedByUserId`, `ProductBranchAvailability.UpdatedByUserId`, `ProductBarcodes.CreatedByUserId`, `ProductMedia.CreatedByUserId` and `ProductRequestDecisions.DecidedByUserId`. Branch read-only projections carry the originating Central actor GUID as correlation data with no local FK, because Branch has no local Identity store; no Branch FK to a nonexistent store is created. No column or table is added. SQL Server 2025 evidence remains pending.
+
 ### F-42-02 — Several row-local CHECK contracts have no stable constraint names
 
 **Severity:** Medium — physical implementation/source-manifest traceability gap.
@@ -107,7 +109,7 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 - TD-13 Product Catalog source crosswalk: **15/15 located**.
 - Central/Branch ownership and bilingual mapping: **documented at source level; projection runtime proof pending**.
-- F-42-01: **open**. F-42-02 and F-42-03: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-42-01: **design reconciled 2026-12-09** (Central actor FK enumeration in TD-32B §14/TD-14 §3; SQL Server 2025 evidence pending). F-42-02 and F-42-03: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Suppliers and Procurement using TD-13 §3.3, TD-14 §4, TD-17 and TD-32C. Findings must be recorded before any physical mapping is changed.

@@ -123,6 +123,7 @@
 - ExpenseCategory → ExpenseRequests is 1:N.
 - ExpenseRequest → Documents and Approvals is 1:N; approvals are immutable decision history.
 - ExpenseRequest → ExpenseExecutions is 1:0..1; enforce UNIQUE ExpenseRequestId in each Branch database and its Central projection.
+- The Central synchronized execution projection enforces composite FK `(ApprovedExpenseApprovalId, ExpenseRequestId)` → `ExpenseApprovals(ExpenseApprovalId, ExpenseRequestId)` (alternate key on existing columns, F-50-01, owner-approved 2026-12-09) so an execution can never reference an approval evaluated for a different request; the Branch execution keeps the approval GUID as Central correlation.
 - An expense cannot be purchased or paid before a Central Approve decision exists. ApprovedAmount is mandatory for an Approve decision and cannot exceed the current requested estimate.
 - If the expected amount changes, Branch increments RequestRevisionNumber and submits the revised request for a new Central decision; previous decisions remain historical and are not overwritten. Each ExpenseApproval records the exact RequestRevisionNumber it evaluated.
 - Execution must reference the latest applicable approved ExpenseApprovalId and is blocked unless the request revision, approval revision and approved amount still match. The actual amount must equal the approved amount; a difference requires a revised request and new Central decision before execution.
@@ -281,7 +282,9 @@ Before columns or supporting tables are designed, the project owner must approve
 
 **Constraints and rules**
 - MaintainableAsset → MaintenanceRequests is 1:N where an asset record exists.
+- The Branch-local MaintainableAssets projection is approved, so Branch enforces NO ACTION FK `MaintainableAssetId` when populated plus composite FK `(BranchId, MaintainableAssetId)` → `MaintainableAssets(BranchId, MaintainableAssetId)` for same-Branch asset ownership; unregistered equipment keeps the optional reference (F-50-02, owner-approved 2026-12-09).
 - MaintenanceRequest → Assignments, WorkLogs, Documents and Events is 1:N.
+- Work logs enforce composite FK `(MaintenanceRequestId, MaintenanceAssignmentId)` → `MaintenanceAssignments(MaintenanceRequestId, MaintenanceAssignmentId)` (alternate key on existing columns, F-50-02) so the selected assignment belongs to the same request.
 - AssetCode is unique only within its owning Branch.
 - Branch submits device/asset, location, fault description, urgency and photo/video evidence. MaintainableAssetId remains optional for unregistered equipment.
 - Central reviews, assigns technician/provider and follows the request through completion. Each assignment/reassignment preserves scope, priority, reason, effective time and actor.

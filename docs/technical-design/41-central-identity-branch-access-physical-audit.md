@@ -68,6 +68,8 @@ However, TD-32D §6 currently lists only the FK from BranchEmployeeSessions.Bran
 
 If the owner chooses transaction-only enforcement instead, document the exact atomic validation/locking contract and the accepted direct-write limitation. Do not silently add either behavior during EF mapping.
 
+**Disposition — design reconciled (2026-12-09):** the owner chose the database-enforced option. `BranchEmployeeSessions` now declares two composite local `ON DELETE NO ACTION` FKs — `(BranchAccessSnapshotId, EmployeeId)` → `BranchAccessSnapshotEmployees(BranchAccessSnapshotId, EmployeeId)` and `(BranchAccessSnapshotId, DeviceId)` → `BranchAccessSnapshotDevices(BranchAccessSnapshotId, DeviceId)` — referencing the matching membership unique keys already declared in TD-32D §2.2/§2.4. No column, table or cross-database FK is added; `EmployeeId`/`DeviceId` remain Central GUID values resolved through the local membership rows. The activation/session transaction remains the atomic publication boundary and the FKs are the final persistence safeguard against direct writes. TD-32D §3.1/§6 and TD-14 §2 are aligned. SQL Server 2025 positive/negative FK evidence remains pending; no EF Core, DDL or migration is authorized.
+
 ### F-41-02 — Active-snapshot invariant needs an explicit bootstrap state
 
 **Severity:** Medium — lifecycle/constraint ambiguity.
@@ -82,6 +84,8 @@ TD-32D §2.1 describes exactly one active snapshot and a filtered unique index o
 
 TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relationships, but does not list BranchEmployeeSessions' dependency on its snapshot, employee snapshot entry and device snapshot entry. This must be reconciled with the enforcement decision for F-41-01 so the logical relationship matrix and physical FK contract cannot diverge.
 
+**Disposition — design reconciled (2026-12-09):** TD-14 §2 now lists all three `BranchEmployeeSessions` dependencies — the snapshot FK and the two composite same-snapshot employee/device FKs — consistent with the F-41-01 enforcement decision; no divergence remains between the logical matrix and the physical FK contract for these relationships.
+
 ## 5. Evidence still outstanding
 
 - SQL Server 2025 positive/negative tests for all local CHECKs, unique/filtered indexes and FK combinations in this package.
@@ -94,7 +98,7 @@ TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relat
 
 - TD-13 source crosswalk: **20/20 located**.
 - Ownership/projection boundary: **documented at source level; runtime proof pending**.
-- F-41-01 through F-41-03: **open; no schema shape changed by this audit**.
+- F-41-01 and F-41-03: **design reconciled 2026-12-09** (composite same-snapshot session FKs and TD-14 reconciliation; SQL Server 2025 evidence pending). F-41-02: **open** (bootstrap/exactly-one lifecycle decision, phase 5d). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover the Product Catalog Central authority and Branch read-only projections, using TD-13 §3.2, TD-14 §3, TD-16, TD-32B and TD-32K. Findings must be recorded before any physical mapping is changed.

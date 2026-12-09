@@ -95,6 +95,7 @@ Retain TD-15 columns: BranchAccessSnapshotPermissionId, BranchAccessSnapshotEmpl
 
 **Rules**
 - A session is valid only if the Employee is active in the current approved snapshot, the Device is active in the same snapshot, BranchId matches the hosting Branch, the snapshot is active/unexpired, the session is not revoked/expired, and idle time is under 30 minutes.
+- Same-snapshot membership is database-enforced by two composite local FKs with `ON DELETE NO ACTION`: `(BranchAccessSnapshotId, EmployeeId)` → `org.BranchAccessSnapshotEmployees(BranchAccessSnapshotId, EmployeeId)` and `(BranchAccessSnapshotId, DeviceId)` → `org.BranchAccessSnapshotDevices(BranchAccessSnapshotId, DeviceId)`. The matching membership unique keys are declared in §2.2 and §2.4; no column, table or cross-database FK is added, and `EmployeeId`/`DeviceId` remain Central GUID values resolved through the local snapshot membership rows. The activation/session transaction stays the atomic publication boundary; the composite FKs are the final persistence safeguard against direct writes that bypass validation (owner-approved enforcement boundary, F-41-01).
 - Only the authentication/session application service can create, refresh or revoke local session rows.
 - Session refresh does not extend the 24-hour Offline authorization limit.
 - A new snapshot that disables an employee/device or removes the required permission invalidates affected local sessions immediately when applied.
@@ -189,6 +190,8 @@ All local foreign keys in this Branch access package use ON DELETE NO ACTION (EF
 | org.BranchAccessSnapshotEmployees | org.BranchAccessSnapshotPermissions | BranchAccessSnapshotEmployeeId | NO ACTION |
 | org.BranchAccessSnapshots | org.BranchAccessSnapshotDevices | BranchAccessSnapshotId | NO ACTION |
 | org.BranchAccessSnapshots | org.BranchEmployeeSessions | BranchAccessSnapshotId | NO ACTION |
+| org.BranchAccessSnapshotEmployees | org.BranchEmployeeSessions | (BranchAccessSnapshotId, EmployeeId) composite FK to the §2.2 membership unique key | NO ACTION |
+| org.BranchAccessSnapshotDevices | org.BranchEmployeeSessions | (BranchAccessSnapshotId, DeviceId) composite FK to the §2.4 membership unique key | NO ACTION |
 
 Preserve old snapshot headers and child rows as immutable audit/recovery history. A snapshot is deactivated through the atomic activation lifecycle; it is not physically deleted while employees, devices, permissions or session history reference it. BranchRuntimePolicies has no cross-database FK to Central policy rows. Central EmployeeId/DeviceId/BranchId values in Branch tables remain validated GUID correlations, not SQL foreign keys.
 

@@ -74,6 +74,7 @@ Central stores immutable Branch movement history for reporting, cost lineage and
 
 Constraints:
 - Unique (SourceBranchId, SourceRecordId) on movement headers and lines; filtered unique (SourceBranchId, SourceStocktakeVarianceDecisionAllocationId) on movement lines WHERE SourceStocktakeVarianceDecisionAllocationId IS NOT NULL.
+- Branch `fulfillment.DeliveryReturnInspections.InventoryMovementId`/`InventoryQuarantineId` reference inventory rows only in the Branch database through optional local NO ACTION FKs to the Branch PKs (F-48-01); no Central copy of DeliveryReturnInspections exists, and these Central projections are referenced only by same-database Central rows through `(SourceBranchId, SourceRecordId)` keys — never cross-database.
 - Unique (SourceBranchId, SourceOperationId, SourceTransactionType) for each movement posting purpose; this allows one operation to produce distinct explicitly typed stock effects without duplicate replay.
 - Movement header → lines is 1:N using a local FK.
 - Positive line quantity; non-negative cost/value; source/destination requirements follow the TD-32M movement matrix. StocktakeAdjustment lines require one unique SourceStocktakeVarianceDecisionAllocationId. Unique (SourceBranchId, MovementNumber).

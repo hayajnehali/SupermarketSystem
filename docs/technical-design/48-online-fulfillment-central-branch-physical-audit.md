@@ -81,6 +81,8 @@ TD-22 §11.2 and TD-32I §8.5 explicitly leave DeliveryReturnInspections.Invento
 
 **Required reconciliation:** define Branch-local NO ACTION FKs to the exact InventoryMovement and InventoryQuarantine keys when populated. If a composite key is required to prove the movement/quarantine belongs to the same returned item, specify that tuple. Central synchronized copies must reference only same-database Central projections when present; never create cross-database FKs. Reconcile TD-18, TD-32E/TD-32L, TD-22 and TD-32I §§8.4–8.5.
 
+**Disposition — design reconciled (2026-12-09):** `DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` now carry optional Branch-local `ON DELETE NO ACTION` FKs to the exact Branch PKs `inventory.InventoryMovements.InventoryMovementId` and `inventory.InventoryQuarantines.InventoryQuarantineId` — single-column Branch PK targets; no composite tuple is needed because the inspection row is already tied to the returned line through `FailedDeliveryReturnLineId`. Recorded in TD-18 §5.1/§9.1, TD-32E §12, TD-22 §11.2 and TD-32I §8.4; TD-32I §8.5 no longer lists these fields as unresolved. No Central synchronized copy of `DeliveryReturnInspections` exists; any future copy must reference only same-database Central projections by `(SourceBranchId, SourceRecordId)` (TD-32L) and never a cross-database FK. No column or table is added; SQL Server 2025 evidence remains pending.
+
 ### F-48-02 — Composite tuple integrity is incomplete for order, customer, Branch and delivery-area relationships
 
 **Severity:** High — cross-parent consistency risk.
@@ -149,7 +151,7 @@ TD-22 §4.3 defines ConditionPayload as structured condition data; TD-32I §2.2 
 
 - TD-13 Online/Fulfillment source crosswalk: **36/36 located**.
 - Central order authority and Branch fulfillment execution boundaries: **documented at source level; SQL/runtime proof pending**.
-- F-48-01 through F-48-03: **open**. F-48-04 and F-48-05: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-48-01: **design reconciled 2026-12-09** (Branch-local movement/quarantine FKs; SQL Server 2025 evidence pending). F-48-02 and F-48-03: **open** (composite tuple and task-cardinality decisions, phase 5d). F-48-04 and F-48-05: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Customer CRM, loyalty and complaints using TD-13 §3.10, TD-14 §9, TD-22 §§2, 7–8 and the applicable TD-32I physical supplements. Findings must be recorded before any physical mapping is changed.
