@@ -35,6 +35,9 @@
 | `org.BranchAccessSnapshotEmployees` | `org.BranchAccessSnapshotPermissions` | 1:N | Branch-local FK; effective permission snapshot for one employee. |
 | `org.RegisteredDevices` | Branch local device-validation snapshot | 1:0..N | Cross-database projection/reference only; no FK. |
 | Central employee/role/permission records | `org.BranchAccessSnapshots` | 1:N per branch snapshot | Projection built from approved central state; local snapshot rows relate only within the Branch DB. |
+| `org.BranchAccessSnapshots` | `org.BranchEmployeeSessions` | 1:N | Branch-local FK within the same active snapshot; a session is issued only against the approved snapshot. |
+| `org.BranchAccessSnapshotEmployees` | `org.BranchEmployeeSessions` | 1:N | Branch-local composite FK `(BranchAccessSnapshotId, EmployeeId)`; the session employee must be a member of the same snapshot (F-41-01). |
+| `org.BranchAccessSnapshotDevices` | `org.BranchEmployeeSessions` | 1:N | Branch-local composite FK `(BranchAccessSnapshotId, DeviceId)`; the session device must be a member of the same snapshot (F-41-01). |
 | `org.RuntimePolicies` | `org.BranchRuntimePolicies` | 1:N logical publication | Centrally owned versioned policy; branch applies the authenticated local projection with no cross-database FK. |
 
 `auth.Users` is the unified ASP.NET Core Identity store defined by TD-29. The Employee and Customer profile links are mutually exclusive: `AccountType = Employee` requires exactly one `org.Employees` row and no `crm.Customers` row; `AccountType = Customer` requires exactly one `crm.Customers` row and no `org.Employees` row. Each profile's `UserId` is unique and references `auth.Users.UserId`. `auth.UserRoles` links Employee users to the existing `org.Roles` catalogue only. Each row has FKs to `auth.Users` and `org.Roles`, and `(UserId, RoleId)` is unique. Customer accounts must not receive employee roles. Identity claim/login/token relationship tables are excluded from the first release because no approved flow requires them; they are not a second user store. Per TD-29 and TD-32, AccountType plus Application Layer validation is the approved profile-exclusivity rule. Do not introduce a cross-table XOR CHECK, trigger or shared registry.
@@ -69,6 +72,7 @@
 | `org.Branches` | `catalog.ProductRequests` | 1:N | Central FK through SourceBranchId on the received copy; Branch-origin copy has no cross-database FK. |
 | `org.Employees` | `catalog.ProductRequests` | 1:N logical | Central received copy may enforce a local FK through RequestedByEmployeeId; Branch-origin copy retains the Employee GUID without a cross-database FK. |
 | `catalog.ProductCategories` | `catalog.ProductRequestLines` | 1:0..N | Optional Central FK through ProposedCategoryId on the received copy; Branch-origin proposals carry a GUID reference only. |
+| `auth.Users` | Catalog actor fields (`ProductCategories.CreatedByUserId`/`UpdatedByUserId`, `Products.CreatedByUserId`/`UpdatedByUserId`/`DeactivatedByUserId`, `ProductBranchAvailability.UpdatedByUserId`, `ProductBarcodes.CreatedByUserId`, `ProductMedia.CreatedByUserId`, `ProductRequestDecisions.DecidedByUserId`) | 1:N | Central-local NO ACTION FKs on the Central authoritative rows; Branch read-only projections keep the originating Central actor GUID as correlation data with no local FK (F-42-01). |
 
 ## 4. Suppliers and procurement
 
@@ -265,6 +269,8 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `fulfillment.DeliveryAttempts` | `fulfillment.FailedDeliveryReturns` | 0..1:1 | A failed single delivery attempt results in goods being returned to the responsible branch. |
 | `fulfillment.FailedDeliveryReturns` | `fulfillment.FailedDeliveryReturnLines` | 1:N | Returned order items and quantities. |
 | `fulfillment.FailedDeliveryReturnLines` | `fulfillment.DeliveryReturnInspections` | 1:N | Returned goods are inspected before inventory disposition. |
+| `inventory.InventoryMovements` | `fulfillment.DeliveryReturnInspections` | 0..N | Branch-local optional NO ACTION FK through `InventoryMovementId` when goods return to sellable stock; exact target is the Branch movement PK (F-48-01). |
+| `inventory.InventoryQuarantines` | `fulfillment.DeliveryReturnInspections` | 0..N | Branch-local optional NO ACTION FK through `InventoryQuarantineId` when goods are isolated; exact target is the Branch quarantine PK (F-48-01). |
 | `fulfillment.FulfillmentTasks` | `fulfillment.PickupHandovers` | 1:0..1 | Branch pickup execution for Pickup tasks only; one final handover record per Pickup task/order. Task GUID is a cross-database correlation, not a Branch FK. |
 | `fulfillment.PickupRetentionPolicies` | `fulfillment.PickupNonCollectionCases` | 1:N | Central retention policy governs uncollected paid pickup cases. |
 | `fulfillment.PickupNonCollectionCases` | `fulfillment.PickupNonCollectionDecisions` | 1:N | Central decision history; stock is not automatically returned. |
@@ -287,10 +293,16 @@ A completed POS sale, inventory movement, payment allocations and Outbox message
 | `crm.LoyaltyPointTransactions` | `crm.LoyaltyPointLotAllocations` | 1:N | Each redemption/reversal transaction allocates against one or more lots. |
 | `crm.Customers` | `crm.CustomerComplaints` | 1:N | Central FK. |
 | `crm.CustomerComplaints` | `crm.ComplaintActions` | 1:N | Central action/status history. |
-| `crm.CustomerComplaints` | `crm.ComplaintAssignments` | 1:N | Central assignment history; current responsible employee is derived from latest active assignment. |
+| `crm.CustomerComplaints` | `crm.ComplaintAssignments` | 1:N | Central assignment history; current responsible employee is derived from latest active assignment; at most one active assignment per complaint is enforced by filtered unique index `(CustomerComplaintId) WHERE UnassignedAtUtc IS NULL` (F-49-03). |
+| `online.Orders` | `crm.CustomerComplaints` | 1:0..N | Central composite FK `(RelatedOrderId, CustomerId)` → `Orders(OrderId, CustomerId)` when `RelatedOrderId` is populated; the referenced order belongs to the same customer (F-49-03). |
+| `crm.ComplaintAssignments` | `crm.ComplaintActions` | 1:0..N | Central composite FK `(ComplaintAssignmentId, CustomerComplaintId)`; the optional assignment belongs to the same complaint (F-49-03). |
 | `sales.SalesReturns` / `online.Orders` | `crm.LoyaltyPointTransactions` | 0..N logical references | Return reversal and online/POS earning/redemption trace to source transaction; cross-db POS event uses GUID correlation only. |
 
 Points are credited only after completed sale and confirmed payment. Return-related reversals are calculated from the returned portion/value under the approved loyalty rules; the ledger is never rewritten in place.
+
+Central authoritative `crm.LoyaltyPointTransactions` rows enforce a local NO ACTION FK `LoyaltyAccountId` → `crm.LoyaltyAccounts.LoyaltyAccountId` (F-49-01). A Branch durable pending event keeps its Central account GUID as correlation data validated at Central posting. `SourceType` follows the closed map: `POSInvoice=1` → Branch `sales.SalesInvoices`/`SalesInvoiceLines` and their Central synchronized history; `OnlineOrder=2` → Central `online.Orders`/`OrderLines`; `SalesReturn=3` → Branch `sales.SalesReturns` and its Central synchronized copy; `Expiry=4` and `CentralAdjustment=5` are internal events with no external source row. `SourceTransactionId` stays a typed correlation validated atomically in the posting transaction — no universal polymorphic FK and no new column (F-49-01).
+
+Central CRM/Loyalty actor fields (`LoyaltyProgramRules.ApprovedByUserId`, `CustomerDuplicateResolutions.DecidedByUserId`, `CustomerComplaints.CreatedByUserId`, `ComplaintAssignments.AssignedByUserId`, `ComplaintActions.ActorUserId`) map to `auth.Users.UserId` with Central-local NO ACTION FKs; `ComplaintAssignments.AssignedEmployeeId` maps to `org.Employees.EmployeeId`. Branch rows never create FKs to Central identity tables (F-49-04).
 
 ## 10. Expenses, payroll tracking, deposits, maintenance, alerts and audit
 
@@ -299,12 +311,13 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `operations.ExpenseCategories` | `operations.ExpenseRequests` | 1:N | Central reference; Branch request carries category GUID. |
 | `operations.ExpenseRequests` | `operations.ExpenseRequestDocuments` | 1:N | Branch-originated supporting evidence with Central review projection. |
 | `operations.ExpenseRequests` | `operations.ExpenseApprovals` | 1:N | Central decision history. |
-| `operations.ExpenseApprovals` | `operations.ExpenseExecutions` | 1:0..1 | Execution references the exact approved decision GUID; Branch stores a correlation GUID and Central may enforce a local FK on its synchronized projection. |
+| `operations.ExpenseApprovals` | `operations.ExpenseExecutions` | 1:0..1 | Execution references the exact approved decision GUID; Branch stores a correlation GUID and the Central synchronized projection enforces the local FK plus composite FK `(ApprovedExpenseApprovalId, ExpenseRequestId)` → `ExpenseApprovals(ExpenseApprovalId, ExpenseRequestId)` so the approval belongs to the executed request (F-50-01). |
 | `operations.ExpenseRequests` | `operations.ExpenseExecutions` | 1:0..1 | At most one Branch execution per request; UNIQUE ExpenseRequestId in Branch and Central synchronized copy; idempotent by source operation GUID. |
 | `operations.CashDeposits` | `operations.CashDepositLines` | 1:N | Central record; each line references source branch/shift/cash collection GUIDs without cross-database FK. |
 | `operations.PayrollTrackingRecords` | Supporting payroll tables | Deferred | Do not invent supporting tables until the approved FIN-03 tracking scope is explicitly mapped. |
-| `maintenance.MaintainableAssets` | `maintenance.MaintenanceRequests` | 1:N | Central asset master; Branch request refers to asset GUID. |
+| `maintenance.MaintainableAssets` | `maintenance.MaintenanceRequests` | 1:N | Central asset master; Branch request refers to asset GUID. The Branch-local projection enforces NO ACTION FK `MaintainableAssetId` when populated plus composite FK `(BranchId, MaintainableAssetId)` → `MaintainableAssets(BranchId, MaintainableAssetId)` for same-Branch ownership; unregistered equipment keeps the optional reference (F-50-02). |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceAssignments` | 1:N | Central assignment history. |
+| `maintenance.MaintenanceAssignments` | `maintenance.MaintenanceWorkLogs` | 1:N | Central composite FK `(MaintenanceRequestId, MaintenanceAssignmentId)` so the work log's assignment belongs to the same request (F-50-02). |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Central-originated technician report/cost; Branch operational-ready confirmation is Branch-originated evidence synchronized into the corresponding Central work-log projection. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceDocuments` | 1:N | Photo/video/report metadata and protected storage reference. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceRequestEvents` | 1:N | Central chronological status, assignment, confirmation and closure history. |
@@ -317,6 +330,8 @@ Points are credited only after completed sale and confirmed payment. Return-rela
 | `audit.SecurityEvents` | `alerts.AlertEvents` | 0..N | Suspicious security events may raise central alerts; preserve event and alert as distinct records. |
 | `audit.SecurityEvents` | `audit.SecurityEventReviews` | 1:N | Central review/decision history; security event is preserved and not auto-deleted. |
 | `reporting.ReportRunRecords` | Reporting read models | Derived | Read models are projections, not authoritative operational entities. |
+
+Central typed actor fields in this section are disposed per field (F-50-04): UserId fields labelled Central actor/reviewer/user (`ExpenseApprovals.DecidedByUserId`, `ExpenseExecutions.ReviewedByUserId` on the Central synchronized projection only — the Branch origin row keeps the Central reviewer GUID as correlation, `CashDeposits.ReceivedByUserId`/`ReviewedByUserId`, `MaintenanceAssignments.AssignedByUserId`, `AlertDefinitions.CreatedByUserId`, `AlertAcknowledgements.AcknowledgedByUserId`, `AlertActions.RecordedByUserId`, `SecurityEventReviews.ReviewedByUserId`, `ReportRunRecords.RequestedByUserId`) get Central-local NO ACTION FKs to `auth.Users`; `alerts.AlertRecipients.EmployeeId` gets a Central-local NO ACTION FK to `org.Employees`. `audit.SecurityEvents.ActorUserId` (employee/customer/service identity), `maintenance.MaintenanceDocuments.UploadedByUserId` and `maintenance.MaintenanceRequestEvents.ActorUserId` (mixed Central and Branch-origin actors) remain typed correlations with no FK, and `audit.AuditEntries.ActorId` stays polymorphic; Branch-origin actor values on Branch rows are validated through the session/snapshot context and never FK to Central identity tables. `maintenance.MaintenanceAssignments.AssignedEmployeeId` and `maintenance.MaintenanceWorkLogs.TechnicianEmployeeId` are not present in the approved TD-23 column sets; any future addition requires explicit owner approval and the `org.Employees` policy.
 
 ## 11. Synchronization relationships — no cross-database FKs
 

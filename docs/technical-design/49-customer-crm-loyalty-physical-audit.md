@@ -54,6 +54,8 @@ SourceType values include POSInvoice, OnlineOrder, SalesReturn, Expiry and Centr
 
 **Required reconciliation:** add a Central-local NO ACTION FK from authoritative LoyaltyPointTransactions.LoyaltyAccountId to LoyaltyAccounts.LoyaltyAccountId. Keep the Branch-origin pending event's account GUID as a Central correlation value, with validation at Central posting. Define a type-to-source mapping for every SourceType, including which values have a local FK, which are Branch-origin correlations, and which are internal events with no external source row. Reconcile TD-14 §9 and TD-32I §§8.3/8.5. No cross-database FK is permitted.
 
+**Disposition — design reconciled (2026-12-09):** Central authoritative `LoyaltyPointTransactions` rows get a local `ON DELETE NO ACTION` FK `LoyaltyAccountId` → `LoyaltyAccounts.LoyaltyAccountId`; the Branch durable pending event keeps its Central account GUID as correlation validated atomically at Central posting. The closed `SourceType` map (numeric codes already registered in TD-34: `POSInvoice=1`, `OnlineOrder=2`, `SalesReturn=3`, `Expiry=4`, `CentralAdjustment=5`) is recorded in TD-22 §7.3, TD-14 §9 and TD-32I §8.3: POSInvoice → Branch `sales.SalesInvoices`/`SalesInvoiceLines` and their Central synchronized history; OnlineOrder → Central `online.Orders`/`OrderLines`; SalesReturn → Branch `sales.SalesReturns` and its Central synchronized copy; Expiry and CentralAdjustment → internal events with no external source row. `SourceTransactionId` remains a typed correlation validated in the posting transaction — no universal polymorphic FK, no typed FK column and no new column. TD-32I §8.5 no longer lists `LoyaltyAccountId` as unresolved. SQL Server 2025 evidence remains pending.
+
 ### F-49-02 — Loyalty lots and allocations do not prove same-account ownership
 
 **Severity:** Critical — cross-customer points leakage risk.
@@ -84,6 +86,8 @@ TD-32I §8.3 lists separate FKs for CustomerComplaints.CustomerId and optional R
 - Define the local Central actor/employee FK policy for ComplaintAssignments.AssignedEmployeeId, AssignedByUserId, ComplaintActions.ActorUserId and CustomerComplaints.CreatedByUserId.
 - Confirm one active assignment per complaint and enforce it with a filtered unique index or an explicitly tested transactional rule.
 
+**Disposition — design reconciled (2026-12-09):** all required tuples use existing columns only (owner-approved; no helper `CustomerId` column is needed). `Orders` exposes alternate key `(OrderId, CustomerId)` and `CustomerComplaints` enforces composite FK `(RelatedOrderId, CustomerId)` when `RelatedOrderId` is populated; `ComplaintAssignments` exposes alternate key `(ComplaintAssignmentId, CustomerComplaintId)` and `ComplaintActions` enforces the matching composite FK. One active assignment per complaint is database-enforced by filtered unique index `UNIQUE (CustomerComplaintId) WHERE UnassignedAtUtc IS NULL` (the owner chose the filtered index over the transactional-rule option). The actor/employee FK policy for `AssignedEmployeeId`/`AssignedByUserId`/`ActorUserId`/`CreatedByUserId` is recorded with F-49-04. TD-22 §8.1/§8.2, TD-32I §8.3 and TD-14 §9 are aligned. SQL Server 2025 evidence remains pending.
+
 ### F-49-04 — Central CRM/Loyalty actor FK policy is not fully enumerated
 
 **Severity:** Medium — audit actor referential-integrity ambiguity.
@@ -91,6 +95,8 @@ TD-32I §8.3 lists separate FKs for CustomerComplaints.CustomerId and optional R
 TD-22 contains Central actor fields including LoyaltyProgramRules.ApprovedByUserId, CustomerDuplicateResolutions.DecidedByUserId, CustomerComplaints.CreatedByUserId, ComplaintAssignments.AssignedByUserId and ComplaintActions.ActorUserId. TD-32I §8.5 leaves generic actor/user/employee references unresolved unless separately enumerated, while the corresponding Central auth.Users and org.Employees tables exist.
 
 **Required reconciliation:** explicitly map each actor field to auth.Users.UserId or org.Employees.EmployeeId where appropriate, with NO ACTION, or document why it remains a non-FK actor correlation. Keep the account-type/profile/permission checks in the Application Layer. Do not create Branch FKs to Central auth.Users or org.Employees.
+
+**Disposition — design reconciled (2026-12-09):** each enumerated actor field is mapped explicitly: `LoyaltyProgramRules.ApprovedByUserId`, `CustomerDuplicateResolutions.DecidedByUserId`, `CustomerComplaints.CreatedByUserId`, `ComplaintAssignments.AssignedByUserId` and `ComplaintActions.ActorUserId` → Central-local `ON DELETE NO ACTION` FKs to `auth.Users(UserId)`; `ComplaintAssignments.AssignedEmployeeId` → `org.Employees(EmployeeId)`. All are Central tables with the Central Identity store present. Branch rows never create FKs to Central `auth.Users`/`org.Employees` and keep actor GUIDs as correlation validated through the session/snapshot context. Account-type/profile/permission checks remain in the Application Layer. Recorded in TD-32I §8.3, TD-22 §8 and TD-14 §9. SQL Server 2025 evidence remains pending.
 
 ### F-49-05 — CRM/Loyalty row-local checks and structured rule payloads need complete physical contracts
 
@@ -124,7 +130,7 @@ EarningRulePayload and RedemptionRulePayload are nvarchar(max) structured, versi
 
 - TD-13 Customer CRM/Loyalty/Complaints source crosswalk: **11/11 located**.
 - Central customer/loyalty authority and restricted Branch projection: **documented at source level; runtime/privacy proof pending**.
-- F-49-01 through F-49-04: **open**. F-49-05: **design reconciled 2026-12-08** (row-local CHECK names and rule-payload contracts; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-49-01, F-49-03 and F-49-04: **design reconciled 2026-12-09** (LoyaltyAccountId FK + closed SourceType map; customer/complaint composite tuples + filtered unique active-assignment index; Central CRM/Loyalty actor FK enumeration; SQL Server 2025 evidence pending). F-49-02: **open** (schema-shape approval required, phase 5d). F-49-05: **design reconciled 2026-12-08** (row-local CHECK names and rule-payload contracts; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Expenses, Cash Deposits, Maintenance, Alerts, Audit and Reporting using TD-13 §§3.11–3.15, TD-14 §§10–14, TD-23 and TD-32J. Findings must be recorded before any physical mapping is changed.

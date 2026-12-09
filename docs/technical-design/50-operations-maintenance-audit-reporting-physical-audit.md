@@ -68,6 +68,8 @@ TD-23 §3.5 requires ExpenseExecutions to reference the exact approved decision.
 
 **Required reconciliation:** define an alternate key on ExpenseApprovals (ExpenseApprovalId, ExpenseRequestId) and a composite FK from the Central synchronized ExpenseExecutions projection (ApprovedExpenseApprovalId, ExpenseRequestId). The Branch execution retains the approval GUID as Central correlation only. Add negative tests for cross-request approval IDs and wrong RequestRevisionNumber.
 
+**Disposition — design reconciled (2026-12-09):** `ExpenseApprovals` exposes alternate key `(ExpenseApprovalId, ExpenseRequestId)` on existing columns and the Central synchronized `ExpenseExecutions` projection enforces composite FK `(ApprovedExpenseApprovalId, ExpenseRequestId)` → `ExpenseApprovals(ExpenseApprovalId, ExpenseRequestId)`, both `ON DELETE NO ACTION` (owner-approved; no column added). The single-column FK `ApprovedExpenseApprovalId` → `ExpenseApprovals` is retained as the parent reference. The Branch execution row keeps the approval GUID as Central correlation only. Recorded in TD-32J §13.1 and TD-23 §3.5; TD-14 §10 is aligned. Negative tests for cross-request approval IDs and wrong `RequestRevisionNumber` remain pending SQL Server 2025 evidence.
+
 ### F-50-02 — Maintenance asset and work-log assignment tuple integrity is incomplete
 
 **Severity:** High — maintenance scope and asset ownership integrity.
@@ -81,6 +83,8 @@ TD-23 §6.4 and TD-32J §13.2 separately FK MaintenanceWorkLogs.MaintenanceReque
 - Define/approve an alternate key (MaintainableAssetId, BranchId) and composite FK from MaintenanceRequests to prove same-Branch ownership.
 - Define/approve an alternate key (MaintenanceAssignmentId, MaintenanceRequestId) and composite FK from MaintenanceWorkLogs to prove the selected assignment belongs to the same request.
 - Preserve optional asset reference for unregistered equipment and Central-local relationships on synchronized copies. No cross-database FK.
+
+**Disposition — design reconciled (2026-12-09):** all required tuples use existing columns only (owner-approved; no helper column added). (1) The Branch-local `MaintainableAssets` projection is approved, so `MaintenanceRequests.MaintainableAssetId` now has an explicit Branch-local `ON DELETE NO ACTION` FK when populated, plus composite FK `(BranchId, MaintainableAssetId)` → `MaintainableAssets(BranchId, MaintainableAssetId)` (alternate key on existing columns) proving same-Branch asset ownership; the optional reference for unregistered equipment is preserved and the Central synchronized copy enforces the same local relationships. (2) `MaintenanceAssignments` exposes alternate key `(MaintenanceAssignmentId, MaintenanceRequestId)` and `MaintenanceWorkLogs` enforces composite FK `(MaintenanceRequestId, MaintenanceAssignmentId)` → `MaintenanceAssignments` on the same column set so the selected assignment belongs to the same request, alongside the existing single-column FKs. Recorded in TD-32J §13.2, TD-23 §6.2/§6.4 constraints and TD-14 §10. No cross-database FK; SQL Server 2025 evidence remains pending.
 
 ### F-50-03 — CashDepositLines source shift/reconciliation correlation needs a Central projection integrity decision
 
@@ -111,6 +115,8 @@ Fields requiring an explicit local-FK or correlation decision include:
 
 **Required reconciliation:** map each Central typed UserId to auth.Users.UserId and each EmployeeId to org.Employees.EmployeeId where valid, using NO ACTION; where an actor may be Service/System/provider or a Branch-origin employee, document ActorType/ActorKind and the non-FK correlation policy. Keep generic audit ActorId polymorphic and do not add universal FKs.
 
+**Disposition — design reconciled (2026-12-09):** a per-field actor matrix (18 rows) is recorded in TD-32J §13.7 and summarized in TD-14 §10 (owner-approved policy). Typed Central `UserId` fields labelled Central actor/reviewer/user get Central-local `ON DELETE NO ACTION` FKs to `auth.Users(UserId)`: `ExpenseApprovals.DecidedByUserId`, `ExpenseExecutions.ReviewedByUserId` (Central synchronized projection only — the Branch origin row keeps the Central reviewer GUID as correlation, same split as `ApprovedExpenseApprovalId`), `CashDeposits.ReceivedByUserId`/`ReviewedByUserId`, `MaintenanceAssignments.AssignedByUserId`, `AlertDefinitions.CreatedByUserId`, `AlertAcknowledgements.AcknowledgedByUserId`, `AlertActions.RecordedByUserId`, `SecurityEventReviews.ReviewedByUserId` and `ReportRunRecords.RequestedByUserId`. `alerts.AlertRecipients.EmployeeId` gets a Central-local NO ACTION FK to `org.Employees(EmployeeId)`. Typed correlations with no FK: `SecurityEvents.ActorUserId` (employee/customer/service multi-namespace identity), `MaintenanceDocuments.UploadedByUserId` and `MaintenanceRequestEvents.ActorUserId` (mixed Central and Branch-origin actors), and Branch-origin actor values on Branch rows (validated through the session/snapshot context, never FK to Central identity tables). `AuditEntries.ActorId` stays polymorphic. Two fields named in this finding — `MaintenanceAssignments.AssignedEmployeeId` and `MaintenanceWorkLogs.TechnicianEmployeeId` — are **not present** in the approved TD-23 §6.3/§6.4 column sets (assignment identifies the technician by `TechnicianName`/`ServiceProviderName`; work logs carry Branch `ConfirmedByEmployeeId` only); they are documented as absent with no FK, and any future addition requires explicit owner approval and the `org.Employees` policy. No column or table is added; SQL Server 2025 evidence remains pending.
+
 ### F-50-05 — PayrollTrackingRecords remains intentionally unmapped
 
 **Severity:** Release-scope guardrail.
@@ -134,7 +140,7 @@ TD-13 §3.11 and TD-23 §4.1 define PayrollTrackingRecords as a Central tracking
 
 - TD-13 Operations/Maintenance/Alerts/Audit/Reporting inventory: **25/25 accounted for**.
 - Detailed physical table specifications: **24**; PayrollTrackingRecords remains one intentionally deferred placeholder.
-- F-50-01 through F-50-05: **open; no schema shape changed by this audit**.
+- F-50-01, F-50-02 and F-50-04: **design reconciled 2026-12-09** (composite approval/asset/assignment tuples on existing columns and the per-field Central actor matrix in TD-32J §13.7; SQL Server 2025 evidence pending). F-50-03: **open** (cash-deposit source FK decision, phase 5d). F-50-05: **release-scope guardrail** (PayrollTrackingRecords placeholder, recorded as such in TD-52). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover the five Offline/Sync infrastructure tables using TD-12, the sync ownership decisions in TD-10/TD-11 and the relevant physical consistency rules. This is the final inventory batch before the global reconciliation gate.

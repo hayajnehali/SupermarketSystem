@@ -196,6 +196,8 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 | `inventory.InventoryDisposalLines.InventoryDisposalRequestLineId` | `inventory.InventoryDisposalRequestLines.InventoryDisposalRequestLineId` | Required | NO ACTION |
 | `inventory.InventoryDisposalLines.InventoryBatchId` | `inventory.InventoryBatches.InventoryBatchId` | Required | NO ACTION |
 | `inventory.InventoryDisposalLines.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Required | NO ACTION |
+| `fulfillment.DeliveryReturnInspections.InventoryMovementId` | `inventory.InventoryMovements.InventoryMovementId` | Optional Branch-local FK when returned goods go back to sellable stock (F-48-01) | NO ACTION |
+| `fulfillment.DeliveryReturnInspections.InventoryQuarantineId` | `inventory.InventoryQuarantines.InventoryQuarantineId` | Optional Branch-local FK when returned goods are isolated (F-48-01) | NO ACTION |
 
 Branch catalogue projections are part of the approved Branch database inventory; ProductId/ProductUnitId references listed in this matrix are mandatory local FKs, not conditional relationships. All use NO ACTION. `StocktakeLocks.ProductId` is a local Product FK; StocktakeId and StocktakeScopeLineId remain Central correlation GUIDs. StockTransferReceiptLines carries ProductId/ProductUnitId and references the exact batch tuple; the reverse batch-to-receipt-line FK is intentionally not added because it would create a circular relationship with StockTransferReceiptLines.InventoryBatchId. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
 

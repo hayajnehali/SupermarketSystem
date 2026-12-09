@@ -160,6 +160,8 @@
 | ReversesInventoryMovementId | uniqueidentifier | Yes | Local FK to original movement; required only for full Reversal; unique filtered index |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Referencing rule (F-48-01):** `fulfillment.DeliveryReturnInspections.InventoryMovementId` in the Branch database has an optional local NO ACTION FK to `InventoryMovements.InventoryMovementId` when returned goods go back to sellable stock. The Central synchronized history copy of a movement is referenced only by same-database Central rows through `(SourceBranchId, SourceRecordId)` keys; no cross-database FK exists.
+
 ### 5.2 `inventory.InventoryMovementLines` — Branch authoritative; Central synchronized history
 
 | Column | SQL Server type | Null | Rule |
@@ -596,6 +598,8 @@ The receipt installment cannot exceed the remaining authorized/dispatched quanti
 | RowVersion | rowversion | No | Concurrency token |
 
 **Quarantine rules:** Apply `CK_InventoryQuarantines_Quantity_Positive` (`Quantity > 0`) in Branch and Central copies. Quantity also cannot exceed the currently available quantity in the exact batch/location under an atomic Branch transaction. Quarantine affects only that quantity; a partial quarantine does not change the whole InventoryBatch status. ReleasedToSellable requires an authorized inspection/release outcome and restores only eligible, unexpired quantity to available. DisposalRequested is set atomically when the quarantine is included in a disposal request; Disposed is recorded only after approved physical destruction. Quarantine reason Other requires ReasonDescription.
+
+**Referencing rule (F-48-01):** `fulfillment.DeliveryReturnInspections.InventoryQuarantineId` in the Branch database has an optional local NO ACTION FK to `InventoryQuarantines.InventoryQuarantineId` when returned goods are isolated. The Central projection is referenced only by same-database Central rows; no cross-database FK exists.
 
 **Batch lifecycle rules (TD-32M):** BatchStatus describes the batch lifecycle, not an individual balance row. A partial quarantine does not change the whole batch status; Quarantined is set only when all remaining physical quantity across locations is quarantined. Expired is determined using the Branch local business date and blocks new issue from the day after ExpiryDate. Depleted requires total OnHand across all locations to be zero and Reserved/Quarantined/OtherUnavailable to be zero. Closed is explicit and terminal only after zero balances and all reservation, quarantine, disposal, return, transfer-receipt and stocktake workflows are reconciled. A later return/receipt creates a new batch with provenance to the original.
 
