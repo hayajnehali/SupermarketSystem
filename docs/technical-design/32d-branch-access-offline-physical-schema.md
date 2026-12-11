@@ -34,6 +34,7 @@ Use the TD-15 columns and add `LastCentralVerifiedAtUtc` as the explicit start o
 
 - Unique SourceVersion.
 - Filtered unique index where IsActive=1.
+- Bootstrap lifecycle (F-41-02, owner-approved 2026-12-09): zero active snapshots is valid only during initial Branch provisioning before the first successful activation; from that activation onward every operational Branch must have exactly one active snapshot. The filtered unique index enforces at most one; existence after activation is established by the atomic activation transaction (§10.2 step 5) and proven by negative tests for a missing active snapshot and a rejected second activation.
 - A snapshot is activated only after complete payload/hash validation and atomic application of its child rows.
 - Preserve previous snapshot metadata for audit/recovery; only one snapshot is active.
 - Branch cannot extend ValidUntilUtc or change LastCentralVerifiedAtUtc.
@@ -164,7 +165,7 @@ The owner approved the following atomic activation contract for the Branch acces
 2. Reject malformed payloads, unknown codes, invalid employee/device/permission relationships, older versions, and the same SourceVersion paired with a different payload hash.
 3. Reapplying the same SourceVersion with the same hash is idempotent and produces no duplicate rows or repeated activation side effects.
 4. A complete newer snapshot may supersede skipped intermediate versions; it is not necessary to receive every intermediate version.
-5. Stage the header and all employee, permission and device rows; validate persisted counts/relationships; then switch the active snapshot in one Branch SQL transaction. Preserve prior snapshots as immutable history. The one-active-snapshot invariant is enforced by the approved filtered unique index.
+5. Stage the header and all employee, permission and device rows; validate persisted counts/relationships; then switch the active snapshot in one Branch SQL transaction. Preserve prior snapshots as immutable history. The one-active-snapshot invariant is enforced by the approved filtered unique index. This same transaction is the lifecycle gate: it moves the Branch from the bootstrap state (zero active snapshots permitted only before first activation) to steady state (exactly one active snapshot required from then on), and negative tests cover an operational Branch left without an active snapshot and an attempt to activate a second snapshot while one is active (F-41-02, owner-approved 2026-12-09).
 6. A missing permission row in the active snapshot means Denied. Explicit permission rows use Granted=1 and Denied=2; unknown values are rejected before activation.
 
 ### 10.3 Session continuity when a snapshot is activated

@@ -1,9 +1,9 @@
 # TD-10 — Durable Messaging Data Model
 
 **Version:** 0.1  
-**Status:** Proposed for owner review  
+**Status:** Owner-approved (2026-12-09)  
 **Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.  
-**Depends on:** Approved TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 approval status is reconciled with the technical-design register. The owner-approved BranchCommands acknowledgement semantics and SyncCheckpoints direction codes are recorded below; the overall TD-10 model remains proposed pending its complete owner review.
+**Depends on:** Approved TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 approval status is reconciled with the technical-design register. The owner approved the complete TD-10 logical model on 2026-12-09; the already approved BranchCommands acknowledgement semantics (business rejection is `OutcomeCode` on an `Acknowledged` delivery, status code 3 stays reserved) and SyncCheckpoints direction codes (`1 = CentralToBranch`, `2 = BranchToCentral`) are recorded below and are unchanged.
 
 ## 1. Design objectives
 
@@ -16,7 +16,7 @@ The model must provide:
 - Traceability through CorrelationId and CausationId.
 - No coupling between technical retry/lease timing and approved business deadlines.
 
-This is a logical schema, not a final migration script. Every primary key is `Guid` / `uniqueidentifier`; integer identity primary keys are prohibited. SQL physical details, clustered-key choices, partitioning, and exact retention are finalized through implementation and workload testing.
+This is a logical schema, not a final migration script. Every primary key is `Guid` / `uniqueidentifier`; integer identity primary keys are prohibited. SQL physical details, clustered-key choices, partitioning, and purge job scheduling are finalized through implementation and workload testing; the approved retention windows themselves are recorded in TD-12 §11.
 
 ## 2. Identity model
 
@@ -263,7 +263,7 @@ If processing requires asynchronous work, persist a durable Received state and a
 This document does not choose:
 - Exact SQL Server physical types, clustered keys, partitioning, or index fill factors.
 - Exact retry intervals, lease duration, polling cadence, batch sizes, or concurrency.
-- Retention durations, archival schedule, and purge job configuration.
+- Retention windows are owner-approved in TD-12 §11 (2026-12-09); archival schedule and purge job configuration (batch sizing, scheduling, hold administration) remain implementation details.
 - Exact serialization library or compression/encryption envelope format.
 - Exact EF Core entity names, migrations, and repository implementation.
 - Isolation level/locking syntax for each operation; these must preserve the approved atomicity and concurrency invariants and be verified by integration/load tests.

@@ -163,14 +163,18 @@ Before columns or supporting tables are designed, the project owner must approve
 | ReviewNotes | nvarchar(1000) | Yes | Difference/review notes |
 | RowVersion | rowversion | No | Concurrency token |
 
+**Constraints**
+- Alternate key `(CashDepositId, SourceBranchId)` on existing columns (F-50-03, owner-approved 2026-12-09) so `CashDepositLines` can reference the deposit together with its source Branch in one composite FK.
+
 ### 5.2 `operations.CashDepositLines` — Central
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
 | CashDepositLineId | uniqueidentifier | No | PK; UUID v4 |
 | CashDepositId | uniqueidentifier | No | FK → CashDeposits |
-| CashierShiftId | uniqueidentifier | No | Branch shift GUID; no cross-db FK |
-| CashDrawerReconciliationId | uniqueidentifier | No | Branch reconciliation GUID; no cross-db FK |
+| SourceBranchId | uniqueidentifier | No | Deposit's source Branch, denormalized from CashDeposits.SourceBranchId (F-50-03, owner-approved 2026-12-09) |
+| CashierShiftId | uniqueidentifier | No | Branch shift GUID; Central-local FK to the synchronized `sales.CashierShifts` copy (see below) |
+| CashDrawerReconciliationId | uniqueidentifier | No | Branch reconciliation GUID; Central-local FK to the synchronized `sales.CashDrawerReconciliations` copy (see below) |
 | SourceCashAmount | decimal(18,3) | No | Branch reconciled cash amount |
 | IncludedAmount | decimal(18,3) | No | Amount included in this deposit |
 | SourceBranchOperationId | uniqueidentifier | No | Branch correlation/idempotency reference |
@@ -178,8 +182,9 @@ Before columns or supporting tables are designed, the project owner must approve
 **Constraints and rules**
 - CashDeposit → Lines is 1:N.
 - Cash deposit management and reconciliation are Central-owned.
-- Shift and reconciliation GUIDs are references to synchronized Branch facts; no cross-database FK.
-- The same shift/reconciliation cannot be included twice in active/closed deposit records; enforce uniqueness by source GUID.
+- Composite FK `(CashDepositId, SourceBranchId)` → `CashDeposits (CashDepositId, SourceBranchId)` keeps every line on its own deposit's source Branch; no FK ever crosses to Branch tables (F-50-03).
+- Central-local `NO ACTION` FKs `(SourceBranchId, CashierShiftId)` → synchronized `sales.CashierShifts (SourceBranchId, SourceRecordId)` and `(SourceBranchId, CashDrawerReconciliationId)` → synchronized `sales.CashDrawerReconciliations (SourceBranchId, SourceRecordId)` prove the referenced Branch cash facts exist in Central and belong to the same source Branch; never a cross-database FK (F-50-03).
+- Unique `UX_CashDepositLines_CashierShiftId` and `UX_CashDepositLines_CashDrawerReconciliationId` prevent a Branch shift/reconciliation from appearing in more than one deposit; `UX_CashDepositLines_SourceBranchId_SourceBranchOperationId` makes repeated line ingestion idempotent.
 - Difference is retained for Central review; Branch cannot mark its own deposit as received or closed by Central.
 - This is cash custody/deposit tracking, not a general ledger.
 

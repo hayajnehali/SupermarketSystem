@@ -188,8 +188,11 @@ The following named unique indexes are required by the TD-23 / TD-32J reconcilia
 | `alerts.AlertEvents` | `UX_AlertEvents_EventKey` | `(EventKey)` | Source-event deduplication |
 | `alerts.AlertDeliveries` | `UX_AlertDeliveries_Recipient_Channel_AttemptNumber` | `(AlertRecipientId, Channel, AttemptNumber)` | Unique append-only attempt sequence |
 | `alerts.AlertAcknowledgements` | `UX_AlertAcknowledgements_AlertRecipientId` | `(AlertRecipientId)` | At most one acknowledgement per recipient |
+| `operations.CashDepositLines` | `UX_CashDepositLines_CashierShiftId` | `(CashierShiftId)` | A Branch shift appears in at most one deposit (F-50-03) |
+| `operations.CashDepositLines` | `UX_CashDepositLines_CashDrawerReconciliationId` | `(CashDrawerReconciliationId)` | A Branch reconciliation appears in at most one deposit (F-50-03) |
+| `operations.CashDepositLines` | `UX_CashDepositLines_SourceBranchId_SourceBranchOperationId` | `(SourceBranchId, SourceBranchOperationId)` | Idempotent deposit-line ingestion; repeated source lines are rejected (F-50-03) |
 
-`ExpenseApprovals.RequestRevisionNumber` identifies the exact request revision evaluated. The Branch execution stores `ApprovedExpenseApprovalId` as a GUID correlation; Central's synchronized execution projection may enforce a Central-local FK to the corresponding approval row. No cross-database FK is introduced.
+`ExpenseApprovals.RequestRevisionNumber` identifies the exact request revision evaluated. The Branch execution stores `ApprovedExpenseApprovalId` as a GUID correlation; Central's synchronized execution projection may enforce a Central-local FK to the corresponding approval row. No cross-database FK is introduced. `CashDeposits` exposes alternate key `(CashDepositId, SourceBranchId)` on existing columns (owner-approved 2026-12-09, F-50-03) so the composite line FK can pin every line to its deposit's source Branch.
 
 All listed indexes are design contracts, not deployed SQL evidence. They must be implemented and tested against SQL Server 2025 before physical approval.
 
@@ -229,8 +232,11 @@ This section enumerates only same-database FKs explicitly supported by TD-23, TD
 | `operations.ExpenseExecutions (ApprovedExpenseApprovalId, ExpenseRequestId)` | `operations.ExpenseApprovals (ExpenseApprovalId, ExpenseRequestId)` | Central synchronized execution projection only; composite FK proves the approval belongs to the executed request (F-50-01) | NO ACTION |
 | `operations.CashDeposits.SourceBranchId` | `org.Branches.BranchId` | Central-local | NO ACTION |
 | `operations.CashDepositLines.CashDepositId` | `operations.CashDeposits.CashDepositId` | Central-local | NO ACTION |
+| `operations.CashDepositLines (CashDepositId, SourceBranchId)` | `operations.CashDeposits (CashDepositId, SourceBranchId)` | Central-local composite; pins every line to its deposit's source Branch (F-50-03) | NO ACTION |
+| `operations.CashDepositLines (SourceBranchId, CashierShiftId)` | `sales.CashierShifts (SourceBranchId, SourceRecordId)` | Central-local to the synchronized Central shift projection; never a cross-database FK to Branch (F-50-03) | NO ACTION |
+| `operations.CashDepositLines (SourceBranchId, CashDrawerReconciliationId)` | `sales.CashDrawerReconciliations (SourceBranchId, SourceRecordId)` | Central-local to the synchronized Central reconciliation projection; never a cross-database FK to Branch (F-50-03) | NO ACTION |
 
-`ExpenseCategoryId` on Branch-originated requests is a Central category correlation GUID, not a Branch FK; the Central synchronized request copy has a local FK to ExpenseCategories. Likewise, SourceBranchId on the Branch request is local branch context, while the Central synchronized request copy has a local FK to org.Branches. CashierShiftId and CashDrawerReconciliationId on CashDepositLines are Branch fact references/correlation GUIDs, not Central-to-Branch FKs. `ExpenseApprovals` exposes alternate key `(ExpenseApprovalId, ExpenseRequestId)` on existing columns (owner-approved 2026-12-09, F-50-01) so the composite execution FK cannot attach an approval evaluated for another request.
+`ExpenseCategoryId` on Branch-originated requests is a Central category correlation GUID, not a Branch FK; the Central synchronized request copy has a local FK to ExpenseCategories. Likewise, SourceBranchId on the Branch request is local branch context, while the Central synchronized request copy has a local FK to org.Branches. `CashDepositLines.SourceBranchId` (owner-approved 2026-12-09, F-50-03) is the deposit's source Branch denormalized onto the line; with `CashierShiftId` and `CashDrawerReconciliationId` it forms Central-local `NO ACTION` FK tuples to the synchronized Central `sales.CashierShifts`/`sales.CashDrawerReconciliations` projections keyed `(SourceBranchId, SourceRecordId)` — these prove the referenced Branch cash facts exist in Central and belong to the same source Branch, and are never Central-to-Branch FKs. The unique source keys and idempotency key in §12 complete the F-50-03 package. `ExpenseApprovals` exposes alternate key `(ExpenseApprovalId, ExpenseRequestId)` on existing columns (owner-approved 2026-12-09, F-50-01) so the composite execution FK cannot attach an approval evaluated for another request.
 
 ### 13.2 Maintenance relationships
 
@@ -275,7 +281,7 @@ No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or Devi
 
 - Branch-origin ExpenseRequests, ExpenseExecutions and MaintenanceRequests are synchronized to Central by stable source GUID. Central copies may reference Central-local parent/approval rows only; they never FK to Branch source rows.
 - Branch ApprovedExpenseApprovalId is a Central GUID correlation; only the Central synchronized ExpenseExecutions projection may FK to Central ExpenseApprovals.
-- CashDepositLines.CashierShiftId and CashDrawerReconciliationId identify synchronized Branch cash facts and remain correlations.
+- CashDepositLines.CashierShiftId and CashDrawerReconciliationId identify synchronized Branch cash facts; with the F-50-03 `SourceBranchId` helper they now carry Central-local `NO ACTION` FK tuples to the synchronized Central projections (see §13.1), never a cross-database FK to Branch. The unique source keys and the idempotency key in §12 prevent double-deposit and duplicate ingestion.
 - MaintenanceWorkLogs Branch confirmation fields and Branch employee identifiers remain synchronized evidence; no cross-database FK is introduced.
 - Generic employee/user/actor references, alert recipients, source entity identifiers, report source references and security-event identities are not promoted to FKs without explicit relationship/key approval.
 - PayrollTrackingRecords remains a deferred placeholder with no defined FK or physical payroll schema.
