@@ -78,6 +78,8 @@ TD-32D §2.1 describes exactly one active snapshot and a filtered unique index o
 
 **Required decision:** state whether zero active snapshots are permitted only before first successful activation, and whether every operational Branch must have exactly one active snapshot thereafter. Keep the filtered unique index for the at-most-one database guarantee; document the lifecycle transaction that establishes the required post-activation state.
 
+**Disposition — design reconciled (2026-12-09):** the owner approved the lifecycle exactly as proposed: zero active snapshots are permitted only during initial Branch provisioning before the first successful activation, and every operational Branch must have exactly one active snapshot from that activation onward. The approved filtered unique index on `IsActive = 1` remains the database at-most-one guarantee; the required post-activation state is established by the atomic activation transaction (stage header and children, validate persisted counts/relationships, switch active snapshot — TD-32D §10.2 step 5) and is proven by negative tests for both failure modes (an operational Branch with no active snapshot, and an attempt to activate a second snapshot while one is active). TD-32D §2.1 records the bootstrap/steady-state rule. No column, index or table is added; SQL Server 2025 positive/negative evidence remains pending.
+
 ### F-41-03 — TD-14 relationship inventory omits BranchEmployeeSessions dependencies
 
 **Severity:** Medium — relationship traceability gap.
@@ -98,7 +100,7 @@ TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relat
 
 - TD-13 source crosswalk: **20/20 located**.
 - Ownership/projection boundary: **documented at source level; runtime proof pending**.
-- F-41-01 and F-41-03: **design reconciled 2026-12-09** (composite same-snapshot session FKs and TD-14 reconciliation; SQL Server 2025 evidence pending). F-41-02: **open** (bootstrap/exactly-one lifecycle decision, phase 5d). No schema shape was changed by this audit.
+- F-41-01 and F-41-03: **design reconciled 2026-12-09** (composite same-snapshot session FKs and TD-14 reconciliation; SQL Server 2025 evidence pending). F-41-02: **design reconciled 2026-12-09** (owner-approved bootstrap/exactly-one lifecycle with the filtered at-most-one index and the atomic activation transaction; phase 5d; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover the Product Catalog Central authority and Branch read-only projections, using TD-13 §3.2, TD-14 §3, TD-16, TD-32B and TD-32K. Findings must be recorded before any physical mapping is changed.

@@ -258,7 +258,7 @@ This document does not define or change:
 - Business reservation/payment/order/cancellation/refund behavior.
 - Approved offline duration, reconnection, or resumption authorization.
 - Customer delivery attempts or customer-facing deadlines.
-- Retention duration or legal/audit policy.
+- Retention duration or legal/audit policy beyond the owner-approved messaging retention windows recorded in §11.
 - Application migrations or production DDL.
 
 TD-12 is the approved SQL Server physical schema baseline. Final DDL and EF Core migrations follow as a separate implementation step.
@@ -307,7 +307,7 @@ The non-nullable `Payload` columns are always persisted as a JSON OBJECT; when a
 
 ## 10. Row-local CHECK registry — 2026-12-08
 
-This section closes TD-51 F-51-02 at design level. It assigns deterministic `CK_{Table}_{Rule}` names (TD-26 §2) and exact predicates to every remaining row-local TD-12 predicate, and records the stable SourceSystem numeric mapping in §4 above. Together with the twelve named payload CHECKs in §9.2, TD-12 now declares 25 named CHECK constraints.
+This section closes TD-51 F-51-02 at design level. It assigns deterministic `CK_{Table}_{Rule}` names (TD-26 §2) and exact predicates to every remaining row-local TD-12 predicate, and records the stable SourceSystem numeric mapping in §4 above. Together with the twelve named payload CHECKs in §9.2 and the ten lease/status/outcome pairing CHECKs added on 2026-12-09 (F-51-03), TD-12 now declares 35 named CHECK constraints.
 
 ### 10.1 Named row-local CHECK constraints
 
@@ -326,9 +326,51 @@ This section closes TD-51 F-51-02 at design level. It assigns deterministic `CK_
 | `sync.BranchCommands` | `CK_BranchCommands_CommandStatus_Code` | `CommandStatus IN (0,1,2,4)` | Central only |
 | `sync.SyncCheckpoints` | `CK_SyncCheckpoints_Direction_Code` | `Direction IN (1,2)` | Central and Branch |
 | `sync.SyncCheckpoints` | `CK_SyncCheckpoints_LastAcknowledgedSequence_NonNegative` | `LastAcknowledgedSequence IS NULL OR LastAcknowledgedSequence >= 0` | Central and Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_Leased_RequiresLeaseFields` | `DeliveryStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_Acknowledged_RequiresAcknowledgedAt` | `DeliveryStatus <> 2 OR AcknowledgedAtUtc IS NOT NULL` | Central and each Branch |
+| `sync.OutboxMessages` | `CK_OutboxMessages_TerminalState_ClearsLease` | `DeliveryStatus NOT IN (2,3) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_Processing_RequiresLeaseFields` | `ProcessingStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_AppliedRejected_RequireProcessedOutcome` | `ProcessingStatus NOT IN (2,3) OR (ProcessedAtUtc IS NOT NULL AND OutcomeCode IS NOT NULL)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_Quarantined_RequiresProcessedError` | `ProcessingStatus <> 4 OR (ProcessedAtUtc IS NOT NULL AND LastErrorCode IS NOT NULL)` | Central and each Branch |
+| `sync.InboxMessages` | `CK_InboxMessages_NonProcessing_ClearsLease` | `ProcessingStatus IN (0,1) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | Central and each Branch |
+| `sync.BranchCommands` | `CK_BranchCommands_Leased_RequiresLeaseFields` | `CommandStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | Central only |
+| `sync.BranchCommands` | `CK_BranchCommands_Acknowledged_RequiresResult` | `CommandStatus <> 2 OR (AcknowledgedAtUtc IS NOT NULL AND OutcomeCode IS NOT NULL)` | Central only |
+| `sync.BranchCommands` | `CK_BranchCommands_TerminalState_ClearsLease` | `CommandStatus NOT IN (2,4) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | Central only |
 
 The status allowlists reproduce exactly the §4 state constants: `DeliveryStatus IN (0,1,2,3)`, `ProcessingStatus IN (0,1,2,3,4)` and `CommandStatus IN (0,1,2,4)` — `CommandStatus = 3` stays reserved and is deliberately excluded. `SourceSystem IN (1,2)` encodes `1 = Central` and `2 = Branch`, the owner-confirmed mapping recorded in §4.
+
+The ten lease/status/outcome pairing CHECKs added on 2026-12-09 (F-51-03, owner-approved) encode row-local column-pair invariants only: a `Leased` row must carry both lease fields, an `Acknowledged` row must carry its durable timestamp/result, terminal states must not retain an active lease, and Inbox `Applied`/`Rejected`/`Quarantined` rows must carry their durable processed outcome/error. They do not encode state transitions: lease acquisition, claiming, expiry, acknowledgement, quarantine handling and checkpoint advancement remain atomic transaction logic proven by integration tests, and `BranchCommands` business rejection stays in `OutcomeCode` on an `Acknowledged` delivery (code 3 remains reserved and never written).
 
 ### 10.2 Registry disposition and validation boundary
 
 The five technical messaging families (`SourceSystem`, Outbox `DeliveryStatus`, Inbox `ProcessingStatus`, BranchCommand `CommandStatus`, `SyncCheckpoint` `Direction`) are transport/runtime state codes, not business code families: no Domain enum exists for them, their numeric values are authoritative here in §4 and their named CHECKs in §9.2/§10.1. They are therefore explicitly exempted from the TD-34 business code registry and from TD-38/TD-39/TD-40 parity coverage; the exemption is recorded in TD-34. Worker state-machine transitions (lease acquisition/expiry, claim, acknowledgement, quarantine handling, checkpoint advancement) and cross-row duplicate-resolution rules remain Application/transaction contracts; these CHECKs validate only single-row values. This section is a design contract only; it introduces no column, table, DDL, EF Core mapping or migration.
+
+## 11. Retention, purge and quarantine remediation — 2026-12-09
+
+This section closes TD-51 F-51-04 at design level under the owner's approval of the retention windows below (2026-12-09). It is a design contract only: no column, table, DDL, EF Core mapping or migration is introduced, and final retention/purge implementation follows the physical-schema approval gate.
+
+### 11.1 Approved retention windows
+
+| Record class | Retention window | Rule |
+|---|---|---|
+| `OutboxMessages` terminal rows (`DeliveryStatus` 2 or 3) | 90 days after the terminal timestamp | Purge only after the acknowledgement/quarantine timestamp; non-terminal rows are never purged. |
+| `InboxMessages` terminal rows (`ProcessingStatus` 2, 3 or 4) | Diagnostic/lease columns clearable 90 days after `ProcessedAtUtc`; identity and outcome record retained 365 days | The retained identity/outcome set is `SourceSystem`, `MessageId`, `OperationId`, `PayloadHash`, `ProcessingStatus`, `ProcessedAtUtc`, `OutcomeCode`; clearing diagnostics never removes identity/outcome facts. |
+| `ProcessedOperations` | 365 days after `CompletedAtUtc`, and never before the maximum retry / delayed-delivery / offline-recovery / manual-replay horizon | That horizon is a required operational configuration and must be configured strictly below 365 days; a ledger row is purged only when both conditions hold. |
+| `BranchCommands` terminal rows (`CommandStatus` 2 or 4) | 180 days after the terminal timestamp | Non-terminal rows are never purged; `OutcomeCode`/`OutcomePayload` results are part of the terminal record until purge. |
+| `SyncCheckpoints` | Permanent | Small ordered-stream state; never purged. |
+| Quarantined records (Outbox, Inbox, BranchCommands) | Until remediation plus 180 days | Quarantine evidence is retained through correction/replay and for 180 days after remediation. |
+
+### 11.2 Purge ordering and holds
+
+- Purge ordering: identity/ledger records are purged before or together with their diagnostic companions — never the reverse. Concretely, `ProcessedOperations` identity rows and the retained Inbox identity/outcome set outlive any cleared diagnostic/lease columns, and an Inbox row's identity/outcome set outlives its cleared diagnostics.
+- Active legal or security holds freeze purge for the held scope (table plus Branch/source scope as applicable) until the hold is explicitly released; a hold never shortens a window and never authorizes early deletion.
+- Purge is a separately controlled technical operation (§8): it must not use cascade delete, must operate in bounded batches, and must preserve the replay/audit horizon for every record still inside its window.
+
+### 11.3 Quarantine correction and replay
+
+- A quarantined record is corrected/replayed under operator control without ever changing its original `MessageId` or `OperationId`.
+- Replay never repeats a completed business effect: if `ProcessedOperations` (or the Inbox identity/outcome record) shows the operation already completed, the replay is a no-op that returns the stored outcome.
+- Same key with a different `PayloadHash` is an explicit conflict: it is adjudicated explicitly (audited decision, never silent overwrite) and the differing payload is quarantined/audited per §3.2; the original identity rows are preserved.
+- Remediation completion starts the 180-day quarantine-evidence clock in §11.1; until then the quarantined record and its evidence are retained.
+
+SQL Server 2025 retention/purge positive/negative evidence (batch purge respecting windows and holds, identity-before-diagnostics ordering, replay-without-effect-repeat) remains pending and is tracked as an open evidence gate in TD-52.

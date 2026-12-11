@@ -15,7 +15,7 @@ This index consolidates source lines containing named `CK_...` constraint refere
 - Repeated constraints across Branch/Central copies are expected where both databases enforce the same source contract. Where predicates differ by bounded context, the difference must remain explicit.
 - Absence of a `CK_` line in a document is not proof that the schema has no constraint; it means this extraction did not find a named CHECK reference in that file.
 
-**Extracted source references:** 436 reference lines across 13 documents (263 line citations, 102 summary-table rows and 71 contract bullets; recounted 2026-12-08).
+**Extracted source references:** 446 reference lines across 13 documents (263 line citations, 112 summary-table rows and 71 contract bullets; recounted 2026-12-09).
 
 ## 2. Source-extracted constraint references
 
@@ -81,7 +81,7 @@ L246: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
 ### TD-32D — `docs/technical-design/32d-branch-access-offline-physical-schema.md`
 
 ```text
-L143: On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.
+L144: On Branch `org.BranchAccessSnapshotDevices`, enforce `CK_BranchAccessSnapshotDevices_DeviceType_Code` with `DeviceType IN (1,2,3,4,5)` and `CK_BranchAccessSnapshotDevices_DeviceStatus_Code` with `DeviceStatus IN (1,2,3,4)`. These are exact projections of Central `RegisteredDeviceType` and `RegisteredDeviceStatus`; the Branch must not reinterpret, renumber or map them to the TD-23 asset catalogue. Snapshot application rejects an unknown code before activating the snapshot, and the SQL CHECK is the final persistence boundary.
 ```
 
 ### TD-32E — `docs/technical-design/32e-branch-inventory-physical-schema.md`
@@ -207,59 +207,59 @@ L438: `CK_PaymentReconciliations_ImportMetadata_Representation`: `(SanitizedImpo
 ### TD-32I — `docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md`
 
 ```text
-L206: | `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
-L207: | `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
-L208: | `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `ApprovedOutcome IN (1,2)` |
-L209: | `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `NotificationType IN (1,2,3,4,5,6,7)` |
-L210: | `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `ComplaintCategory IN (1,2,3,4,5,6,7)` |
-L211: | `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `Decision IN (1,2,3)` |
-L212: | `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
-L214: Additional payload validation: `CK_FreeDeliveryRules_ConditionPayload_IsJson` enforces `ISJSON(ConditionPayload, OBJECT) = 1` (SQL Server 2022+ syntax; target SQL Server 2025). The Application Layer must validate the versioned payload shape against `ConditionType`; SQL JSON validity alone does not establish semantic validity. No dynamic SQL, executable expression or arbitrary predicate is permitted.
-L225: | Central | `crm.Customers.CustomerStatus` | CustomerStatus | `CK_Customers_CustomerStatus_Code` | `CustomerStatus IN (1,2,3,4)` |
-L226: | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | CustomerVerificationStatus | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `VerificationStatus IN (1,2,3,4,5)` |
-L227: | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | CustomerMergeResolutionStatus | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
-L228: | Central | `online.Carts.CartStatus` | CartStatus | `CK_Carts_CartStatus_Code` | `CartStatus IN (1,2,3)` |
-L229: | Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2,3)` |
-L230: | Central and Branch order projection | `online.Orders.FulfillmentType` | FulfillmentType | `CK_Orders_FulfillmentType_Code` | `FulfillmentType IN (1,2)` |
-L231: | Central and Branch order projection | `online.Orders.OrderStatus` | OrderStatus | `CK_Orders_OrderStatus_Code` | `OrderStatus IN (1,2,3,4,5,6,7,8,9,10)` |
-L232: | Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | OrderStatus | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` |
-L233: | Central | `online.OrderStatusHistory.NewStatus` | OrderStatus | `CK_OrderStatusHistory_NewStatus_Code` | `NewStatus IN (1,2,3,4,5,6,7,8,9,10)` |
-L234: | Central | `online.OrderReservations.ReservationStatus` | OrderReservationStatus | `CK_OrderReservations_ReservationStatus_Code` | `ReservationStatus IN (1,2,3,4,5,6)` |
-L235: | Central | `online.OrderReservations.ReleaseReason` (nullable) | ReservationReleaseReason | `CK_OrderReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` |
-L236: | Central | `online.OrderCancellationRequests.CancellationStage` | CancellationStage | `CK_OrderCancellationRequests_CancellationStage_Code` | `CancellationStage IN (1,2)` |
-L237: | Central | `online.OrderCancellationRequests.RequestStatus` | CancellationRequestStatus | `CK_OrderCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
-L238: | Central | `online.OrderCancellationDecisions.Decision` | CancellationDecision | `CK_OrderCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
-L239: | Central | `online.OrderCancellationDecisionLines.ProductDisposition` | OrderCancellationProductDisposition | `CK_OrderCancellationDecisionLines_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
-L240: | Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskType` | FulfillmentTaskType | `CK_FulfillmentTasks_TaskType_Code` | `TaskType IN (1,2,3)` |
-L241: | Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskStatus` | FulfillmentTaskStatus | `CK_FulfillmentTasks_TaskStatus_Code` | `TaskStatus IN (1,2,3,4,5)` |
-L242: | Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionType` | FulfillmentExceptionType | `CK_FulfillmentExceptions_ExceptionType_Code` | `ExceptionType IN (1,2,3,4)` |
-L243: | Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionStatus` | FulfillmentExceptionStatus | `CK_FulfillmentExceptions_ExceptionStatus_Code` | `ExceptionStatus IN (1,2,3)` |
-L244: | Central | `online.OrderNotifications.Channel` | CustomerNotificationChannel | `CK_OrderNotifications_Channel_Code` | `Channel IN (1,2)` |
-L245: | Central | `online.OrderNotifications.NotificationStatus` | CustomerNotificationStatus | `CK_OrderNotifications_NotificationStatus_Code` | `NotificationStatus IN (1,2,3)` |
-L246: | Central | `online.NotificationDeliveryAttempts.DeliveryStatus` | CustomerNotificationDeliveryStatus | `CK_NotificationDeliveryAttempts_DeliveryStatus_Code` | `DeliveryStatus IN (1,2)` |
-L247: | Central and restricted Branch projection | `crm.LoyaltyAccounts.AccountStatus` | LoyaltyAccountStatus | `CK_LoyaltyAccounts_AccountStatus_Code` | `AccountStatus IN (1,2)` |
-L248: | Central and Branch durable event | `crm.LoyaltyPointTransactions.TransactionType` | LoyaltyTransactionType | `CK_LoyaltyPointTransactions_TransactionType_Code` | `TransactionType IN (1,2,3,4,5,6)` |
-L249: | Central and Branch durable event | `crm.LoyaltyPointTransactions.SourceType` | LoyaltySourceType | `CK_LoyaltyPointTransactions_SourceType_Code` | `SourceType IN (1,2,3,4,5)` |
-L250: | Central | `crm.LoyaltyPointLots.LotStatus` | LoyaltyLotStatus | `CK_LoyaltyPointLots_LotStatus_Code` | `LotStatus IN (1,2,3,4,5)` |
-L251: | Central | `crm.LoyaltyPointLotAllocations.AllocationType` | LoyaltyAllocationType | `CK_LoyaltyPointLotAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
-L252: | Central | `crm.CustomerComplaints.ComplaintStatus` | ComplaintStatus | `CK_CustomerComplaints_ComplaintStatus_Code` | `ComplaintStatus IN (1,2,3,4,5,6)` |
-L253: | Central | `crm.ComplaintActions.ActionType` | ComplaintActionType | `CK_ComplaintActions_ActionType_Code` | `ActionType IN (1,2,3,4,5,6)` |
-L254: | Central | `crm.ComplaintActions.PreviousStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6)` |
-L255: | Central | `crm.ComplaintActions.NewStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_NewStatus_Code` | `NewStatus IS NULL OR NewStatus IN (1,2,3,4,5,6)` |
-L256: | Branch | `fulfillment.PickingSessions.SessionStatus` | PickingSessionStatus | `CK_PickingSessions_SessionStatus_Code` | `SessionStatus IN (1,2,3,4)` |
-L257: | Branch | `fulfillment.PickingLines.LineStatus` | FulfillmentLineStatus | `CK_PickingLines_LineStatus_Code` | `LineStatus IN (1,2,3,4,5)` |
-L258: | Branch | `fulfillment.PickingLineScans.ScanResult` | BarcodeScanResult | `CK_PickingLineScans_ScanResult_Code` | `ScanResult IN (1,2,3)` |
-L259: | Central and Branch assignment projection | `fulfillment.DeliveryAssignments.AssignmentStatus` | FulfillmentAssignmentStatus | `CK_DeliveryAssignments_AssignmentStatus_Code` | `AssignmentStatus IN (1,2,3,4,5)` |
-L260: | Branch and Central synchronized copy | `fulfillment.DeliveryAttempts.AttemptStatus` | DeliveryAttemptStatus | `CK_DeliveryAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2)` |
-L261: | Branch and Central synchronized copy | `fulfillment.PickupHandovers.VerificationMethod` | VerificationMethod | `CK_PickupHandovers_VerificationMethod_Code` | `VerificationMethod IN (1)` |
-L262: | Branch and Central synchronized copy | `fulfillment.PickupHandovers.HandoverStatus` | HandoverStatus | `CK_PickupHandovers_HandoverStatus_Code` | `HandoverStatus IN (1,2)` |
-L263: | Branch | `fulfillment.FailedDeliveryReturns.ReturnStatus` | CustomerReturnStatus | `CK_FailedDeliveryReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5)` |
-L264: | Branch | `fulfillment.DeliveryReturnInspections.InspectionOutcome` | ReturnInspectionOutcome | `CK_DeliveryReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
-L265: | Central | `fulfillment.DeliveryDisputes.DisputeStatus` | DisputeStatus | `CK_DeliveryDisputes_DisputeStatus_Code` | `DisputeStatus IN (1,2,3,4,5)` |
-L266: | Central | `fulfillment.DeliveryDisputeDecisions.Decision` | DisputeDecision | `CK_DeliveryDisputeDecisions_Decision_Code` | `Decision IN (1,2)` |
-L267: | Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | RetentionDurationUnit | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `RetentionDurationUnit IN (1,2)` |
-L268: | Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | RetentionCaseStatus | `CK_PickupNonCollectionCases_CaseStatus_Code` | `CaseStatus IN (1,2,3,4)` |
-L272: `fulfillment.DeliveryAttempts.AttemptNumber` is a sequence/count field, not an enum. The single-attempt business rule requires the named constraint `CK_DeliveryAttempts_AttemptNumber_OnlyOne` with predicate `AttemptNumber = 1`. Technical retries reuse the same OperationId and never create a second attempt row.
+L208: | `online.FreeDeliveryRules.ConditionType` | `CK_FreeDeliveryRules_ConditionType_Code` | `ConditionType IN (1,2,3,4)` |
+L209: | `fulfillment.FulfillmentExceptionDecisions.Decision` | `CK_FulfillmentExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+L210: | `fulfillment.FulfillmentExceptionDecisionLines.ApprovedOutcome` | `CK_FulfillmentExceptionDecisionLines_ApprovedOutcome_Code` | `ApprovedOutcome IN (1,2)` |
+L211: | `online.OrderNotifications.NotificationType` | `CK_OrderNotifications_NotificationType_Code` | `NotificationType IN (1,2,3,4,5,6,7)` |
+L212: | `crm.CustomerComplaints.ComplaintCategory` | `CK_CustomerComplaints_ComplaintCategory_Code` | `ComplaintCategory IN (1,2,3,4,5,6,7)` |
+L213: | `fulfillment.PickupNonCollectionDecisions.Decision` | `CK_PickupNonCollectionDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+L214: | `fulfillment.PickupNonCollectionDecisions.ProductDisposition` | `CK_PickupNonCollectionDecisions_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
+L216: Additional payload validation: `CK_FreeDeliveryRules_ConditionPayload_IsJson` enforces `ISJSON(ConditionPayload, OBJECT) = 1` (SQL Server 2022+ syntax; target SQL Server 2025). The Application Layer must validate the versioned payload shape against `ConditionType`; SQL JSON validity alone does not establish semantic validity. No dynamic SQL, executable expression or arbitrary predicate is permitted.
+L227: | Central | `crm.Customers.CustomerStatus` | CustomerStatus | `CK_Customers_CustomerStatus_Code` | `CustomerStatus IN (1,2,3,4)` |
+L228: | Central | `crm.CustomerPhoneVerifications.VerificationStatus` | CustomerVerificationStatus | `CK_CustomerPhoneVerifications_VerificationStatus_Code` | `VerificationStatus IN (1,2,3,4,5)` |
+L229: | Central | `crm.CustomerDuplicateResolutions.ResolutionStatus` | CustomerMergeResolutionStatus | `CK_CustomerDuplicateResolutions_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
+L230: | Central | `online.Carts.CartStatus` | CartStatus | `CK_Carts_CartStatus_Code` | `CartStatus IN (1,2,3)` |
+L231: | Central and Branch order projection | `online.Orders.SourceType` | OrderSourceType | `CK_Orders_SourceType_Code` | `SourceType IN (1,2,3)` |
+L232: | Central and Branch order projection | `online.Orders.FulfillmentType` | FulfillmentType | `CK_Orders_FulfillmentType_Code` | `FulfillmentType IN (1,2)` |
+L233: | Central and Branch order projection | `online.Orders.OrderStatus` | OrderStatus | `CK_Orders_OrderStatus_Code` | `OrderStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+L234: | Central | `online.OrderStatusHistory.PreviousStatus` (nullable) | OrderStatus | `CK_OrderStatusHistory_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+L235: | Central | `online.OrderStatusHistory.NewStatus` | OrderStatus | `CK_OrderStatusHistory_NewStatus_Code` | `NewStatus IN (1,2,3,4,5,6,7,8,9,10)` |
+L236: | Central | `online.OrderReservations.ReservationStatus` | OrderReservationStatus | `CK_OrderReservations_ReservationStatus_Code` | `ReservationStatus IN (1,2,3,4,5,6)` |
+L237: | Central | `online.OrderReservations.ReleaseReason` (nullable) | ReservationReleaseReason | `CK_OrderReservations_ReleaseReason_Code` | `ReleaseReason IS NULL OR ReleaseReason IN (1,2,3,4)` |
+L238: | Central | `online.OrderCancellationRequests.CancellationStage` | CancellationStage | `CK_OrderCancellationRequests_CancellationStage_Code` | `CancellationStage IN (1,2)` |
+L239: | Central | `online.OrderCancellationRequests.RequestStatus` | CancellationRequestStatus | `CK_OrderCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3)` |
+L240: | Central | `online.OrderCancellationDecisions.Decision` | CancellationDecision | `CK_OrderCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
+L241: | Central | `online.OrderCancellationDecisionLines.ProductDisposition` | OrderCancellationProductDisposition | `CK_OrderCancellationDecisionLines_ProductDisposition_Code` | `ProductDisposition IN (1,2,3,4)` |
+L242: | Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskType` | FulfillmentTaskType | `CK_FulfillmentTasks_TaskType_Code` | `TaskType IN (1,2,3)` |
+L243: | Central and Branch task projection | `fulfillment.FulfillmentTasks.TaskStatus` | FulfillmentTaskStatus | `CK_FulfillmentTasks_TaskStatus_Code` | `TaskStatus IN (1,2,3,4,5)` |
+L244: | Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionType` | FulfillmentExceptionType | `CK_FulfillmentExceptions_ExceptionType_Code` | `ExceptionType IN (1,2,3,4)` |
+L245: | Branch and Central exception copy | `fulfillment.FulfillmentExceptions.ExceptionStatus` | FulfillmentExceptionStatus | `CK_FulfillmentExceptions_ExceptionStatus_Code` | `ExceptionStatus IN (1,2,3)` |
+L246: | Central | `online.OrderNotifications.Channel` | CustomerNotificationChannel | `CK_OrderNotifications_Channel_Code` | `Channel IN (1,2)` |
+L247: | Central | `online.OrderNotifications.NotificationStatus` | CustomerNotificationStatus | `CK_OrderNotifications_NotificationStatus_Code` | `NotificationStatus IN (1,2,3)` |
+L248: | Central | `online.NotificationDeliveryAttempts.DeliveryStatus` | CustomerNotificationDeliveryStatus | `CK_NotificationDeliveryAttempts_DeliveryStatus_Code` | `DeliveryStatus IN (1,2)` |
+L249: | Central and restricted Branch projection | `crm.LoyaltyAccounts.AccountStatus` | LoyaltyAccountStatus | `CK_LoyaltyAccounts_AccountStatus_Code` | `AccountStatus IN (1,2)` |
+L250: | Central and Branch durable event | `crm.LoyaltyPointTransactions.TransactionType` | LoyaltyTransactionType | `CK_LoyaltyPointTransactions_TransactionType_Code` | `TransactionType IN (1,2,3,4,5,6)` |
+L251: | Central and Branch durable event | `crm.LoyaltyPointTransactions.SourceType` | LoyaltySourceType | `CK_LoyaltyPointTransactions_SourceType_Code` | `SourceType IN (1,2,3,4,5)` |
+L252: | Central | `crm.LoyaltyPointLots.LotStatus` | LoyaltyLotStatus | `CK_LoyaltyPointLots_LotStatus_Code` | `LotStatus IN (1,2,3,4,5)` |
+L253: | Central | `crm.LoyaltyPointLotAllocations.AllocationType` | LoyaltyAllocationType | `CK_LoyaltyPointLotAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
+L254: | Central | `crm.CustomerComplaints.ComplaintStatus` | ComplaintStatus | `CK_CustomerComplaints_ComplaintStatus_Code` | `ComplaintStatus IN (1,2,3,4,5,6)` |
+L255: | Central | `crm.ComplaintActions.ActionType` | ComplaintActionType | `CK_ComplaintActions_ActionType_Code` | `ActionType IN (1,2,3,4,5,6)` |
+L256: | Central | `crm.ComplaintActions.PreviousStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_PreviousStatus_Code` | `PreviousStatus IS NULL OR PreviousStatus IN (1,2,3,4,5,6)` |
+L257: | Central | `crm.ComplaintActions.NewStatus` (nullable) | ComplaintStatus | `CK_ComplaintActions_NewStatus_Code` | `NewStatus IS NULL OR NewStatus IN (1,2,3,4,5,6)` |
+L258: | Branch | `fulfillment.PickingSessions.SessionStatus` | PickingSessionStatus | `CK_PickingSessions_SessionStatus_Code` | `SessionStatus IN (1,2,3,4)` |
+L259: | Branch | `fulfillment.PickingLines.LineStatus` | FulfillmentLineStatus | `CK_PickingLines_LineStatus_Code` | `LineStatus IN (1,2,3,4,5)` |
+L260: | Branch | `fulfillment.PickingLineScans.ScanResult` | BarcodeScanResult | `CK_PickingLineScans_ScanResult_Code` | `ScanResult IN (1,2,3)` |
+L261: | Central and Branch assignment projection | `fulfillment.DeliveryAssignments.AssignmentStatus` | FulfillmentAssignmentStatus | `CK_DeliveryAssignments_AssignmentStatus_Code` | `AssignmentStatus IN (1,2,3,4,5)` |
+L262: | Branch and Central synchronized copy | `fulfillment.DeliveryAttempts.AttemptStatus` | DeliveryAttemptStatus | `CK_DeliveryAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2)` |
+L263: | Branch and Central synchronized copy | `fulfillment.PickupHandovers.VerificationMethod` | VerificationMethod | `CK_PickupHandovers_VerificationMethod_Code` | `VerificationMethod IN (1)` |
+L264: | Branch and Central synchronized copy | `fulfillment.PickupHandovers.HandoverStatus` | HandoverStatus | `CK_PickupHandovers_HandoverStatus_Code` | `HandoverStatus IN (1,2)` |
+L265: | Branch | `fulfillment.FailedDeliveryReturns.ReturnStatus` | CustomerReturnStatus | `CK_FailedDeliveryReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5)` |
+L266: | Branch | `fulfillment.DeliveryReturnInspections.InspectionOutcome` | ReturnInspectionOutcome | `CK_DeliveryReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
+L267: | Central | `fulfillment.DeliveryDisputes.DisputeStatus` | DisputeStatus | `CK_DeliveryDisputes_DisputeStatus_Code` | `DisputeStatus IN (1,2,3,4,5)` |
+L268: | Central | `fulfillment.DeliveryDisputeDecisions.Decision` | DisputeDecision | `CK_DeliveryDisputeDecisions_Decision_Code` | `Decision IN (1,2)` |
+L269: | Central | `fulfillment.PickupRetentionPolicies.RetentionDurationUnit` | RetentionDurationUnit | `CK_PickupRetentionPolicies_RetentionDurationUnit_Code` | `RetentionDurationUnit IN (1,2)` |
+L270: | Central | `fulfillment.PickupNonCollectionCases.CaseStatus` | RetentionCaseStatus | `CK_PickupNonCollectionCases_CaseStatus_Code` | `CaseStatus IN (1,2,3,4)` |
+L274: `fulfillment.DeliveryAttempts.AttemptNumber` is a sequence/count field, not an enum. The single-attempt business rule requires the named constraint `CK_DeliveryAttempts_AttemptNumber_OnlyOne` with predicate `AttemptNumber = 1`. Technical retries reuse the same OperationId and never create a second attempt row.
 ```
 
 ### TD-32J — `docs/technical-design/32j-operations-maintenance-audit-physical-schema.md`
@@ -293,15 +293,15 @@ L146: | Central and Branch-originated | `audit.SecurityEvents.Source` | Security
 L147: | Central and Branch-originated | `audit.SecurityEvents.ReviewStatus` | SecurityReviewStatus | `CK_SecurityEvents_ReviewStatus_Code` | `ReviewStatus IN (1,2,3,4)` |
 L148: | Central | `audit.SecurityEventReviews.ReviewOutcome` | SecurityReviewOutcome | `CK_SecurityEventReviews_ReviewOutcome_Code` | `ReviewOutcome IN (1,2,3,4)` |
 L149: | Central | `reporting.ReportRunRecords.RunStatus` | ReportRunStatus | `CK_ReportRunRecords_RunStatus_Code` | `RunStatus IN (1,2,3,4)` |
-L201: | `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
-L202: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
-L203: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
-L204: | `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
-L205: | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
-L206: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
-L207: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
-L208: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
-L209: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
+L204: | `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+L205: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
+L206: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
+L207: | `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
+L208: | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
+L209: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
+L210: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
+L211: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
+L212: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_RowCount_NonNegative` | `RowCount IS NULL OR RowCount >= 0` |
 ```
 
 ### TD-32K — `docs/technical-design/32k-bilingual-product-catalog-physical-schema.md`
@@ -537,21 +537,21 @@ The named predicates below are declared by TD-32B §15 and TD-32I §16 (design d
 |---|---|---|---|
 | Central | `CK_ProductRequestLines_ProposedAdditionalInfo_Json` | `ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1` | TD-32B L269 |
 | Central | `CK_ProductRequestLines_ProposedAdditionalInfo_Size` | `ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384` | TD-32B L270 |
-| Central | `CK_FreeDeliveryRules_ConditionPayload_Size` | `DATALENGTH(ConditionPayload) <= 8192` | TD-32I L407 |
-| Central | `CK_LoyaltyProgramRules_EarningRulePayload_IsJson` | `ISJSON(EarningRulePayload, OBJECT) = 1` | TD-32I L415 |
-| Central | `CK_LoyaltyProgramRules_EarningRulePayload_Size` | `DATALENGTH(EarningRulePayload) <= 16384` | TD-32I L416 |
-| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_IsJson` | `ISJSON(RedemptionRulePayload, OBJECT) = 1` | TD-32I L417 |
-| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_Size` | `DATALENGTH(RedemptionRulePayload) <= 16384` | TD-32I L418 |
-| Central | `CK_CustomerPhoneVerifications_AttemptCount_NonNegative` | `AttemptCount >= 0` | TD-32I L424 |
-| Central | `CK_CustomerPhoneVerifications_ExpiryPeriod_Valid` | `ExpiresAtUtc > IssuedAtUtc` | TD-32I L425 |
-| Central | `CK_LoyaltyProgramRules_PointsValidityDays_Positive` | `PointsValidityDays > 0` | TD-32I L426 |
-| Central | `CK_LoyaltyProgramRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L427 |
-| Central | `CK_LoyaltyPointLots_EarnedPoints_Positive` | `EarnedPoints > 0` | TD-32I L428 |
-| Central | `CK_LoyaltyPointLots_RemainingPoints_Bounded` | `RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints` | TD-32I L429 |
-| Central | `CK_LoyaltyPointLots_ExpiryPeriod_Valid` | `ExpiresAtUtc > EarnedAtUtc` | TD-32I L430 |
-| Central | `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` | `AllocatedPoints > 0` | TD-32I L431 |
-| Central | `CK_ComplaintAssignments_UnassignedAfterAssigned` | `UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc` | TD-32I L432 |
-| Central | `CK_CustomerDuplicateResolutions_DifferentCustomers` | `DuplicateCustomerId <> CanonicalCustomerId` | TD-32I L433 |
+| Central | `CK_FreeDeliveryRules_ConditionPayload_Size` | `DATALENGTH(ConditionPayload) <= 8192` | TD-32I L416 |
+| Central | `CK_LoyaltyProgramRules_EarningRulePayload_IsJson` | `ISJSON(EarningRulePayload, OBJECT) = 1` | TD-32I L424 |
+| Central | `CK_LoyaltyProgramRules_EarningRulePayload_Size` | `DATALENGTH(EarningRulePayload) <= 16384` | TD-32I L425 |
+| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_IsJson` | `ISJSON(RedemptionRulePayload, OBJECT) = 1` | TD-32I L426 |
+| Central | `CK_LoyaltyProgramRules_RedemptionRulePayload_Size` | `DATALENGTH(RedemptionRulePayload) <= 16384` | TD-32I L427 |
+| Central | `CK_CustomerPhoneVerifications_AttemptCount_NonNegative` | `AttemptCount >= 0` | TD-32I L433 |
+| Central | `CK_CustomerPhoneVerifications_ExpiryPeriod_Valid` | `ExpiresAtUtc > IssuedAtUtc` | TD-32I L434 |
+| Central | `CK_LoyaltyProgramRules_PointsValidityDays_Positive` | `PointsValidityDays > 0` | TD-32I L435 |
+| Central | `CK_LoyaltyProgramRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L436 |
+| Central | `CK_LoyaltyPointLots_EarnedPoints_Positive` | `EarnedPoints > 0` | TD-32I L437 |
+| Central | `CK_LoyaltyPointLots_RemainingPoints_Bounded` | `RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints` | TD-32I L438 |
+| Central | `CK_LoyaltyPointLots_ExpiryPeriod_Valid` | `ExpiresAtUtc > EarnedAtUtc` | TD-32I L439 |
+| Central | `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` | `AllocatedPoints > 0` | TD-32I L440 |
+| Central | `CK_ComplaintAssignments_UnassignedAfterAssigned` | `UnassignedAtUtc IS NULL OR UnassignedAtUtc > AssignedAtUtc` | TD-32I L441 |
+| Central | `CK_CustomerDuplicateResolutions_DifferentCustomers` | `DuplicateCustomerId <> CanonicalCustomerId` | TD-32I L442 |
 
 ## 14. Product Catalog row-local and localized-pair CHECK declarations — 2026-12-08
 
@@ -585,16 +585,16 @@ The named predicates below are declared by TD-32I §17 (design declarations only
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
-| Central | `CK_CartLines_Quantity_Positive` | `Quantity > 0` | TD-32I L447 |
-| Central | `CK_DeliveryFeeRules_FeeAmount_NonNegative` | `FeeAmount >= 0` | TD-32I L448 |
-| Central | `CK_DeliveryFeeRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L449 |
-| Central | `CK_FreeDeliveryRules_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` | TD-32I L450 |
-| Central | `CK_StorePolicies_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount >= 0` | TD-32I L451 |
-| Central | `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` | `AttemptNumber > 0` | TD-32I L452 |
-| Central | `CK_PickupRetentionPolicies_RetentionDurationValue_Positive` | `RetentionDurationValue > 0` | TD-32I L453 |
-| Branch | `CK_PickingLines_PickedQuantity_Bounded` | `PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity` | TD-32I L461 |
-| Branch | `CK_PickingLineScans_ScannedBarcode_NotEmpty` | `LEN(LTRIM(RTRIM(ScannedBarcode))) > 0` | TD-32I L462 |
-| Branch | `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` | `ReturnedQuantity > 0` | TD-32I L463 |
+| Central | `CK_CartLines_Quantity_Positive` | `Quantity > 0` | TD-32I L456 |
+| Central | `CK_DeliveryFeeRules_FeeAmount_NonNegative` | `FeeAmount >= 0` | TD-32I L457 |
+| Central | `CK_DeliveryFeeRules_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` | TD-32I L458 |
+| Central | `CK_FreeDeliveryRules_EffectivePeriod_Valid` | `EffectiveToUtc > EffectiveFromUtc` | TD-32I L459 |
+| Central | `CK_StorePolicies_MinimumOrderAmount_NonNegative` | `MinimumOrderAmount >= 0` | TD-32I L460 |
+| Central | `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` | `AttemptNumber > 0` | TD-32I L461 |
+| Central | `CK_PickupRetentionPolicies_RetentionDurationValue_Positive` | `RetentionDurationValue > 0` | TD-32I L462 |
+| Branch | `CK_PickingLines_PickedQuantity_Bounded` | `PickedQuantity >= 0 AND PickedQuantity <= OrderedQuantity` | TD-32I L470 |
+| Branch | `CK_PickingLineScans_ScannedBarcode_NotEmpty` | `LEN(LTRIM(RTRIM(ScannedBarcode))) > 0` | TD-32I L471 |
+| Branch | `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` | `ReturnedQuantity > 0` | TD-32I L472 |
 
 These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
 
@@ -631,3 +631,22 @@ The named predicates below are declared by TD-12 §9.2 (payload) and TD-12 §10.
 | Central and Branch | `CK_SyncCheckpoints_LastAcknowledgedSequence_NonNegative` | `LastAcknowledgedSequence IS NULL OR LastAcknowledgedSequence >= 0` | TD-12 L328 |
 
 The five technical messaging families (`SourceSystem`, Outbox `DeliveryStatus`, Inbox `ProcessingStatus`, BranchCommand `CommandStatus`, `SyncCheckpoint` `Direction`) are explicitly exempted from the TD-34 business registry and TD-38/TD-39/TD-40 parity coverage under the owner decision recorded in TD-34 §23; their authoritative numeric values are TD-12 §4.
+
+## 17. Durable messaging lease/status/outcome pairing CHECKs - 2026-12-09
+
+The ten named predicates below are declared by TD-12 §10.1 (added 2026-12-09), closing TD-51 F-51-03 at design level. They are row-local column-pair invariants only — state transitions, lease ownership and worker concurrency remain atomic transaction logic. They are design declarations; SQL Server 2025 positive/negative execution evidence is pending. These are not code allowlists and stay outside TD-34/TD-38/TD-39/TD-40 per TD-12 §10.2.
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Central and each Branch | `CK_OutboxMessages_Leased_RequiresLeaseFields` | `DeliveryStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | TD-12 L329 |
+| Central and each Branch | `CK_OutboxMessages_Acknowledged_RequiresAcknowledgedAt` | `DeliveryStatus <> 2 OR AcknowledgedAtUtc IS NOT NULL` | TD-12 L330 |
+| Central and each Branch | `CK_OutboxMessages_TerminalState_ClearsLease` | `DeliveryStatus NOT IN (2,3) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | TD-12 L331 |
+| Central and each Branch | `CK_InboxMessages_Processing_RequiresLeaseFields` | `ProcessingStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | TD-12 L332 |
+| Central and each Branch | `CK_InboxMessages_AppliedRejected_RequireProcessedOutcome` | `ProcessingStatus NOT IN (2,3) OR (ProcessedAtUtc IS NOT NULL AND OutcomeCode IS NOT NULL)` | TD-12 L333 |
+| Central and each Branch | `CK_InboxMessages_Quarantined_RequiresProcessedError` | `ProcessingStatus <> 4 OR (ProcessedAtUtc IS NOT NULL AND LastErrorCode IS NOT NULL)` | TD-12 L334 |
+| Central and each Branch | `CK_InboxMessages_NonProcessing_ClearsLease` | `ProcessingStatus IN (0,1) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | TD-12 L335 |
+| Central only | `CK_BranchCommands_Leased_RequiresLeaseFields` | `CommandStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)` | TD-12 L336 |
+| Central only | `CK_BranchCommands_Acknowledged_RequiresResult` | `CommandStatus <> 2 OR (AcknowledgedAtUtc IS NOT NULL AND OutcomeCode IS NOT NULL)` | TD-12 L337 |
+| Central only | `CK_BranchCommands_TerminalState_ClearsLease` | `CommandStatus NOT IN (2,4) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | TD-12 L338 |
+
+These ten CHECKs bring the TD-12 named-CHECK total to 35 (12 payload in §9.2, 13 row-local status/sequence in §10.1, 10 pairing in §10.1) and the TD-36 source-reference total to 446 (recounted 2026-12-09).

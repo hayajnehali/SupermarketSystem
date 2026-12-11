@@ -169,7 +169,7 @@
 | RowVersion | rowversion | No | Concurrency token |
 
 **Constraints and indexes**
-- Orders exposes alternate key (OrderId, BranchId); OrderLines exposes alternate key (OrderId, OrderLineId) for same-order projection FKs.
+- Orders exposes alternate keys (OrderId, BranchId) and (OrderId, CustomerId); OrderLines exposes alternate key (OrderId, OrderLineId) for same-order projection and tuple FKs (F-48-02/F-49-03).
 - Unique OrderNumber.
 - Order → Lines is 1:N; order must contain at least one line.
 - One BranchId per order; no split orders.
@@ -294,6 +294,7 @@ No reusable customer address table is created. The customer selects city/area an
 
 **Constraints**
 - DeliveryCity → DeliveryAreas is 1:N.
+- DeliveryAreas exposes alternate key (DeliveryAreaId, DeliveryCityId); the OrderDeliveryDetails composite FK (DeliveryCityId, DeliveryAreaId) → DeliveryAreas (DeliveryAreaId, DeliveryCityId) proves a selected area belongs to the selected city when both columns are populated (F-48-02, owner-approved 2026-12-09).
 - DeliveryArea → DeliveryFeeRules is 1:N effective-dated history.
 - Named row-local CHECKs: `CK_DeliveryFeeRules_FeeAmount_NonNegative` (`FeeAmount >= 0`), `CK_DeliveryFeeRules_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`) and `CK_FreeDeliveryRules_EffectivePeriod_Valid` (`EffectiveToUtc > EffectiveFromUtc`); exact predicates in TD-32I §17. Delivery-fee period overlap remains an Application transaction contract.
 - FreeDeliveryRules are centrally defined and may target one area or all areas.
@@ -362,6 +363,8 @@ Minimum order value is uniform across cities/areas. Confirmation is blocked belo
 
 Cancellation before preparation requires Central approval. Cancellation after preparation begins also requires a Central decision for each affected product's disposition. Products are not automatically returned to sellable stock.
 
+**Order-line ownership contract (F-48-02, owner-approved 2026-12-09):** neither `OrderCancellationDecisions` nor `OrderCancellationDecisionLines` carries an `OrderId` column, so the rule that `OrderCancellationDecisionLines.OrderLineId` belongs to the order identified by the parent decision chain (decision → request → order) cannot be expressed as a composite FK with existing columns. It is an atomic Application validation inside the decision-creation transaction, with negative and concurrency tests for a decision line referencing an order line of a foreign order. No column is added.
+
 ### 5.2 `fulfillment.FulfillmentTasks`, `FulfillmentExceptions`, `FulfillmentExceptionDecisions` and `FulfillmentExceptionDecisionLines`
 
 **`FulfillmentTasks`** — Central assignment; Branch assigned-work projection
@@ -379,7 +382,8 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 **Task cardinality and constraints**
 - Each order has exactly one `Picking` task and exactly one terminal task: `Delivery` for Delivery orders or `Pickup` for BranchPickup orders, created only after the order is paid/confirmed and the Branch stock reservation is accepted.
-- Enforce UNIQUE `(OrderId, TaskType)`; `BranchId` on every task must equal the order's assigned BranchId. A task type inconsistent with the order's FulfillmentType is rejected by Central Application validation.
+- Enforce UNIQUE `(OrderId, TaskType)`; `BranchId` on every task must equal the order's assigned BranchId, proven by composite FK `(OrderId, BranchId)` → `Orders (OrderId, BranchId)` (F-48-02, owner-approved 2026-12-09). A task type inconsistent with the order's FulfillmentType is rejected by Central Application validation.
+- Atomic task-creation contract (F-48-03, owner-approved 2026-12-09): when a paid order is accepted for fulfillment, one Central transaction creates exactly the two required task rows — one `Picking` task and one terminal `Delivery`/`Pickup` task matching `FulfillmentType`, both on the order's assigned Branch. Required-task existence and type matching cannot be expressed as row-local CHECKs (a row cannot inspect sibling rows); negative tests cover a missing task, duplicate tasks and a mismatched terminal task type.
 - Picking execution references only the Picking task; delivery assignment/attempt references only the Delivery task; pickup handover references only the Pickup task. Retries reuse the same task/OperationId and do not create duplicate tasks.
 
 **`FulfillmentExceptions`** — Branch fact; Central review copy
@@ -456,6 +460,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 **Constraints**
 - Order → notifications is 1:N; notification → attempts is 1:N.
+- Composite FK `(OrderId, CustomerId)` → `Orders (OrderId, CustomerId)`: the notification customer is the order customer (F-48-02, owner-approved 2026-12-09); `CustomerId` keeps its plain FK → `crm.Customers`.
 - Named row-local CHECK `CK_NotificationDeliveryAttempts_AttemptNumber_Positive` (`AttemptNumber > 0`); exact predicate in TD-32I §17.
 - Channel allowlist is Website and Email. SMS is prohibited for customer order-status notifications.
 - Delivery failure does not change OrderStatus or PaymentTransaction status.
@@ -544,6 +549,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 | LoyaltyPointLotAllocationId | uniqueidentifier | No | PK; UUID v4 |
 | LoyaltyPointLotId | uniqueidentifier | No | FK → LoyaltyPointLots |
 | LoyaltyPointTransactionId | uniqueidentifier | No | FK → LoyaltyPointTransactions |
+| LoyaltyAccountId | uniqueidentifier | No | FK → crm.LoyaltyAccounts; same-account helper so lot, allocation and consuming transaction belong to one account (F-49-02, owner-approved 2026-12-09) |
 | AllocatedPoints | decimal(18,3) | No | Positive allocated amount |
 | AllocationType | tinyint | No | Redeem / Restore / Reverse |
 | AllocatedAtUtc | datetime2(3) | No | UTC |
@@ -552,6 +558,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 **Constraints and rules**
 - Unique EarnTransactionId on LoyaltyPointLots.
 - Unique LoyaltyPointTransactionId + LoyaltyPointLotId + AllocationType on LoyaltyPointLotAllocations; idempotency is enforced by the parent LoyaltyPointTransactions.OperationId.
+- Same-account ownership (F-49-02, owner-approved 2026-12-09): alternate key `LoyaltyPointTransactions (LoyaltyPointTransactionId, LoyaltyAccountId)` and alternate key `LoyaltyPointLots (LoyaltyPointLotId, LoyaltyAccountId)`; composite FKs from the allocation `(LoyaltyPointLotId, LoyaltyAccountId)` → `LoyaltyPointLots (LoyaltyPointLotId, LoyaltyAccountId)` and `(LoyaltyPointTransactionId, LoyaltyAccountId)` → `LoyaltyPointTransactions (LoyaltyPointTransactionId, LoyaltyAccountId)` prove lot, allocation and consuming transaction belong to the same loyalty account. `EarnTransactionId` must reference an Earn transaction and `AllocationType` must be compatible with the parent transaction type; both are cross-row rules validated atomically in the posting transaction (a row-local CHECK cannot inspect the referenced row).
 - Named row-local CHECKs: `CK_LoyaltyPointLots_EarnedPoints_Positive` (`EarnedPoints > 0`), `CK_LoyaltyPointLots_RemainingPoints_Bounded` (`RemainingPoints >= 0 AND RemainingPoints <= EarnedPoints`), `CK_LoyaltyPointLots_ExpiryPeriod_Valid` (`ExpiresAtUtc > EarnedAtUtc`) and `CK_LoyaltyPointLotAllocations_AllocatedPoints_Positive` (`AllocatedPoints > 0`); exact predicates in TD-32I §16. Allocation/expiry totals remain transaction contracts.
 - Customer → LoyaltyAccount is 1:0..1.
 - Account → PointTransactions is 1:N.
@@ -718,6 +725,7 @@ Cancellation before preparation requires Central approval. Cancellation after pr
 
 **Constraints**
 - At most one active assignment per FulfillmentTask; assignment history is preserved when coordinator or delivery employee changes.
+- Same-Branch assignment contract (F-48-02, owner-approved 2026-12-09): `DeliveryAssignments` carries no `BranchId` column, so the rule that the assigned task and the coordinating `DeliveryShiftCoordinator` belong to the order's single assigned Branch cannot be expressed as a composite FK with existing columns. It is an atomic Application validation inside the assignment transaction, with negative and concurrency tests for assigning a coordinator/task of a foreign Branch. No column is added.
 
 ### 10.3 `fulfillment.DeliveryAttempts` — Branch execution; Central synchronized
 
@@ -846,6 +854,7 @@ No separate delivery-proof/evidence table, photo, document, OTP, electronic sign
 | DecidedAtUtc | datetime2(3) | No | UTC |
 
 **Rules**
+- Composite FK `(OrderId, CustomerId)` → `Orders (OrderId, CustomerId)`: the dispute customer is the order customer (F-48-02, owner-approved 2026-12-09); `CustomerId` keeps its plain FK → `crm.Customers`.
 - No customer objection deadline is applied.
 - Original delivery attempt, assignment, employee and timestamp remain unchanged.
 - Dispute submission alone does not create a refund. Refund requires a separate approved Payments workflow.

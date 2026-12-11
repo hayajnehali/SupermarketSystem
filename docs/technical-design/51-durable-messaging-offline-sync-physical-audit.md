@@ -3,13 +3,13 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #249 merge (`bcb34adfc602f4ce6a55fe0584c0588cb3fa4593`)  
 **Scope:** TD-13 §3.13 Offline/Sync inventory; TD-14 §15 operational relationships; TD-10 durable messaging logical model; TD-11 worker/recovery behavior; TD-12 approved SQL Server physical schema; TD-26 physical standards; TD-34 numeric code registry.  
-**Status:** All five infrastructure tables crosswalked; physical-contract findings remain open. Not final global schema approval.
+**Status:** All five infrastructure tables crosswalked; all five findings now carry recorded design dispositions (F-51-01/02 on 2026-12-08; F-51-03/04/05 on 2026-12-09). SQL Server 2025 evidence and final global schema approval remain open.
 
 ## 1. Audit method and limits
 
 This final inventory batch reconciles Outbox, Inbox, ProcessedOperations, BranchCommands and SyncCheckpoints across Central and Branch databases. It verifies message/operation identity separation, source-scoped deduplication, payload hashes, lease recovery, command outcome semantics, checkpoint direction/contiguous progress, SQL constraints/indexes and the standards required for production replay/retention.
 
-TD-12 is owner-approved as the SQL Server physical schema baseline and TD-11 is owner-approved as the worker/recovery model. TD-10 still labels its overall logical model “Proposed for owner review”; that status is tracked below rather than silently changed.
+TD-12 is owner-approved as the SQL Server physical schema baseline and TD-11 is owner-approved as the worker/recovery model. TD-10 was approved in full by the owner on 2026-12-09 (F-51-05 below); its status line and the technical-design register now record that approval, and the already approved BranchCommands acknowledgement semantics and SyncCheckpoints direction values are unchanged.
 
 ## 2. TD-13 inventory-to-source crosswalk
 
@@ -74,6 +74,8 @@ TD-12 defines LeaseOwner, LeaseUntilUtc, status and acknowledgement/result colum
 
 **Required reconciliation:** specify exact predicates for each persisted state and assign named CHECKs for row-local pairs. Keep transitions, lease ownership, late acknowledgements and worker concurrency in atomic transaction logic and integration tests; a CHECK does not replace the worker state machine.
 
+**Disposition — design reconciled (2026-12-09):** the owner approved ten deterministic row-local pairing CHECKs with exact predicates, added to TD-12 §10.1 and indexed in TD-36 §17/TD-37: for `sync.OutboxMessages` — `CK_OutboxMessages_Leased_RequiresLeaseFields` (`DeliveryStatus <> 1 OR (LeaseOwner IS NOT NULL AND LeaseUntilUtc IS NOT NULL)`), `CK_OutboxMessages_Acknowledged_RequiresAcknowledgedAt` (`DeliveryStatus <> 2 OR AcknowledgedAtUtc IS NOT NULL`) and `CK_OutboxMessages_TerminalState_ClearsLease` (`DeliveryStatus NOT IN (2,3) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)`); for `sync.InboxMessages` — `CK_InboxMessages_Processing_RequiresLeaseFields`, `CK_InboxMessages_AppliedRejected_RequireProcessedOutcome`, `CK_InboxMessages_Quarantined_RequiresProcessedError` and `CK_InboxMessages_NonProcessing_ClearsLease`; for `sync.BranchCommands` — `CK_BranchCommands_Leased_RequiresLeaseFields`, `CK_BranchCommands_Acknowledged_RequiresResult` and `CK_BranchCommands_TerminalState_ClearsLease`. Exact predicates and owning databases are recorded in TD-12 §10.1. State transitions, lease ownership and claiming, late acknowledgements and worker concurrency remain atomic transaction logic with integration tests; no column, table or index is added. SQL Server 2025 positive/negative evidence remains pending.
+
 ### F-51-04 — Retention, quarantine remediation and idempotency replay horizons are still deferred
 
 **Severity:** High — duplicate-effect prevention and audit/recovery lifecycle.
@@ -82,6 +84,8 @@ TD-10 §10 and TD-12 §8 explicitly defer exact retention duration. TD-12 §2 re
 
 **Required decision:** define separate retention classes/windows for Outbox, Inbox, ProcessedOperations, BranchCommands, SyncCheckpoints and quarantine evidence. ProcessedOperations/Inbox identity records must outlive the maximum retry, delayed delivery, offline recovery and manual replay horizon. Define which terminal rows may be purged, which hashes/results/audit facts remain, how legal/security holds work, and how quarantined records are corrected/replayed without changing the original MessageId/OperationId or repeating a completed business effect.
 
+**Disposition — design reconciled (2026-12-09):** the owner approved the retention windows and lifecycle rules recorded in TD-12 §11: `OutboxMessages` terminal rows 90 days after the terminal timestamp; `InboxMessages` terminal rows — diagnostic/lease columns clearable at 90 days after `ProcessedAtUtc`, with the identity and outcome record (SourceSystem, MessageId, OperationId, PayloadHash, ProcessingStatus, ProcessedAtUtc, OutcomeCode) retained 365 days; `ProcessedOperations` 365 days after `CompletedAtUtc` and never before the maximum retry/delayed-delivery/offline-recovery/manual-replay horizon, which must be configured below that window; `BranchCommands` terminal rows 180 days; `SyncCheckpoints` retained permanently (small ordered-stream state); quarantined Outbox/Inbox/BranchCommands evidence retained until remediation plus 180 days. Purge ordering, active legal/security holds (purge frozen per scope until released), and the operator-controlled quarantine correction/replay path — never changing MessageId/OperationId, never repeating a completed business effect, same-key/different-hash conflicts adjudicated explicitly — are specified in TD-12 §11, with TD-10 §10 updated accordingly. No column is added; SQL Server 2025 retention/purge evidence remains pending.
+
 ### F-51-05 — TD-10 logical approval status is inconsistent with the approved TD-12 physical baseline
 
 **Severity:** Governance gate.
@@ -89,6 +93,8 @@ TD-10 §10 and TD-12 §8 explicitly defer exact retention duration. TD-12 §2 re
 TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical schema baseline. TD-10 still states “Proposed for owner review” and that the overall model remains proposed pending complete owner review, even though the BranchCommands acknowledgement semantics and SyncCheckpoints direction values are already recorded as owner-approved.
 
 **Required reconciliation:** obtain explicit owner approval of the complete TD-10 logical model or list the exact remaining unapproved clauses and their decision owners. Keep already approved semantics unchanged: BranchCommands business rejection is OutcomeCode on Acknowledged delivery, code 3 is reserved, and SyncCheckpoints Direction 1=C2B/2=B2C. Do not silently change TD-10's status or numeric contracts.
+
+**Disposition — owner-approved (2026-12-09):** the owner approved the complete TD-10 logical model. TD-10's status line now reads owner-approved (2026-12-09), the technical-design register (`docs/technical-design/README.md`) is updated to match, and no clause remains listed as unapproved. The already approved semantics are preserved without change: BranchCommands business rejection is recorded in `OutcomeCode` on an `Acknowledged` delivery, `CommandStatus = 3` stays reserved and excluded from the valid-value CHECK, and `SyncCheckpoints.Direction` remains `1 = CentralToBranch` / `2 = BranchToCentral`. This is a governance status change only; it introduces no column, table, predicate or numeric reassignment.
 
 ## 5. Additional evidence gates
 
@@ -105,7 +111,7 @@ TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical s
 
 - TD-13 Offline/Sync inventory: **5/5 crosswalked**.
 - TD-12 physical table definitions: **5/5 present and owner-approved as a baseline**.
-- F-51-01 and F-51-02: **design reconciled 2026-12-08** (JSON payload contracts and named CHECK registry with SourceSystem mapping respectively; SQL Server 2025 evidence pending). F-51-03 through F-51-05: **open; no schema shape changed by this audit**.
+- F-51-01 and F-51-02: **design reconciled 2026-12-08** (JSON payload contracts and named CHECK registry with SourceSystem mapping respectively; SQL Server 2025 evidence pending). F-51-03 through F-51-05: **design reconciled 2026-12-09** (ten named lease/status/outcome pairing CHECKs in TD-12 §10.1, owner-approved retention windows in TD-12 §11 and full TD-10 owner approval; phase 5d; SQL Server 2025 evidence pending). No schema shape was changed by this audit itself; the F-51-03 pairing CHECKs are a separately owner-approved phase-5d design decision recorded in TD-12 §10.1 and indexed in TD-36 §17/TD-37.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked pending global reconciliation and closure of physical approval gates**.
 
 This completes the 11 bounded inventory batches. The next step is not another module batch: perform the global 227-entry/226-defined-table reconciliation, consolidate all open findings, close approved physical decisions, and obtain Central/Branch owner sign-off before beginning EF Core.

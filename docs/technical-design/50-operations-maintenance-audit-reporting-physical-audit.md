@@ -98,6 +98,8 @@ TD-23 §5.2 and TD-32J §13.1 describe CashDepositLines.CashierShiftId and CashD
 
 Never add a cross-database FK to Branch tables.
 
+**Disposition — design reconciled (2026-12-09):** the owner approved option 1 — Central-local `NO ACTION` FKs with the `SourceBranchId` helper shape. `operations.CashDepositLines` gains a required `SourceBranchId` column (the deposit's source Branch, denormalized from `CashDeposits.SourceBranchId`) with composite FK `(CashDepositId, SourceBranchId)` → `operations.CashDeposits (CashDepositId, SourceBranchId)` (new alternate key on existing columns), plus `(SourceBranchId, CashierShiftId)` → Central synchronized `sales.CashierShifts (SourceBranchId, SourceRecordId)` and `(SourceBranchId, CashDrawerReconciliationId)` → Central synchronized `sales.CashDrawerReconciliations (SourceBranchId, SourceRecordId)` — both same-database Central projection FKs, never a cross-database FK to Branch tables. Unique source keys `UX_CashDepositLines_CashierShiftId` and `UX_CashDepositLines_CashDrawerReconciliationId` prevent a Branch shift/reconciliation from appearing in more than one deposit, and `UX_CashDepositLines_SourceBranchId_SourceBranchOperationId` makes repeated line ingestion idempotent. Recorded in TD-23 §5.1/§5.2, TD-32J §12/§13.1/§13.5 and TD-14 §10. This is an owner-approved schema-shape change (one new column plus keys); SQL Server 2025 positive/negative evidence (wrong-Branch tuple rejection, duplicate-source rejection) remains pending.
+
 ### F-50-04 — Central actor/employee FK policy requires explicit per-field disposition
 
 **Severity:** Medium — audit attribution and referential-integrity ambiguity.
@@ -140,7 +142,7 @@ TD-13 §3.11 and TD-23 §4.1 define PayrollTrackingRecords as a Central tracking
 
 - TD-13 Operations/Maintenance/Alerts/Audit/Reporting inventory: **25/25 accounted for**.
 - Detailed physical table specifications: **24**; PayrollTrackingRecords remains one intentionally deferred placeholder.
-- F-50-01, F-50-02 and F-50-04: **design reconciled 2026-12-09** (composite approval/asset/assignment tuples on existing columns and the per-field Central actor matrix in TD-32J §13.7; SQL Server 2025 evidence pending). F-50-03: **open** (cash-deposit source FK decision, phase 5d). F-50-05: **release-scope guardrail** (PayrollTrackingRecords placeholder, recorded as such in TD-52). No schema shape was changed by this audit.
+- F-50-01, F-50-02 and F-50-04: **design reconciled 2026-12-09** (composite approval/asset/assignment tuples on existing columns and the per-field Central actor matrix in TD-32J §13.7; SQL Server 2025 evidence pending). F-50-03: **design reconciled 2026-12-09** (owner-approved Central-local shift/reconciliation FKs, the `SourceBranchId` tuple, unique source keys and idempotent line ingestion; phase 5d; SQL Server 2025 evidence pending). F-50-05: **release-scope guardrail** (PayrollTrackingRecords placeholder, recorded as such in TD-52). No schema shape was changed by this audit itself; the F-50-03 helper column and keys are a separately owner-approved phase-5d design decision recorded in TD-23 §5 and TD-32J §12/§13.1.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover the five Offline/Sync infrastructure tables using TD-12, the sync ownership decisions in TD-10/TD-11 and the relevant physical consistency rules. This is the final inventory batch before the global reconciliation gate.

@@ -99,7 +99,8 @@ Central-owned tables from TD-22 and the TD-32 register:
 - `fulfillment.DeliveryDisputeDecisions`
 
 Physical requirements:
-- Each order has one Central `Picking` task and one terminal task (`Delivery` or `Pickup`) matching `Orders.FulfillmentType`; both belong to the order's single assigned Branch. Enforce UNIQUE `(OrderId, TaskType)`, not UNIQUE `OrderId`. Task retries are represented by OperationId/attempt history, not duplicate tasks.
+- Each order has one Central `Picking` task and one terminal task (`Delivery` or `Pickup`) matching `Orders.FulfillmentType`; both belong to the order's single assigned Branch, proven by composite FK `(OrderId, BranchId)` → `Orders (OrderId, BranchId)` (F-48-02, owner-approved 2026-12-09). Enforce UNIQUE `(OrderId, TaskType)`, not UNIQUE `OrderId`. Task retries are represented by OperationId/attempt history, not duplicate tasks.
+- Atomic task-creation contract (F-48-03, owner-approved 2026-12-09): one Central transaction creates exactly the two required task rows when the paid order is accepted for fulfillment. Required-task existence and terminal-type matching are not expressible as row-local CHECKs (a row cannot inspect sibling rows); they are Application/transaction invariants proven by negative tests for a missing Picking task, a missing terminal task, duplicate tasks and a terminal type mismatching `FulfillmentType`.
 - `PickingSessions` may reference only the order's Picking task; `DeliveryAssignments` and `DeliveryAttempts` may reference only its Delivery task; `PickupHandovers` may reference only its Pickup task. Validate these type/fulfillment matches in Central/Branch Application workflows.
 - Task assignment and reassignment are explicit Central commands with actor, reason, version and timestamp. A Branch cannot self-assign another Branch's order.
 - Delivery coordinator and delivery assignment references are Central-local. Branch execution uses GUID correlation only.
@@ -145,13 +146,14 @@ No delivery proof capability is introduced. Do not add customer signatures, GPS 
 | Customers | Unique normalized phone, CustomerNumber and UserId |
 | Active carts | Filtered unique Active cart per CustomerId |
 | CartLines | Unique CartId + ProductId + ProductUnitId |
-| Orders | Unique OrderNumber; index CustomerId + CreatedAtUtc; index BranchId + OrderStatus + CreatedAtUtc |
+| Orders | Unique OrderNumber; alternate keys (OrderId, BranchId) and (OrderId, CustomerId); index CustomerId + CreatedAtUtc; index BranchId + OrderStatus + CreatedAtUtc |
+| DeliveryAreas | Alternate key (DeliveryAreaId, DeliveryCityId) — composite FK target proving a selected area belongs to the selected city (F-48-02) |
 | OrderReservations | Unique OrderId and OperationId; index ReservationStatus + ExpiresAtUtc |
 | OrderStatusHistory | Index OrderId + ChangedAtUtc; append-only |
 | DeliveryFeeRules | Index AreaId + EffectiveFromUtc + EffectiveToUtc; application rejects overlapping active periods |
-| LoyaltyPointTransactions | Unique OperationId/BusinessReference where applicable; immutable ledger |
-| LoyaltyPointLots | Index LoyaltyAccountId + ExpiresAtUtc + EarnedAtUtc |
-| LoyaltyPointLotAllocations | Unique (LoyaltyPointTransactionId, LoyaltyPointLotId, AllocationType) |
+| LoyaltyPointTransactions | Unique OperationId/BusinessReference where applicable; alternate key (LoyaltyPointTransactionId, LoyaltyAccountId); immutable ledger |
+| LoyaltyPointLots | Index LoyaltyAccountId + ExpiresAtUtc + EarnedAtUtc; alternate key (LoyaltyPointLotId, LoyaltyAccountId) |
+| LoyaltyPointLotAllocations | Unique (LoyaltyPointTransactionId, LoyaltyPointLotId, AllocationType); required LoyaltyAccountId with composite same-account FKs to both alternate keys (F-49-02) |
 | FulfillmentTasks | Unique OrderId + TaskType; index BranchId + TaskStatus + AssignedAtUtc |
 | DeliveryAssignments | Index DeliveryShiftCoordinatorId + AssignmentStatus; enforce one active assignment per task |
 | Complaints/Disputes | Index CustomerId/OrderId + CreatedAtUtc; append-only decisions/actions |
@@ -308,6 +310,7 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `online.OrderDeliveryDetails.OrderId` | `online.Orders.OrderId` | Required, UNIQUE | NO ACTION |
 | `online.OrderDeliveryDetails.DeliveryCityId` | `online.DeliveryCities.DeliveryCityId` | Optional; required by delivery workflow when applicable | NO ACTION |
 | `online.OrderDeliveryDetails.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Optional; required by delivery workflow when applicable | NO ACTION |
+| `online.OrderDeliveryDetails (DeliveryCityId, DeliveryAreaId)` | `online.DeliveryAreas (DeliveryAreaId, DeliveryCityId)` | Composite; both populated — proves the selected area belongs to the selected city (F-48-02) | NO ACTION |
 | `online.DeliveryAreas.DeliveryCityId` | `online.DeliveryCities.DeliveryCityId` | Required | NO ACTION |
 | `online.DeliveryFeeRules.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Required | NO ACTION |
 | `online.FreeDeliveryRules.DeliveryAreaId` | `online.DeliveryAreas.DeliveryAreaId` | Optional; NULL means all areas | NO ACTION |
@@ -323,6 +326,7 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `online.OrderCancellationDecisionLines.OrderLineId` | `online.OrderLines.OrderLineId` | Required | NO ACTION |
 | `fulfillment.FulfillmentTasks.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
 | `fulfillment.FulfillmentTasks.BranchId` | `org.Branches.BranchId` | Required | NO ACTION |
+| `fulfillment.FulfillmentTasks (OrderId, BranchId)` | `online.Orders (OrderId, BranchId)` | Composite; proves the task Branch equals the order's assigned Branch (F-48-02) | NO ACTION |
 | `fulfillment.DeliveryShiftCoordinators.BranchId` | `org.Branches.BranchId` | Required | NO ACTION |
 | `fulfillment.DeliveryShiftCoordinators.CoordinatorEmployeeId` | `org.Employees.EmployeeId` | Required | NO ACTION |
 | `fulfillment.DeliveryAssignments.FulfillmentTaskId` | `fulfillment.FulfillmentTasks.FulfillmentTaskId` | Required | NO ACTION |
@@ -331,6 +335,7 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `fulfillment.FulfillmentExceptionDecisionLines.OrderLineId` | `online.OrderLines.OrderLineId` | Required | NO ACTION |
 | `online.OrderNotifications.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
 | `online.OrderNotifications.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `online.OrderNotifications (OrderId, CustomerId)` | `online.Orders (OrderId, CustomerId)` | Composite; proves the notification customer is the order customer (F-48-02) | NO ACTION |
 | `online.NotificationDeliveryAttempts.OrderNotificationId` | `online.OrderNotifications.OrderNotificationId` | Required | NO ACTION |
 
 ### 8.3 Central loyalty, complaints and exception relationships
@@ -342,6 +347,9 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `crm.LoyaltyPointLots.LoyaltyAccountId` | `crm.LoyaltyAccounts.LoyaltyAccountId` | Required | NO ACTION |
 | `crm.LoyaltyPointLotAllocations.LoyaltyPointLotId` | `crm.LoyaltyPointLots.LoyaltyPointLotId` | Required | NO ACTION |
 | `crm.LoyaltyPointLotAllocations.LoyaltyPointTransactionId` | `crm.LoyaltyPointTransactions.LoyaltyPointTransactionId` | Required | NO ACTION |
+| `crm.LoyaltyPointLotAllocations.LoyaltyAccountId` | `crm.LoyaltyAccounts.LoyaltyAccountId` | Required helper column (F-49-02) | NO ACTION |
+| `crm.LoyaltyPointLotAllocations (LoyaltyPointLotId, LoyaltyAccountId)` | `crm.LoyaltyPointLots (LoyaltyPointLotId, LoyaltyAccountId)` | Composite; proves the allocated lot belongs to the same loyalty account (F-49-02) | NO ACTION |
+| `crm.LoyaltyPointLotAllocations (LoyaltyPointTransactionId, LoyaltyAccountId)` | `crm.LoyaltyPointTransactions (LoyaltyPointTransactionId, LoyaltyAccountId)` | Composite; proves the consuming transaction belongs to the same loyalty account (F-49-02) | NO ACTION |
 | `crm.CustomerComplaints.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
 | `crm.CustomerComplaints.RelatedOrderId` | `online.Orders.OrderId` | Optional | NO ACTION |
 | `crm.ComplaintAssignments.CustomerComplaintId` | `crm.CustomerComplaints.CustomerComplaintId` | Required | NO ACTION |
@@ -349,6 +357,7 @@ This section enumerates only same-database FKs explicitly supported by TD-22, TD
 | `crm.ComplaintActions.ComplaintAssignmentId` | `crm.ComplaintAssignments.ComplaintAssignmentId` | Optional | NO ACTION |
 | `fulfillment.DeliveryDisputes.OrderId` | `online.Orders.OrderId` | Required | NO ACTION |
 | `fulfillment.DeliveryDisputes.CustomerId` | `crm.Customers.CustomerId` | Required | NO ACTION |
+| `fulfillment.DeliveryDisputes (OrderId, CustomerId)` | `online.Orders (OrderId, CustomerId)` | Composite; proves the dispute customer is the order customer (F-48-02) | NO ACTION |
 | `fulfillment.DeliveryDisputeDecisions.DeliveryDisputeId` | `fulfillment.DeliveryDisputes.DeliveryDisputeId` | Required | NO ACTION |
 | `fulfillment.PickupNonCollectionCases.OrderId` | `online.Orders.OrderId` | Required, UNIQUE | NO ACTION |
 | `fulfillment.PickupNonCollectionCases.PickupRetentionPolicyId` | `fulfillment.PickupRetentionPolicies.PickupRetentionPolicyId` | Required | NO ACTION |
@@ -384,9 +393,9 @@ The source specifications do not authorize inferring the following FKs from colu
 - Generic actor/employee/user identifiers such as CreatedByUserId, DecidedByUserId, AssignedByUserId, AssignedEmployeeId, PickedByEmployeeId, RecordedByEmployeeId, and other audit actor fields, except the explicit Central FK relationships separately listed in TD-14/TD-32A/TD-32D and the enumerated Central CRM/Loyalty actor FKs now defined in §8.3 (F-49-03/F-49-04).
 - Branch-side Central OrderId, OrderLineId, FulfillmentTaskId, DeliveryAssignmentId, customer and product identifiers; these are projection/correlation values, never cross-database FKs.
 - Central `fulfillment.DeliveryDisputes.DeliveryAttemptId`, which identifies the Branch execution attempt.
-- Composite same-Branch / same-order / same-city-area tuple parity for the remaining online/fulfillment rows (F-48-02/F-48-03) remains subject to the final row-by-row audit; the customer/complaint and complaint-assignment tuples are resolved in §8.3 (F-49-03).
+- Composite same-Branch / same-order / same-city-area tuple parity for the remaining online/fulfillment rows: resolved on 2026-12-09 — the expressible tuples are composite FKs/alternate keys in §8.1–§8.3 (F-48-02), and the two tuples not expressible by existing rows (`OrderCancellationDecisionLines.OrderLineId` same-order ownership without an `OrderId` column, and `DeliveryAssignments` same-Branch task/coordinator ownership without a `BranchId` column) remain documented atomic Application contracts with negative and concurrency tests; required task existence/type matching remains the atomic task-creation contract (F-48-03). The customer/complaint and complaint-assignment tuples are resolved in §8.3 (F-49-03).
 
-Resolved on 2026-12-09 and removed from this unresolved list: `crm.LoyaltyPointTransactions.LoyaltyAccountId` now has an explicit Central-local NO ACTION FK to `crm.LoyaltyAccounts` with the closed `SourceType` map recorded in TD-22 §7.3 and TD-14 §9 (F-49-01); `fulfillment.DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` now have optional Branch-local NO ACTION FKs to the exact Branch inventory PKs in §8.4 (F-48-01). `SourceTransactionId` remains a typed correlation validated atomically in the posting transaction — no universal polymorphic FK.
+Resolved on 2026-12-09 and removed from this unresolved list: `crm.LoyaltyPointTransactions.LoyaltyAccountId` now has an explicit Central-local NO ACTION FK to `crm.LoyaltyAccounts` with the closed `SourceType` map recorded in TD-22 §7.3 and TD-14 §9 (F-49-01); `fulfillment.DeliveryReturnInspections.InventoryMovementId` and `InventoryQuarantineId` now have optional Branch-local NO ACTION FKs to the exact Branch inventory PKs in §8.4 (F-48-01); the F-48-02 tuple package (Orders `(OrderId, BranchId)`/`(OrderId, CustomerId)` alternate keys, `DeliveryAreas (DeliveryAreaId, DeliveryCityId)` and their composite FKs in §8.1–§8.3) and the F-49-02 `LoyaltyPointLotAllocations.LoyaltyAccountId` same-account package are owner-approved and recorded above. `SourceTransactionId` remains a typed correlation validated atomically in the posting transaction — no universal polymorphic FK.
 
 ### 8.6 Retention and implementation boundary
 
