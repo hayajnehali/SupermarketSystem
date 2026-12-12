@@ -90,8 +90,10 @@ TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relat
 
 ## 5. Evidence still outstanding
 
-- SQL Server 2025 positive/negative tests for all local CHECKs, unique/filtered indexes and FK combinations in this package.
-- Verification through SQL Server metadata that constraints are enabled and trusted, and that FK delete actions are NO ACTION.
+- **F-41-01 — recorded in PR #307:** SQL Server 2025 integration tests exercise valid and mismatched same-snapshot employee/device composite FKs, reject deletion of referenced membership rows, and inspect both FKs as enabled/trusted with `NO ACTION`. This is isolated contract DDL evidence, not production-schema verification.
+- **F-41-02 — partial evidence in PR #307:** the filtered unique index permits the bootstrap zero-active state, rejects a second active snapshot, permits inactive snapshots, and is inspected through SQL Server metadata. The post-activation exactly-one invariant, atomic publication/rollback and concurrency behavior remain Application/transaction evidence gates.
+- Remaining SQL Server 2025 positive/negative tests for all local CHECKs, unique/filtered indexes and FK combinations in this package.
+- Verification through SQL Server metadata that all remaining constraints are enabled and trusted and that FK delete actions are NO ACTION.
 - Concurrency and atomic-activation tests for snapshot publication, session rebinding/revocation and duplicate/replayed snapshot payloads.
 - Offline credential-verifier threat model, cryptographic design and key custody remain explicitly unapproved for implementation under TD-32D §5.
 - Full Central and Branch package audit and explicit whole-package owner sign-off remain open.
@@ -100,7 +102,7 @@ TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relat
 
 - TD-13 source crosswalk: **20/20 located**.
 - Ownership/projection boundary: **documented at source level; runtime proof pending**.
-- F-41-01 and F-41-03: **design reconciled 2026-12-09** (composite same-snapshot session FKs and TD-14 reconciliation; SQL Server 2025 evidence pending). F-41-02: **design reconciled 2026-12-09** (owner-approved bootstrap/exactly-one lifecycle with the filtered at-most-one index and the atomic activation transaction; phase 5d; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-41-01: **design reconciled; isolated SQL Server 2025 contract evidence recorded in PR #307** (same-snapshot composite FKs, mismatch rejection, NO ACTION delete blocking, enabled/trusted metadata). F-41-03: **design reconciled 2026-12-09; SQL evidence not applicable beyond the relationship contract** and remains included in the package audit. F-41-02: **design reconciled 2026-12-09; partial SQL Server 2025 index evidence recorded in PR #307** (bootstrap, at-most-one active row, inactive rows); atomic post-activation exactly-one, publication and concurrency gates remain open. No production schema shape was changed by PR #307.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover the Product Catalog Central authority and Branch read-only projections, using TD-13 §3.2, TD-14 §3, TD-16, TD-32B and TD-32K. Findings must be recorded before any physical mapping is changed.
