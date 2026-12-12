@@ -196,7 +196,7 @@ The 50 findings should be closed through a small number of reviewable workstream
 
 ## 4. EF Core readiness gate
 
-**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, and the 2026-12-12 status recount (§2.E) shows 0 findings with no recorded disposition, 36 with design-level dispositions lacking SQL Server 2025 evidence, 13 with recorded SQL Server 2025 contract evidence (contract DDL only) and 1 release guardrail; whole-package owner sign-off is still missing.
+**EF Core implementation is not yet authorized by the physical design gate.** Source crosswalk is complete, and the 2026-12-12 recount in §2.E shows 0 findings without a recorded disposition, **18 findings with design-only or non-DDL/runtime evidence gates**, **31 findings with recorded SQL Server 2025 contract evidence** (isolated contract DDL only), and 1 release guardrail. Whole-package Central/Branch owner sign-off is still missing.
 
 Start EF Core only after:
 - All schema-shape findings have an approved decision and the physical source documents are updated.
@@ -211,8 +211,8 @@ Then proceed in a separate implementation sequence: shared primitives/convention
 
 - Inventory source crosswalk: **227/227 complete**.
 - Detailed table specifications: **226/226 accounted for**; PayrollTrackingRecords remains a nonphysical placeholder.
-- Consolidated findings: **50 total — none formally closed**; per-finding recorded states are in §2.E (0 open with no disposition, 36 design-disposition recorded with evidence pending, 13 with SQL Server 2025 contract evidence, 1 release guardrail).
-- SQL Server 2025 physical execution evidence: **not yet complete**.
+- Consolidated findings: **50 total — none formally closed**; per-finding recorded states are in §2.E (0 without disposition, 18 design-only/non-DDL-runtime gates, 31 with SQL Server 2025 contract evidence, 1 release guardrail).
+- SQL Server 2025 physical execution evidence: **partially complete, not a whole-schema approval**; 31 findings have isolated contract evidence and the remaining design/runtime gates plus final package verification remain open.
 - Final Central/Branch physical sign-off: **not yet granted**.
 - EF Core/DbContext/migrations: **blocked pending closure gate**.
 
