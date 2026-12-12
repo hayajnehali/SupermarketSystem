@@ -374,3 +374,7 @@ This section closes TD-51 F-51-04 at design level under the owner's approval of 
 - Remediation completion starts the 180-day quarantine-evidence clock in §11.1; until then the quarantined record and its evidence are retained.
 
 SQL Server 2025 retention/purge positive/negative evidence (batch purge respecting windows and holds, identity-before-diagnostics ordering, replay-without-effect-repeat) remains pending and is tracked as an open evidence gate in TD-52.
+
+## Evidence note — Phase 6a (2026-12-12)
+
+Positive/negative SQL Server 2025 execution evidence for all 35 named CHECKs declared in §9.2 (L285–296) and §10.1 (L316–338) is recorded in PR #294 (`DurableMessagingCheckContractTests`, `DurableMessagingCheckRegistryParityTests`, `DurableMessagingContractSchemas`) and in `docs/evidence/phase-6-sqlserver-2025-evidence.md`. This note is appended at the end of the file so no cited line number above shifts. No column, predicate, state value or approved rule changed; this is execution evidence only and is not production-schema deployment approval (roadmap rule 6). Retention/purge evidence (§11) remains an open gate.
