@@ -28,7 +28,7 @@ public sealed class PricingPromotionConstraintContractTests
         var constraints = await database.QueryAsync("""
             SELECT cc.name, cc.is_disabled, cc.is_not_trusted
             FROM sys.check_constraints AS cc
-            WHERE SCHEMA_NAME(OBJECTPROPERTY(cc.object_id, 'SchemaId')) = N'pricing'
+            WHERE OBJECT_SCHEMA_NAME(cc.parent_object_id) = N'pricing'
             ORDER BY cc.name;
             """);
 
