@@ -17,9 +17,9 @@ public sealed class ProcurementPayloadContractTests
         await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcurementPayload");
         Assert.StartsWith("17.", database.ProductVersion);
 
-        await database.ExecuteAsync("""
-            CREATE SCHEMA procurement;
+        await database.ExecuteAsync("CREATE SCHEMA procurement;");
 
+        await database.ExecuteAsync("""
             CREATE TABLE procurement.SupplierProductTerms
             (
                 SupplierProductTermId uniqueidentifier NOT NULL
