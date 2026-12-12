@@ -3,13 +3,13 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #243 merge (`25de888762416d000b88d355a95f0b6129d534fc`)  
 **Scope:** TD-13 §3.5 Pricing/Promotions/Coupons inventory; TD-14 §6 relationships; TD-19 logical specifications; TD-32F physical, quota, code and delete-behavior supplements.  
-**Status:** Inventory/source crosswalk and targeted integrity review completed; all five findings (F-45-01..05) carry recorded design dispositions (2026-12-05); SQL Server 2025 evidence remains pending. Not final schema approval.
+**Status:** Inventory/source crosswalk and design reconciliation completed. PR #305 records isolated SQL Server 2025 contract evidence for the Central/Branch FK matrices, all 22 row-local CHECKs plus 15 code allowlists, redemption/quota indexes and Branch snapshot lifecycle. F-45-03 typed-source atomic validation and F-45-05 Employee-only authorization remain Application gates. Not final schema approval.
 
 ## 1. Audit method and limits
 
 This batch reconciles the Pricing/Promotions inventory against detailed logical and physical sources, with emphasis on Central authority, Branch atomic publication, Product/ProductUnit relationships, deterministic promotion rules, offline quota safety, redemption idempotency, polymorphic transaction references and local FK/delete behavior.
 
-A physical design statement is not proof that SQL constraints have been deployed or tested. No SQL Server 2025 catalog/integration environment was available. No EF Core, DDL or migration is authorized by this audit.
+A physical design statement is not proof that production SQL constraints have been deployed. PR #305 executed isolated SQL Server 2025 contract-DDL tests for the documented F-45 row-local checks, FK matrices, unique/filtered indexes and Branch snapshot activation protocol. These tests do not inspect or deploy a production schema. No EF Core mapping, DbContext or migration is authorized by this audit.
 
 ## 2. TD-13 inventory-to-source crosswalk
 
@@ -54,7 +54,7 @@ TD-13 and TD-19 state that Branch persists approved projections for PriceVersion
 
 **Disposition — design reconciled (2026-12-05):** TD-32F §13.2 now enumerates the Branch-local NO ACTION FK matrix. Price and promotion definitions, catalogue product/unit/category targets, coupons, redemptions and quota projections reference only matching local projection rows. A quota is usable only when its Promotion/Coupon definition is included in the same active Branch publication. `CustomerId`, `BranchId` and `IssuedByUserId` remain Central-owned correlations/actor provenance in Branch; transaction/customer typed source rules remain in F-45-03. `BranchPricingSnapshots` version numbers remain publication evidence, not FKs to Central version rows. TD-14 §6 records the quota relationships. No columns or tables were added and no cross-database FK is created.
 
-SQL Server 2025 positive/negative FK and NO ACTION delete tests remain pending; this closes the design ambiguity only.
+**SQL Server 2025 contract evidence recorded in PR #305:** Central and Branch local FK matrices are instantiated and catalog-checked; valid parent tuples are accepted, missing actor/customer/product references are rejected, and all enumerated FKs are enabled, trusted and `ON DELETE NO ACTION`. Branch correlation fields for CustomerId, BranchId and Central actor GUIDs remain without local identity FKs. Isolated DDL only; production deployment is not claimed.
 
 ### F-45-02 — BranchPricingSnapshots “exactly one active” lifecycle exceeds the filtered unique guarantee
 
@@ -64,7 +64,7 @@ TD-32F §1 states that a Branch maintains exactly one active BranchPricingSnapsh
 
 **Disposition — lifecycle resolved (2026-12-05):** zero active snapshots are permitted only before the first complete approved publication (bootstrap); price-dependent Branch operations are blocked until that publication succeeds. After bootstrap, exactly one active snapshot must exist at every committed operational state. Each later publication is serialized per Branch and atomically applies the complete projection, deactivates the prior snapshot, inserts the new active row last and commits. A failure preserves the prior active snapshot. The filtered unique index enforces at most one; the publication transaction protocol guarantees at least one after bootstrap. Recovery from an unexpected zero-active state requires taking the Branch out of price-dependent service and reapplying a complete approved publication. TD-19 §3.3, TD-32F §§1/9 are aligned. No new column or table is introduced.
 
-SQL Server 2025 filtered-index, concurrent-activation, rollback and bootstrap tests remain pending; this is design-level lifecycle reconciliation only.
+**SQL Server 2025 contract evidence recorded in PR #305:** bootstrap accepts zero active rows before first publication; the filtered unique index enforces at-most-one active row per Branch; the test activation transaction serializes same-Branch replacements, leaves exactly one active snapshot after successful activation, and rolls back to the prior active snapshot on injected failure. This validates the specified transaction protocol in an isolated contract test, not an application publisher or production deployment. Price-dependent service gating and complete payload/hash/replay behavior remain runtime gates.
 
 ### F-45-03 — Redemption transaction/customer references need a complete typed relationship contract
 
@@ -74,7 +74,7 @@ PromotionRedemptions and CouponRedemptions carry TransactionType (POSInvoice/Onl
 
 **Disposition — design reconciled (2026-12-05):** TD-19 §5.2–§5.3 and TD-32F §§8/13 now define a closed typed source map without schema-shape changes. `POSInvoice=1` resolves to Branch SalesInvoices/SalesInvoiceLines and the Central synchronized immutable invoice history; `OnlineOrder=2` resolves to Central Orders/OrderLines and is centrally originated. Optional promotion line IDs must belong to the exact source header. Central CustomerId has an optional local NO ACTION FK to crm.Customers; for OnlineOrder it is required and must equal Orders.CustomerId. Branch CustomerId is a Central GUID correlation checked against the invoice snapshot when present. BranchId is authenticated source context and must be populated from the sync envelope for POS in Central; for OnlineOrder it is required and must match the order's assigned Branch. CouponRedemptions must match their linked PromotionRedemptions on transaction type, transaction ID and customer, and the Coupon must belong to the same Promotion. TransactionType remains two separate TD-34 code catalogues for PromotionRedemption and CouponRedemption. Unique redemption indexes now include TransactionType. No generic polymorphic FK, new column or table is introduced.
 
-SQL Server 2025 customer-FK, unique-index and transactional source-validation tests remain pending; this closes the design contract only.
+**Partial SQL Server 2025 contract evidence recorded in PR #305:** Central nullable CustomerId FKs, TransactionType allowlists, transaction-scoped redemption unique indexes and filtered quota-scope indexes are tested, including duplicate rejection and NO ACTION behavior. Typed POSInvoice/OnlineOrder header/line/customer/Branch validation and CouponRedemption-to-PromotionRedemption semantic matching remain atomic Application transaction rules; no polymorphic FK is invented.
 
 ### F-45-04 — Pricing row-local CHECK predicates need stable names
 
@@ -93,7 +93,7 @@ TD-19 describes row-local predicates without stable constraint names, while TD-3
 
 **Disposition — design reconciled (2026-12-05):** TD-32F §14 now defines 22 deterministic `CK_{Table}_{Rule}` constraints with exact predicates for version/effective periods, non-negative prices and reward values, promotion limits/condition thresholds, redemption amounts/quantities, coupon limits and quota bounds/validity. The same predicates apply to each Central and approved Branch copy where the table is persisted. TD-36 and TD-37 now index all 22 exact source lines. Aggregate quota caps, cross-row effective-period overlap, reward/condition type compatibility and redemption/idempotency invariants remain Application/transaction rules, not row-local CHECKs. No columns or tables were added.
 
-SQL Server 2025 positive/negative CHECK tests for all 22 constraints remain pending; this closes the naming/design gap only.
+**SQL Server 2025 contract evidence recorded in PR #305:** all 22 row-local Pricing/Promotion CHECK predicates and 15 persisted code allowlists are executed against both Central and Branch contract copies. Positive/negative values are checked and the exact catalog name set is asserted enabled and trusted. Architecture.Tests verifies TD-32F source predicates against TD-36 and TD-37.
 
 ### F-45-05 — Central pricing actor columns lack an explicit FK/correlation policy
 
@@ -103,27 +103,27 @@ TD-19 defines CreatedByUserId and ApprovedByUserId on PriceVersions, ProductPric
 
 **Disposition — actor policy reconciled (2026-12-05):** TD-32F §13.1 now lists Central-local NO ACTION FKs for every pricing actor column: PriceVersions, ProductPrices, PromotionVersions, Promotions, Coupons and both quota issuer columns. Required CreatedBy/IssuedBy actors and ProductPrices.ApprovedBy are non-null; optional ApprovedBy columns remain nullable until approval and reference auth.Users when populated. All populated pricing actors must be Central Employee accounts (`AccountType=Employee`) and pass the appropriate authorization check. System/Service actors are not permitted for pricing authoring/approval/issuance; TD-32A §14.4 allows them only in its two explicit revocation actor representations. Branch projections preserve the Central actor GUIDs as provenance only and create no local Branch auth.Users FK. TD-14 §6 and TD-19 §5.6 are aligned. No schema-shape change is introduced.
 
-SQL Server 2025 positive/negative tests for required/nullable actor FKs, NO ACTION delete behavior and Employee-account authorization remain pending; this closes the design policy only.
+**Partial SQL Server 2025 contract evidence recorded in PR #305:** all enumerated Central pricing actor FKs to `auth.Users` are present, enabled, trusted and `NO ACTION`; missing actors are rejected. The database FK proves actor existence only. Employee-only AccountType and authorization checks remain Application authorization gates and are not claimed as SQL-enforced.
 
 ## 5. Additional evidence gates
 
-- SQL Server 2025 positive/negative tests for price/version/status/code checks, filtered unique indexes, local FKs and NO ACTION behavior.
-- Atomic Branch publication tests for valid payload, invalid child row, stale version, same-version/same-hash replay and same-version/different-hash conflict.
-- Concurrent quota issuance tests proving global/per-customer allocations never exceed configured caps.
+- Complete atomic Branch publication tests for invalid child rollback, stale-version rejection, same-version/same-hash replay and same-version/different-hash conflict; PR #305 tests the active-snapshot activation transaction only.
+- Concurrent Central quota issuance tests proving global/per-customer allocations never exceed configured caps.
 - Concurrent Offline redemption tests proving quota decrement and redemption insertion are atomic and idempotent.
-- Reconciliation tests proving a coupon redemption is not double-counted against its promotion and that quota reclaim waits for Branch acknowledgement.
-- Verify exact Branch-local FK presence only where parent projections exist; no cross-database FK.
+- Reconciliation tests proving coupon use is not double-counted against a shared promotion and quota reclaim waits for Branch acknowledgement.
+- Application transaction tests for typed POSInvoice/OnlineOrder source header/line/customer/Branch validation and coupon-to-promotion redemption matching.
+- Application authorization tests proving pricing actors are Employee accounts and hold the required permissions; SQL FK evidence proves existence only.
 - Whole-package Central/Branch sign-off and runtime/security evidence remain open.
 
 ## 6. Batch disposition
 
 - TD-13 Pricing/Promotions source crosswalk: **12/12 located**.
 - Central publication and offline quota boundaries: **documented at source level; runtime proof pending**.
-- F-45-01: **design reconciled; SQL Server 2025 local-FK/delete-behavior evidence pending**.
-- F-45-02: **design reconciled; SQL Server 2025 bootstrap/activation/concurrency evidence pending**.
-- F-45-03: **design reconciled; SQL Server 2025 FK/unique-index and source-validation evidence pending**.
-- F-45-04: **design reconciled; SQL Server 2025 CHECK evidence pending**.
-- F-45-05: **design reconciled; SQL Server 2025 actor-FK/delete-behavior and Employee-authorization evidence pending**.
+- F-45-01: **SQL Server 2025 contract evidence recorded in PR #305** for Central/Branch local FK matrices, optional references, NO ACTION and Branch correlation-only fields.
+- F-45-02: **SQL Server 2025 contract evidence recorded in PR #305** for bootstrap, filtered uniqueness, serialized activation, rollback and concurrent replacement; complete publication payload/hash/replay remains open.
+- F-45-03: **partial SQL Server 2025 contract evidence recorded in PR #305** for Central CustomerId FKs, transaction code allowlists and redemption/quota unique indexes; typed source and coupon-link transaction validation remain Application gates.
+- F-45-04: **all 22 row-local CHECKs plus 15 code allowlists SQL Server 2025-verified in PR #305** on Central and Branch contract copies; TD-36/TD-37 predicate parity is Architecture-tested.
+- F-45-05: **Central actor FK existence and NO ACTION SQL Server 2025-verified in PR #305**; Employee-only AccountType/permission enforcement remains an Application authorization gate.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover POS, sales, shifts, cash drawers, refunds and customer receipts using TD-13 §3.6, TD-14 §7, TD-20 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
