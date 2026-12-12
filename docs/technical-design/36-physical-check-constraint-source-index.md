@@ -600,7 +600,7 @@ These are design declarations only; SQL Server 2025 positive/negative execution 
 
 ## 16. Durable messaging CHECK registry — 2026-12-08
 
-The named predicates below are declared by TD-12 §9.2 (payload) and TD-12 §10.1 (row-local), closing TD-51 F-51-01 and F-51-02 at design level. They are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+The named predicates below are declared by TD-12 §9.2 (payload) and TD-12 §10.1 (row-local), closing TD-51 F-51-01 and F-51-02 at design level. They are design declarations; SQL Server 2025 positive/negative execution evidence is recorded in PR #294 (2026-12-12).
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
@@ -634,7 +634,7 @@ The five technical messaging families (`SourceSystem`, Outbox `DeliveryStatus`, 
 
 ## 17. Durable messaging lease/status/outcome pairing CHECKs - 2026-12-09
 
-The ten named predicates below are declared by TD-12 §10.1 (added 2026-12-09), closing TD-51 F-51-03 at design level. They are row-local column-pair invariants only — state transitions, lease ownership and worker concurrency remain atomic transaction logic. They are design declarations; SQL Server 2025 positive/negative execution evidence is pending. These are not code allowlists and stay outside TD-34/TD-38/TD-39/TD-40 per TD-12 §10.2.
+The ten named predicates below are declared by TD-12 §10.1 (added 2026-12-09), closing TD-51 F-51-03 at design level. They are row-local column-pair invariants only — state transitions, lease ownership and worker concurrency remain atomic transaction logic. They are design declarations; SQL Server 2025 positive/negative execution evidence is recorded in PR #294 (2026-12-12). These are not code allowlists and stay outside TD-34/TD-38/TD-39/TD-40 per TD-12 §10.2.
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
