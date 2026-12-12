@@ -192,7 +192,7 @@ The following column table is a structured restatement of the fields already spe
 - Unique alternate key on (PurchaseOrderId, RevisionNumber), targeted by the PurchaseOrders current-revision composite FK.
 - Central-local FKs from PurchaseOrderId to PurchaseOrders and from ChangedByUserId / ApprovedByUserId to auth.Users; all use ON DELETE NO ACTION.
 - CHECK `CK_PurchaseOrderRevisions_RevisionNumber_Positive`: `RevisionNumber >= 1`.
-- CHECK `CK_PurchaseOrderRevisions_SnapshotPayload_Json`: `ISJSON(SnapshotPayload) = 1`.
+- CHECK `CK_PurchaseOrderRevisions_SnapshotPayload_Json`: `ISJSON(SnapshotPayload, OBJECT) = 1`.
 - CHECK `CK_PurchaseOrderRevisions_SnapshotPayload_Size`: `DATALENGTH(SnapshotPayload) <= 1048576`.
 - The PurchaseOrders pointer remains nullable while Draft and, when populated, references an approved revision belonging to that same order. Revision rows are append-only and immutable.
 
@@ -392,7 +392,7 @@ Restrict deletion of referenced Suppliers. Add index (SupplierId, IsActive) and 
 | IsActive | bit | No | Current record |
 | RowVersion | rowversion | No | Concurrency token |
 
-Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload)=1`) and `CK_SupplierProductTerms_TermsPayload_Size` (`TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768`). When present, TermsPayload must be a JSON object with integer `schemaVersion=1` and a `terms` object validated against the strict `supplier-product-terms/v1` Application schema. Unknown schema versions or properties are rejected; future versions require an explicitly supported validator. Preserve accepted payload bytes and never silently rewrite prior term versions. Keep supplier/product terms distinct from supplier-level return terms; preserve prior effective versions and never rewrite a term snapshot already used by an approved transaction. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
+Enforce `CK_SupplierProductTerms_EffectivePeriod_Valid` (`EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`), `CK_SupplierProductTerms_TermsPayload_Json` (`TermsPayload IS NULL OR ISJSON(TermsPayload, OBJECT)=1`) and `CK_SupplierProductTerms_TermsPayload_Size` (`TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768`). When present, TermsPayload must be a JSON object with integer `schemaVersion=1` and a `terms` object validated against the strict `supplier-product-terms/v1` Application schema. Unknown schema versions or properties are rejected; future versions require an explicitly supported validator. Preserve accepted payload bytes and never silently rewrite prior term versions. Keep supplier/product terms distinct from supplier-level return terms; preserve prior effective versions and never rewrite a term snapshot already used by an approved transaction. Add an index on (SupplierId, ProductId, EffectiveFromUtc).
 
 ### 15.8 `procurement.PurchaseOrderLines` — Central authority
 
@@ -560,7 +560,7 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 - CHECK: `CK_SupplierReturnTerms_Version_Positive`: `Version > 0`.
 - CHECK: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative`: `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
 - CHECK: `CK_SupplierReturnTerms_EffectivePeriod_Valid`: `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
-- CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Json`: `AcceptedReasons IS NULL OR ISJSON(AcceptedReasons) = 1`.
+- CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Json`: `AcceptedReasons IS NULL OR ISJSON(AcceptedReasons, OBJECT) = 1`.
 - CHECK: `CK_SupplierReturnTerms_AcceptedReasons_Size`: `AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384`.
 - When present, AcceptedReasons must be a JSON object with integer `schemaVersion=1` and an `acceptedReasonCodes` array containing unique integer values from TD-34 `SupplierReturnReason` (Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7). Application validation rejects malformed envelopes, duplicate/unknown codes and unsupported schema versions. Future versions require an explicitly supported validator.
 - Retain the existing nullable code checks in §14: `CK_SupplierReturnTerms_TransportCostResponsibility_Code` and `CK_SupplierReturnTerms_CompensationMethod_Code`. Do not renumber either code family.
