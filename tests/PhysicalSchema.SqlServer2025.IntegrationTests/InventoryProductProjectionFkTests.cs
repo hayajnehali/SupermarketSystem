@@ -47,9 +47,10 @@ public sealed class InventoryProductProjectionFkTests
             VALUES ('44200000-0000-0000-0000-000000000003',
                     '44000000-0000-0000-0000-000000000001',
                     '44100000-0000-0000-0000-000000000001');
-            INSERT INTO inventory.StockReservations (RowId, ProductId, ProductUnitId)
+            INSERT INTO inventory.StockReservations (RowId, ProductId, ProductUnitId, RequestedProductUnitId)
             VALUES ('44200000-0000-0000-0000-000000000004',
                     '44000000-0000-0000-0000-000000000001',
+                    '44100000-0000-0000-0000-000000000001',
                     '44100000-0000-0000-0000-000000000001');
             INSERT INTO inventory.StockReservationAllocations (RowId, ProductId, ProductUnitId)
             VALUES ('44200000-0000-0000-0000-000000000005',
@@ -83,6 +84,14 @@ public sealed class InventoryProductProjectionFkTests
             """);
 
         await AssertForeignKeyViolationAsync(database, """
+            INSERT INTO inventory.StockReservations (RowId, ProductId, ProductUnitId, RequestedProductUnitId)
+            VALUES ('44200000-0000-0000-0000-000000000013',
+                    '44000000-0000-0000-0000-000000000001',
+                    '44100000-0000-0000-0000-000000000001',
+                    '44100000-0000-0000-0000-000000000002');
+            """);
+
+        await AssertForeignKeyViolationAsync(database, """
             DELETE FROM catalog.Products
             WHERE ProductId = '44000000-0000-0000-0000-000000000001';
             """);
@@ -109,6 +118,7 @@ public sealed class InventoryProductProjectionFkTests
             "FK_InventoryMovementLines_ProductUnits_ProductId_ProductUnitId",
             "FK_StockReservations_Products_ProductId",
             "FK_StockReservations_ProductUnits_ProductId_ProductUnitId",
+            "FK_StockReservations_ProductUnits_ProductId_RequestedProductUnitId",
             "FK_StockReservationAllocations_Products_ProductId",
             "FK_StockReservationAllocations_ProductUnits_ProductId_ProductUnitId",
             "FK_StockTransferReceiptLines_Products_ProductId",
@@ -127,7 +137,7 @@ public sealed class InventoryProductProjectionFkTests
             Assert.Equal(false, row["IsNotTrusted"]);
         });
 
-        Assert.Equal(7, foreignKeys.Count(row => row["PrincipalTable"]?.ToString() == "ProductUnits"));
+        Assert.Equal(8, foreignKeys.Count(row => row["PrincipalTable"]?.ToString() == "ProductUnits"));
         Assert.Equal(8, foreignKeys.Count(row => row["PrincipalTable"]?.ToString() == "Products"));
     }
 
@@ -190,9 +200,12 @@ public sealed class InventoryProductProjectionFkTests
             RowId uniqueidentifier NOT NULL CONSTRAINT PK_InventoryFk_Reservations PRIMARY KEY,
             ProductId uniqueidentifier NOT NULL,
             ProductUnitId uniqueidentifier NOT NULL,
+            RequestedProductUnitId uniqueidentifier NOT NULL,
             CONSTRAINT FK_StockReservations_Products_ProductId FOREIGN KEY (ProductId)
                 REFERENCES catalog.Products (ProductId) ON DELETE NO ACTION,
             CONSTRAINT FK_StockReservations_ProductUnits_ProductId_ProductUnitId FOREIGN KEY (ProductId, ProductUnitId)
+                REFERENCES catalog.ProductUnits (ProductId, ProductUnitId) ON DELETE NO ACTION,
+            CONSTRAINT FK_StockReservations_ProductUnits_ProductId_RequestedProductUnitId FOREIGN KEY (ProductId, RequestedProductUnitId)
                 REFERENCES catalog.ProductUnits (ProductId, ProductUnitId) ON DELETE NO ACTION
         );
 
