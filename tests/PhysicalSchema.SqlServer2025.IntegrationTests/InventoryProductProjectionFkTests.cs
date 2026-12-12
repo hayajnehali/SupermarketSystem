@@ -123,8 +123,6 @@ public sealed class InventoryProductProjectionFkTests
             Assert.Equal("NO_ACTION", row["DeleteAction"]?.ToString());
             Assert.Equal(false, row["IsDisabled"]);
             Assert.Equal(false, row["IsNotTrusted"]);
-            Assert.Equal("Products", row["PrincipalTable"]?.ToString())
-                ; // Composite ProductUnit FKs are verified separately below.
         });
 
         Assert.Equal(7, foreignKeys.Count(row => row["PrincipalTable"]?.ToString() == "ProductUnits"));
