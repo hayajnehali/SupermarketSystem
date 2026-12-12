@@ -5,6 +5,7 @@ using Xunit;
 namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
+/// اختبارات استكمال قيود الكميات المتبقية في F-44 على SQL Server 2025.
 /// Completes the F-44 row-local CHECK evidence beyond the shared batch/balance/movement/reservation checks.
 /// Covers Branch-only allocation checks and the remaining Branch/Central inventory projection checks,
 /// including Central stocktake batch snapshots. These are isolated SQL Server 2025 DDL contracts,
