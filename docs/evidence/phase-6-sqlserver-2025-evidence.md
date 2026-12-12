@@ -73,3 +73,78 @@ Ledger recount after this run: **13** findings with recorded SQL Server 2025 con
 - **Non-DDL findings** stay pending as runtime/application gates: F-48-03 (atomic task-creation transaction contract), F-51-04 (retention/purge behavior — TD-12 §11), F-46-04 (return valuation persistence/concurrency), F-47-04 (per-tender cap arithmetic).
 - Phases 6b–6d (fulfillment/CRM composite keys and `LoyaltyAccountId`, operations/access snapshot index and `CashDepositLines`, and the final full-suite evidence run) are appended to this file as they complete.
 - Concurrency, replay, rollback and delete-behavior evidence beyond the executed cases, and the final whole-package owner sign-off (TD-52 §3 workstream 6), remain open.
+
+## 6. Phase 6b — Online/Fulfillment + CRM/Loyalty contract evidence (2026-12-12, PR #295)
+
+**Commit under test:** `db74c55` (branch `test/phase6b-fulfillment-crm-evidence`, based on merged Phase 6a `c3448a9`). **Pull request:** #295.
+
+### 6.1 Commands executed and results
+
+| # | Command | Result |
+|---|---|---|
+| 1 | `dotnet build -c Release SupermarketSystem.sln` | **Build succeeded — 0 errors, 0 warnings** |
+| 2 | `dotnet test -c Release tests/PhysicalSchema.SqlServer2025.IntegrationTests --filter FullyQualifiedName~FulfillmentCrm` | **18/18 passed** (7 CHECK facts + 9 key/FK facts + 2 registry-parity facts) |
+| 3 | `dotnet test -c Release SupermarketSystem.sln` (full suite, `--no-build`, same environment) | **354/354 passed, 0 failed** |
+
+Full-suite breakdown (command 3):
+
+| Test project | Passed | Total |
+|---|---:|---:|
+| Central.Domain.UnitTests | 68 | 68 |
+| Branch.Domain.UnitTests | 178 | 178 |
+| Architecture.Tests | 39 | 39 |
+| Central.SqlServer.IntegrationTests | 2 | 2 |
+| PhysicalSchema.SqlServer2025.IntegrationTests | 67 | 67 (49 pre-existing + 18 new) |
+| **Total** | **354** | **354** (336 pre-existing + 18 new) |
+
+### 6.2 What this evidence proves (Phase 6b scope)
+
+Test files added in PR #295:
+
+| File | Evidence |
+|---|---|
+| `tests/.../Infrastructure/FulfillmentCrmContractSchemas.cs` | Isolated contract DDL derived from TD-22 column definitions, TD-32I §8 keys/FKs and TD-36 §13/§15 checks: Central = 24 named CHECKs, 8 unique constraints + 1 filtered unique index, 16 NO ACTION FKs; Branch = 3 named CHECKs + 2 NO ACTION FKs |
+| `tests/.../FulfillmentCrmCheckContractTests.cs` | Positive/negative execution of all 27 in-scope CHECKs + `sys.check_constraints` catalog equality (exactly 27 names, enabled and trusted) |
+| `tests/.../FulfillmentCrmKeyFkContractTests.cs` | Unique/filtered-index catalog (8 + 1), 18-FK catalog (16 Central + 2 Branch, all NO ACTION enabled and trusted), positive/negative tuple proofs per relationship |
+| `tests/.../FulfillmentCrmCheckRegistryParityTests.cs` | TD-36 ↔ TD-37 ↔ contract-DDL name parity for exactly the 27 names, with the exact approved predicate preserved verbatim in all three |
+
+Coverage proven by executed tests:
+
+| Evidence item | Result |
+|---|---|
+| TD-36 §15 seven Central row-local CHECKs | Approved values accepted; zero/negative quantities, invalid periods and attempt count 0 rejected with 547 |
+| `CK_FreeDeliveryRules_ConditionPayload_Size` (8192) and `..._IsJson` | Exact 8192-byte payload accepted, 8194-byte payload and non-JSON text rejected (547) |
+| LoyaltyProgramRules six CHECKs | Valid payloads/periods accepted; oversize 16384-byte boundary (16386 rejected), non-JSON, `PointsValidityDays = 0` and inverted effective period rejected (547) |
+| Loyalty ledger + phone verification CHECKs | Positive earned/allocation points and valid expiry/attempt rows accepted; zero/negative points, `Remaining > Earned`, inverted expiry and negative attempt count rejected (547) |
+| CRM row-locals + `SourceType` | Distinct duplicate-resolution columns and ordered unassignment accepted; identical columns and unassignment-before-assignment rejected (547); SourceType 1..5 accepted, 0 and 6 rejected (547) |
+| Branch three CHECKs | Picked ≤ ordered and non-negative, trimmed-non-empty barcode and positive returned quantity accepted; violations rejected (547) |
+| `sys.check_constraints` catalog | Central = exactly the 24 in-scope names, Branch = exactly 3; all enabled and trusted with stored definitions |
+| Unique/filtered keys | 8 alternate-key uniques reject duplicate tuples (2601/2627); `UX_ComplaintAssignments_CustomerComplaintId WHERE UnassignedAtUtc IS NULL` allows one active assignment, rejects a second active one, allows new assignments after unassignment |
+| FK catalog | Exactly 18 finding-scoped FKs (16 Central + 2 Branch), all `ON DELETE NO ACTION` (`delete_referential_action = 0`), enabled and trusted |
+| FK tuple behavior | Wrong-branch task, wrong-customer notification/dispute, wrong-city area, missing inventory parent, wrong-account allocation, foreign-actor matrix and mismatched complaint assignment/action pairs all rejected (547); NO ACTION delete blocking proven; NOT NULL `LoyaltyAccountId` rejects NULL (515) |
+| Registry parity | TD-36 and TD-37 both contain exactly the same 27 names; every approved predicate preserved verbatim in TD-36, in the TD-37 source certificate and in the contract DDL (`CHECK (predicate)`) |
+
+**Scope note:** the 27 names exclude the two ProductRequestLines payload CHECKs (F-42-03 → Phase 6b2) and code-value CHECKs owned by other findings; catalog equality therefore asserts per-name membership of exactly these 27, not prefix set-equality. **All constraint/index object names in the contract DDL are test-artifact names** per TD-26 §2 — the approved documents specify only column tuples and `NO ACTION` behavior for these keys/FKs (no literal `AK_`/`FK_`/index names exist in `docs/`, grep-verified).
+
+### 6.3 Findings covered by this evidence
+
+| Finding | State after PR #295 |
+|---|---|
+| F-48-01 (Branch inventory FKs) | SQL Server 2025 contract evidence recorded |
+| F-48-02 (composite keys/FKs) | Contract evidence recorded for the two Orders/DeliveryAreas keys and four expressible composite FKs; `OrderCancellationDecisionLines` and `DeliveryAssignments` tuples remain Application runtime gates |
+| F-48-04 (10 row-local CHECKs) | SQL Server 2025 contract evidence recorded |
+| F-48-05 (ConditionPayload JSON/size) | SQL Server 2025 contract evidence recorded |
+| F-49-01 (loyalty account FK + SourceType map) | SQL Server 2025 contract evidence recorded |
+| F-49-02 (allocation `LoyaltyAccountId` + composite FKs) | Contract evidence recorded; `EarnTransactionId`-must-be-Earn cross-row rule remains an Application runtime gate |
+| F-49-03 (complaint composites + filtered index) | SQL Server 2025 contract evidence recorded |
+| F-49-04 (six actor FKs) | SQL Server 2025 contract evidence recorded |
+| F-49-05 (ten CRM/Loyalty row-local CHECKs + payload contracts) | SQL Server 2025 contract evidence recorded |
+
+Ledger recount after this run: **22** findings with recorded SQL Server 2025 contract evidence, **27** design-only with evidence pending, 0 without disposition, 1 release guardrail (TD-52 §2.E counts line, 2026-12-12).
+
+### 6.4 Explicitly not covered (remain open gates)
+
+- **Non-DDL findings** stay pending as runtime/application gates: F-48-03 (atomic task-creation transaction contract), plus F-51-04, F-46-04 and F-47-04 from Phase 6a.
+- F-48-02's two non-expressible tuples and F-49-02's `EarnTransactionId` type rule remain Application transaction gates.
+- Phase 6b2 (F-42-03 ProductRequestLines payload CHECKs and F-43…F-46-03), Phase 6c (F-41/F-50) and Phase 6d (final full-suite evidence run + TD-52 recount) are appended to this file as they complete.
+- No migration, EF Core mapping or production-schema deployment exists (roadmap rule 6 / TD-52 §4 gate remains).

@@ -531,7 +531,7 @@ The typed-value-group CHECK is separate from the ValueType allowlist and enforce
 
 ## 13. Product Catalog, CRM and Online payload/row-local CHECK declarations — 2026-12-08
 
-The named predicates below are declared by TD-32B §15 and TD-32I §16 (design declarations only; SQL Server 2025 execution evidence is pending). Durable messaging CHECKs declared in TD-12 §9 and §10 are indexed in §16 below (F-51-02); they are deliberately not part of this section.
+The named predicates below are declared by TD-32B §15 and TD-32I §16 (design declarations; SQL Server 2025 execution evidence recorded in PR #295 (2026-12-12) for the FreeDelivery/CRM/Loyalty subset — the `CK_FreeDeliveryRules_*`, `CK_LoyaltyProgramRules_*`, `CK_CustomerPhoneVerifications_*`, `CK_LoyaltyPointLots_*`, `CK_LoyaltyPointLotAllocations_*`, `CK_ComplaintAssignments_*`, `CK_CustomerDuplicateResolutions_*` and `CK_LoyaltyPointTransactions_SourceType_Code` names with their exact predicates, executed positive/negative on SQL Server 2025 and verified enabled/trusted; the Product Catalog ProductRequestLines entries remain evidence-pending for Phase 6b2 (F-42-03)). Durable messaging CHECKs declared in TD-12 §9 and §10 are indexed in §16 below (F-51-02); they are deliberately not part of this section.
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
@@ -581,7 +581,7 @@ These are design declarations only; SQL Server 2025 positive/negative execution 
 
 ## 15. Online/Fulfillment row-local CHECK declarations — 2026-12-08
 
-The named predicates below are declared by TD-32I §17 (design declarations only; SQL Server 2025 execution evidence is pending), closing TD-48 F-48-04.
+The named predicates below are declared by TD-32I §17 (design declarations; SQL Server 2025 positive/negative execution evidence recorded in PR #295 (2026-12-12): all seven Central and three Branch CHECKs executed with approved values accepted and violations rejected (error 547), catalog-verified enabled and trusted), closing TD-48 F-48-04.
 
 | Owning database | Required named CHECK | Exact predicate | Source |
 |---|---|---|---|
@@ -596,7 +596,7 @@ The named predicates below are declared by TD-32I §17 (design declarations only
 | Branch | `CK_PickingLineScans_ScannedBarcode_NotEmpty` | `LEN(LTRIM(RTRIM(ScannedBarcode))) > 0` | TD-32I L471 |
 | Branch | `CK_FailedDeliveryReturnLines_ReturnedQuantity_Positive` | `ReturnedQuantity > 0` | TD-32I L472 |
 
-These are design declarations only; SQL Server 2025 positive/negative execution evidence is pending.
+These were design declarations; SQL Server 2025 positive/negative execution evidence recorded in PR #295 (2026-12-12) — all ten CHECKs executed against SQL Server 2025 with approved values accepted and violations rejected (error 547), each enabled and trusted in `sys.check_constraints`.
 
 ## 16. Durable messaging CHECK registry — 2026-12-08
 
