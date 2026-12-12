@@ -1275,15 +1275,16 @@ public sealed class ArchitectureRulesTests
             .Skip(1)
             .Select(ParseCsvRow)
             .Where(fields => fields.Length >= 7)
-            .ToDictionary(fields => fields[3], fields => fields[6], StringComparer.Ordinal);
+            .GroupBy(fields => fields[3], StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Select(fields => fields[6]).ToArray(), StringComparer.Ordinal);
 
         foreach (var pair in pricing.Concat(pos))
         {
             Assert.Contains(pair.Key, sourceIndex, StringComparison.Ordinal);
             Assert.Contains(pair.Value, sourceIndex, StringComparison.Ordinal);
-            Assert.True(manifestRows.TryGetValue(pair.Key, out var statement),
+            Assert.True(manifestRows.TryGetValue(pair.Key, out var statements),
                 $"TD-37 is missing {pair.Key}.");
-            Assert.Contains(pair.Value, statement, StringComparison.Ordinal);
+            Assert.Contains(statements!, statement => statement.Contains(pair.Value, StringComparison.Ordinal));
         }
     }
 
