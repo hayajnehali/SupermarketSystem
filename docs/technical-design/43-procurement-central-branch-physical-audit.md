@@ -86,6 +86,8 @@ TD-26 §4.1 requires JSON payload columns to use SQL ISJSON checks where support
 
 **Disposition — design reconciled (2026-12-05):** TD-32C now defines version-1 JSON envelopes, strict application validation, supported-version rejection behavior, byte limits, and named ISJSON/size CHECK constraints for all three Procurement payloads. `PurchaseOrderRevisions.RevisionNumber` remains distinct from `SnapshotPayload.schemaVersion`. Exact contracts are recorded in TD-32C §§10.3, 15.7 and 17.2. SQL Server 2025 positive/negative JSON, byte-limit and application-schema compatibility tests remain pending.
 
+**Physical predicate reconciliation (2026-12-12):** the earlier bare `ISJSON(...) = 1` predicates accepted both JSON objects and arrays, while the approved payload envelopes require JSON objects. The three named JSON CHECKs now use SQL Server 2025 `ISJSON(payload, OBJECT) = 1` (preserving NULL-optional behavior for the two nullable columns). TD-36 and TD-37 carry the matching predicates. Version-1 property validation, allowed reason-code uniqueness and unknown-property rejection remain Application Layer responsibilities.
+
 ### F-43-03 — Several row-local Procurement CHECKs lack stable names
 
 **Severity:** Medium — physical source-manifest and migration traceability gap.
