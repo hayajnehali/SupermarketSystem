@@ -1232,6 +1232,61 @@ public sealed class ArchitectureRulesTests
         Assert.Contains("Confirming a settlement and transitioning the parent return to Settled are one Central transaction", physicalSchema);
     }
 
+    [Fact]
+    public void Pricing_and_POS_row_local_check_sources_must_match_TD36_and_TD37_registries()
+    {
+        static Dictionary<string, string> ReadSectionRows(string relativePath, string heading, Func<string, bool> include)
+        {
+            var lines = File.ReadAllLines(FullPath(relativePath));
+            var start = Array.FindIndex(lines, line => line.StartsWith(heading, StringComparison.Ordinal));
+            Assert.True(start >= 0, $"Missing source section {heading} in {relativePath}");
+            var rows = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (var index = start + 1; index < lines.Length && !lines[index].StartsWith("## ", StringComparison.Ordinal); index++)
+            {
+                if (!lines[index].StartsWith("|", StringComparison.Ordinal) || !lines[index].Contains("CK_", StringComparison.Ordinal))
+                    continue;
+                var cells = lines[index].Split('|').Select(cell => cell.Trim()).ToArray();
+                if (cells.Length < 6)
+                    continue;
+                var table = cells[2].Trim('`');
+                var name = cells[3].Trim('`');
+                var predicate = cells[4].Trim('`');
+                if (include(table))
+                    rows.Add(name, predicate);
+            }
+
+            return rows;
+        }
+
+        var pricing = ReadSectionRows(
+            "docs/technical-design/32f-central-pricing-promotions-physical-schema.md",
+            "## 14.",
+            _ => true);
+        var pos = ReadSectionRows(
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md",
+            "## 20.",
+            table => table.StartsWith("sales.", StringComparison.Ordinal));
+
+        Assert.Equal(22, pricing.Count);
+        Assert.Equal(12, pos.Count);
+
+        var sourceIndex = File.ReadAllText(FullPath("docs/technical-design/36-physical-check-constraint-source-index.md"));
+        var manifestRows = File.ReadAllLines(FullPath("docs/technical-design/37-physical-check-source-manifest.csv"))
+            .Skip(1)
+            .Select(ParseCsvRow)
+            .Where(fields => fields.Length >= 7)
+            .ToDictionary(fields => fields[3], fields => fields[6], StringComparer.Ordinal);
+
+        foreach (var pair in pricing.Concat(pos))
+        {
+            Assert.Contains(pair.Key, sourceIndex, StringComparison.Ordinal);
+            Assert.Contains(pair.Value, sourceIndex, StringComparison.Ordinal);
+            Assert.True(manifestRows.TryGetValue(pair.Key, out var statement),
+                $"TD-37 is missing {pair.Key}.");
+            Assert.Contains(pair.Value, statement, StringComparison.Ordinal);
+        }
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
