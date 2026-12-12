@@ -3,13 +3,13 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #242 merge (`65dd976f91445bc965bef96233ea4faa3f4dea5d`)  
 **Scope:** TD-13 §3.4 Inventory and Stock; TD-14 §5 relationships; TD-18 logical specifications; TD-32E Branch physical rules; TD-32L Central projection/stocktake rules; TD-32M reconciliation and provenance rules.  
-**Status:** Inventory/source crosswalk and targeted integrity review completed; all three findings (F-44-01..03) carry recorded design dispositions (2026-12-05); SQL Server 2025 evidence remains pending. Not final schema approval.
+**Status:** Inventory/source crosswalk and design reconciliation completed. SQL Server 2025 isolated DDL evidence for F-44-01..03 and the batch-provenance filtered unique indexes is recorded in PRs #301–#304; final verification is subject to the latest CI and merge of PR #304. These tests are not production schema deployment or final schema approval.
 
 ## 1. Audit method and limits
 
 This batch checks all Inventory/Stock inventory entries for a detailed source, Central/Branch authority boundaries, batch and movement provenance, Product/ProductUnit integrity, reservation and stocktake scope, transfer installments, quarantine/disposal lifecycle, numeric code constraints and local FK/delete rules.
 
-A specification crosswalk is not proof of deployed SQL behavior. No SQL Server 2025 catalog or isolated integration database was available for this review. No EF Core, DDL or migration is authorized by this audit.
+A specification crosswalk is not proof of deployed SQL behavior. PRs #301–#304 add isolated SQL Server 2025 DDL contract tests for the inventory CHECK, Product/ProductUnit FK, same-batch tuple FK and batch-provenance filtered unique-index rules. They do not inspect or deploy a production schema. EF Core, DbContexts and migrations remain unauthorized by this audit.
 
 ## 2. TD-13 inventory-to-source crosswalk
 
@@ -77,7 +77,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 
 **Disposition — design reconciled (2026-12-05):** Branch Product Catalog projections are mandatory for every Branch database. All inventory tables that store ProductId/ProductUnitId now have explicit local NO ACTION FKs. ProductId references local catalog.Products; `(ProductId, ProductUnitId)` references the Branch ProductUnits alternate key. StockReservations also validates RequestedProductUnitId as a ProductUnit of the same Product. StocktakeLocks.ProductId is a local Product FK; Central stocktake/session/line GUIDs remain correlations.
 
-The exact per-table matrix is in TD-32E §12 and the logical relationship map TD-14 §5. StockTransferReceiptLines now carries ProductId/ProductUnitId from the authorized transfer line. No cross-database FK is introduced.
+The exact per-table matrix is in TD-32E §12 and the logical relationship map TD-14 §5. StockTransferReceiptLines now carries ProductId/ProductUnitId from the authorized transfer line. No cross-database FK is introduced. SQL Server 2025 contract evidence is in `InventoryProductProjectionFkTests` (PRs #302 and #304), including the commercial RequestedProductUnitId tuple, missing/mismatched parent rejection, and NO ACTION/trusted FK metadata. These are isolated DDL tests, not production schema deployment.
 
 ### F-44-02 — Same-batch Product/Unit identity for Branch stock rows
 
@@ -85,7 +85,7 @@ The exact per-table matrix is in TD-32E §12 and the logical relationship map TD
 
 **Disposition — design reconciled (2026-12-05):** Branch InventoryBatches exposes alternate key `AK_InventoryBatches_Batch_Product_Unit` on `(InventoryBatchId, ProductId, ProductUnitId)`. InventoryBalances and InventoryMovementLines reference that exact tuple, not InventoryBatchId alone. StockReservationAllocations adds ProductId/ProductUnitId helper columns and composite FKs to both the matching StockReservations tuple and InventoryBatches tuple, so an allocation cannot reserve a batch belonging to another product/unit. StockTransferReceiptLines uses a composite FK to the exact destination InventoryBatch/Product/Unit tuple. Its source receipt identity remains a unique filtered correlation; no reverse FK is added, avoiding a circular dependency.
 
-The logical/physical contracts are reconciled across TD-18 §§4–9, TD-32E §§7/12, TD-32L §§3/5/10.5 and TD-32M §5. SQL Server 2025 positive/negative composite-FK and delete-behavior tests remain pending. This is design-level closure only; no EF Core/DDL/migration is authorized.
+The logical/physical contracts are reconciled across TD-18 §§4–9, TD-32E §§7/12, TD-32L §§3/5/10.5 and TD-32M §5. SQL Server 2025 positive/negative composite-FK and NO ACTION evidence is in `InventoryBatchTupleFkTests` (PR #303), covering the alternate key and all five dependent tuple relationships. Contract DDL only; no production schema or EF Core/Migrations claim.
 
 ### F-44-03 — Stable names for row-local stock predicates
 
@@ -126,11 +126,11 @@ The logical/physical contracts are reconciled across TD-18 §§4–9, TD-32E §�
 
 Aggregate reservation sums, availability, disposal caps, stocktake totals, cumulative execution and lock-scope overlap remain transaction/concurrency invariants; they are not misrepresented as row-local CHECKs.
 
-SQL Server 2025 positive/negative tests for every named predicate and both database scopes remain pending. This is design-level closure only.
+SQL Server 2025 positive/negative tests for all 29 declarations (14 Branch, 13 Central, 2 Central snapshot predicates) are covered by `InventoryRowLocalCheckContractTests` (PR #301) and `InventoryRemainingRowLocalCheckTests` (PR #304). The tests also inspect enabled/trusted metadata. Contract DDL only; not production schema deployment.
 
 ## 5. Additional evidence gates
 
-- SQL Server 2025 positive/negative tests for every Branch and Central CHECK, composite FK, filtered unique index and NO ACTION delete action.
+- SQL Server 2025 positive/negative tests for every Branch and Central CHECK, composite FK, filtered unique index and NO ACTION delete action. F-44 CHECK/FK evidence is in PRs #301–#304; batch provenance filtered-unique evidence (NULL allowance, duplicate rejection and Branch-scoped Central uniqueness) is added in PR #304.
 - Concurrency tests for POS vs online reservation, stocktake lock acquisition/release, batch/location quarantine, partial disposal, transfer receipt installments, variance adjustment and duplicate/replayed commands.
 - Rebuild InventoryBalances from InventoryMovements and compare every Product/unit/location/batch bucket without rewriting the immutable ledger.
 - Verify the Branch/Central projection source version advances atomically only after all child rows and code values are valid.
@@ -140,9 +140,11 @@ SQL Server 2025 positive/negative tests for every named predicate and both datab
 ## 6. Batch disposition
 
 - TD-13 Inventory/Stock source crosswalk: **36/36 located**.
-- Branch/Central authority and stock lifecycle: **documented at source level; SQL/runtime proof pending**.
-- F-44-01 and F-44-02: **design reconciled; SQL Server 2025 composite-FK evidence pending**.
-- F-44-03: **design reconciled; SQL Server 2025 positive/negative CHECK evidence pending**.
-- EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
+- F-44-01: **design reconciled; SQL Server 2025 Product/ProductUnit FK contract evidence in PRs #302 and #304**.
+- F-44-02: **design reconciled; SQL Server 2025 same-batch composite-FK contract evidence in PR #303**.
+- F-44-03: **all 29 Branch/Central row-local CHECK declarations have positive/negative SQL Server 2025 contract evidence in PRs #301 and #304**.
+- Batch provenance filtered unique indexes: **SQL Server 2025 contract evidence added in PR #304**.
+- Remaining transaction/concurrency/replay/recovery, balance-ledger rebuild, projection source-version atomicity and full package sign-off remain open; these are not closed by isolated DDL tests.
+- EF Core entities/configurations, DbContexts, production DDL and migrations: **still blocked**.
 
 Next audit batch should cover Pricing, Promotions and Coupons using TD-13 §3.5, TD-14 §6, TD-19 and the applicable TD-32 physical supplements. Findings must be recorded before any physical mapping is changed.
