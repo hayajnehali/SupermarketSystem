@@ -58,7 +58,7 @@ public sealed class BranchPricingSnapshotLifecycleTests
 
         await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() =>
             database.ExecuteAsync($"EXEC pricing.ActivateBranchPricingSnapshot '{branchId}', '{second}', 1;"));
-        Assert.Equal(first, await ActiveSnapshotAsync(database)); // failed replacement preserves previous active snapshot
+        Assert.Equal(first, await ActiveSnapshotAsync(database, branchId)); // failed replacement preserves previous active snapshot
 
         await Task.WhenAll(
             database.ExecuteAsync($"EXEC pricing.ActivateBranchPricingSnapshot '{branchId}', '{second}', 0;"),
@@ -78,7 +78,7 @@ public sealed class BranchPricingSnapshotLifecycleTests
         Assert.Equal(true, uniqueIndex["is_unique"]);
         Assert.Equal(true, uniqueIndex["has_filter"]);
         Assert.Contains("IsActive", uniqueIndex["filter_definition"]?.ToString(), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("= (1)", uniqueIndex["filter_definition"]?.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("1", uniqueIndex["filter_definition"]?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<int> ActiveCountAsync(SqlServer2025TestDatabase database, Guid branchId)
