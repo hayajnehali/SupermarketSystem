@@ -93,8 +93,8 @@ public sealed class InventoryProductProjectionFkTests
                    OBJECT_NAME(fk.parent_object_id) AS DependentTable,
                    OBJECT_NAME(fk.referenced_object_id) AS PrincipalTable
             FROM sys.foreign_keys AS fk
-            WHERE SCHEMA_NAME(OBJECTPROPERTYEX(fk.parent_object_id, 'SchemaId')) = N'inventory'
-              AND fk.name LIKE N'FK_Inventory%_Product%';
+            WHERE OBJECT_SCHEMA_NAME(fk.parent_object_id) = N'inventory'
+              AND OBJECT_SCHEMA_NAME(fk.referenced_object_id) = N'catalog';
             """);
 
         var expectedNames = new[]
