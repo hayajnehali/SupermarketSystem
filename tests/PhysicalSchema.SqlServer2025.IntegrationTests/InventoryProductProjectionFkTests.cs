@@ -17,7 +17,9 @@ public sealed class InventoryProductProjectionFkTests
         await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchInventoryProductFk");
         Assert.StartsWith("17.", database.ProductVersion);
 
-        await database.ExecuteAsync("CREATE SCHEMA catalog; CREATE SCHEMA inventory;");
+        // SQL Server requires CREATE SCHEMA to be the only statement in its batch.
+        await database.ExecuteAsync("CREATE SCHEMA catalog;");
+        await database.ExecuteAsync("CREATE SCHEMA inventory;");
         await database.ExecuteAsync(SchemaSql);
 
         await database.ExecuteAsync("""
