@@ -26,7 +26,7 @@ public sealed class ProcurementPayloadContractTests
                     CONSTRAINT PK_SupplierProductTerms PRIMARY KEY,
                 TermsPayload nvarchar(max) NULL,
                 CONSTRAINT CK_SupplierProductTerms_TermsPayload_Json
-                    CHECK (TermsPayload IS NULL OR ISJSON(TermsPayload) = 1),
+                    CHECK (TermsPayload IS NULL OR ISJSON(TermsPayload, OBJECT) = 1),
                 CONSTRAINT CK_SupplierProductTerms_TermsPayload_Size
                     CHECK (TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768)
             );
@@ -37,7 +37,7 @@ public sealed class ProcurementPayloadContractTests
                     CONSTRAINT PK_SupplierReturnTerms PRIMARY KEY,
                 AcceptedReasons nvarchar(max) NULL,
                 CONSTRAINT CK_SupplierReturnTerms_AcceptedReasons_Json
-                    CHECK (AcceptedReasons IS NULL OR ISJSON(AcceptedReasons) = 1),
+                    CHECK (AcceptedReasons IS NULL OR ISJSON(AcceptedReasons, OBJECT) = 1),
                 CONSTRAINT CK_SupplierReturnTerms_AcceptedReasons_Size
                     CHECK (AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384)
             );
@@ -48,7 +48,7 @@ public sealed class ProcurementPayloadContractTests
                     CONSTRAINT PK_PurchaseOrderRevisions PRIMARY KEY,
                 SnapshotPayload nvarchar(max) NOT NULL,
                 CONSTRAINT CK_PurchaseOrderRevisions_SnapshotPayload_Json
-                    CHECK (ISJSON(SnapshotPayload) = 1),
+                    CHECK (ISJSON(SnapshotPayload, OBJECT) = 1),
                 CONSTRAINT CK_PurchaseOrderRevisions_SnapshotPayload_Size
                     CHECK (DATALENGTH(SnapshotPayload) <= 1048576)
             );
@@ -86,22 +86,32 @@ public sealed class ProcurementPayloadContractTests
             VALUES
                 ('a4300000-0000-0000-0000-000000000001', NULL),
                 ('a4300000-0000-0000-0000-000000000002', N'{"schemaVersion":1,"terms":{}}'),
-                ('a4300000-0000-0000-0000-000000000003', @TermsAtLimit),
-                -- The source CHECK uses ISJSON without OBJECT; JSON arrays therefore satisfy this database predicate.
-                ('a4300000-0000-0000-0000-000000000004', N'[]');
+                ('a4300000-0000-0000-0000-000000000003', @TermsAtLimit);
 
             INSERT INTO procurement.SupplierReturnTerms (SupplierReturnTermId, AcceptedReasons)
             VALUES
                 ('a4300000-0000-0000-0000-000000000011', NULL),
                 ('a4300000-0000-0000-0000-000000000012', N'{"schemaVersion":1,"acceptedReasonCodes":[1]}'),
-                ('a4300000-0000-0000-0000-000000000013', @ReasonsAtLimit),
-                ('a4300000-0000-0000-0000-000000000014', N'[]');
+                ('a4300000-0000-0000-0000-000000000013', @ReasonsAtLimit);
 
             INSERT INTO procurement.PurchaseOrderRevisions (PurchaseOrderRevisionId, SnapshotPayload)
             VALUES
                 ('a4300000-0000-0000-0000-000000000021', N'{"schemaVersion":1,"purchaseOrder":{},"lines":[]}'),
-                ('a4300000-0000-0000-0000-000000000022', @SnapshotAtLimit),
-                ('a4300000-0000-0000-0000-000000000023', N'[]');
+                ('a4300000-0000-0000-0000-000000000022', @SnapshotAtLimit);
+            """);
+
+        // The approved payload shape is a JSON OBJECT, not merely any valid JSON value.
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductTerms (SupplierProductTermId, TermsPayload)
+            VALUES ('a4300000-0000-0000-0000-000000000030', N'[]');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierReturnTerms (SupplierReturnTermId, AcceptedReasons)
+            VALUES ('a4300000-0000-0000-0000-000000000030', N'[]');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseOrderRevisions (PurchaseOrderRevisionId, SnapshotPayload)
+            VALUES ('a4300000-0000-0000-0000-000000000030', N'[]');
             """);
 
         await AssertCheckViolationAsync(database, """
