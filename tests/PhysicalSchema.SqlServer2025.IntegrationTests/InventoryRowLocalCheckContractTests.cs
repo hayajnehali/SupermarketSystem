@@ -106,7 +106,7 @@ public sealed class InventoryRowLocalCheckContractTests
             "CK_StockReservations_RequestedQuantity_Positive"
         };
 
-        Assert.Equal(expectedNames, constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(name => name));
+        Assert.Equal(expectedNames.OrderBy(name => name), constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(name => name).ToArray());
         Assert.All(constraints, row =>
         {
             Assert.Equal(false, row["is_disabled"]);
