@@ -183,3 +183,4 @@ public sealed class InventoryBatchTupleFkTests
          CONSTRAINT FK_StockTransferReceiptLines_InventoryBatches_Batch_Product_Unit FOREIGN KEY(InventoryBatchId,ProductId,ProductUnitId)
              REFERENCES inventory.InventoryBatches(InventoryBatchId,ProductId,ProductUnitId) ON DELETE NO ACTION);
         """;
+}
