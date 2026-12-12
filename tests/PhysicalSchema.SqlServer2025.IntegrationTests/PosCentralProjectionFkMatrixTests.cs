@@ -89,8 +89,6 @@ public sealed class PosCentralProjectionFkMatrixTests
         "FK_TD32G_Returns_OriginalInvoice",
         "FK_TD32G_ReturnLines_Return",
         "FK_TD32G_ReturnLines_OriginalInvoiceLine",
-        "FK_TD32G_ReturnBatchAllocations_ReturnLineSource",
-        "FK_TD32G_ReturnBatchAllocations_BatchIssueSource",
         "FK_TD32G_ReturnInspections_ReturnLine",
         "FK_TD32G_ReturnDispositions_ReturnLine",
         "FK_TD32G_ReturnDispositions_InventoryMovement",
