@@ -148,3 +148,64 @@ Ledger recount after this run: **22** findings with recorded SQL Server 2025 con
 - F-48-02's two non-expressible tuples and F-49-02's `EarnTransactionId` type rule remain Application transaction gates.
 - Phase 6b2 (F-42-03 ProductRequestLines payload CHECKs and F-43…F-46-03), Phase 6c (F-41/F-50) and Phase 6d (final full-suite evidence run + TD-52 recount) are appended to this file as they complete.
 - No migration, EF Core mapping or production-schema deployment exists (roadmap rule 6 / TD-52 §4 gate remains).
+
+
+## 7. Phase 6b2 — Pricing/Promotions + POS/Sales/Returns contract evidence (2026-12-12, PR #305)
+
+**Commit under test:** `948c54fb0741b0af411bd2623b176662156e3db3` (branch `test/complete-f45-f46-pricing-pos-evidence`). **Pull request:** #305.
+
+### 7.1 Commands executed and results
+
+| Test scope | Result |
+|---|---|
+| `.NET 10` build | **Build succeeded** |
+| Central.Domain.UnitTests | **68/68 passed** |
+| Central.SqlServer.IntegrationTests | **2/2 passed** |
+| Branch.Domain.UnitTests | **178/178 passed** |
+| Architecture.Tests | **40/40 passed** |
+| PhysicalSchema.SqlServer2025.IntegrationTests | **88/88 passed** |
+| NuGet direct/transitive license audit | **Passed** |
+| **Total executed test facts across all five test projects** | **376/376 passed, 0 failed** |
+
+### 7.2 F-45 Pricing/Promotions evidence
+
+Test files added in PR #305:
+
+| File | Evidence |
+|---|---|
+| `PricingPromotionConstraintContractTests.cs` | All 22 TD-32F §14 row-local CHECK predicates plus 15 TD-32F §12 code allowlists execute against Central and Branch contract copies; positive/negative rows and exact enabled/trusted catalog-name equality. |
+| `PricingPromotionFkAndUniquenessTests.cs` | Central FK matrix (34 local FKs, including actor/customer/Branch references) and Branch projection FK matrix (16 local FKs) are instantiated; all enabled/trusted and NO ACTION. Central actor existence, optional CustomerId and Branch correlation policy are checked; Branch CustomerId/BranchId/actor GUIDs have no local identity FK. Redemption transaction unique keys and four filtered quota-scope indexes are tested for duplicate rejection. |
+| `BranchPricingSnapshotLifecycleTests.cs` | Bootstrap zero-active state, filtered at-most-one active index, serialized activation per Branch, successful replacement, injected-failure rollback and concurrent replacement leaving exactly one active snapshot. The lock-row stored procedure is a test-only realization of the approved serialized transaction protocol, not an application publisher. |
+| Architecture.Tests `Pricing_and_POS_row_local_check_sources_must_match_TD36_and_TD37_registries` | Verifies all 22 Pricing and 12 POS source predicates against TD-36 and TD-37; corrected the POS attribute typed-value-group predicate in both registries to preserve the exact approved predicate. |
+
+**F-45 status after PR #305:**
+- F-45-01: Central/Branch local FK and NO ACTION contract evidence recorded.
+- F-45-02: bootstrap, filtered uniqueness, serialized activation, rollback and concurrent activation contract evidence recorded.
+- F-45-03: partial evidence — Central CustomerId FKs, TransactionType code checks, redemption unique keys and quota filtered indexes verified. Typed POSInvoice/OnlineOrder header/line/customer/Branch validation and coupon-to-promotion matching remain atomic Application gates.
+- F-45-04: all 22 row-local checks plus 15 code allowlists verified on Central and Branch; catalog and TD-36/TD-37 predicate parity passed.
+- F-45-05: Central actor FK existence and NO ACTION verified. Employee-only AccountType and permission authorization remain Application gates; an FK proves existence only.
+
+### 7.3 F-46 POS/Sales/Returns evidence
+
+| File | Evidence |
+|---|---|
+| `PosSalesReturnCheckContractTests.cs` | All 12 TD-32G §20 SalesInvoiceLines, typed attribute snapshot, discount allocation, return inspection and disposition CHECKs execute on Branch and Central synchronized-history contract copies; positive/negative boundaries and enabled/trusted catalog equality. |
+| `PosCentralProjectionFkMatrixTests.cs` | Full TD-32G §19 Central POS history projection matrix: **30** local SourceBranchId-scoped relationships, including invoice-scoped discount allocation keys, batch/product/unit lineage, return lineage, inventory movement/quarantine/disposal and payment transaction projection. Catalog equality, valid same-Branch seed rows, wrong-Branch rejection and NO ACTION delete protection are verified. |
+| Existing `SalesReturnTests.cs` | Branch Domain tests execute the immutable original basket-discount allocation behavior for partial returns, multiple discounts, zero-share rows and largest-remainder ties. All 178 Branch.Domain tests passed in this CI run. |
+
+**F-46 status after PR #305:**
+- F-46-02: full 30-relationship Central projection FK contract evidence recorded. Duplicate source replay/idempotency and immutable projection transaction behavior remain runtime gates.
+- F-46-03: all 12 named row-local CHECKs verified on Branch and Central; exact TD-36/TD-37 predicate parity passed.
+- F-46-04: immutable basket-discount return calculations passed at Domain level; SQL persistence/transaction proof and concurrent return/refund caps remain open.
+- F-46-01, F-46-05 and F-46-06 retain their earlier SQL Server 2025 evidence in PRs #276/#277/#273; F-46-06 Central payment-transaction projection tuple is now additionally covered by PR #305.
+
+### 7.4 Evidence limits and remaining gates
+
+All new SQL tests use isolated test-created contract DDL on SQL Server 2025 (17.x). They do **not** inspect or deploy the production Central/Branch schema and do not authorize EF Core, DbContexts or migrations.
+
+Still open:
+- F-45 typed transaction source/customer/Branch checks and coupon-redemption semantic matching at the Application transaction boundary.
+- F-45 Employee-only actor authorization, quota aggregate caps, offline consumption/idempotency/reconciliation, and complete publication payload/hash/replay behavior.
+- F-46 duplicate source replay/idempotency and immutable Central projection transaction behavior.
+- F-46-04 persistence/transaction proof and concurrent return/refund cap enforcement.
+- Whole-package physical schema verification, Phase 6d sign-off and separate Central/Branch physical approval.
