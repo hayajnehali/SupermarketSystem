@@ -383,7 +383,7 @@ These are typed-value/quantity invariants, not numeric enum catalogues; they mus
 | Owning database | Physical field(s) | Required named CHECK | Exact predicate |
 |---|---|---|---|
 | Central | `procurement.SupplierProductTerms.EffectiveFromUtc`, `EffectiveToUtc` | `CK_SupplierProductTerms_EffectivePeriod_Valid` | `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc` |
-| Central | `procurement.SupplierProductTerms.TermsPayload` | `CK_SupplierProductTerms_TermsPayload_Json` | `TermsPayload IS NULL OR ISJSON(TermsPayload)=1` |
+| Central | `procurement.SupplierProductTerms.TermsPayload` | `CK_SupplierProductTerms_TermsPayload_Json` | `TermsPayload IS NULL OR ISJSON(TermsPayload, OBJECT)=1` |
 | Central | `procurement.PurchaseOrderLines.OrderedQuantity` | `CK_PurchaseOrderLines_OrderedQuantity_Positive` | `OrderedQuantity > 0` |
 | Central | `procurement.PurchaseOrderLines.UnitPurchasePrice` | `CK_PurchaseOrderLines_UnitPurchasePrice_NonNegative` | `UnitPurchasePrice >= 0` |
 | Central | `procurement.PurchaseOrderLines.LineTotal` | `CK_PurchaseOrderLines_LineTotal_NonNegative` | `LineTotal >= 0` |
@@ -468,7 +468,8 @@ TD-32C now declares these additional named row-local constraints. The source lin
 - TD-32C L104: `CK_SupplierPaymentAllocations_AllocatedAmount_Positive` — AllocatedAmount > 0.
 - TD-32C L174: `CK_PurchaseOrders_CurrentRevisionNumber_Valid` — CurrentRevisionNumber IS NULL OR CurrentRevisionNumber >= 1.
 - TD-32C L174: `CK_PurchaseOrderRevisions_RevisionNumber_Positive` — RevisionNumber >= 1.
-- TD-32C L195: `CK_PurchaseOrderRevisions_SnapshotPayload_Json` — ISJSON(SnapshotPayload) = 1.
+- TD-32C L195: `CK_PurchaseOrderRevisions_SnapshotPayload_Json` — ISJSON(SnapshotPayload, OBJECT) = 1.
+- TD-32C L564: `CK_SupplierReturnTerms_AcceptedReasons_Json` — AcceptedReasons IS NULL OR ISJSON(AcceptedReasons, OBJECT) = 1.
 - TD-32C L196: `CK_PurchaseOrderRevisions_SnapshotPayload_Size` — DATALENGTH(SnapshotPayload) <= 1048576.
 - TD-32C L395: `CK_SupplierProductTerms_TermsPayload_Size` — TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768.
 - TD-32C L564: `CK_SupplierReturnTerms_AcceptedReasons_Size` — AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384.
