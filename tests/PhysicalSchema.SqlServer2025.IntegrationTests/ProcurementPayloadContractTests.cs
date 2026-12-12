@@ -64,7 +64,7 @@ public sealed class ProcurementPayloadContractTests
                     16384 - LEN(@TermsPrefix) - LEN(@TermsSuffix)) + @TermsSuffix;
 
             DECLARE @ReasonsPrefix nvarchar(max) = N'{"schemaVersion":1,"acceptedReasonCodes":[1],"padding":"';
-            DECLARE @ReasonsSuffix nvarchar(max) = N'"}}';
+            DECLARE @ReasonsSuffix nvarchar(max) = N'"}';
             DECLARE @ReasonsAtLimit nvarchar(max) =
                 @ReasonsPrefix + REPLICATE(CONVERT(nvarchar(max), N'x'),
                     8192 - LEN(@ReasonsPrefix) - LEN(@ReasonsSuffix)) + @ReasonsSuffix;
@@ -140,7 +140,7 @@ public sealed class ProcurementPayloadContractTests
             """);
         await AssertCheckViolationAsync(database, """
             DECLARE @Prefix nvarchar(max) = N'{"schemaVersion":1,"acceptedReasonCodes":[1],"padding":"';
-            DECLARE @Suffix nvarchar(max) = N'"}}';
+            DECLARE @Suffix nvarchar(max) = N'"}';
             DECLARE @Payload nvarchar(max) =
                 @Prefix + REPLICATE(CONVERT(nvarchar(max), N'x'),
                     8193 - LEN(@Prefix) - LEN(@Suffix)) + @Suffix;
