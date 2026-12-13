@@ -114,6 +114,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
             """);
         await AssertFkCatalogAsync(db, "FK_MaintenanceRequests_Branch_Asset");
         await AssertFkCatalogAsync(db, "FK_F50_WorkLog_Request_Assignment");
+        await AssertCheckCatalogAsync(db, "CK_MaintenanceWorkLogs_BranchConfirmation_Complete");
     }
 
     [Fact]
@@ -226,6 +227,17 @@ public sealed class OperationsMaintenanceIntegrityContractTests
     {
         var exception = await Assert.ThrowsAsync<SqlException>(() => db.ExecuteAsync(sql));
         Assert.Equal(expectedNumber, exception.Number);
+    }
+
+    private static async Task AssertCheckCatalogAsync(SqlServer2025TestDatabase db, string name)
+    {
+        var rows = await db.QueryAsync($"""
+            SELECT is_disabled AS IsDisabled, is_not_trusted AS IsNotTrusted
+            FROM sys.check_constraints WHERE name='{name}';
+            """);
+        var row = Assert.Single(rows);
+        Assert.False(Convert.ToBoolean(row["IsDisabled"]));
+        Assert.False(Convert.ToBoolean(row["IsNotTrusted"]));
     }
 
     private static async Task AssertFkCatalogAsync(SqlServer2025TestDatabase db, string name)
