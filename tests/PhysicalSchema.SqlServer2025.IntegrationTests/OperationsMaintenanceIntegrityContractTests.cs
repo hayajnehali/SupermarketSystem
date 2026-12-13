@@ -139,6 +139,9 @@ public sealed class OperationsMaintenanceIntegrityContractTests
         await db.ExecuteAsync($"""
             INSERT auth.Users VALUES ('{UserId}');
             INSERT org.Employees VALUES ('{EmployeeId}');
+            INSERT org.Branches VALUES ('{BranchA}');
+            INSERT operations.ExpenseRequests VALUES ('32000000-0000-0000-0000-000000000001');
+            INSERT maintenance.MaintenanceRequests VALUES ('36000000-0000-0000-0000-000000000001','{BranchA}',NULL);
             INSERT operations.ExpenseApprovals VALUES
               ('31000000-0000-0000-0000-000000000001','32000000-0000-0000-0000-000000000001','{UserId}');
             INSERT operations.ExpenseExecutions VALUES
@@ -171,7 +174,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
             WHERE fk.name LIKE 'FK_F50_Actor_%'
             ORDER BY fk.name;
             """);
-        Assert.Equal(10, rows.Count);
+        Assert.Equal(11, rows.Count);
         Assert.All(rows, row =>
         {
             Assert.Equal((byte)0, Convert.ToByte(row["DeleteAction"]));
@@ -253,7 +256,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
           CashDrawerReconciliationId uniqueidentifier NOT NULL, SourceBranchOperationId uniqueidentifier NOT NULL,
           CONSTRAINT FK_F50_CashDepositLine_Deposit FOREIGN KEY(CashDepositId,SourceBranchId) REFERENCES operations.CashDeposits(CashDepositId,SourceBranchId) ON DELETE NO ACTION,
           CONSTRAINT FK_CashDepositLines_SourceBranch_Shift FOREIGN KEY(SourceBranchId,CashierShiftId) REFERENCES sales.CashierShifts(SourceBranchId,SourceRecordId) ON DELETE NO ACTION,
-          CONSTRAINT FK_CashDepositLines_SourceBranch_Reconciliation FOREIGN KEY(SourceBranchId,CashDrawerReconciliations) REFERENCES sales.CashDrawerReconciliations(SourceBranchId,SourceRecordId) ON DELETE NO ACTION,
+          CONSTRAINT FK_CashDepositLines_SourceBranch_Reconciliation FOREIGN KEY(SourceBranchId,CashDrawerReconciliationId) REFERENCES sales.CashDrawerReconciliations(SourceBranchId,SourceRecordId) ON DELETE NO ACTION,
           CONSTRAINT UX_CashDepositLines_CashierShiftId UNIQUE(CashierShiftId),
           CONSTRAINT UX_CashDepositLines_CashDrawerReconciliationId UNIQUE(CashDrawerReconciliationId),
           CONSTRAINT UX_CashDepositLines_SourceBranchId_SourceBranchOperationId UNIQUE(SourceBranchId,SourceBranchOperationId));
