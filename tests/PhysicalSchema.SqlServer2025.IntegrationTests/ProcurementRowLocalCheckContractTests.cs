@@ -49,6 +49,35 @@ public sealed class ProcurementRowLocalCheckContractTests
                 CONSTRAINT CK_PurchaseOrderRevisions_RevisionNumber_Positive CHECK (RevisionNumber >= 1),
                 CONSTRAINT CK_PurchaseOrderRevisions_SnapshotPayload_Json CHECK (ISJSON(SnapshotPayload, OBJECT) = 1)
             );
+
+            CREATE TABLE procurement.Suppliers
+            (
+                SupplierId uniqueidentifier NOT NULL CONSTRAINT PK_ProcurementCheck_Suppliers PRIMARY KEY,
+                SupplierStatus tinyint NOT NULL,
+                SuspensionReason nvarchar(500) NULL,
+                ApprovedAtUtc datetime2(3) NULL,
+                ApprovedByUserId uniqueidentifier NULL,
+                SuspendedAtUtc datetime2(3) NULL,
+                SuspendedByUserId uniqueidentifier NULL,
+                CONSTRAINT CK_Suppliers_SuspensionReason_Required
+                    CHECK (SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL),
+                CONSTRAINT CK_Suppliers_ApprovalActorTimestamp_Paired
+                    CHECK ((ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)),
+                CONSTRAINT CK_Suppliers_SuspensionActorTimestamp_Paired
+                    CHECK ((SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL))
+            );
+
+            CREATE TABLE procurement.SupplierReturnTerms
+            (
+                SupplierReturnTermId uniqueidentifier NOT NULL CONSTRAINT PK_ProcurementCheck_SupplierReturnTerms PRIMARY KEY,
+                Version int NOT NULL,
+                ReturnWindowDays int NULL,
+                EffectiveFromUtc datetime2(3) NOT NULL,
+                EffectiveToUtc datetime2(3) NULL,
+                CONSTRAINT CK_SupplierReturnTerms_Version_Positive CHECK (Version > 0),
+                CONSTRAINT CK_SupplierReturnTerms_ReturnWindowDays_NonNegative CHECK (ReturnWindowDays IS NULL OR ReturnWindowDays >= 0),
+                CONSTRAINT CK_SupplierReturnTerms_EffectivePeriod_Valid CHECK (EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc)
+            );
             """);
 
         // NULL في CurrentRevisionNumber صالح أثناء Draft؛ أصغر مبلغ موجب صالح هو 0.001.
@@ -68,6 +97,18 @@ public sealed class ProcurementRowLocalCheckContractTests
                 (PurchaseOrderRevisionId, RevisionNumber, SnapshotPayload)
             VALUES
                 ('a4400000-0000-0000-0000-000000000005', 1, N'{"schemaVersion":1,"purchaseOrder":{},"lines":[]}');
+
+            INSERT INTO procurement.Suppliers
+                (SupplierId, SupplierStatus, SuspensionReason, ApprovedAtUtc, ApprovedByUserId, SuspendedAtUtc, SuspendedByUserId)
+            VALUES
+                ('a4400000-0000-0000-0000-000000000006', 1, NULL, NULL, NULL, NULL, NULL),
+                ('a4400000-0000-0000-0000-000000000007', 3, N'Contract suspended', '2026-12-01T10:00:00', 'a4400000-0000-0000-0000-000000000099', '2026-12-02T10:00:00', 'a4400000-0000-0000-0000-000000000099');
+
+            INSERT INTO procurement.SupplierReturnTerms
+                (SupplierReturnTermId, Version, ReturnWindowDays, EffectiveFromUtc, EffectiveToUtc)
+            VALUES
+                ('a4400000-0000-0000-0000-000000000008', 1, NULL, '2026-01-01', NULL),
+                ('a4400000-0000-0000-0000-000000000009', 2, 0, '2026-01-01', '2027-01-01');
             """);
 
         await AssertCheckViolationAsync(database, """
@@ -105,6 +146,31 @@ public sealed class ProcurementRowLocalCheckContractTests
             VALUES ('a4400000-0000-0000-0000-000000000018', 1, N'[]');
             """);
 
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.Suppliers (SupplierId, SupplierStatus, SuspensionReason)
+            VALUES ('a4400000-0000-0000-0000-000000000021', 3, NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.Suppliers (SupplierId, SupplierStatus, ApprovedAtUtc, ApprovedByUserId)
+            VALUES ('a4400000-0000-0000-0000-000000000022', 1, '2026-12-01T10:00:00', NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.Suppliers (SupplierId, SupplierStatus, SuspendedAtUtc, SuspendedByUserId)
+            VALUES ('a4400000-0000-0000-0000-000000000023', 1, '2026-12-01T10:00:00', NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierReturnTerms (SupplierReturnTermId, Version, EffectiveFromUtc)
+            VALUES ('a4400000-0000-0000-0000-000000000024', 0, '2026-01-01');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierReturnTerms (SupplierReturnTermId, Version, ReturnWindowDays, EffectiveFromUtc)
+            VALUES ('a4400000-0000-0000-0000-000000000025', 1, -1, '2026-01-01');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierReturnTerms (SupplierReturnTermId, Version, EffectiveFromUtc, EffectiveToUtc)
+            VALUES ('a4400000-0000-0000-0000-000000000026', 1, '2026-02-01', '2026-01-01');
+            """);
+
         var constraints = await database.QueryAsync("""
             SELECT name, is_disabled, is_not_trusted
             FROM sys.check_constraints
@@ -113,7 +179,9 @@ public sealed class ProcurementRowLocalCheckContractTests
                 OBJECT_ID(N'procurement.SupplierPayments'),
                 OBJECT_ID(N'procurement.SupplierPaymentAllocations'),
                 OBJECT_ID(N'procurement.PurchaseOrders'),
-                OBJECT_ID(N'procurement.PurchaseOrderRevisions')
+                OBJECT_ID(N'procurement.PurchaseOrderRevisions'),
+                OBJECT_ID(N'procurement.Suppliers'),
+                OBJECT_ID(N'procurement.SupplierReturnTerms')
             )
             ORDER BY name;
             """);
@@ -124,7 +192,13 @@ public sealed class ProcurementRowLocalCheckContractTests
             "CK_PurchaseOrderRevisions_SnapshotPayload_Json",
             "CK_PurchaseOrders_CurrentRevisionNumber_Valid",
             "CK_SupplierPaymentAllocations_AllocatedAmount_Positive",
-            "CK_SupplierPayments_PaymentAmount_Positive"
+            "CK_SupplierPayments_PaymentAmount_Positive",
+            "CK_Suppliers_SuspensionReason_Required",
+            "CK_Suppliers_ApprovalActorTimestamp_Paired",
+            "CK_Suppliers_SuspensionActorTimestamp_Paired",
+            "CK_SupplierReturnTerms_Version_Positive",
+            "CK_SupplierReturnTerms_ReturnWindowDays_NonNegative",
+            "CK_SupplierReturnTerms_EffectivePeriod_Valid"
         };
 
         Assert.Equal(expectedNames, constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(name => name));
