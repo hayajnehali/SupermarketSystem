@@ -951,7 +951,7 @@ TD-22 specifies Online Orders, Customer, Loyalty and Fulfillment only. It does n
 **No SQL table, EF Core entity, DDL or migration is created by this document.**
 
 
-## 14. Closed customer-commerce and fulfillment code catalogues (owner-approved 2026-12-01)
+## 14A. Closed customer-commerce and fulfillment code catalogues (owner-approved 2026-12-01)
 
 The following catalogues are complete and stable. Numeric values are local to each family; identical numbers across families do not imply shared semantics.
 
