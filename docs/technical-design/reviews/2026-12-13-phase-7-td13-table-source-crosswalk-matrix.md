@@ -211,7 +211,7 @@
 | `maintenance.MaintainableAssets` | C master; B local reference | TD-23 §6.1 | TD-32J §§3, 12, 13.2 | TD50 | Physical table — row-level final approval pending |
 | `maintenance.MaintenanceRequests` | B request origin; C workflow authority | TD-23 §6.2 | TD-32J §§3, 10, 13.2 | TD50 | Physical table — row-level final approval pending |
 | `maintenance.MaintenanceAssignments` | C | TD-23 §6.3 | TD-32J §§3, 10, 12, 13.2 | TD50 | Physical table — row-level final approval pending |
-| `maintenance.MaintenanceWorkLogs` | C technician-work authority; B confirmation origin with C synchronized evidence | TD-23 §6.4 | TD-32J §§3, 10, 12, 13.2 | TD50 | Physical table — row-level final approval pending |
+| `maintenance.MaintenanceWorkLogs` | C technician-work authority; B confirmation origin with C synchronized evidence | TD-23 §6.4 | TD-32J §§3, 10, 12, 13.2, 14.1–14.2 | TD50 | Physical table — row-level final approval pending |
 | `maintenance.MaintenanceDocuments` | C references; upload may originate at B | TD-23 §6.5 | TD-32J §§3, 10, 12.1, 13.2 | TD50 | Physical table — row-level final approval pending |
 | `maintenance.MaintenanceRequestEvents` | C | TD-23 §6.5 | TD-32J §§3, 10, 13.2 | TD50 | Physical table — row-level final approval pending |
 | `alerts.AlertDefinitions` | C | TD-23 §7.1 | TD-32J §§4, 10, 13.3 | TD50 | Physical table — row-level final approval pending |
