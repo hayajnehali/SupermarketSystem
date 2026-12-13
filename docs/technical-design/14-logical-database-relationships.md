@@ -627,6 +627,8 @@ The logical SupplierReturns → SupplierReturnLines relationship remains 1:N; Su
 
 The Branch return quantity cap is transactional and batch-scoped. Active request quantities reserve stock until rejection/cancellation or physical handover; handover movement and status transition are atomic. Settlement confirmation requires supplier reference, confirmation timestamp and Central actor, with method-dependent amount nullability/positivity.
 
+The Branch and Central `SupplierReturnLines` copies also enforce database-local composite ProductUnit FKs `(ProductId, ProductUnitId)` to their own ProductUnits catalogue. The batch-provenance tuple and named FK/index contracts are specified in TD-32C §20.2, TD-32E and TD-32L §§3.1/20; no cross-database FK is used.
+
 ## 20. Payments and Refunds relationship reconciliation — 2026-12-05
 
 The following logical relationships make the payment/refund source graph explicit. Their notes preserve channel-specific ownership; a logical relationship does not by itself authorize a cross-database FK. The exact local FK/correlation matrix is enumerated in TD-32H §§16–17 and TD-32G §§18–19; all listed local method FKs use NO ACTION.
