@@ -201,7 +201,7 @@ public sealed class ProcurementRowLocalCheckContractTests
             "CK_SupplierReturnTerms_EffectivePeriod_Valid"
         };
 
-        Assert.Equal(expectedNames, constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(name => name));
+        Assert.Equal(expectedNames.OrderBy(name => name, StringComparer.Ordinal), constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(name => name, StringComparer.Ordinal));
         Assert.All(constraints, row =>
         {
             Assert.Equal(false, row["is_disabled"]);
