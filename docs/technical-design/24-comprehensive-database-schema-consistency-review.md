@@ -780,7 +780,7 @@ A focused format scan of TD-32C §16.2 found one literal backslash-n sequence be
 
 This is a documentation formatting correction only. It does not create EF Core mappings, DbContexts, DDL, migrations or deployed SQL constraints. The Procurement row-by-row review and final whole-package Central/Branch reconciliation remain open.
 
-## 14.30 Supplier return line references to Central inventory projections — historical finding, closed by TD-32C §20.2 — 2026-12-03
+## 14.30A Supplier return line references to Central inventory projections — historical finding, closed by TD-32C §20.2 — 2026-12-03
 
 A targeted comparison of TD-17 §8.1, TD-32C §§16.2–16.4 and TD-32L §3.1 identified an unresolved physical-reference boundary for the Central synchronized copy of `procurement.SupplierReturnLines`:
 
@@ -791,7 +791,7 @@ A targeted comparison of TD-17 §8.1, TD-32C §§16.2–16.4 and TD-32L §3.1 id
 
 **Closure update 2026-12-13:** This historical finding was resolved by the owner-approved TD-32C §20.2 mapping and TD-32L §§3.1/20. The Central synchronized return line now uses the Central-local composite FK `(SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` to the Central `InventoryBatches` source-identity key `(SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`, backed by the named unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance`. This is a Central-local FK only; no Branch database FK is introduced. The Branch source retains its own local tuple. The global 226-table field-level package review remains a separate Phase 7 gate.
 
-## 14.31 Supplier return line batch/product/unit consistency — historical finding, closed by TD-32C §20.2 — 2026-12-03
+## 14.31A Supplier return line batch/product/unit consistency — historical finding, closed by TD-32C §20.2 — 2026-12-03
 
 The same TD-17 §8.1 / TD-18 §4.1 / TD-32C §16 comparison found a second unresolved integrity detail for `procurement.SupplierReturnLines`:
 
@@ -843,18 +843,18 @@ TD-14 has been corrected to distinguish the two database copies:
 
 This correction aligns TD-14 with TD-32M and does not change the approved table shapes or add any cross-database FK. It is documentation-only; final whole-package reconciliation and owner sign-off remain open.
 
-## 14.37 Supplier return quantity, cost and settlement physical checks — unresolved — 2026-12-03
+## 14.37A Supplier return quantity, cost and settlement physical checks — historical finding, closed by TD-32C §§20.2/20.4 — 2026-12-03
 
 A focused comparison of TD-17 §§8.1–8.3, TD-32C §§7, 14 and 16, TD-26 §7 and TD-36 found that the Supplier Return model describes several row-local and aggregate invariants without a complete physical enforcement contract:
 
 - TD-17 §8.1 describes `SupplierReturnLines.ReturnQuantity` as positive and `UnitCostSnapshot` as the original batch cost. TD-26 §7 requires positive-quantity and non-negative-cost CHECK constraints where the invariant is row-local, but TD-32C's named CHECK inventory and TD-36 source index currently list only the return-reason code/detail constraints for SupplierReturnLines. The exact named predicates for `ReturnQuantity > 0` and `UnitCostSnapshot >= 0` are not specified.
 - TD-17 §8.3 says `SupplierReturnSettlements.SettlementAmount` is required when the compensation method has a monetary amount. The package does not define exactly which `SupplierReturnCompensationMethod` values require an amount, nor a named non-negative amount CHECK and its NULL/required predicate.
 - TD-32C §7 says return quantity cannot exceed the returnable quantity after prior returns, sales/stock issues and other dispositions. This is an aggregate/concurrent invariant, not a row-local CHECK. TD-26 §7 requires such caps to be enforced transactionally, but the Supplier Return package does not yet identify the exact Branch transaction/locking boundary that prevents concurrent returns or stock issues from consuming the same available quantity.
-- `SupplierReturnLines.PurchaseReceiptLineId` and `InventoryBatchId` both identify source receiving/batch provenance, but the current FK matrix treats the receipt-line GUID as a correlation unless separately approved and does not specify a composite integrity tuple proving that the selected batch originated from that exact receipt line. This must be reconciled with the already-open batch/product/unit and Central projection questions in §§14.30–14.31.
+- `SupplierReturnLines.PurchaseReceiptLineId` and `InventoryBatchId` both identify source receiving/batch provenance, but the current FK matrix treats the receipt-line GUID as a correlation unless separately approved and does not specify a composite integrity tuple proving that the selected batch originated from that exact receipt line. This must be reconciled with the already-open batch/product/unit and Central projection questions in §§14.30A–14.31A.
 
 Before final package sign-off, specify the row-local CHECK predicates and names, decide the compensation-method-to-amount rule, and define the transactionally protected returnable-quantity calculation and source receipt/batch identity rule. Do not infer new constraints, alternate keys or transaction semantics from descriptive column text alone. No schema shape, FK, CHECK name, DDL or migration is approved by this review.
 
-## 14.38 Procurement physical table-shape coverage audit corrected — 2026-12-03
+## 14.38A Procurement physical table-shape coverage audit corrected — historical audit snapshot — 2026-12-03
 
 A renewed source-level comparison of the complete TD-13 §3.3 Procurement inventory and every column-level table definition in TD-32C found that the previous closure statements in §§14.15–14.16 were too broad. Those passes correctly added eight missing mappings (four in §14.15 and four in §14.16), but they did **not** complete the physical table-shape mapping for the entire Procurement inventory. A table's presence in TD-13, TD-14, a code/CHECK registry, an FK delete-behavior matrix, or a business-rule section is not proof that its full physical column/key/index definition exists.
 
@@ -886,9 +886,9 @@ Next reconciliation work must create a per-table physical parity matrix against 
 
 This is an audit-status correction only. It does not add or approve any table shape, business rule, FK, alternate key, index, CHECK, DDL, EF Core mapping, DbContext or migration. The whole-package audit and explicit final owner sign-off of both Central and Branch physical packages remain mandatory before implementation.
 
-## 14.39 Procurement 17-table physical mapping gap matrix — 2026-12-03
+## 14.39A Procurement 17-table physical mapping gap matrix — historical audit snapshot — 2026-12-03
 
-Following the correction in §14.38, this matrix separates existing logical/business evidence from the missing column-level physical table definitions in TD-32C. A code CHECK row, FK/delete-behavior row, business workflow, or related child-table mapping does not count as a complete table shape. The eight table mappings added in TD-32C §§15.1–15.4 and §§15.6–15.9 remain valid; SupplierPayments, SupplierPaymentAllocations and PurchaseOrderRevisions also retain their existing mappings in §§6.1, 6.2 and 10.3 respectively.
+Following the correction in §14.38A, this matrix separates existing logical/business evidence from the missing column-level physical table definitions in TD-32C. A code CHECK row, FK/delete-behavior row, business workflow, or related child-table mapping does not count as a complete table shape. The eight table mappings added in TD-32C §§15.1–15.4 and §§15.6–15.9 remain valid; SupplierPayments, SupplierPaymentAllocations and PurchaseOrderRevisions also retain their existing mappings in §§6.1, 6.2 and 10.3 respectively.
 
 | Table | TD-17 source | Authority / copies | Existing TD-32C evidence | Missing physical mapping work |
 |---|---|---|---|---|
@@ -906,9 +906,9 @@ Following the correction in §14.38, this matrix separates existing logical/busi
 | `procurement.SupplierInvoiceMatchLines` | §7.2 | Central | TD-32C §19.2; §14 match-status CHECK; §16 FK references | **Closed in TD-32C §19.2:** full columns, same-parent local FK tuples to invoice/PO/receipt lines, deterministic match identity, aggregate quantity caps and indexes |
 | `procurement.SupplierInvoiceDiscrepancies` | §7.3 | Central | TD-32C §19.3; §14 discrepancy/resolution CHECKs; §16 FK references | **Closed in TD-32C §19.3:** full columns, resolution actor/time consistency, line/header FK policy, uniqueness and query indexes |
 | `procurement.SupplierReturns` | §8.1 | Branch request origin; Central approval/synchronized copy | TD-32C §20.1; §14 return-status CHECK; §16 FK references | **Closed in TD-32C §20.1:** Branch/Central header shapes, source identity, approval actor/timestamp predicates, lifecycle and query indexes |
-| `procurement.SupplierReturnLines` | §8.1 | Branch origin; Central synchronized copy | TD-32C §20.2; §14 reason/detail CHECKs; §16 batch FK row; TD-24 §§14.29–14.32 and 14.37 | **Closed in TD-32C §20.2:** full copy shapes, batch/product/unit/receipt identity tuple, Central projection target/index support, positive quantity/non-negative cost CHECKs and returnable-quantity transaction boundary |
+| `procurement.SupplierReturnLines` | §8.1 | Branch origin; Central synchronized copy | TD-32C §20.2; §14 reason/detail CHECKs; §16 batch FK row; TD-24 §§14.29, 14.30A–14.32 and 14.37A | **Closed in TD-32C §20.2:** full copy shapes, batch/product/unit/receipt identity tuple, Central projection target/index support, positive quantity/non-negative cost CHECKs and returnable-quantity transaction boundary |
 | `procurement.SupplierReturnEvents` | §8.2 | Branch facts; Central synchronized history | TD-32C §20.3; §14 event-type CHECK; §16 FK reference | **Closed in TD-32C §20.3:** full event columns, source identity and replay/idempotency strategy, actor/time and projection indexes |
-| `procurement.SupplierReturnSettlements` | §8.3 | Central | TD-32C §20.4; §14 compensation/status CHECKs; §16 FK reference; TD-24 §14.37 | **Closed in TD-32C §20.4:** full settlement columns, compensation-method-to-amount rule, non-negative amount CHECK, supplier-reference uniqueness and actor/status timestamp predicates |
+| `procurement.SupplierReturnSettlements` | §8.3 | Central | TD-32C §20.4; §14 compensation/status CHECKs; §16 FK reference; TD-24 §14.37A | **Closed in TD-32C §20.4:** full settlement columns, compensation-method-to-amount rule, non-negative amount CHECK, supplier-reference uniqueness and actor/status timestamp predicates |
 
 ### Procurement mapping sequence — completed
 
@@ -974,11 +974,11 @@ This closes the Procurement batch-4 documentation mapping only. The dependent Ce
 
 ## 14.43 Procurement gap-ledger closure and unresolved-status reconciliation — 2026-12-04
 
-The historical findings in §§14.30–14.31 and §14.37 are resolved by the owner-approved physical mappings in TD-32C §§19–20 and the reconciliations in §§14.41–14.42:
+The historical findings in §§14.30A–14.31A and §14.37A are resolved by the owner-approved physical mappings in TD-32C §§19–20 and the reconciliations in §§14.41–14.42:
 
-- **§14.30 / §14.31 — supplier-return source lineage:** TD-32C §20.2 now defines Branch and Central composite alternate-key/FK tuples binding the return line to its exact source batch, receipt line, product and inventory unit. The Central tuple is scoped by SourceBranchId and references only the Central batch projection. This closes the previously missing source-lineage and projection-boundary mapping; it does not create a cross-database FK.
-- **§14.37 — row-local and aggregate supplier-return enforcement:** TD-32C §§20.2 and 20.4 name the positive ReturnQuantity and non-negative UnitCostSnapshot CHECKs, define compensation-method amount/nullability predicates, and require supplier reference, confirmation time and confirmer identity for Confirmed settlement. Section 20.5 defines the ledger-backed available-quantity calculation, active-return reservation states, shared batch-lock serialization across stock issue/reservation paths, and atomic handover/rejection transitions. This closes the physical documentation gap, not SQL Server runtime/concurrency evidence.
-- **§14.38 / §14.39 — Procurement physical table-shape inventory:** The 17 previously listed table shapes are now mapped across TD-32C §§17–20: supplier master/terms (§17), requests/orders/receiving (§18), supplier invoices/matching/discrepancies (§19), and supplier returns/events/settlements (§20). The per-table mappings define the applicable Branch source/Central authority or projection boundaries. The earlier 17-table gap list is retained as historical audit evidence, not as a current open mapping list.
+- **§14.30A / §14.31A — supplier-return source lineage:** TD-32C §20.2 now defines Branch and Central composite alternate-key/FK tuples binding the return line to its exact source batch, receipt line, product and inventory unit. The Central tuple is scoped by SourceBranchId and references only the Central batch projection. This closes the previously missing source-lineage and projection-boundary mapping; it does not create a cross-database FK.
+- **§14.37A — row-local and aggregate supplier-return enforcement:** TD-32C §§20.2 and 20.4 name the positive ReturnQuantity and non-negative UnitCostSnapshot CHECKs, define compensation-method amount/nullability predicates, and require supplier reference, confirmation time and confirmer identity for Confirmed settlement. Section 20.5 defines the ledger-backed available-quantity calculation, active-return reservation states, shared batch-lock serialization across stock issue/reservation paths, and atomic handover/rejection transitions. This closes the physical documentation gap, not SQL Server runtime/concurrency evidence.
+- **§14.38A / §14.39A — Procurement physical table-shape inventory:** The 17 previously listed table shapes are now mapped across TD-32C §§17–20: supplier master/terms (§17), requests/orders/receiving (§18), supplier invoices/matching/discrepancies (§19), and supplier returns/events/settlements (§20). The per-table mappings define the applicable Branch source/Central authority or projection boundaries. The earlier 17-table gap list is retained as historical audit evidence, not as a current open mapping list.
 
 No Procurement table-shape mapping remains open. This is limited to Procurement documentation closure and does not certify the global 228-table audit, final Central/Branch package approval, generated SQL, deployed constraints, or SQL Server 2025 concurrency/integration evidence. No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized by this reconciliation.
 
