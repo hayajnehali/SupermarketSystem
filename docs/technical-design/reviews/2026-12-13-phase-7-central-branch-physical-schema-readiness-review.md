@@ -60,7 +60,7 @@ The existing source crosswalk and SQL contract tests are inputs to this review, 
 
 ### 3.2 Explicitly unresolved implementation/security gates
 
-- TD-32D: offline credential verifier cryptography, key custody and threat model remain blocked.
+- TD-32D: offline credential verifier cryptography, key custody and threat model remain a mandatory pre-implementation security gate. A detailed proposal is now recorded in `reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md` and linked from TD-32D §5; it is not owner-approved and does not close the gate.
 - TD-32A: Identity mapping acceptance and security-sensitive session/token behavior must remain explicit; do not infer a physical rule from a generic ASP.NET Identity default.
 - TD-32I/TD-32J: storage/security, Worker retry/backoff, report formula/source-lineage acceptance, audit retention/legal policy and final Central/Branch mapping reconciliation remain outside the completed module baseline.
 - TD-32L: Central inventory projection and governance mapping is still marked Draft; reconcile every Central projected source/child key and relationship with TD-32C/TD-32E/TD-32M and TD-14 before approval.
