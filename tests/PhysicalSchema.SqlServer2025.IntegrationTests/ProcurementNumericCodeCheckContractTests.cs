@@ -70,15 +70,15 @@ public sealed class ProcurementNumericCodeCheckContractTests
             foreach (var allowedCode in item.check.AllowedCodes)
             {
                 await database.ExecuteAsync($"""
-                    INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.Check.ColumnName}])
+                    INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.check.ColumnName}])
                     VALUES ('{Guid.NewGuid()}', {allowedCode});
                     """);
             }
 
-            foreach (var invalidCode in new[] { 0, item.Check.AllowedCodes.Max() + 1 })
+            foreach (var invalidCode in new[] { 0, item.check.AllowedCodes.Max() + 1 })
             {
                 var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync($"""
-                    INSERT INTO procurement.[{item.TableName}] (Id, [{item.Check.ColumnName}])
+                    INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.check.ColumnName}])
                     VALUES ('{Guid.NewGuid()}', {invalidCode});
                     """));
                 Assert.Equal(547, exception.Number);
@@ -90,12 +90,12 @@ public sealed class ProcurementNumericCodeCheckContractTests
                        cc.is_not_trusted AS IsNotTrusted,
                        OBJECT_NAME(cc.parent_object_id) AS TableName
                 FROM sys.check_constraints AS cc
-                WHERE cc.name = N'{item.Check.ConstraintName}'
-                  AND cc.parent_object_id = OBJECT_ID(N'procurement.[{item.TableName}]');
+                WHERE cc.name = N'{item.check.ConstraintName}'
+                  AND cc.parent_object_id = OBJECT_ID(N'[{item.schemaName}].[{item.tableName}]');
                 """);
             var constraint = Assert.Single(metadata);
-            Assert.Equal(item.Check.ConstraintName, constraint["ConstraintName"]?.ToString());
-            Assert.Equal(item.TableName, constraint["TableName"]?.ToString());
+            Assert.Equal(item.check.ConstraintName, constraint["ConstraintName"]?.ToString());
+            Assert.Equal(item.tableName, constraint["TableName"]?.ToString());
             Assert.Equal(false, constraint["IsDisabled"]);
             Assert.Equal(false, constraint["IsNotTrusted"]);
         }
