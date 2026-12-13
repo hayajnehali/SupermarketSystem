@@ -238,3 +238,35 @@ Still open:
 ### 8.4 Evidence limits
 
 These are isolated contract-DDL tests derived from TD-32B §14/§16. They do not prove production schema deployment, EF Core/migration parity, Product Catalog publication atomicity, category-cycle prevention, effective-period overlap concurrency, exactly-one-base-unit activation or strict Application payload validation. No production schema, migration or business rule was changed.
+
+
+## 9. Phase 6 final verification — consolidated CI run (2026-12-13, PR #315)
+
+**Merged PR:** https://github.com/hayajnehali/SupermarketSystem/pull/315  
+**Tested commit:** `221878c5858e7e407148703a27db45be5faf5dbc`  
+**Merge commit:** `0127b08f714e8b1d460a2e32f432f8dfaddd37d6`  
+**SQL Server:** SQL Server 2025 (17.x), isolated test databases created and removed by CI.
+
+### 9.1 Final CI results
+
+| Check | Result |
+|---|---:|
+| PhysicalSchema.SqlServer2025.IntegrationTests | **97/97 passed** |
+| Central.SqlServer.IntegrationTests | **2/2 passed** |
+| Central.Domain.UnitTests | **68/68 passed** |
+| Branch.Domain.UnitTests | **178/178 passed** |
+| Architecture.Tests | **41/41 passed** |
+| **Total test facts** | **386/386 passed, 0 failed** |
+| .NET 10 Release build | **Passed** |
+| NuGet direct/transitive license audit | **Passed** |
+
+### 9.2 PR #315 — Procurement CHECK and registry reconciliation
+
+- Added SQL Server 2025 positive/negative contract cases for six previously unindexed Procurement CHECKs: three Supplier suspension/actor-timestamp predicates and three SupplierReturnTerms version/return-window/effective-period predicates.
+- Extended `ProcurementRowLocalCheckContractTests` from five to **eleven** named CHECK contracts; catalog verification confirms the expected names are enabled and trusted.
+- Added Architecture coverage requiring every named CHECK reference in the thirteen physical source documents TD-32A..TD-32M to be represented in TD-36 and TD-37. The source scan found **387 unique named CHECK references** across these documents; all now have registry/manifest membership.
+- Reconciled the Branch snapshot permission result CHECK source cross-reference in TD-32A/TD-32D with TD-34 §21 (`Granted=1`, `Denied=2`).
+
+### 9.3 Phase 6 completion boundary
+
+Phase 6 is complete for the **current documented SQL Server 2025 contract-test suite and its architecture/source-registry gates**. This is not a claim that the production 226-table schema has been deployed or introspected: all SQL contract tests use isolated test DDL, and EF Core mappings/migrations do not yet exist. Production DDL parity must be verified after the EF Core model and migrations are generated and reviewed (Phases 9–10). TD-52 runtime/application gates and final Central/Branch owner approval remain separate blockers; this evidence does not close them.
