@@ -466,6 +466,15 @@ The quantity-availability rule is aggregate and concurrent, not a CHECK constrai
 
 
 ## 10. Procurement payload-version and payment/revision checks — 2026-12-05
+The following six TD-32C §17.2 row-local checks were present in the physical source but had not been carried into this index; they are now reconciled here (2026-12-13):
+
+- TD-32C L522: `CK_Suppliers_SuspensionReason_Required` — `SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL`.
+- TD-32C L523: `CK_Suppliers_ApprovalActorTimestamp_Paired` — `(ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)`.
+- TD-32C L524: `CK_Suppliers_SuspensionActorTimestamp_Paired` — `(SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL)`.
+- TD-32C L560: `CK_SupplierReturnTerms_Version_Positive` — `Version > 0`.
+- TD-32C L561: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative` — `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
+- TD-32C L562: `CK_SupplierReturnTerms_EffectivePeriod_Valid` — `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
+
 
 TD-32C now declares these additional named row-local constraints. The source lines below are synchronized with the current TD-32C text; they remain design declarations, not deployed SQL evidence.
 
