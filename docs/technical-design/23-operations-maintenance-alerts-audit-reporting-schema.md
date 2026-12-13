@@ -252,11 +252,13 @@ Before columns or supporting tables are designed, the project owner must approve
 | TechnicianReportedAtUtc | datetime2(3) | No | UTC |
 | TechnicianReportReference | nvarchar(500) | Yes | Protected report reference |
 | BranchOperationalConfirmation | bit | Yes | Branch-originated confirmation that device is operational again; synchronized to Central |
-| ConfirmedByEmployeeId | uniqueidentifier | Yes | Branch employee |
+| ConfirmedByEmployeeId | uniqueidentifier | Yes | Central Employee GUID validated against the authenticated Branch session and active access snapshot; no Branch-local Employee FK |
 | ConfirmedAtUtc | datetime2(3) | Yes | UTC; Branch event time |
 | ConfirmationOperationId | uniqueidentifier | Yes | Stable Branch idempotency GUID |
 | ConfirmationNotes | nvarchar(1000) | Yes | Branch confirmation details |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Central/Branch boundary:** Central stores the complete technician work report, assignment, description, cost and report reference. The Branch database stores only the confirmation projection under the same `MaintenanceWorkLogId`: the local `MaintenanceRequestId`, `BranchOperationalConfirmation`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc`, `ConfirmationOperationId`, `ConfirmationNotes` and Branch-local `RowVersion`. The Branch projection has no `MaintenanceAssignmentId`, technician description, cost or report reference; its `MaintenanceRequestId` FK is Branch-local, while `MaintenanceWorkLogId` is a GUID correlation with no cross-database FK. Exact Branch shape and constraint names are defined in TD-32J §14.
 
 ### 6.5 `maintenance.MaintenanceDocuments` and `MaintenanceRequestEvents`
 
