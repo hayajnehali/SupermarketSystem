@@ -1,0 +1,66 @@
+# Phase 7 — Consolidated Central/Branch Schema Reconciliation
+
+**Date:** 2026-12-13  
+**Baseline:** `master` at `df89098edd634d07c4b3c68af8805223454b16cd`  
+**Disposition:** Reconciliation corrections recorded; final Central/Branch approval is still pending.
+
+## 1. Inventory boundary
+
+TD-13 contains 228 distinct named inventory rows. The correct physical scope is:
+
+- **226 physical tables** with detailed definitions across TD-15–TD-23, TD-12 and TD-32A..TD-32M.
+- `operations.PayrollTrackingRecords`: one deferred non-physical placeholder; no columns or table are to be invented.
+- `payments.RefundAttempts`: one proposal excluded from the first-release physical schema unless a new decision is made.
+
+The two exclusions explain the difference between the 228 inventory names and the 226 physical table specifications. They are not undocumented physical tables.
+
+## 2. Reconciliation corrections
+
+### 2.1 SQL Server delete action
+
+TD-14 described `online.StorePolicies.ApprovedByUserId` with `ON DELETE RESTRICT`, while TD-32I's physical FK matrix specifies `ON DELETE NO ACTION`. SQL Server uses NO ACTION; TD-14 now matches TD-32I and the physical standards. EF Core must explicitly use `DeleteBehavior.NoAction`.
+
+### 2.2 Branch maintenance work-log projection
+
+TD-23 and TD-24 establish Central technician-work authority and Branch operational-ready confirmation under the same work-log GUID, but TD-32J deferred the exact Branch-side column subset. TD-32J now defines:
+
+- Branch PK/correlation `MaintenanceWorkLogId`.
+- Branch-local `MaintenanceRequestId` FK to Branch `maintenance.MaintenanceRequests`, NO ACTION.
+- Confirmation fields `BranchOperationalConfirmation`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc`, `ConfirmationOperationId`, `ConfirmationNotes`, plus Branch RowVersion.
+- Central Employee GUID validation through the authenticated Branch session/access snapshot; no Branch Employee table or cross-database FK.
+- Idempotent confirmation synchronization; Central technician description, assignment, report reference and cost remain unchanged.
+- Central retains final review/closure authority.
+
+### 2.3 TD-32L section numbering and cross-reference
+
+TD-32L appended its Central FK delete-behavior, supplier-return provenance and row-local quantity CHECK sections after §§17–18 but reused section numbers 13–15. They are now §§19–21. TD-32M's reference to the Central FK matrix now correctly points to TD-32L §19.
+
+## 3. Security and runtime disposition
+
+These items remain explicitly open and are not represented as completed by this documentation pass:
+
+| Item | Correct disposition |
+|---|---|
+| TD-32D Offline credential verifier | Pre-implementation security gate: threat model, derivation, salt/key separation, protected storage, rotation, backup/restore, compromise response and stale-revocation window. Do not copy Central password hashes or reusable tokens to Branch. |
+| F-41-02 | Partial SQL evidence for filtered at-most-one active snapshot; post-activation exactly-one, atomic publication/rollback and concurrency remain Application/transaction tests. |
+| F-43-03 | Eleven Procurement CHECK contracts tested; wider Procurement CHECK/FK/index and transaction/concurrency evidence remains incomplete. |
+| F-46-04 | Domain return valuation covered; persistence, transaction and concurrency proof remains. |
+| F-47-04 | Tender/refund allocation caps and atomic concurrency remain Application/transaction proof. |
+| F-48-03 | Atomic creation of the required Picking plus Delivery/Pickup tasks remains an Application transaction gate. |
+| F-51-04 | Retention, purge ordering, legal/security holds and recovery behavior remain runtime/operations proof. |
+
+The successful 97/97 SQL Server 2025 physical contract suite, Architecture tests, .NET build/tests and NuGet audit prove only the isolated contracts actually included in CI. They do not prove production DDL deployment, EF Core/Migration parity, or all application/runtime invariants.
+
+## 4. Approval gate
+
+This report records source-level corrections and the explicit disposition of non-DDL gates. It does **not** sign on behalf of the project owner and does not grant final approval.
+
+Separate final approval records for Central and Branch still require acceptance of the complete 226-table row-by-row review: database placement/authority, columns and nullability, PK/alternate keys, ordered local composite FKs, unique/filtered indexes, exact CHECK predicates, SQL types/precision/scale/defaults, rowversion, NO ACTION delete behavior, projection source identity/version, and transaction/concurrency boundaries.
+
+Until both package approvals are explicitly recorded:
+
+- No EF Core Configurations or DbContexts.
+- No DDL or Migrations.
+- No Phase 8 Domain Entity coverage sign-off against an unapproved physical schema.
+
+**Conclusion:** The known cross-document inconsistencies above are corrected in this pass. Phase 7 remains open for complete table-by-table acceptance and separate Central/Branch owner approval; no unsupported completion claim is made.
