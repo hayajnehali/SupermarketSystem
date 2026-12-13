@@ -1360,8 +1360,19 @@ public sealed class ArchitectureRulesTests
 
         foreach (var sourcePath in new[]
         {
+            "docs/technical-design/32a-central-identity-organization-physical-schema.md",
             "docs/technical-design/32b-central-product-catalog-physical-schema.md",
-            "docs/technical-design/32c-central-procurement-physical-schema.md"
+            "docs/technical-design/32c-central-procurement-physical-schema.md",
+            "docs/technical-design/32d-branch-access-offline-physical-schema.md",
+            "docs/technical-design/32e-branch-inventory-physical-schema.md",
+            "docs/technical-design/32f-central-pricing-promotions-physical-schema.md",
+            "docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md",
+            "docs/technical-design/32h-payments-refunds-physical-schema.md",
+            "docs/technical-design/32i-central-online-crm-fulfillment-physical-schema.md",
+            "docs/technical-design/32j-operations-maintenance-audit-physical-schema.md",
+            "docs/technical-design/32k-bilingual-product-catalog-physical-schema.md",
+            "docs/technical-design/32l-central-inventory-physical-schema.md",
+            "docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md"
         })
         {
             var source = File.ReadAllText(FullPath(sourcePath));
