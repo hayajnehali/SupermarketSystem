@@ -87,6 +87,121 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
         await AssertCompositeKeyOrderAsync(db);
     }
 
+    [Fact]
+    public async Task Branch_supplier_return_line_must_reference_exact_batch_receipt_product_and_unit()
+    {
+        await using var db = await SqlServer2025TestDatabase.CreateAsync("BranchSupplierReturnBatchProvenance");
+        Assert.StartsWith("17.", db.ProductVersion);
+        await db.ExecuteAsync("CREATE SCHEMA catalog; CREATE SCHEMA inventory; CREATE SCHEMA procurement;");
+        await db.ExecuteAsync(BranchSchema);
+
+        await db.ExecuteAsync($"""
+            INSERT catalog.Products (ProductId) VALUES ('{ProductId}');
+            INSERT catalog.ProductUnits (ProductId, ProductUnitId) VALUES ('{ProductId}', '{ProductUnitId}');
+            INSERT inventory.InventoryBatches
+              (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)
+            VALUES ('{BatchId}', '{ReceiptLineId}', '{ProductId}', '{ProductUnitId}');
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)
+            VALUES
+              ('b6800000-0000-0000-0000-000000000001', '{BatchId}', '{ReceiptLineId}', '{ProductId}', '{ProductUnitId}');
+            """);
+
+        await AssertForeignKeyViolationAsync(db, $"""
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)
+            VALUES
+              ('b6800000-0000-0000-0000-000000000002', '{BatchId}',
+               'b6300000-0000-0000-0000-000000000099', '{ProductId}', '{ProductUnitId}');
+            """);
+
+        await AssertForeignKeyViolationAsync(db, $"""
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)
+            VALUES
+              ('b6800000-0000-0000-0000-000000000003', '{BatchId}',
+               '{ReceiptLineId}', 'b6400000-0000-0000-0000-000000000099', '{ProductUnitId}');
+            """);
+
+        await AssertForeignKeyViolationAsync(db, $"""
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)
+            VALUES
+              ('b6800000-0000-0000-0000-000000000004', '{BatchId}',
+               '{ReceiptLineId}', '{ProductId}', 'b6500000-0000-0000-0000-000000000099');
+            """);
+
+        await AssertForeignKeyViolationAsync(db, $"""
+            DELETE inventory.InventoryBatches WHERE InventoryBatchId='{BatchId}';
+            """);
+
+        var foreignKeys = await db.QueryAsync("""
+            SELECT fk.delete_referential_action_desc AS DeleteAction,
+                   fk.is_disabled AS IsDisabled,
+                   fk.is_not_trusted AS IsNotTrusted
+            FROM sys.foreign_keys fk
+            WHERE fk.name='FK_SupplierReturnLines_Batch_Receipt_Product_Unit';
+            """);
+        var fk = Assert.Single(foreignKeys);
+        Assert.Equal("NO_ACTION", fk["DeleteAction"]?.ToString());
+        Assert.False(Convert.ToBoolean(fk["IsDisabled"]));
+        Assert.False(Convert.ToBoolean(fk["IsNotTrusted"]));
+
+        var alternateKeys = await db.QueryAsync("""
+            SELECT kc.type AS KeyType, i.is_unique AS IsUnique
+            FROM sys.key_constraints kc
+            JOIN sys.indexes i ON i.object_id=kc.parent_object_id AND i.index_id=kc.unique_index_id
+            WHERE kc.name='AK_InventoryBatches_Batch_Receipt_Product_Unit';
+            """);
+        var key = Assert.Single(alternateKeys);
+        Assert.Equal("U", key["KeyType"]?.ToString());
+        Assert.True(Convert.ToBoolean(key["IsUnique"]));
+    }
+
+    private const string BranchSchema = """
+        CREATE TABLE catalog.Products
+        (
+            ProductId uniqueidentifier NOT NULL CONSTRAINT PK_BranchProducts PRIMARY KEY
+        );
+
+        CREATE TABLE catalog.ProductUnits
+        (
+            ProductId uniqueidentifier NOT NULL,
+            ProductUnitId uniqueidentifier NOT NULL,
+            CONSTRAINT PK_BranchProductUnits PRIMARY KEY (ProductId, ProductUnitId),
+            CONSTRAINT FK_BranchProductUnits_Product FOREIGN KEY (ProductId)
+                REFERENCES catalog.Products(ProductId) ON DELETE NO ACTION
+        );
+
+        CREATE TABLE inventory.InventoryBatches
+        (
+            InventoryBatchId uniqueidentifier NOT NULL CONSTRAINT PK_BranchInventoryBatches PRIMARY KEY,
+            SourcePurchaseReceiptLineId uniqueidentifier NOT NULL,
+            ProductId uniqueidentifier NOT NULL,
+            ProductUnitId uniqueidentifier NOT NULL,
+            CONSTRAINT FK_BranchInventoryBatches_ProductUnit FOREIGN KEY (ProductId, ProductUnitId)
+                REFERENCES catalog.ProductUnits(ProductId, ProductUnitId) ON DELETE NO ACTION,
+            CONSTRAINT AK_InventoryBatches_Batch_Receipt_Product_Unit
+                UNIQUE (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)
+        );
+
+        CREATE TABLE procurement.SupplierReturnLines
+        (
+            SupplierReturnLineId uniqueidentifier NOT NULL CONSTRAINT PK_BranchSupplierReturnLines PRIMARY KEY,
+            InventoryBatchId uniqueidentifier NOT NULL,
+            PurchaseReceiptLineId uniqueidentifier NOT NULL,
+            ProductId uniqueidentifier NOT NULL,
+            ProductUnitId uniqueidentifier NOT NULL,
+            CONSTRAINT FK_SupplierReturnLines_Batch_Receipt_Product_Unit
+                FOREIGN KEY (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)
+                REFERENCES inventory.InventoryBatches
+                  (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)
+                ON DELETE NO ACTION,
+            CONSTRAINT FK_BranchSupplierReturnLines_ProductUnit FOREIGN KEY (ProductId, ProductUnitId)
+                REFERENCES catalog.ProductUnits(ProductId, ProductUnitId) ON DELETE NO ACTION
+        );
+        """;
+
     private static async Task<SqlServer2025TestDatabase> CreateAsync()
     {
         var db = await SqlServer2025TestDatabase.CreateAsync("CentralSupplierReturnBatchProvenance");
