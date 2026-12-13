@@ -208,7 +208,9 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
     {
         var db = await SqlServer2025TestDatabase.CreateAsync("CentralSupplierReturnBatchProvenance");
         Assert.StartsWith("17.", db.ProductVersion);
-        await db.ExecuteAsync("CREATE SCHEMA catalog; CREATE SCHEMA inventory; CREATE SCHEMA procurement;");
+        await db.ExecuteAsync("CREATE SCHEMA catalog;");
+        await db.ExecuteAsync("CREATE SCHEMA inventory;");
+        await db.ExecuteAsync("CREATE SCHEMA procurement;");
         await db.ExecuteAsync(Schema);
         return db;
     }
