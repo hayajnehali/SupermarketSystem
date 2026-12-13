@@ -1,7 +1,7 @@
 # Phase 7 — Consolidated Central/Branch Schema Reconciliation
 
 **Date:** 2026-12-13  
-**Baseline:** `master` at `df89098edd634d07c4b3c68af8805223454b16cd`  
+**Baseline:** `master` at `d8b212c8c3f4b323d18c8b89773d6d2a46719acd`  
 **Disposition:** Reconciliation corrections recorded; final Central/Branch approval is still pending.
 
 ## 1. Inventory boundary
@@ -62,6 +62,10 @@ TD-32L appended its Central FK delete-behavior, supplier-return provenance and r
 ### 2.5 Targeted SQL Server evidence wording in physical specifications
 
 TD-32B, TD-32G and TD-32I now state the already-recorded isolated SQL Server 2025 contract evidence for F-42-02 (PR #313), F-46-03 (PR #305), and F-48-04/F-48-05/F-49-05 (PR #295), rather than incorrectly saying those contracts are still untested. TD-32J now records F-50-04 actor-FK evidence from PR #311 and the Branch/Central MaintenanceWorkLogs relational metadata tests added in PR #318; durable outbox atomicity, replay/conflict and Branch-to-Central synchronization remain runtime gates. All of this remains isolated contract DDL, not production migration proof.
+
+### 2.7 Physical-specification section and cross-reference reconciliation
+
+A cross-document pass found duplicate section numbers in TD-32B, TD-32D and TD-32E, making references such as `TD-32D §6` and `TD-32E §12` ambiguous. The appended material is now labelled as appendices without moving source text or changing schema rules: TD-32B Appendix A/B (catalogue code contracts), TD-32D Appendix A (Branch access local FK delete behavior), and TD-32E Appendices A–C (Branch inventory FK matrix, supplier-return provenance/stock reservation alignment, and row-local quantity CHECKs). All affected references in TD-16, TD-24, TD-36, TD-41, TD-44, TD-48, TD-52 and TD-32M were reconciled. The F-41-01/02 evidence wording was also aligned with PR #307; F-48-03 and F-51-04 are explicitly treated as Application/operations runtime evidence gates rather than missing row-local SQL constraints. No physical schema shape or business rule changed.
 
 ### 2.6 Central InventoryBatches supplier provenance alternate key
 
