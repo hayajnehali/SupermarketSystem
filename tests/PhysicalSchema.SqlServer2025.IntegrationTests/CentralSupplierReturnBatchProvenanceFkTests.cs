@@ -176,7 +176,7 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
         CREATE TABLE inventory.InventoryBatches
         (
             InventoryBatchId uniqueidentifier NOT NULL CONSTRAINT PK_BranchInventoryBatches PRIMARY KEY,
-            SourcePurchaseReceiptLineId uniqueidentifier NOT NULL,
+            SourcePurchaseReceiptLineId uniqueidentifier NULL,
             ProductId uniqueidentifier NOT NULL,
             ProductUnitId uniqueidentifier NOT NULL,
             CONSTRAINT FK_BranchInventoryBatches_ProductUnit FOREIGN KEY (ProductId, ProductUnitId)
