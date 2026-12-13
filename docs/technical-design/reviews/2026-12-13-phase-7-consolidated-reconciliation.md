@@ -14,6 +14,26 @@ TD-13 contains 228 distinct named inventory rows. The correct physical scope is:
 
 The two exclusions explain the difference between the 228 inventory names and the 226 physical table specifications. They are not undocumented physical tables.
 
+The eleven audit-batch crosswalks were re-counted against TD-13 by exact table name. They cover **228/228** inventory entries with no missing names, extra names or duplicates:
+
+| Audit batch | Scope | Crosswalk rows |
+|---|---|---:|
+| TD-41 | Identity / Organization / Branch Access | 20 |
+| TD-42 | Product Catalog | 15 |
+| TD-43 | Procurement | 28 |
+| TD-44 | Inventory / Stock | 36 |
+| TD-45 | Pricing / Promotions | 12 |
+| TD-46 | POS / Sales / Returns | 24 |
+| TD-47 | Payments / Refunds | 16 |
+| TD-48 | Online / Fulfillment | 36 |
+| TD-49 | CRM / Loyalty | 11 |
+| TD-50 | Operations / Maintenance / Audit / Reporting | 25 |
+| TD-51 | Durable Messaging / Offline Sync | 5 |
+| **Total** | **All TD-13 inventory entries** | **228** |
+
+This is exact inventory-to-audit source coverage. It must not be misrepresented as the final column/key/index/constraint sign-off for every physical table.
+
+
 ## 2. Reconciliation corrections
 
 ### 2.1 SQL Server delete action
