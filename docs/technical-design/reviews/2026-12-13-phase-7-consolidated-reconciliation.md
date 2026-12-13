@@ -6,15 +6,14 @@
 
 ## 1. Inventory boundary
 
-TD-13 contains 228 distinct named inventory rows. The correct physical scope is:
+TD-13 contains 228 distinct named rows. Of these, **227 are active inventory entries** and one (`payments.RefundAttempts`) is a reserved proposal explicitly excluded from the initial inventory/physical scope. The active inventory is:
 
 - **226 physical tables** with detailed definitions across TD-15–TD-23, TD-12 and TD-32A..TD-32M.
 - `operations.PayrollTrackingRecords`: one deferred non-physical placeholder; no columns or table are to be invented.
-- `payments.RefundAttempts`: one proposal excluded from the first-release physical schema unless a new decision is made.
 
-The two exclusions explain the difference between the 228 inventory names and the 226 physical table specifications. They are not undocumented physical tables.
+`payments.RefundAttempts` is separately documented as an excluded proposal in TD-13/TD-21/TD-32H and has no initial physical table, EF entity or migration. Thus the consistent counts are 228 named TD-13 rows = 227 active inventory entries + one excluded proposal; 227 active entries = 226 physical tables + one deferred placeholder.
 
-The eleven audit-batch crosswalks were re-counted against TD-13 by exact table name. They cover **228/228** inventory entries with no missing names, extra names or duplicates:
+The eleven audit-batch crosswalks were re-counted against all TD-13 named rows by exact table name. They cover **228/228** rows with no missing names, extra names or duplicates, including the excluded RefundAttempts proposal:
 
 | Audit batch | Scope | Crosswalk rows |
 |---|---|---:|
@@ -29,7 +28,7 @@ The eleven audit-batch crosswalks were re-counted against TD-13 by exact table n
 | TD-49 | CRM / Loyalty | 11 |
 | TD-50 | Operations / Maintenance / Audit / Reporting | 25 |
 | TD-51 | Durable Messaging / Offline Sync | 5 |
-| **Total** | **All TD-13 inventory entries** | **228** |
+| **Total** | **All 228 named TD-13 rows, including the excluded proposal** | **228** |
 
 This is exact inventory-to-audit source coverage. It must not be misrepresented as the final column/key/index/constraint sign-off for every physical table. The generated table-by-table source matrix is `docs/technical-design/reviews/2026-12-13-phase-7-td13-table-source-crosswalk-matrix.md`.
 
