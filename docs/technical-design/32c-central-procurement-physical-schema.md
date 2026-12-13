@@ -985,7 +985,7 @@ Branch keys and constraints:
 
 Central projection keys and constraints:
 - Preserve source SupplierReturnLineId as the Central copy PK and InventoryBatchId as the source Branch batch GUID.
-- Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
+- Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId), backed by unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance` declared in TD-32L §3.1. SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
 - Composite FK FK_SupplierReturnLines_CentralBatch_Receipt_Product_Unit from (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to the Central InventoryBatches alternate key above, ON DELETE NO ACTION. This is Central-local and proves same Branch, exact source batch, original receipt line and product/unit. It does not reference Branch tables.
 - Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; local Product/ProductUnit FKs use the Central catalogue.
 - Apply the same positive quantity, non-negative cost and reason/detail CHECK definitions in Central. The Central copy is read-only for Branch-owned quantity and handover facts.
