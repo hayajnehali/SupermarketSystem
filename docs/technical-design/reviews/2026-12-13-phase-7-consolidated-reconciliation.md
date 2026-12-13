@@ -37,7 +37,7 @@ This is exact inventory-to-audit source coverage. It must not be misrepresented 
 
 ### 2.1 SQL Server delete action
 
-TD-14 described `online.StorePolicies.ApprovedByUserId` with `ON DELETE RESTRICT`, while TD-32I's physical FK matrix specifies `ON DELETE NO ACTION`. SQL Server uses NO ACTION; TD-14 now matches TD-32I and the physical standards. EF Core must explicitly use `DeleteBehavior.NoAction`.
+TD-14 described `online.StorePolicies.ApprovedByUserId` with `ON DELETE RESTRICT`, while TD-32I's physical FK matrix specifies `ON DELETE NO ACTION`. SQL Server uses NO ACTION; TD-14 and the historical TD-24 owner-decision record now match TD-32I and the physical standards. EF Core must explicitly use `DeleteBehavior.NoAction`.
 
 ### 2.2 Branch maintenance work-log projection
 
