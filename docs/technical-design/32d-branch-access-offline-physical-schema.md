@@ -181,7 +181,7 @@ The owner approved the following atomic activation contract for the Branch acces
 These rules resolve the prior ambiguity between “sessions reference the active snapshot” and “only affected sessions are invalidated.” This section is a design contract only; it does not authorize implementation of the offline credential verifier or its cryptographic/key-custody design.
 
 
-## 6. Explicit local FK delete behavior — Branch access snapshots
+## Appendix A — Explicit local FK delete behavior — Branch access snapshots
 
 All local foreign keys in this Branch access package use ON DELETE NO ACTION (EF Core: explicitly configure DeleteBehavior.NoAction; do not rely on EF Core cascade conventions for required relationships).
 
