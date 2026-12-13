@@ -31,7 +31,11 @@ TD-23 and TD-24 establish Central technician-work authority and Branch operation
 - Idempotent confirmation synchronization; Central technician description, assignment, report reference and cost remain unchanged.
 - Central retains final review/closure authority.
 
-### 2.3 TD-32L section numbering and cross-reference
+### 2.3 TD-32K test sequencing
+
+TD-32K listed EF Core materialization tests under tests required before schema approval, conflicting with the roadmap's prohibition on EF Core before Phase 7 approval and Phase 8 Domain coverage. The EF Core materialization test is now explicitly deferred to Phase 9, after schema approval and mapping authorization. Phase 7 uses Domain tests plus direct SQL Server contract tests for bilingual columns and pair CHECKs; no EF Core implementation is pulled forward.
+
+### 2.4 TD-32L section numbering and cross-reference
 
 TD-32L appended its Central FK delete-behavior, supplier-return provenance and row-local quantity CHECK sections after §§17–18 but reused section numbers 13–15. They are now §§19–21. TD-32M's reference to the Central FK matrix now correctly points to TD-32L §19.
 
