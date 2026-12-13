@@ -31,7 +31,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
               ('e5000000-0000-0000-0000-000000000002','d5000000-0000-0000-0000-000000000002','{UserId}');
             """);
 
-        await db.ExecuteAsync("""
+        await db.ExecuteAsync($"""
             INSERT operations.ExpenseExecutions
               (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId, ReviewedByUserId)
             VALUES ('f5000000-0000-0000-0000-000000000001',
@@ -39,7 +39,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
                     'e5000000-0000-0000-0000-000000000001','{UserId}');
             """);
 
-        await AssertSqlViolationAsync(db, """
+        await AssertSqlViolationAsync(db, $"""
             INSERT operations.ExpenseExecutions
               (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId, ReviewedByUserId)
             VALUES ('f5000000-0000-0000-0000-000000000002',
@@ -66,8 +66,11 @@ public sealed class OperationsMaintenanceIntegrityContractTests
             INSERT maintenance.MaintenanceRequests VALUES
               ('12000000-0000-0000-0000-000000000001','{BranchA}',NULL),
               ('12000000-0000-0000-0000-000000000002','{BranchA}','11000000-0000-0000-0000-000000000001');
-            INSERT maintenance.MaintenanceAssignments VALUES
-              ('13000000-0000-0000-0000-000000000001','12000000-0000-0000-0000-000000000001');
+            INSERT auth.Users VALUES ('{UserId}');
+            INSERT maintenance.MaintenanceAssignments
+              (MaintenanceAssignmentId, MaintenanceRequestId, AssignedByUserId)
+            VALUES ('13000000-0000-0000-0000-000000000001',
+                    '12000000-0000-0000-0000-000000000001','{UserId}');
             INSERT maintenance.MaintenanceWorkLogs
               (MaintenanceWorkLogId, MaintenanceRequestId, MaintenanceAssignmentId)
             VALUES ('14000000-0000-0000-0000-000000000001',
@@ -97,7 +100,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
     {
         await using var db = await CreateAsync("F50CashDepositTuples");
         await db.ExecuteAsync($"""
-            INSERT operations.CashDeposits VALUES
+            INSERT operations.CashDeposits (CashDepositId, SourceBranchId) VALUES
               ('21000000-0000-0000-0000-000000000001','{BranchA}'),
               ('21000000-0000-0000-0000-000000000002','{BranchB}');
             INSERT sales.CashierShifts VALUES ('{BranchA}','22000000-0000-0000-0000-000000000001');
