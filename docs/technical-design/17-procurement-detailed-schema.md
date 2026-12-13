@@ -508,7 +508,7 @@ Central owns approval and supplier communication; Branch prepares and physically
 | SupplierReturnLineId | uniqueidentifier | No | PK; stable across Branch/Central copy |
 | SupplierReturnId | uniqueidentifier | No | FK to local return |
 | PurchaseReceiptLineId | uniqueidentifier | No | Original receipt line GUID |
-| InventoryBatchId | uniqueidentifier | No | Branch batch GUID; local FK to the Branch batch and to a Central inventory projection only where that projection exists |
+| InventoryBatchId | uniqueidentifier | No | Branch batch GUID; validated with PurchaseReceiptLineId, ProductId and ProductUnitId through the database-local composite FK to InventoryBatches in Branch and Central; Central also includes SourceBranchId |
 | ProductId | uniqueidentifier | No | Product GUID |
 | ProductUnitId | uniqueidentifier | No | Unit GUID |
 | ReturnQuantity | decimal(18,3) | No | Positive quantity |
@@ -516,6 +516,8 @@ Central owns approval and supplier communication; Branch prepares and physically
 | ReturnReason | tinyint | No | Damaged=1, Expired=2, IncorrectItem=3, ExcessQuantity=4, QualityIssue=5, Recall=6, Other=7 |
 | ReturnReasonDetails | nvarchar(500) | Yes | Required only when ReturnReason=7 (Other); explanatory context for the specific line |
 | RowVersion | rowversion | No | Concurrency token |
+
+**Batch provenance:** SupplierReturnLines does not have a direct FK from PurchaseReceiptLineId to PurchaseReceiptLines. The Branch line's composite FK targets the exact Branch InventoryBatches tuple `(InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`; the Central synchronized copy uses `(SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` against the Central InventoryBatches source-identity alternate key. The batch itself independently references its local PurchaseReceiptLines copy. See TD-32C §20.2, TD-32E and TD-32L §§3.1/20. No cross-database FK is introduced.
 
 ### 8.2 `procurement.SupplierReturnEvents` — Branch facts; Central synchronized history
 

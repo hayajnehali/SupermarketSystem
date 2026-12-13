@@ -290,7 +290,7 @@ No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or Devi
 
 Expense approvals/executions/documents, cash deposits, maintenance requests/assignments/work logs/events, alert events/delivery attempts/acknowledgements/actions, audit changes and security events/reviews are retained as financial, operational or security history. Corrections use new revisions, compensating entries or append-only review/action records; ordinary workflows do not physically delete history. NO ACTION is the database safeguard and does not replace authorization, append-only permissions, idempotency, transaction boundaries or controlled archival.
 
-This closes only the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronized projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+This closes the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. Targeted SQL Server 2025 contract evidence for F-50-01..F-50-04 is recorded in PR #311; that evidence does not prove every FK/index in this document, generated production DDL, EF Core mappings, synchronized projection parity or runtime behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
 
 ### 13.7 Central actor/employee per-field FK disposition — 2026-12-09
 
@@ -317,4 +317,38 @@ F-50-04 requires an explicit per-field disposition instead of the blanket no-inf
 | `audit.AuditEntries.ActorId` | Polymorphic (Employee/Customer/Service/System) | No FK — unchanged polymorphic rule |
 | Branch-origin actor fields on Branch rows | Branch-origin | Correlation validated through session/snapshot context; no FK to Central identity tables |
 
-This is a physical-design disposition only: it introduces no column, table, DDL, EF Core mapping or migration, and SQL Server 2025 positive/negative FK evidence remains pending.
+This is a physical-design disposition only: it introduces no column, table, DDL, EF Core mapping or migration. **SQL Server 2025 evidence:** F-50-04's eleven typed Central User/Employee actor FKs were verified in PR #311 (valid/missing principals, nullability, NO ACTION, enabled/trusted metadata). The newly specified Branch MaintenanceWorkLogs confirmation projection and its idempotent synchronization behavior still require implementation/runtime tests; no production DDL is claimed.
+
+
+## 14. Exact Branch MaintenanceWorkLogs confirmation projection — 2026-12-13
+
+Central remains the authority for the technician work report, assignment, description, cost and report reference in `maintenance.MaintenanceWorkLogs`. The Branch database stores only the Branch-originated confirmation subset under the same `MaintenanceWorkLogId`; it does not copy or edit Central technician-work fields and does not create a second work-log authority.
+
+### 14.1 Branch-local projection shape
+
+The Branch-local `maintenance.MaintenanceWorkLogs` table contains exactly:
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| MaintenanceWorkLogId | uniqueidentifier | No | PK; stable GUID correlation to the Central work-log row; never a cross-database FK |
+| MaintenanceRequestId | uniqueidentifier | No | Branch-local FK to `maintenance.MaintenanceRequests.MaintenanceRequestId`; ON DELETE NO ACTION |
+| BranchOperationalConfirmation | bit | Yes | Branch confirmation outcome; NULL means no confirmation outcome has been recorded |
+| ConfirmedByEmployeeId | uniqueidentifier | Yes | Central Employee GUID; validate against the authenticated Branch session and active `BranchAccessSnapshotEmployees` entry; no Branch employee table/FK |
+| ConfirmedAtUtc | datetime2(3) | Yes | UTC time of the Branch confirmation |
+| ConfirmationOperationId | uniqueidentifier | Yes | Stable Branch idempotency GUID; unique when populated |
+| ConfirmationNotes | nvarchar(1000) | Yes | Optional Branch confirmation notes |
+| RowVersion | rowversion | No | Branch-local concurrency token |
+
+Enforce a single-row confirmation shape with `CK_MaintenanceWorkLogs_BranchConfirmation_Complete`: `BranchOperationalConfirmation IS NULL` is permitted only when `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NULL; when `BranchOperationalConfirmation IS NOT NULL`, all three evidence fields are NOT NULL. Use `PK_Branch_MaintenanceWorkLogs` on `MaintenanceWorkLogId`, `FK_Branch_MaintenanceWorkLogs_Request` to the Branch-local request, and filtered unique index `UX_Branch_MaintenanceWorkLogs_ConfirmationOperationId` on `ConfirmationOperationId` where it is not NULL. The PK permits at most one Branch confirmation projection per Central work-log identity.
+
+### 14.2 Relationship and synchronization contract
+
+- The only Branch SQL FK in this projection is `MaintenanceRequestId` → the Branch-local `maintenance.MaintenanceRequests` row, with SQL Server `ON DELETE NO ACTION`.
+- `MaintenanceWorkLogId` correlates to the Central work-log identity; no cross-database FK is possible or permitted.
+- `ConfirmedByEmployeeId` is a Central Employee GUID validated from the active Branch session/snapshot; it is not a Branch-local FK.
+- The Branch validates that the referenced Central work log belongs to the same Branch maintenance request before accepting confirmation. This is checked through the authenticated Central command/payload and the local MaintenanceRequestId in one transaction.
+- Confirmation persistence and the durable outbound synchronization operation commit atomically. Replaying the same `ConfirmationOperationId` and identical payload returns the original result; a conflicting payload is quarantined for reconciliation and never overwrites an accepted confirmation.
+- Central applies the confirmation evidence to its corresponding Central `MaintenanceWorkLogs` row only after validating the source Branch, work-log/request identity and operation idempotency. Central technician report/cost fields remain unchanged.
+- Branch confirmation does not close the maintenance request. Central retains final review and closure authority.
+
+This is an explicit projection of the already approved TD-23/TD-24 workflow, not a new business table or a change to maintenance authority. The Branch and Central relational metadata contracts are now verified by `BranchMaintenanceWorkLogProjectionContractTests` and the extended `OperationsMaintenanceIntegrityContractTests`: local Branch request FK/NO ACTION, complete confirmation CHECK, enabled/trusted metadata, filtered unique idempotency index, RowVersion, no Branch FK to Central Employee identity, and the corresponding Central confirmation CHECK. Durable outbox atomicity, replay/conflict behavior and Branch-to-Central synchronization transactions remain Application/Worker runtime evidence gates.

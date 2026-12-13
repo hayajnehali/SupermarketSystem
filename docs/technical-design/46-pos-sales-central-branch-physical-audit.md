@@ -17,7 +17,7 @@ TD-13 §3.6 originally listed **23** sales tables. TD-20 §5.5.1 and TD-32G §17
 
 TD-14 §7 also did not list the new allocation table's two parent relationships. This audit branch adds the SalesInvoiceDiscounts → allocations and SalesInvoiceLines → allocations relationships, including the invoice-scoped composite-FK rule.
 
-The physical POS/Sales source set therefore contains **24** distinct tables. The global “226 tables” baseline must be reconciled against this already-approved additional table and any other later inventory additions; this report does not silently change the global total.
+The physical POS/Sales source set therefore contains **24** distinct tables. TD-13 now includes all 24. The current global count is 228 named rows, comprising 227 active inventory entries (226 physical tables plus the deferred PayrollTrackingRecords placeholder) and the separately excluded RefundAttempts proposal.
 
 | # | Table | Logical source | Physical source |
 |---:|---|---|---|
@@ -46,7 +46,7 @@ The physical POS/Sales source set therefore contains **24** distinct tables. The
 | 23 | `sales.SalesReturnExceptionDecisions` | TD-20 §7.5 | TD-32G §§6, 15, 18 |
 | 24 | `sales.ExchangeLinks` | TD-20 §7.6 | TD-32G §§6, 18 |
 
-**Crosswalk result:** 24/24 physical POS/Sales tables have identifiable logical and physical sources. The TD-13 and TD-14 omissions are corrected in this branch; global table-count reconciliation remains open.
+**Crosswalk result:** 24/24 physical POS/Sales tables have identifiable logical and physical sources. The TD-13 and TD-14 omissions were corrected in the merged audit work; the current 228-row named inventory and 227-entry active inventory counts are reconciled in TD-52 and the Phase 7 crosswalk matrix. This is source coverage only, not final field-level sign-off.
 
 ## 3. Reconciliations confirmed
 

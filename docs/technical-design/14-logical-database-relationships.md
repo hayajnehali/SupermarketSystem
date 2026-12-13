@@ -319,7 +319,7 @@ Central CRM/Loyalty actor fields (`LoyaltyProgramRules.ApprovedByUserId`, `Custo
 | `maintenance.MaintainableAssets` | `maintenance.MaintenanceRequests` | 1:N | Central asset master; Branch request refers to asset GUID. The Branch-local projection enforces NO ACTION FK `MaintainableAssetId` when populated plus composite FK `(BranchId, MaintainableAssetId)` → `MaintainableAssets(BranchId, MaintainableAssetId)` for same-Branch ownership; unregistered equipment keeps the optional reference (F-50-02). |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceAssignments` | 1:N | Central assignment history. |
 | `maintenance.MaintenanceAssignments` | `maintenance.MaintenanceWorkLogs` | 1:N | Central composite FK `(MaintenanceRequestId, MaintenanceAssignmentId)` so the work log's assignment belongs to the same request (F-50-02). |
-| `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Central-originated technician report/cost; Branch operational-ready confirmation is Branch-originated evidence synchronized into the corresponding Central work-log projection. |
+| `maintenance.MaintenanceRequests` | `maintenance.MaintenanceWorkLogs` | 1:N | Central: local FK from technician work log to Central MaintenanceRequests (plus the same-request assignment composite FK). Branch: local FK from the confirmation-only projection to Branch MaintenanceRequests; MaintenanceWorkLogId is a Central GUID correlation, not a cross-database FK. Branch confirmation evidence is synchronized into the corresponding Central work-log row; Central retains technician report/cost and final closure authority. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceDocuments` | 1:N | Photo/video/report metadata and protected storage reference. |
 | `maintenance.MaintenanceRequests` | `maintenance.MaintenanceRequestEvents` | 1:N | Central chronological status, assignment, confirmation and closure history. |
 | `alerts.AlertDefinitions` | `alerts.AlertEvents` | 1:N | Central configured alert types and event instances; AlertEvents also enforce a unique EventKey for source-event deduplication. |
@@ -487,7 +487,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
 | `org.Employees` | `org.EmployeeSessions` | 1:N | Central FK through EmployeeId. |
-| `auth.Users` | `online.StorePolicies` | 1:N | Central FK from required `online.StorePolicies.ApprovedByUserId` to `auth.Users.UserId`, with `ON DELETE RESTRICT`. Application Layer verifies the approver is an active Employee with policy-approval permission; no cross-database actor reference. |
+| `auth.Users` | `online.StorePolicies` | 1:N | Central-local FK from required `online.StorePolicies.ApprovedByUserId` to `auth.Users.UserId`, with SQL Server `ON DELETE NO ACTION` (EF Core `DeleteBehavior.NoAction`). Application Layer verifies the approver is an active Employee with policy-approval permission; no cross-database actor reference. |
 | `auth.Users` | `org.EmployeeSessions` | 1:N | Central FK through IdentityUserId; the referenced user must be the Identity account linked to the same Employee profile. |
 | `org.RegisteredDevices` | `org.EmployeeSessions` | 1:0..N | Central optional FK through DeviceId; device-bound sessions reference the registered device. |
 | `org.Branches` | `org.EmployeeSessions` | 1:N | Central FK through ActiveBranchId; each session has one active branch context. |
@@ -503,7 +503,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 
 ### 15.5 Central Identity/Organization actor and device-audit relationships
 
-TD-32A §14.4 defines the following Central-local actor foreign keys. These rows make the approved actor references explicit in the logical relationship inventory. Required actor columns reference a real Central user; nullable revocation actor columns may use the separately constrained System/Service representation defined by TD-32A. All user FKs use restrictive/no-action delete behavior.
+TD-32A §14.4 defines the following Central-local actor foreign keys. These rows make the approved actor references explicit in the logical relationship inventory. Required actor columns reference a real Central user; nullable revocation actor columns may use the separately constrained System/Service representation defined by TD-32A. All user FKs use SQL Server ON DELETE NO ACTION (EF Core DeleteBehavior.NoAction).
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
@@ -626,6 +626,8 @@ The reserved `RefundAttempts` proposal remains excluded from the initial physica
 The logical SupplierReturns → SupplierReturnLines relationship remains 1:N; SupplierReturns → SupplierReturnEvents remains 1:N; SupplierReturns → SupplierReturnSettlements remains 0..N. Each return line now has an enforced local provenance tuple: (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) must identify one exact original Branch batch and its source receipt line. The Central synchronized copy uses (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against the Central InventoryBatches projection's source identity tuple. Both are same-database FKs only.
 
 The Branch return quantity cap is transactional and batch-scoped. Active request quantities reserve stock until rejection/cancellation or physical handover; handover movement and status transition are atomic. Settlement confirmation requires supplier reference, confirmation timestamp and Central actor, with method-dependent amount nullability/positivity.
+
+The Branch and Central `SupplierReturnLines` copies also enforce database-local composite ProductUnit FKs `(ProductId, ProductUnitId)` to their own ProductUnits catalogue. The batch-provenance tuple and named FK/index contracts are specified in TD-32C §20.2, TD-32E and TD-32L §§3.1/20; no cross-database FK is used.
 
 ## 20. Payments and Refunds relationship reconciliation — 2026-12-05
 

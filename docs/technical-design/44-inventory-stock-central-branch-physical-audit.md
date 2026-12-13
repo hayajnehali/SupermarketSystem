@@ -19,7 +19,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 |---:|---|---|---|
 | 1 | `inventory.Warehouses` | TD-18 §3.1 | TD-32L §3.5 |
 | 2 | `inventory.WarehouseLocations` | TD-18 §3.2 | TD-32L §3.5 |
-| 3 | `inventory.InventoryBatches` | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5 |
+| 3 | `inventory.InventoryBatches` | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5, 19, 20 |
 | 4 | `inventory.InventoryBalances` | TD-18 §4.2 | TD-32E §3; TD-32L §3.3 |
 | 5 | `inventory.InventoryMovements` | TD-18 §5.1 | TD-32E §3; TD-32L §3.2 |
 | 6 | `inventory.InventoryMovementLines` | TD-18 §5.2 | TD-32E §3; TD-32L §3.2 |
@@ -66,7 +66,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 6. **Stocktake:** Central controls scope, assignments, blind counts, recounts, variance decisions and release commands. Branch durable locks protect Product/location scope in the same transaction as every stock mutation. Snapshot batch/location facts are immutable after freeze acknowledgement.
 7. **Partial transfers:** One StockTransferLine may have multiple separately authorized receipt installments. Each installment has one immutable receipt-line row, one destination batch and one movement line. Received totals are derived from those facts.
 8. **Quarantine/disposal:** Partial quarantine affects only the specified quantity/location. Disposal request creation reserves the quarantine; rejection releases it; actual disposal posts stock movement only after approval and physical execution.
-9. **Delete behavior:** TD-32E §12 and TD-32L §13 enumerate local NO ACTION FK policies. Central and Branch copies enforce only their own local relationships.
+9. **Delete behavior:** TD-32E §12 and TD-32L §19 enumerate local NO ACTION FK policies. Central and Branch copies enforce only their own local relationships.
 10. **Code contracts:** Branch source code allowlists are in TD-32E §12 and TD-32L §§17–18 define Central/projection code checks. Unknown source codes must be rejected before advancing a synchronized source version.
 
 ## 4. Findings requiring resolution

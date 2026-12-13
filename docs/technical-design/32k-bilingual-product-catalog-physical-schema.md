@@ -130,10 +130,10 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 - Preserve existing SKU, CategoryCode, BrandCode, CountryCode and UnitCode comparison/casing policies; bilingual support does not alter identifiers.
 - The Branch-local read-only `catalog.ProductUnits` projection must expose a unique alternate key on `(ProductId, ProductUnitId)` in addition to its `ProductUnitId` primary key. This permits `sales.SalesInvoiceLines` to enforce a composite FK that proves the selected selling unit belongs to the selected product; it does not change catalogue ownership or permit Branch edits.
 
-## 9. Required tests before schema approval
+## 9. Tests by lifecycle gate
 
 1. Domain tests prove both languages are mandatory, whitespace-only values fail, submitted text is preserved, and equality compares both languages.
-2. EF Core tests materialize required and optional `LocalizedString` values from SQL Server.
+2. **Phase 9 only — after Central/Branch schema approval and EF Core mapping authorization:** EF Core tests materialize required and optional `LocalizedString` values from SQL Server. This is not a Phase 7 approval prerequisite.
 3. SQL Server tests reject half-populated optional pairs.
 4. SQL Server tests accept a valid bilingual Text attribute pair and reject missing/half-populated text pairs.
 5. SQL Server tests accept each non-text typed value with both text columns null.
@@ -142,6 +142,8 @@ Internal workflow notes such as `RequestReason` and decision `Reason` remain ope
 8. Branch projection tests prove both languages are applied atomically and cannot be locally edited.
 9. Product request tests prove Arabic/English proposal values and stable IDs survive Branch-to-Central synchronization unchanged.
 10. Brand and ProductAttributeDefinition optional description pairs reject half-populated states in SQL Server and accept both-null/both-valid states.
+
+**Phase 7 boundary:** Before schema approval, use Domain tests and direct SQL Server contract tests for the bilingual column and CHECK shape. Do not create EF Core mappings or run EF materialization tests before the Phase 9 gate; doing so would violate ROADMAP-TO-API.
 
 ## 10. Approval and migration boundary
 

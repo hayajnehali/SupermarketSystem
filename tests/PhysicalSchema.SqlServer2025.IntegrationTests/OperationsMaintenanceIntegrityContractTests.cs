@@ -76,6 +76,16 @@ public sealed class OperationsMaintenanceIntegrityContractTests
             VALUES ('14000000-0000-0000-0000-000000000001',
                     '12000000-0000-0000-0000-000000000001',
                     '13000000-0000-0000-0000-000000000001');
+
+            INSERT maintenance.MaintenanceWorkLogs
+              (MaintenanceWorkLogId, MaintenanceRequestId, MaintenanceAssignmentId,
+               BranchOperationalConfirmation, ConfirmedByEmployeeId, ConfirmedAtUtc,
+               ConfirmationOperationId)
+            VALUES ('14000000-0000-0000-0000-000000000003',
+                    '12000000-0000-0000-0000-000000000001',
+                    '13000000-0000-0000-0000-000000000001',
+                    1, '{EmployeeId}', '2026-12-13T10:00:00.000',
+                    '14000000-0000-0000-0000-000000000003');
             """);
 
         await AssertSqlViolationAsync(db, """
@@ -91,8 +101,20 @@ public sealed class OperationsMaintenanceIntegrityContractTests
                     '12000000-0000-0000-0000-000000000002',
                     '13000000-0000-0000-0000-000000000001');
             """);
+
+        await AssertSqlViolationAsync(db, $"""
+            INSERT maintenance.MaintenanceWorkLogs
+              (MaintenanceWorkLogId, MaintenanceRequestId, MaintenanceAssignmentId,
+               BranchOperationalConfirmation, ConfirmedAtUtc, ConfirmationOperationId)
+            VALUES ('14000000-0000-0000-0000-000000000004',
+                    '12000000-0000-0000-0000-000000000001',
+                    '13000000-0000-0000-0000-000000000001',
+                    1, '2026-12-13T10:01:00.000',
+                    '14000000-0000-0000-0000-000000000004');
+            """);
         await AssertFkCatalogAsync(db, "FK_MaintenanceRequests_Branch_Asset");
         await AssertFkCatalogAsync(db, "FK_F50_WorkLog_Request_Assignment");
+        await AssertCheckCatalogAsync(db, "CK_MaintenanceWorkLogs_BranchConfirmation_Complete");
     }
 
     [Fact]
@@ -207,6 +229,17 @@ public sealed class OperationsMaintenanceIntegrityContractTests
         Assert.Equal(expectedNumber, exception.Number);
     }
 
+    private static async Task AssertCheckCatalogAsync(SqlServer2025TestDatabase db, string name)
+    {
+        var rows = await db.QueryAsync($"""
+            SELECT is_disabled AS IsDisabled, is_not_trusted AS IsNotTrusted
+            FROM sys.check_constraints WHERE name='{name}';
+            """);
+        var row = Assert.Single(rows);
+        Assert.False(Convert.ToBoolean(row["IsDisabled"]));
+        Assert.False(Convert.ToBoolean(row["IsNotTrusted"]));
+    }
+
     private static async Task AssertFkCatalogAsync(SqlServer2025TestDatabase db, string name)
     {
         var rows = await db.QueryAsync($"""
@@ -284,7 +317,13 @@ public sealed class OperationsMaintenanceIntegrityContractTests
         CREATE TABLE maintenance.MaintenanceWorkLogs(
           MaintenanceWorkLogId uniqueidentifier NOT NULL PRIMARY KEY, MaintenanceRequestId uniqueidentifier NOT NULL,
           MaintenanceAssignmentId uniqueidentifier NOT NULL,
-          CONSTRAINT FK_F50_WorkLog_Request_Assignment FOREIGN KEY(MaintenanceRequestId,MaintenanceAssignmentId) REFERENCES maintenance.MaintenanceAssignments(MaintenanceRequestId,MaintenanceAssignmentId) ON DELETE NO ACTION);
+          BranchOperationalConfirmation bit NULL, ConfirmedByEmployeeId uniqueidentifier NULL,
+          ConfirmedAtUtc datetime2(3) NULL, ConfirmationOperationId uniqueidentifier NULL,
+          ConfirmationNotes nvarchar(1000) NULL, RowVersion rowversion NOT NULL,
+          CONSTRAINT FK_F50_WorkLog_Request_Assignment FOREIGN KEY(MaintenanceRequestId,MaintenanceAssignmentId) REFERENCES maintenance.MaintenanceAssignments(MaintenanceRequestId,MaintenanceAssignmentId) ON DELETE NO ACTION,
+          CONSTRAINT CK_MaintenanceWorkLogs_BranchConfirmation_Complete CHECK
+          ((BranchOperationalConfirmation IS NULL AND ConfirmedByEmployeeId IS NULL AND ConfirmedAtUtc IS NULL AND ConfirmationOperationId IS NULL)
+           OR (BranchOperationalConfirmation IS NOT NULL AND ConfirmedByEmployeeId IS NOT NULL AND ConfirmedAtUtc IS NOT NULL AND ConfirmationOperationId IS NOT NULL)));
         
         CREATE TABLE alerts.AlertDefinitions(AlertDefinitionId uniqueidentifier NOT NULL PRIMARY KEY,CreatedByUserId uniqueidentifier NOT NULL,
           CONSTRAINT FK_F50_Actor_AlertDefinition FOREIGN KEY(CreatedByUserId) REFERENCES auth.Users(UserId) ON DELETE NO ACTION);

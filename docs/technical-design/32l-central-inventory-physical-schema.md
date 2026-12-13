@@ -36,7 +36,7 @@ The following tables exist in both databases under the same logical names where 
 
 ### 3.1 inventory.InventoryBatches — Branch authority; Central projection
 
-Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` preserves the Branch `InventoryBatchId` GUID; it is not reused as the Central PK. This permits identical source GUIDs from different Branch databases without collision. Add alternate keys `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`, `(CentralInventoryBatchId, ProductId, ProductUnitId)` and `(SourceBranchId, SourceRecordId, ProductId, ProductUnitId)` so dependent projections enforce same-Branch and batch/product/unit consistency. The last key supports F-46-05 Central POS batch/component projection FKs that preserve original Branch batch GUIDs. The third key supports the Central StockTransferLines composite FK described in §5.2; same-Branch validation remains against the parent transfer's SourceBranchId.
+Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` preserves the Branch `InventoryBatchId` GUID; it is not reused as the Central PK. This permits identical source GUIDs from different Branch databases without collision. Add alternate keys `(CentralInventoryBatchId, SourceBranchId)`, `(CentralInventoryBatchId, SourceBranchId, ProductId, ProductUnitId)`, `(CentralInventoryBatchId, ProductId, ProductUnitId)`, `(SourceBranchId, SourceRecordId, ProductId, ProductUnitId)` and `(SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` so dependent projections enforce same-Branch, batch/product/unit and original supplier-receipt provenance consistency. The fourth key supports F-46-05 Central POS batch/component projection FKs that preserve original Branch batch GUIDs. The third key supports the Central StockTransferLines composite FK described in §5.2; the fifth key supports the Central SupplierReturnLines composite FK described in §20. The same-Branch validation for transfer lines remains against the parent transfer's SourceBranchId.
 
 | Column | SQL Server type | Null | Rule |
 |---|---|---:|---|
@@ -62,7 +62,7 @@ Central generates a local `CentralInventoryBatchId` Guid PK. `SourceRecordId` pr
 | SourceVersion | binary(8) | No | Branch rowversion |
 | RowVersion | rowversion | No | Central projection concurrency token |
 
-CHECK OriginalQuantity > 0 and UnitCost >= 0; CHECK BatchStatus IN (1,2,3,4,5). ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); filtered unique UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine on (SourceBranchId, SourcePurchaseReceiptLineId) WHERE SourcePurchaseReceiptLineId IS NOT NULL; filtered unique (SourceBranchId, SourceStockTransferReceiptLineId) WHERE SourceStockTransferReceiptLineId IS NOT NULL; filtered unique (SourceBranchId, SourceStocktakeVarianceDecisionAllocationId) WHERE SourceStocktakeVarianceDecisionAllocationId IS NOT NULL; non-unique index (SourceBranchId, SourceStockTransferLineId) WHERE SourceStockTransferLineId IS NOT NULL; index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). One receipt installment creates one destination batch; a transfer line may have multiple installments. Central does not edit batch quantities or costs.
+CHECK OriginalQuantity > 0 and UnitCost >= 0; CHECK BatchStatus IN (1,2,3,4,5). ExpiryDate is mandatory only when the Product requires expiry tracking. Unique (SourceBranchId, SourceRecordId); unique UX_InventoryBatches_SourceReceiptProvenance on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId) to support the SupplierReturnLines composite FK; filtered unique UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine on (SourceBranchId, SourcePurchaseReceiptLineId) WHERE SourcePurchaseReceiptLineId IS NOT NULL; filtered unique (SourceBranchId, SourceStockTransferReceiptLineId) WHERE SourceStockTransferReceiptLineId IS NOT NULL; filtered unique (SourceBranchId, SourceStocktakeVarianceDecisionAllocationId) WHERE SourceStocktakeVarianceDecisionAllocationId IS NOT NULL; non-unique index (SourceBranchId, SourceStockTransferLineId) WHERE SourceStockTransferLineId IS NOT NULL; index (SourceBranchId, ProductId, ExpiryDate, ReceivedAtUtc). One receipt installment creates one destination batch; a transfer line may have multiple installments. Central does not edit batch quantities or costs.
 
 ### 3.2 inventory.InventoryMovements and inventory.InventoryMovementLines
 
@@ -438,7 +438,7 @@ The following named CHECK constraints complete the numeric code allowlists for t
 
 
 
-## 13. Central Inventory FK delete-behavior audit — 2026-12-03
+## 19. Central Inventory FK delete-behavior audit — 2026-12-03
 
 This matrix enumerates the Central-local relationships explicitly specified by TD-32L and TD-32M. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Central projection rows are retained as historical evidence and never FK to Branch source databases.
 
@@ -480,21 +480,21 @@ This matrix enumerates the Central-local relationships explicitly specified by T
 
 Central Branch-origin projection IDs and Branch source GUIDs remain distinct. All SourceRecordId, Branch-origin movement/reservation/quarantine/disposal identifiers, and transfer receipt identities are synchronization correlations; they are not cross-database FKs. The table above lists local Central targets only. For optional relationships, null remains permitted when the business scenario does not populate the reference.
 
-### 13.1 Inventory retention and implementation boundary
+### 19.1 Inventory retention and implementation boundary
 
 Inventory batches, stock movements/lines, balances, reservation/quarantine/disposal projections, stocktake snapshots/counts/decisions/allocations, transfer events/receipt installments and replenishment decisions are retained. Corrections use compensating movements, append-only decisions or a new synchronized version; they do not physically delete posted stock history. NO ACTION is a relational safeguard and does not replace transaction-level quantity caps, same-Branch composite-key validation, concurrency controls or source-version ordering.
 
 This closes only the documentation-level delete-action mapping for the enumerated Central inventory relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronization projection parity or SQL Server integration behavior. Final Central/Branch package reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
 
 
-## 14. Supplier-return projection provenance and quantity-reservation alignment
+## 20. Supplier-return projection provenance and quantity-reservation alignment
 
 The Central inventory.InventoryBatches projection exposes alternate key (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). Central procurement.SupplierReturnLines uses the composite FK (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to this key. This proves that the synchronized return line points to the exact projected batch and its original receipt line, without a cross-database FK. The Branch source independently enforces (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against its Branch InventoryBatches alternate key.
 
 The projection remains read-only; Central never updates Branch balances or posts stock movements. Supplier-return quantity reservation is a Branch transaction contract and is not independently recomputed from stale Central projections. The Central one-to-zero-or-one receipt-provenance cardinality is enforced by `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine`, documented in §§3.1/10.5 and reconciled in TD-24 §14.32.
 
 
-## 15. Central inventory projection row-local quantity CHECK contracts
+## 21. Central inventory projection row-local quantity CHECK contracts
 
 The Central synchronized copies enforce the same row-local invariants as Branch for each replicated table. Central does not mutate Branch stock; these checks protect the local reporting/projection copy from malformed synchronization data. Aggregate quantity caps and lifecycle transitions remain transaction/workflow rules.
 

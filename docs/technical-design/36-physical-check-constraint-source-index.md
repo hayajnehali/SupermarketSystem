@@ -414,41 +414,41 @@ These are typed-value/quantity invariants, not numeric enum catalogues. The Prod
 
 The following named row-local CHECK constraints were added in TD-32C §18. They are design declarations, not deployed SQL constraints.
 
-- TD-32C L601: `CK_PurchaseRequests_RequestStatus_Code` — `RequestStatus IN (1,2,3,4,5)`.
-- TD-32C L621: `CK_PurchaseRequestDecisions_Decision_Code` — `Decision IN (1,2,3)`.
-- TD-32C L642: `CK_PurchaseRequestDecisionLines_LineDecision_Code` — `LineDecision IN (1,2,3)`.
-- TD-32C L643: `CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid` — `(LineDecision = 2 AND ApprovedQuantity IS NULL) OR (LineDecision IN (1,3) AND ApprovedQuantity IS NOT NULL AND ApprovedQuantity >= 0)`.
-- TD-32C L671: `CK_PurchaseOrders_PurchaseOrderStatus_Code` — `PurchaseOrderStatus IN (1,2,3,4,5)`.
-- TD-32C L672: `CK_PurchaseOrders_ApprovalActorTimestamp_Paired` — `(ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL)`.
-- TD-32C L701: `CK_PurchaseReceipts_ReceiptStatus_Code` — `ReceiptStatus IN (1,2,3,4,5)`.
-- TD-32C L702: `CK_PurchaseReceipts_ExceptionalReason_Required` — `IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL`.
-- TD-32C L703: `CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission` — `IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL`.
-- TD-32C L704: `CK_PurchaseReceipts_ApprovalId_OnlyForExceptional` — `ExceptionalApprovalId IS NULL OR IsExceptionalReceipt = 1`.
-- TD-32C L705: `CK_PurchaseReceipts_PhysicalReceiptActorTimestamp_Paired` — `(ReceivedAtUtc IS NULL AND ReceivedByEmployeeId IS NULL) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
-- TD-32C L706: `CK_PurchaseReceipts_PhysicalReceipt_RequiredForSubmitted` — `ReceiptStatus IN (1,5) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
-- TD-32C L735: `CK_PurchaseReceiptLines_ReceivedQuantity_Positive` — `ReceivedQuantity > 0`.
-- TD-32C L736: `CK_PurchaseReceiptLines_AcceptedQuantity_NonNegative` — `AcceptedQuantity >= 0`.
-- TD-32C L737: `CK_PurchaseReceiptLines_AcceptedQuantity_NotAboveReceived` — `AcceptedQuantity <= ReceivedQuantity`.
-- TD-32C L738: `CK_PurchaseReceiptLines_ExcessQuantity_NonNegative` — `ExcessQuantity >= 0`.
-- TD-32C L739: `CK_PurchaseReceiptLines_UnitCost_NonNegative` — `UnitCost >= 0`.
-- TD-32C L761: `CK_PurchaseReceiptDecisions_Decision_Code` — `Decision IN (1,2,3)`.
-- TD-32C L762: `CK_PurchaseReceiptDecisions_DecisionType_Code` — `DecisionType IN (1,2,3)`.
-- TD-32C L783: `CK_PurchaseReceiptDecisionLines_Decision_Code` — `Decision IN (1,2)`.
-- TD-32C L784: `CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative` — `ApprovedExcessQuantity >= 0`.
-- TD-32C L785: `CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero` — `Decision <> 2 OR ApprovedExcessQuantity = 0`.
+- TD-32C L227: `CK_PurchaseRequests_RequestStatus_Code` — `RequestStatus IN (1,2,3,4,5)`.
+- TD-32C L228: `CK_PurchaseRequestDecisions_Decision_Code` — `Decision IN (1,2,3)`.
+- TD-32C L229: `CK_PurchaseRequestDecisionLines_LineDecision_Code` — `LineDecision IN (1,2,3)`.
+- TD-32C L644: `CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid` — `(LineDecision = 2 AND ApprovedQuantity IS NULL) OR (LineDecision IN (1,3) AND ApprovedQuantity IS NOT NULL AND ApprovedQuantity >= 0)`.
+- TD-32C L230: `CK_PurchaseOrders_PurchaseOrderStatus_Code` — `PurchaseOrderStatus IN (1,2,3,4,5)`.
+- TD-32C L673: `CK_PurchaseOrders_ApprovalActorTimestamp_Paired` — `(ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL)`.
+- TD-32C L231: `CK_PurchaseReceipts_ReceiptStatus_Code` — `ReceiptStatus IN (1,2,3,4,5)`.
+- TD-32C L703: `CK_PurchaseReceipts_ExceptionalReason_Required` — `IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL`.
+- TD-32C L704: `CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission` — `IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL`.
+- TD-32C L705: `CK_PurchaseReceipts_ApprovalId_OnlyForExceptional` — `ExceptionalApprovalId IS NULL OR IsExceptionalReceipt = 1`.
+- TD-32C L706: `CK_PurchaseReceipts_PhysicalReceiptActorTimestamp_Paired` — `(ReceivedAtUtc IS NULL AND ReceivedByEmployeeId IS NULL) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
+- TD-32C L707: `CK_PurchaseReceipts_PhysicalReceipt_RequiredForSubmitted` — `ReceiptStatus IN (1,5) OR (ReceivedAtUtc IS NOT NULL AND ReceivedByEmployeeId IS NOT NULL)`.
+- TD-32C L736: `CK_PurchaseReceiptLines_ReceivedQuantity_Positive` — `ReceivedQuantity > 0`.
+- TD-32C L737: `CK_PurchaseReceiptLines_AcceptedQuantity_NonNegative` — `AcceptedQuantity >= 0`.
+- TD-32C L738: `CK_PurchaseReceiptLines_AcceptedQuantity_NotAboveReceived` — `AcceptedQuantity <= ReceivedQuantity`.
+- TD-32C L739: `CK_PurchaseReceiptLines_ExcessQuantity_NonNegative` — `ExcessQuantity >= 0`.
+- TD-32C L740: `CK_PurchaseReceiptLines_UnitCost_NonNegative` — `UnitCost >= 0`.
+- TD-32C L232: `CK_PurchaseReceiptDecisions_Decision_Code` — `Decision IN (1,2,3)`.
+- TD-32C L233: `CK_PurchaseReceiptDecisions_DecisionType_Code` — `DecisionType IN (1,2,3)`.
+- TD-32C L234: `CK_PurchaseReceiptDecisionLines_Decision_Code` — `Decision IN (1,2)`.
+- TD-32C L785: `CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative` — `ApprovedExcessQuantity >= 0`.
+- TD-32C L786: `CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero` — `Decision <> 2 OR ApprovedExcessQuantity = 0`.
 
 
 ## 8. Procurement batch 3 non-code source additions — 2026-12-04
 
 TD-32C §19.6 introduces the following row-local integrity constraints. Code allowlists for invoice status, match status, discrepancy type and resolution status are already represented in the TD-34 code catalogue and the TD-36 code index above; the entries below cover non-code checks and the strict-match row-local guard.
 
-- TD-32C L888: CK_SupplierInvoices_Subtotal_NonNegative — Subtotal >= 0.
-- TD-32C L889: CK_SupplierInvoices_TotalAmount_Positive — TotalAmount > 0.
-- TD-32C L890: CK_SupplierInvoices_ApprovalActorTimestamp_Paired — (ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL).
-- TD-32C L891: CK_SupplierInvoiceMatchLines_MatchedQuantity_Positive — MatchedQuantity > 0.
-- TD-32C L892: CK_SupplierInvoiceMatchLines_MatchedUnitPrice_NonNegative — MatchedUnitPrice >= 0.
-- TD-32C L896: CK_SupplierInvoiceDiscrepancies_ResolutionFields_Paired — Open discrepancies have no resolution fields; terminal statuses require actor, timestamp and non-empty reason.
-- TD-32C L898: CK_SupplierInvoiceMatchLines_POReceiptLine_Required — PurchaseOrderLineId IS NOT NULL; exceptional receipt lines are not eligible for three-way match.
+- TD-32C L918: CK_SupplierInvoices_Subtotal_NonNegative — Subtotal >= 0.
+- TD-32C L919: CK_SupplierInvoices_TotalAmount_Positive — TotalAmount > 0.
+- TD-32C L920: CK_SupplierInvoices_ApprovalActorTimestamp_Paired — (ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL).
+- TD-32C L921: CK_SupplierInvoiceMatchLines_MatchedQuantity_Positive — MatchedQuantity > 0.
+- TD-32C L922: CK_SupplierInvoiceMatchLines_MatchedUnitPrice_NonNegative — MatchedUnitPrice >= 0.
+- TD-32C L926: CK_SupplierInvoiceDiscrepancies_ResolutionFields_Paired — Open discrepancies have no resolution fields; terminal statuses require actor, timestamp and non-empty reason.
+- TD-32C L928: CK_SupplierInvoiceMatchLines_POReceiptLine_Required — PurchaseOrderLineId IS NOT NULL; exceptional receipt lines are not eligible for three-way match.
 
 The match-line CHECK is paired with a Central-local composite FK to the exact PurchaseReceiptLine/ PurchaseOrderLine tuple, preventing a match from pairing an invoice to a different PO line than the one recorded on the physical receipt. These are source declarations only, not evidence of deployed SQL Server constraints.
 
@@ -457,10 +457,10 @@ The match-line CHECK is paired with a Central-local composite FK to the exact Pu
 
 TD-32C §20 introduces the following row-local integrity constraints. The existing SupplierReturnStatus, SupplierReturnEventType, SupplierReturnCompensationMethod and SupplierReturnSettlementStatus allowlists remain in the code index above.
 
-- TD-32C L951: CK_SupplierReturnLines_ReturnQuantity_Positive — ReturnQuantity > 0.
-- TD-32C L952: CK_SupplierReturnLines_UnitCostSnapshot_NonNegative — UnitCostSnapshot >= 0.
-- TD-32C L998: CK_SupplierReturnSettlements_SettlementAmount_ByMethod — Refund/CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
-- TD-32C L999: CK_SupplierReturnSettlements_Confirmed_RequiresEvidence — Confirmed requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId.
+- TD-32C L981: CK_SupplierReturnLines_ReturnQuantity_Positive — ReturnQuantity > 0.
+- TD-32C L982: CK_SupplierReturnLines_UnitCostSnapshot_NonNegative — UnitCostSnapshot >= 0.
+- TD-32C L1028: CK_SupplierReturnSettlements_SettlementAmount_ByMethod — Refund/CreditNote require a positive amount; Replacement requires NULL; AgreedPerCase permits NULL or a positive amount.
+- TD-32C L1029: CK_SupplierReturnSettlements_Confirmed_RequiresEvidence — Confirmed requires non-empty SupplierReference, SettledAtUtc and ConfirmedByUserId.
 
 The quantity-availability rule is aggregate and concurrent, not a CHECK constraint. It is enforced by the Branch batch-level transaction/locking contract in TD-32C §20.5 and TD-32E §13. These are source declarations only, not evidence of deployed SQL Server constraints.
 
@@ -468,12 +468,12 @@ The quantity-availability rule is aggregate and concurrent, not a CHECK constrai
 ## 10. Procurement payload-version and payment/revision checks — 2026-12-05
 The following six TD-32C §17.2 row-local checks were present in the physical source but had not been carried into this index; they are now reconciled here (2026-12-13):
 
-- TD-32C L522: `CK_Suppliers_SuspensionReason_Required` — `SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL`.
-- TD-32C L523: `CK_Suppliers_ApprovalActorTimestamp_Paired` — `(ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)`.
-- TD-32C L524: `CK_Suppliers_SuspensionActorTimestamp_Paired` — `(SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL)`.
-- TD-32C L560: `CK_SupplierReturnTerms_Version_Positive` — `Version > 0`.
-- TD-32C L561: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative` — `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
-- TD-32C L562: `CK_SupplierReturnTerms_EffectivePeriod_Valid` — `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
+- TD-32C L523: `CK_Suppliers_SuspensionReason_Required` — `SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL`.
+- TD-32C L524: `CK_Suppliers_ApprovalActorTimestamp_Paired` — `(ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)`.
+- TD-32C L525: `CK_Suppliers_SuspensionActorTimestamp_Paired` — `(SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL)`.
+- TD-32C L561: `CK_SupplierReturnTerms_Version_Positive` — `Version > 0`.
+- TD-32C L562: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative` — `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
+- TD-32C L563: `CK_SupplierReturnTerms_EffectivePeriod_Valid` — `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
 
 
 TD-32C now declares these additional named row-local constraints. The source lines below are synchronized with the current TD-32C text; they remain design declarations, not deployed SQL evidence.
@@ -486,7 +486,7 @@ TD-32C now declares these additional named row-local constraints. The source lin
 - TD-32C L564: `CK_SupplierReturnTerms_AcceptedReasons_Json` — AcceptedReasons IS NULL OR ISJSON(AcceptedReasons, OBJECT) = 1.
 - TD-32C L196: `CK_PurchaseOrderRevisions_SnapshotPayload_Size` — DATALENGTH(SnapshotPayload) <= 1048576.
 - TD-32C L395: `CK_SupplierProductTerms_TermsPayload_Size` — TermsPayload IS NULL OR DATALENGTH(TermsPayload) <= 32768.
-- TD-32C L564: `CK_SupplierReturnTerms_AcceptedReasons_Size` — AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384.
+- TD-32C L565: `CK_SupplierReturnTerms_AcceptedReasons_Size` — AcceptedReasons IS NULL OR DATALENGTH(AcceptedReasons) <= 16384.
 
 
 ## 11. Inventory/Stock row-local quantity CHECK contracts — 2026-12-05

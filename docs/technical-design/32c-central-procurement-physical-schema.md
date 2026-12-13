@@ -466,7 +466,8 @@ This section makes the delete action explicit for every physical local FK relati
 | `procurement.SupplierReturns` | `SupplierReturnLines.SupplierReturnId`, `SupplierReturnEvents.SupplierReturnId`, `SupplierReturnSettlements.SupplierReturnId` | NO ACTION | Preserve return lines, physical handover events and compensation history. |
 | Central `procurement.PurchaseReceiptLines` projection | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve source receipt provenance in the Central batch projection. The Central receipt copy's matching composite alternate key and dependent filtered unique index `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine` are documented in TD-32C §18.6 and TD-32L §§3.1/10.5; uniqueness closure is recorded in TD-24 §14.32. |
 | Branch-local `procurement.PurchaseReceiptLines` | Composite `inventory.InventoryBatches(SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` FK | NO ACTION | Preserve the source receipt evidence for each created batch. |
-| Branch-local `inventory.InventoryBatches` | `procurement.SupplierReturnLines.InventoryBatchId` FK | NO ACTION | Preserve stock batch provenance and return traceability. |
+| Branch-local `inventory.InventoryBatches` | Composite FK from Branch `SupplierReturnLines(InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` to `InventoryBatches(InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` | NO ACTION | Prove exact batch, original receipt line and product/unit identity; the batch's own receipt-line FK proves local receipt provenance. See §20.2. |
+| Central `inventory.InventoryBatches` projection | Composite FK from Central `SupplierReturnLines(SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` to `InventoryBatches(SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)` | NO ACTION | Prove same Branch, exact source batch, receipt line and product/unit using the Central-local unique alternate key; no Branch database FK. See §§3.1/20.2 of TD-32L. |
 | `procurement.PurchaseReceipts` | `SupplierReturns.PurchaseReceiptId` (Branch source and Central synchronized copy) | NO ACTION | The return header must reference its original receipt in each database's local copy; this is two local FKs, never a cross-database FK. |
 
 ### 16.3 Branch-local and synchronized-copy rules
@@ -476,12 +477,12 @@ This section makes the delete action explicit for every physical local FK relati
 - `SupplierInvoiceLines.SupplierInvoiceId` references the local `SupplierInvoices` row. The invoice-to-lines FK is NO ACTION in Branch and in the Central synchronized copy.
 - `SupplierReturnLines.SupplierReturnId` and `SupplierReturnEvents.SupplierReturnId` reference the local `SupplierReturns` copy where the relationship is physically present. Their local FKs use NO ACTION.
 - `SupplierReturns.PurchaseReceiptId` references the local `PurchaseReceipts` header in both Branch and Central using a NO ACTION FK. The Branch value is the original Branch-generated receipt GUID; the Central FK targets only the synchronized Central receipt copy with the same GUID.
-- `SupplierReturnLines.PurchaseReceiptLineId` is retained as the original receipt-line GUID; do not treat it as a physical FK unless the final owning-module physical matrix explicitly defines that local constraint. The reference from Branch `SupplierReturnLines.InventoryBatchId` to `inventory.InventoryBatches` is Branch-local and uses NO ACTION. A Central inventory projection may be referenced only by a local FK if that projection is present in Central; it must never reference the Branch database.
+- `SupplierReturnLines.PurchaseReceiptLineId` is retained as the original receipt-line GUID and is enforced together with `InventoryBatchId`, `ProductId` and `ProductUnitId` through the local composite FK to `inventory.InventoryBatches` in each database. The batch itself has the separate local composite FK to its `PurchaseReceiptLines` copy; there is no direct `SupplierReturnLines.PurchaseReceiptLineId` FK to `PurchaseReceiptLines`. The Central copy additionally includes `SourceBranchId` and references only the Central batch projection. See §20.2; no cross-database FK is created.
 - Central receipt decisions retain the receipt GUID as a synchronized correlation unless a same-database FK is explicitly defined by the approved physical mapping. Do not infer a FK merely from a GUID column.
 
 ### 16.4 Non-FK GUIDs and unresolved actor references
 
-The following remain GUID correlations/actor data, not new FKs under this audit: Branch `PurchaseReceipts.PurchaseOrderId`, `PurchaseOrderLineId` and `ExceptionalApprovalId`; Branch/source branch and employee identifiers unless an approved local employee projection FK is explicitly defined; Central decision actor IDs unless separately enumerated by the approved Identity actor-FK contract; supplier/branch/product references in synchronized records where the target is in the other database; and all source IDs used only for synchronization. Do not add FKs to `auth.Users`, `org.Employees`, `org.Branches` or other modules based only on a column name or actor semantics. Any future actor FK must be added to the owning module's approved physical relationship matrix first.
+The following remain GUID correlations/actor data, not new FKs under this audit: Branch `PurchaseReceipts.PurchaseOrderId`, `PurchaseOrderLineId` and `ExceptionalApprovalId`; Branch/source branch and employee identifiers unless an approved local employee projection FK is explicitly defined; Central decision actor IDs unless separately enumerated by the approved Identity actor-FK contract; supplier/branch/product references in synchronized records where the target is in the other database (except the explicitly local `SupplierReturnLines` Product/ProductUnit and batch-provenance FKs in §20.2); and all source IDs used only for synchronization. Do not add FKs to `auth.Users`, `org.Employees`, `org.Branches` or other modules based only on a column name or actor semantics. Any future actor FK must be added to the owning module's approved physical relationship matrix first.
 
 ### 16.5 Audit boundary
 
@@ -490,7 +491,7 @@ The matrix above covers the Procurement FKs that are explicitly defined by TD-17
 
 ## 17. Supplier master and return-terms physical mappings — 2026-12-04
 
-This section closes the Supplier master/terms mapping batch identified in TD-24 §14.39. TD-17 §§3.1 and 3.4 remain the logical source; TD-32C §2 remains authoritative for the owner-approved supplier lifecycle and return-term decisions. These are physical design contracts only, not DDL or implementation authorization.
+This section closes the Supplier master/terms mapping batch identified in TD-24 §14.39A. TD-17 §§3.1 and 3.4 remain the logical source; TD-32C §2 remains authoritative for the owner-approved supplier lifecycle and return-term decisions. These are physical design contracts only, not DDL or implementation authorization.
 
 ### 17.1 `procurement.Suppliers` — Central authority
 
@@ -572,14 +573,14 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 
 ### 17.3 Supplier batch closure and implementation boundary
 
-The two mappings above close only the first Procurement mapping batch in TD-24 §14.39. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
+The two mappings above close only the first Procurement mapping batch in TD-24 §14.39A. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
 
 This closure does not approve or implement the remaining Procurement batches, the full 226-table Central/Branch package, EF Core mappings, DbContext, DDL, migrations or deployment. Final whole-package parity review and explicit owner sign-off remain mandatory.
 
 
 ## 18. Purchase requests, orders and receiving physical mappings — 2026-12-04
 
-This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.1–6.3 remain the logical source; TD-32C §§3–4 remain authoritative for request, PO, exceptional receipt and excess-approval workflow. These mappings define physical shapes and local integrity only. They do not authorize EF Core, DbContexts, DDL, migrations or deployment.
+This section closes Procurement mapping batch 2 from TD-24 §14.39A. TD-17 §§4.1–6.3 remain the logical source; TD-32C §§3–4 remain authoritative for request, PO, exceptional receipt and excess-approval workflow. These mappings define physical shapes and local integrity only. They do not authorize EF Core, DbContexts, DDL, migrations or deployment.
 
 ### 18.1 `procurement.PurchaseRequests` — Branch authority; Central workflow copy
 
@@ -976,17 +977,17 @@ Branch keys and constraints:
 - PK PK_SupplierReturnLines; FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION.
 - Add alternate key AK_InventoryBatches_Batch_Receipt_Product_Unit to Branch inventory.InventoryBatches on (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId).
 - Composite FK FK_SupplierReturnLines_Batch_Receipt_Product_Unit from (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to that Branch InventoryBatches alternate key, ON DELETE NO ACTION. This proves the selected batch originated from the exact receipt line and that product/unit match; the existing InventoryBatches composite FK then proves that receipt line exists locally.
-- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Product/unit also uses the local (ProductId, ProductUnitId) catalogue alternate key.
+- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Add composite local FK `FK_BranchSupplierReturnLines_ProductUnit` from (ProductId, ProductUnitId) to the Branch ProductUnits alternate key.
 - CHECK CK_SupplierReturnLines_ReturnQuantity_Positive: ReturnQuantity > 0.
 - CHECK CK_SupplierReturnLines_UnitCostSnapshot_NonNegative: UnitCostSnapshot >= 0.
-- Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14.
-- Index (InventoryBatchId, SupplierReturnId) for active-return aggregation; index (SupplierReturnId, PurchaseReceiptLineId). No cross-database FK is created.
+- Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14. SQL Server 2025 positive/negative evidence for all four SupplierReturnLines row-local CHECKs in both Branch and Central, including enabled/trusted metadata, is recorded in `SupplierReturnRowLocalChecksContractTests`.
+- Index (InventoryBatchId, SupplierReturnId) for active-return aggregation; index (SupplierReturnId, PurchaseReceiptLineId). No cross-database FK is created. SQL Server 2025 positive/negative contract evidence for the Branch and Central composite provenance FKs, ProductUnit FKs, referenced key/index metadata and NO ACTION behavior is recorded in `CentralSupplierReturnBatchProvenanceFkTests`.
 
 Central projection keys and constraints:
 - Preserve source SupplierReturnLineId as the Central copy PK and InventoryBatchId as the source Branch batch GUID.
-- Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
+- Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId), backed by unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance` declared in TD-32L §3.1. SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
 - Composite FK FK_SupplierReturnLines_CentralBatch_Receipt_Product_Unit from (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to the Central InventoryBatches alternate key above, ON DELETE NO ACTION. This is Central-local and proves same Branch, exact source batch, original receipt line and product/unit. It does not reference Branch tables.
-- Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; local Product/ProductUnit FKs use the Central catalogue.
+- Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; add composite local FK `FK_CentralSupplierReturnLines_ProductUnit` from (ProductId, ProductUnitId) to the Central ProductUnits alternate key.
 - Apply the same positive quantity, non-negative cost and reason/detail CHECK definitions in Central. The Central copy is read-only for Branch-owned quantity and handover facts.
 
 ### 20.3 procurement.SupplierReturnEvents — Branch facts; Central synchronized history
@@ -1026,7 +1027,7 @@ Central projection keys and constraints:
 - CHECK CK_SupplierReturnSettlements_SettlementStatus_Code: SettlementStatus IN (1,2,3).
 - CHECK CK_SupplierReturnSettlements_SettlementAmount_ByMethod: ((CompensationMethod IN (1,3) AND SettlementAmount IS NOT NULL AND SettlementAmount > 0) OR (CompensationMethod = 2 AND SettlementAmount IS NULL) OR (CompensationMethod = 4 AND (SettlementAmount IS NULL OR SettlementAmount > 0))).
 - CHECK CK_SupplierReturnSettlements_Confirmed_RequiresEvidence: (SettlementStatus <> 2 OR (NULLIF(LTRIM(RTRIM(SupplierReference)), N'') IS NOT NULL AND SettledAtUtc IS NOT NULL AND ConfirmedByUserId IS NOT NULL)).
-- Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope.
+- Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope. SQL Server 2025 positive/negative evidence for all four named Settlement CHECKs, including enabled/trusted metadata, is recorded in `SupplierReturnRowLocalChecksContractTests`.
 - Confirming a settlement and transitioning the parent return to Settled are one Central transaction. Application validation rejects whitespace-only SupplierReference values including non-ASCII whitespace; preserve accepted text exactly.
 
 ### 20.5 Transaction, concurrency and lifecycle contract
