@@ -16,7 +16,7 @@ public sealed class ProcurementNumericCodeCheckContractTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcurementNumericCodes");
         Assert.StartsWith("17.", database.ProductVersion);
-        await database.ExecuteAsync("CREATE SCHEMA procurement;");
+        await database.ExecuteAsync("CREATE SCHEMA procurement_Branch; CREATE SCHEMA procurement_Central;");
 
         var cases = new[]
         {
@@ -44,32 +44,33 @@ public sealed class ProcurementNumericCodeCheckContractTests
             new CheckCase("SupplierReturnSettlements", "SettlementStatus", "CK_SupplierReturnSettlements_SettlementStatus_Code", new[] { 1, 2, 3 }, "Central")
         };
 
-        var created = new List<(string TableName, CheckCase Check)>();
+        var created = new List<(string schemaName, string tableName, CheckCase check)>();
         var ordinal = 0;
         foreach (var check in cases)
         {
             foreach (var owner in check.Owners)
             {
+                var schemaName = $"procurement_{owner}";
                 var tableName = $"{owner}_{check.TableName}_{ordinal++}";
                 var allowedCodes = string.Join(", ", check.AllowedCodes);
                 await database.ExecuteAsync($"""
-                    CREATE TABLE procurement.[{tableName}]
+                    CREATE TABLE [{schemaName}].[{tableName}]
                     (
                         Id uniqueidentifier NOT NULL CONSTRAINT [PK_{tableName}] PRIMARY KEY,
                         [{check.ColumnName}] tinyint NOT NULL,
                         CONSTRAINT [{check.ConstraintName}] CHECK ([{check.ColumnName}] IN ({allowedCodes}))
                     );
                     """);
-                created.Add((tableName, check));
+                created.Add((schemaName, tableName, check));
             }
         }
 
         foreach (var item in created)
         {
-            foreach (var allowedCode in item.Check.AllowedCodes)
+            foreach (var allowedCode in item.check.AllowedCodes)
             {
                 await database.ExecuteAsync($"""
-                    INSERT INTO procurement.[{item.TableName}] (Id, [{item.Check.ColumnName}])
+                    INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.Check.ColumnName}])
                     VALUES ('{Guid.NewGuid()}', {allowedCode});
                     """);
             }
