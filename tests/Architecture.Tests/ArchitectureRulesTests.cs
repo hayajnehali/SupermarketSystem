@@ -1288,6 +1288,89 @@ public sealed class ArchitectureRulesTests
         }
     }
 
+
+    [Fact]
+    public void Product_catalog_and_procurement_check_sources_must_match_TD36_and_TD37_registries()
+    {
+        static Dictionary<string, string> ReadProductCatalogRows(string heading)
+        {
+            var lines = File.ReadAllLines(FullPath("docs/technical-design/32b-central-product-catalog-physical-schema.md"));
+            var start = Array.FindIndex(lines, line => line.StartsWith(heading, StringComparison.Ordinal));
+            Assert.True(start >= 0, $"Missing Product Catalog CHECK section {heading}.");
+            var rows = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            for (var index = start + 1; index < lines.Length && !lines[index].StartsWith("### ", StringComparison.Ordinal)
+                && !lines[index].StartsWith("## ", StringComparison.Ordinal); index++)
+            {
+                if (!lines[index].StartsWith("|", StringComparison.Ordinal))
+                    continue;
+
+                var cells = lines[index].Split('|').Select(cell => cell.Trim()).ToArray();
+                if (heading == "### 16.1 Row-local CHECK constraints")
+                {
+                    if (cells.Length < 4 || !cells[2].StartsWith("`CK_", StringComparison.Ordinal))
+                        continue;
+
+                    rows.Add(cells[2].Trim('`'), cells[3].Trim('`'));
+                }
+                else
+                {
+                    if (cells.Length < 4 || !cells[2].StartsWith("`CK_", StringComparison.Ordinal))
+                        continue;
+
+                    var columns = Regex.Matches(cells[3], @"`(?<column>[A-Za-z0-9_]+)`")
+                        .Select(match => match.Groups["column"].Value)
+                        .ToArray();
+                    Assert.Equal(2, columns.Length);
+                    var (arabic, english) = (columns[0], columns[1]);
+                    rows.Add(cells[2].Trim('`'),
+                        $"({arabic} IS NULL AND {english} IS NULL) OR ({arabic} IS NOT NULL AND {english} IS NOT NULL)");
+                }
+            }
+
+            return rows;
+        }
+
+        var productCatalog = ReadProductCatalogRows("### 16.1 Row-local CHECK constraints")
+            .Concat(ReadProductCatalogRows("### 16.2 Localized-pair CHECK constraints"))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        Assert.Equal(17, productCatalog.Count);
+
+        var sourceIndex = File.ReadAllText(FullPath("docs/technical-design/36-physical-check-constraint-source-index.md"));
+        var manifestRows = File.ReadAllLines(FullPath("docs/technical-design/37-physical-check-source-manifest.csv"))
+            .Skip(1)
+            .Select(ParseCsvRow)
+            .Where(fields => fields.Length >= 7)
+            .GroupBy(fields => fields[3], StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Select(fields => fields[6]).ToArray(), StringComparer.Ordinal);
+
+        foreach (var pair in productCatalog)
+        {
+            Assert.Contains(pair.Key, sourceIndex, StringComparison.Ordinal);
+            Assert.Contains(pair.Value, sourceIndex, StringComparison.Ordinal);
+            Assert.True(manifestRows.TryGetValue(pair.Key, out var statements), $"TD-37 is missing {pair.Key}.");
+            Assert.Contains(statements!, statement => statement.Contains(pair.Value, StringComparison.Ordinal));
+        }
+
+        foreach (var sourcePath in new[]
+        {
+            "docs/technical-design/32b-central-product-catalog-physical-schema.md",
+            "docs/technical-design/32c-central-procurement-physical-schema.md"
+        })
+        {
+            var source = File.ReadAllText(FullPath(sourcePath));
+            var sourceNames = Regex.Matches(source, @"CK_[A-Za-z0-9_]+")
+                .Select(match => match.Value)
+                .Distinct(StringComparer.Ordinal);
+
+            foreach (var name in sourceNames)
+            {
+                Assert.Contains(name, sourceIndex, StringComparison.Ordinal);
+                Assert.True(manifestRows.ContainsKey(name), $"TD-37 is missing source CHECK {name} from {sourcePath}.");
+            }
+        }
+    }
+
     private static string[] ParseCsvRow(string line)
     {
         var fields = new List<string>();
