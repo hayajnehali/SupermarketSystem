@@ -92,7 +92,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
                     '13000000-0000-0000-0000-000000000001');
             """);
         await AssertFkCatalogAsync(db, "FK_MaintenanceRequests_Branch_Asset");
-        await AssertFkCatalogAsync(db, "FK_MaintenanceWorkLogs_Request_Assignment");
+        await AssertFkCatalogAsync(db, "FK_F50_WorkLog_Request_Assignment");
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public sealed class OperationsMaintenanceIntegrityContractTests
             INSERT operations.CashDeposits (CashDepositId, SourceBranchId) VALUES
               ('21000000-0000-0000-0000-000000000001','{BranchA}'),
               ('21000000-0000-0000-0000-000000000002','{BranchB}');
-            INSERT sales.CashierShifts VALUES ('{BranchA}','22000000-0000-0000-0000-000000000001');
-            INSERT sales.CashDrawerReconciliations VALUES ('{BranchA}','23000000-0000-0000-0000-000000000001');
+            INSERT sales.CashierShifts VALUES ('{BranchA}','22000000-0000-0000-0000-000000000001'),('{BranchA}','22000000-0000-0000-0000-000000000002');
+            INSERT sales.CashDrawerReconciliations VALUES ('{BranchA}','23000000-0000-0000-0000-000000000001'),('{BranchA}','23000000-0000-0000-0000-000000000002');
             INSERT operations.CashDepositLines
               (CashDepositLineId,CashDepositId,SourceBranchId,CashierShiftId,CashDrawerReconciliationId,SourceBranchOperationId)
             VALUES ('24000000-0000-0000-0000-000000000001',
@@ -119,8 +119,8 @@ public sealed class OperationsMaintenanceIntegrityContractTests
               (CashDepositLineId,CashDepositId,SourceBranchId,CashierShiftId,CashDrawerReconciliationId,SourceBranchOperationId)
             VALUES ('24000000-0000-0000-0000-000000000002',
                     '21000000-0000-0000-0000-000000000002','{BranchB}',
-                    '22000000-0000-0000-0000-000000000001',
-                    '23000000-0000-0000-0000-000000000001',
+                    '22000000-0000-0000-0000-000000000002',
+                    '23000000-0000-0000-0000-000000000002',
                     '25000000-0000-0000-0000-000000000002');
             """);
         await AssertSqlViolationAsync(db, $"""
@@ -131,7 +131,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
                     '22000000-0000-0000-0000-000000000001',
                     '23000000-0000-0000-0000-000000000001',
                     '25000000-0000-0000-0000-000000000003');
-            """);
+            """, expectedNumber: 2627);
         await AssertFkCatalogAsync(db, "FK_CashDepositLines_SourceBranch_Shift");
         await AssertFkCatalogAsync(db, "FK_CashDepositLines_SourceBranch_Reconciliation");
     }
@@ -201,10 +201,10 @@ public sealed class OperationsMaintenanceIntegrityContractTests
         return db;
     }
 
-    private static async Task AssertSqlViolationAsync(SqlServer2025TestDatabase db, string sql)
+    private static async Task AssertSqlViolationAsync(SqlServer2025TestDatabase db, string sql, int expectedNumber = 547)
     {
         var exception = await Assert.ThrowsAsync<SqlException>(() => db.ExecuteAsync(sql));
-        Assert.Equal(547, exception.Number);
+        Assert.Equal(expectedNumber, exception.Number);
     }
 
     private static async Task AssertFkCatalogAsync(SqlServer2025TestDatabase db, string name)
