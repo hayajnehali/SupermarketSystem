@@ -102,7 +102,7 @@ TD-26 §2 defines stable CHECK naming, and §7 requires row-local CHECKs where p
 
 The payload byte-limit constraints are separately named under F-43-02. The Draft-only nullable current-revision rule remains distinct from the positive revision-number rule.
 
-**Disposition — design reconciled (2026-12-05). Partial SQL Server 2025 evidence recorded:** `ProcurementRowLocalCheckContractTests` verifies five contracts (supplier payment amount, supplier payment allocation amount, nullable/current PO revision pointer, positive revision number and SnapshotPayload JSON) with positive/negative behavior and enabled/trusted metadata. The remaining Procurement row-local and code CHECK inventory in TD-32C/TD-36 is not covered by this test and remains open.
+**Disposition — design reconciled (2026-12-05; evidence extended by PR #315 on 2026-12-13). Partial SQL Server 2025 evidence recorded:** `ProcurementRowLocalCheckContractTests` now verifies eleven contracts: the original five (supplier payment amount, supplier payment allocation amount, nullable/current PO revision pointer, positive revision number and SnapshotPayload JSON) plus three Supplier suspension/actor-timestamp predicates and three SupplierReturnTerms version/window/effective-period predicates. All eleven have positive/negative execution cases and enabled/trusted catalog verification. The broader Procurement CHECK/code inventory, other FK/index and transaction/concurrency behavior is not fully covered; F-43-03 remains partial.
 
 ## 5. Additional evidence gates
 
@@ -118,7 +118,7 @@ The payload byte-limit constraints are separately named under F-43-02. The Draft
 - Central/Branch authority and synchronization boundaries: **documented at source level; runtime proof pending**.
 - F-43-01: **SQL Server 2025 local FK contract evidence recorded** in `ProcurementSupplierReturnReceiptFkTests` (Branch + Central, positive/negative parent behavior, NO ACTION and enabled/trusted metadata).
 - F-43-02: **SQL Server 2025 payload contract evidence recorded** in `ProcurementPayloadContractTests`; Application schema-version/property validation remains open.
-- F-43-03: **partial SQL Server 2025 CHECK evidence recorded** in `ProcurementRowLocalCheckContractTests`; full Procurement CHECK/code registry parity and additional FK/index/transaction coverage remain open.
+- F-43-03: **partial SQL Server 2025 CHECK evidence recorded** in `ProcurementRowLocalCheckContractTests` (11 positive/negative CHECK contracts, all enabled/trusted); the complete Procurement CHECK/code inventory and additional FK/index/transaction coverage remain open. PR #315 also adds source-to-registry coverage for all named CHECK references found across TD-32A..TD-32M.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Inventory, stocktaking, transfers and disposal using TD-13 §3.4, TD-14 §5, TD-18 and TD-32L. Findings must be recorded before any physical mapping is changed.
