@@ -63,6 +63,10 @@ TD-32L appended its Central FK delete-behavior, supplier-return provenance and r
 
 TD-32B, TD-32G and TD-32I now state the already-recorded isolated SQL Server 2025 contract evidence for F-42-02 (PR #313), F-46-03 (PR #305), and F-48-04/F-48-05/F-49-05 (PR #295), rather than incorrectly saying those contracts are still untested. TD-32J now records F-50-04 actor-FK evidence from PR #311 and distinguishes it from the still-untested Branch MaintenanceWorkLogs projection/runtime behavior. All of this remains isolated contract DDL, not production migration proof.
 
+### 2.6 Central InventoryBatches supplier provenance alternate key
+
+TD-32L §20 used a five-column `InventoryBatches` alternate key for the `SupplierReturnLines` composite FK, but §3.1's authoritative alternate-key and index lists omitted it. The key is now declared in §3.1 with named unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance`; TD-44 and the 228-row source matrix now point to §§19–20.
+
 ## 3. Security and runtime disposition
 
 These items remain explicitly open and are not represented as completed by this documentation pass:
