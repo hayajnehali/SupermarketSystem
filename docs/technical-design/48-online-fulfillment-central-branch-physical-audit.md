@@ -110,6 +110,8 @@ TD-32I §2.4 requires exactly one Picking task and one terminal Delivery/Pickup 
 
 **Disposition — design reconciled (2026-12-09):** the owner approved the atomic task-creation transaction contract: when a paid order is accepted for fulfillment, one Central transaction creates exactly the two required task rows — one `Picking` task and one terminal `Delivery` or `Pickup` task matching `Orders.FulfillmentType` — both scoped to the order's single assigned Branch. Negative tests cover a missing Picking task, a missing terminal task, duplicate tasks and a terminal task type that mismatches `FulfillmentType`; `UNIQUE (OrderId, TaskType)` and the one-active-delivery-assignment semantics are preserved. Required-task existence and type matching are not expressible as row-local CHECKs (a row cannot inspect sibling rows) and remain an Application/transaction invariant recorded in TD-32I §2.4 and TD-14 §8. No column, table or index is added; SQL Server 2025 evidence remains pending.
 
+**Owner classification recorded (2026-12-13):** the remaining F-48-03 proof of atomic creation of exactly one Picking task and one matching Delivery/Pickup task is an Application/transaction implementation gate. It does not block physical-schema review solely because it requires runtime evidence; it remains mandatory and the finding stays open until tested.
+
 ### F-48-04 — Several row-local Online/Fulfillment CHECK predicates lack stable names
 
 **Severity:** Medium — physical constraint/source-manifest traceability gap.
