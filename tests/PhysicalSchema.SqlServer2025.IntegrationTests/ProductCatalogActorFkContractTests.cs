@@ -89,6 +89,12 @@ public sealed class ProductCatalogActorFkContractTests
             VALUES ('a4310000-0000-0000-0000-000000000001','{UnknownUserId}','{UnknownUserId}');
             INSERT catalog.Products(ProductId,CreatedByUserId,UpdatedByUserId,DeactivatedByUserId)
             VALUES ('a4320000-0000-0000-0000-000000000001','{UnknownUserId}','{UnknownUserId}','{UnknownUserId}');
+            INSERT catalog.ProductBranchAvailability(ProductBranchAvailabilityId,UpdatedByUserId)
+            VALUES ('a4330000-0000-0000-0000-000000000001','{UnknownUserId}');
+            INSERT catalog.ProductBarcodes(ProductBarcodeId,CreatedByUserId)
+            VALUES ('a4340000-0000-0000-0000-000000000001','{UnknownUserId}');
+            INSERT catalog.ProductMedia(ProductMediaId,CreatedByUserId)
+            VALUES ('a4350000-0000-0000-0000-000000000001','{UnknownUserId}');
             """);
 
         var rows = await branch.QueryAsync("""
@@ -159,5 +165,11 @@ public sealed class ProductCatalogActorFkContractTests
         CREATE TABLE catalog.Products(
           ProductId uniqueidentifier NOT NULL PRIMARY KEY,
           CreatedByUserId uniqueidentifier NULL, UpdatedByUserId uniqueidentifier NULL, DeactivatedByUserId uniqueidentifier NULL);
+        CREATE TABLE catalog.ProductBranchAvailability(
+          ProductBranchAvailabilityId uniqueidentifier NOT NULL PRIMARY KEY, UpdatedByUserId uniqueidentifier NULL);
+        CREATE TABLE catalog.ProductBarcodes(
+          ProductBarcodeId uniqueidentifier NOT NULL PRIMARY KEY, CreatedByUserId uniqueidentifier NULL);
+        CREATE TABLE catalog.ProductMedia(
+          ProductMediaId uniqueidentifier NOT NULL PRIMARY KEY, CreatedByUserId uniqueidentifier NULL);
         """;
 }
