@@ -157,7 +157,7 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
         Assert.True(Convert.ToBoolean(row["IsUnique"]));
         Assert.True(Convert.ToBoolean(row["HasFilter"]));
         Assert.False(Convert.ToBoolean(row["IsDisabled"]));
-        Assert.Contains("IS NOT NULL", Convert.ToString(row["FilterDefinition"]), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("IS NOT NULL", Convert.ToString(row["FilterDefinition"]) ?? string.Empty);
     }
 
     private static async Task AssertRowVersionCatalogAsync(SqlServer2025TestDatabase db)
