@@ -12,7 +12,6 @@ namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 public sealed class BranchMaintenanceWorkLogProjectionContractTests
 {
     private static readonly Guid RequestId = Guid.Parse("a6100000-0000-0000-0000-000000000001");
-    private static readonly Guid MissingRequestId = Guid.Parse("a6100000-0000-0000-0000-000000000099");
     private static readonly Guid EmployeeId = Guid.Parse("a6200000-0000-0000-0000-000000000001");
     private static readonly Guid OperationId = Guid.Parse("a6300000-0000-0000-0000-000000000001");
 
