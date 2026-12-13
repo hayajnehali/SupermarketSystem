@@ -1192,9 +1192,9 @@ public sealed class ArchitectureRulesTests
             "docs/technical-design/24-comprehensive-database-schema-consistency-review.md"));
 
         Assert.Contains("## 14.43 Procurement gap-ledger closure", review);
-        Assert.Contains("§14.30 / §14.31 — supplier-return source lineage", review);
-        Assert.Contains("§14.37 — row-local and aggregate supplier-return enforcement", review);
-        Assert.Contains("§14.38 / §14.39 — Procurement physical table-shape inventory", review);
+        Assert.Contains("§14.30A / §14.31A — supplier-return source lineage", review);
+        Assert.Contains("§14.37A — row-local and aggregate supplier-return enforcement", review);
+        Assert.Contains("§14.38A / §14.39A — Procurement physical table-shape inventory", review);
         Assert.Contains("No Procurement table-shape mapping remains open", review);
         Assert.Contains("does not certify the global 228-table audit", review);
         Assert.Contains("No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized", review);
