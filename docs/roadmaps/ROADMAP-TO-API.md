@@ -78,12 +78,13 @@
 **حدود الاعتماد:** هذه المرحلة تثبت نجاح اختبارات عقود SQL Server 2025 المعزولة والاختبارات المعمارية/الوحدوية الحالية. لا تثبت نشر DDL إنتاجي أو تطابق EF Core/Migrations؛ لا توجد Migrations بعد. تتم مطابقة DDL الإنتاجي بعد بناء Configurations/Migrations في المرحلتين 9 و10، ولا تمنح هذه المرحلة اعتماد المخطط الفيزيائي النهائي.
 
 ### المرحلة 7 — اعتماد المخطط الفيزيائي لـ Central وBranch
-<badge>قيد التنفيذ — مراجعة الجاهزية الأولية 2026-12-13</badge>
+<badge>قيد التنفيذ — مراجعة وتسوية المخططين، اعتماد المالك لم يصدر</badge>
 - بدأ فحص حزمة TD-32A..TD-32M وسجلي TD-13/TD-14 وTD-52 بعد إغلاق المرحلة السادسة.
 - تأكدت مراجعة الجرد من وجود 226 مواصفة جدول فيزيائية ضمن 227 مدخل جرد؛ `operations.PayrollTrackingRecords` عنصر مؤجل بلا تعريف فيزيائي، وليس جدولاً ناقصاً. `payments.RefundAttempts` مستبعد من الإصدار الأول ولا يُضاف دون قرار جديد.
-- أُنشئ تقرير مراجعة الجاهزية الأولية في `docs/technical-design/reviews/2026-12-13-phase-7-central-branch-physical-schema-readiness-review.md`.
+- أُنشئ تقرير مراجعة الجاهزية الأولية، ثم استُكمل بتقرير التسوية الموحد `docs/technical-design/reviews/2026-12-13-phase-7-consolidated-reconciliation.md` ومصفوفة المصدر التفصيلية `docs/technical-design/reviews/2026-12-13-phase-7-td13-table-source-crosswalk-matrix.md`.
 - أُضيفت مراجعة تسوية موحدة في `docs/technical-design/reviews/2026-12-13-phase-7-consolidated-reconciliation.md`: حُددت 228 خانة مسماة في TD-13 (227 مدخلاً فعلياً للجرد + مقترح RefundAttempts مستبعد؛ وتشمل الـ227 عدد 226 جدولاً فيزيائياً وعنصر Payroll مؤجلاً)، وصُححت مخالفة RESTRICT/NO ACTION، واكتمل توثيق إسقاط تأكيد MaintenanceWorkLogs في Branch ومصفوفة علاقته في TD-14، وصُححت إحالات أقسام TD-32L/TD-32M، وتسوت ملاحظة العدد القديمة في TD-46 مع الجرد الحالي وTD-52.
 - صُنفت بوابة Offline credential verifier وبوابات TD-52 التشغيلية كأدلة أمن/تنفيذ لاحقة دون إغلاقها أو اختراع DDL لها. لا يزال الاعتماد النهائي المنفصل لـ Central وBranch مطلوباً.
+- PR #318 أضاف تصحيحات تسوية للمفاتيح المركبة ومصدر دفعات المخزون، إسقاط تأكيد الصيانة، مراجع TD-24/TD-36/TD-37، واختبارات SQL Server 2025 إضافية. نجحت CI على SQL Server 2025 **102/102**، Architecture **41/41**، وبقية اختبارات .NET **248/248**، وفحص تراخيص NuGet؛ الإجمالي **391/391**. تفاصيل الأدلة في `docs/evidence/phase-7-supplier-return-maintenance-contract-evidence-2026-12-13.md`.
 - عولج تعارض ترتيب الاختبارات في TD-32K: اختبار EF Core لـ `LocalizedString` مؤجل للمرحلة 9 بعد اعتماد المخطط، بينما تظل اختبارات Domain وSQL Server المباشرة ضمن بوابة التصميم.
 - المراجعة الأولية كشفت أن الحزمة لا تزال غير جاهزة لاعتماد شامل: TD-32L موسوم Draft، وTD-32I/TD-32J/TD-32K ما زالت بصيغ Implementation baseline / final cross-schema reconciliation pending، كما أن بوابة أمن Offline في TD-32D وتصميم credential verifier لم تُغلق.
 - لم يصدر اعتماد نهائي لـ Central أو Branch، ولم يُسمح ببدء EF Core أو Migrations. يلزم إكمال المراجعة صفاً بصف لكل جدول وعلاقة وفهرس وقيد ودقة وrowversion وحدود projection، ثم توثيق أي تصحيح وإصدار اعتمادين منفصلين.
