@@ -26,6 +26,9 @@ The eleven audit batches cover every TD-13 inventory entry. The POS batch discov
 
 **Reconciled counts:**
 - **227/227 inventory entries** have a source disposition.
+
+### Phase 4 audit completion record (2026-12-13)
+The TD-41 through TD-51 audit batches have completed their inventory/source reconciliation and finding-disposition pass. All 227 inventory entries are crosswalked to authoritative sources, all 226 detailed physical table specifications are accounted for, and all 49 non-guardrail findings have a recorded design disposition; F-50-05 remains the explicitly documented first-release guardrail. The batch reports preserve the distinction between schema-shape decisions, SQL Server 2025 contract evidence, and non-DDL Application/transaction/runtime gates. This closes roadmap Phase 4 (audit and disposition documentation) only. It does not close any TD-52 finding, complete the SQL Server 2025 evidence gate, or grant Central/Branch physical-schema approval. The Phase 5 finding-closure ledger and Phase 6 comprehensive SQL Server 2025 verification remain mandatory.
 - **226** have detailed table specifications.
 - **1** entry, `operations.PayrollTrackingRecords`, remains an explicitly deferred placeholder with no approved columns or physical table mapping.
 - `payments.RefundAttempts` has a proposal specification but is explicitly excluded from first-release physical implementation.
