@@ -3,7 +3,7 @@
 **Baseline:** TD-13 at master during Phase 7 review (2026-12-13).
 **Purpose:** Exact inventory-to-source navigation matrix. This is not a field-level approval or a claim that every physical property has passed final sign-off.
 
-**Counts:** 228 unique TD-13 rows; 226 in-scope physical tables; one deferred non-physical PayrollTrackingRecords placeholder; one first-release-excluded RefundAttempts proposal. Audit batch crosswalks TD-41–TD-51 cover all 228 rows exactly once.
+**Counts:** 228 unique named TD-13 rows = 227 active inventory entries + one excluded `payments.RefundAttempts` proposal. The 227 active entries comprise 226 in-scope physical tables + one deferred non-physical `operations.PayrollTrackingRecords` placeholder. Audit batch crosswalks TD-41–TD-51 cover all 228 named rows exactly once, including the excluded proposal.
 
 | TD-13 table | Recorded placement / authority | Logical source | Physical mapping | Audit batch | Disposition |
 |---|---|---|---|---|---|
