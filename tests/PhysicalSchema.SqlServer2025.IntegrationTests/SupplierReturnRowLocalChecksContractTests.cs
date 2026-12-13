@@ -208,6 +208,8 @@ public sealed class SupplierReturnRowLocalChecksContractTests
             WHERE name IN
               ('CK_SupplierReturnLines_ReturnQuantity_Positive',
                'CK_SupplierReturnLines_UnitCostSnapshot_NonNegative',
+               'CK_SupplierReturnLines_ReturnReason_Code',
+               'CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther',
                'CK_SupplierReturnSettlements_CompensationMethod_Code',
                'CK_SupplierReturnSettlements_SettlementStatus_Code',
                'CK_SupplierReturnSettlements_SettlementAmount_ByMethod',
