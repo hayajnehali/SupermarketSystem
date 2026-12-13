@@ -780,7 +780,7 @@ A focused format scan of TD-32C §16.2 found one literal backslash-n sequence be
 
 This is a documentation formatting correction only. It does not create EF Core mappings, DbContexts, DDL, migrations or deployed SQL constraints. The Procurement row-by-row review and final whole-package Central/Branch reconciliation remain open.
 
-## 14.30 Supplier return line references to Central inventory projections — unresolved physical boundary — 2026-12-03
+## 14.30 Supplier return line references to Central inventory projections — historical finding, closed by TD-32C §20.2 — 2026-12-03
 
 A targeted comparison of TD-17 §8.1, TD-32C §§16.2–16.4 and TD-32L §3.1 identified an unresolved physical-reference boundary for the Central synchronized copy of `procurement.SupplierReturnLines`:
 
@@ -789,11 +789,9 @@ A targeted comparison of TD-17 §8.1, TD-32C §§16.2–16.4 and TD-32L §3.1 id
 - TD-32C §16.2 explicitly lists the Branch-local FK from `inventory.InventoryBatches` to `SupplierReturnLines.InventoryBatchId`, but does not define the corresponding Central-local FK or its exact key tuple. TD-32C §§16.3–16.4 leave Central projection references conditional and do not resolve whether the Central return-line copy uses a GUID correlation only or a local FK to the Central inventory projection.
 - The corresponding Central-local ProductId/ProductUnitId FK policy for synchronized SupplierReturnLines is also not explicitly enumerated in TD-32C §16.2, although the Central catalogue exists.
 
-This is recorded as an open design-reconciliation item, not resolved by inference. Before final package sign-off, the owner must decide whether the Central synchronized return line will (a) retain Branch InventoryBatchId/ProductId/ProductUnitId solely as source GUID correlations, or (b) carry/use a Central projection key or a same-database composite source-identity tuple with explicit local FKs. If option (b) is selected, the exact tuple, uniqueness support, same-Branch/product/unit guarantees and delete action must be added consistently to TD-17, TD-14, TD-32C and the TD-32L projection contract. The Branch-authoritative local batch FK remains as already specified.
+**Closure update 2026-12-13:** This historical finding was resolved by the owner-approved TD-32C §20.2 mapping and TD-32L §§3.1/20. The Central synchronized return line now uses the Central-local composite FK `(SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` to the Central `InventoryBatches` source-identity key `(SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId)`, backed by the named unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance`. This is a Central-local FK only; no Branch database FK is introduced. The Branch source retains its own local tuple. The global 226-table field-level package review remains a separate Phase 7 gate.
 
-No schema shape was changed and no FK was invented. This unresolved boundary remains part of the whole-package reconciliation gate; no EF Core mapping, DbContext, DDL or migration is authorized.
-
-## 14.31 Supplier return line batch/product/unit consistency — unresolved FK tuple — 2026-12-03
+## 14.31 Supplier return line batch/product/unit consistency — historical finding, closed by TD-32C §20.2 — 2026-12-03
 
 The same TD-17 §8.1 / TD-18 §4.1 / TD-32C §16 comparison found a second unresolved integrity detail for `procurement.SupplierReturnLines`:
 
@@ -802,9 +800,7 @@ The same TD-17 §8.1 / TD-18 §4.1 / TD-32C §16 comparison found a second unres
 - TD-32C §16.2 does not enumerate local Product/ProductUnit FKs from Branch `SupplierReturnLines` to the Branch catalogue projections, nor the corresponding Central-local Product/ProductUnit relationships for the synchronized copy.
 - The Central batch projection in TD-32L uses a generated `CentralInventoryBatchId` and preserves the Branch batch GUID in `SourceRecordId`; a Central FK therefore needs an explicit same-Branch/source-identity or Central-projection key tuple. It cannot simply reuse the Branch `InventoryBatchId` as the Central PK.
 
-The approved physical package must decide and document the complete tuple strategy: whether Branch return lines enforce `(InventoryBatchId, ProductId, ProductUnitId)` against an added alternate key on Branch InventoryBatches; whether Product/ProductUnit local FKs are also required; and whether the Central synchronized copy references the Central batch projection through a same-Branch source identity or Central-generated projection key, or retains GUID correlations with explicit Application validation. The chosen rule must prevent a return line from claiming a different product/unit than its source batch, preserve Branch/Central ownership boundaries, and be reflected consistently in TD-17, TD-14, TD-18, TD-32C and TD-32L.
-
-This is an unresolved physical-design decision, not an approved schema change. No FK, alternate key, or Application-only substitute has been invented. Resolve it before final package sign-off; no EF Core mapping, DbContext, DDL or migration is authorized.
+**Closure update 2026-12-13:** The exact tuple strategy is now defined in TD-32C §20.2 and aligned with TD-17 §8.1, TD-14, TD-32E and TD-32L §§3.1/20. Branch `SupplierReturnLines` uses the local composite FK `(InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId)` to the Branch `InventoryBatches` alternate key; Central uses the corresponding five-column tuple including `SourceBranchId` against the Central projection. Product/ProductUnit local FKs are specified in each database. The batch separately references its local receipt-line copy, avoiding a direct duplicate receipt-line FK on SupplierReturnLines. Both copies use NO ACTION; no cross-database FK is created. The global 226-table field-level package review remains a separate Phase 7 gate.
 
 ## 14.32 Central InventoryBatch to Central PurchaseReceiptLine projection FK and one-to-zero-or-one uniqueness — reconciled — 2026-12-04
 
