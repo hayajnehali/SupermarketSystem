@@ -144,7 +144,7 @@ These are documentation and mapping reconciliations only. Branch SQL Server 2025
 
 
 
-## 12. Branch Inventory FK delete-behavior audit — 2026-12-03
+## Appendix A — Branch Inventory FK delete-behavior audit — 2026-12-03
 
 The following matrix records only Branch-local FKs explicitly defined by TD-18, TD-32E and TD-32M. Every enumerated relationship uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Branch databases do not reference Central tables through SQL FKs.
 
@@ -201,14 +201,14 @@ The following matrix records only Branch-local FKs explicitly defined by TD-18, 
 
 Branch catalogue projections are part of the approved Branch database inventory; ProductId/ProductUnitId references listed in this matrix are mandatory local FKs, not conditional relationships. All use NO ACTION. `StocktakeLocks.ProductId` is a local Product FK; StocktakeId and StocktakeScopeLineId remain Central correlation GUIDs. StockTransferReceiptLines carries ProductId/ProductUnitId and references the exact batch tuple; the reverse batch-to-receipt-line FK is intentionally not added because it would create a circular relationship with StockTransferReceiptLines.InventoryBatchId. SourceStockTransferLineId, Central order/reservation/command IDs, stocktake governance IDs, Central decisions and Branch context IDs are correlations unless a same-Branch authoritative target is explicitly listed above.
 
-### 12.1 Retention boundary
+### Appendix A.1 — Retention boundary
 
 Batches, balances, movement ledger rows, reservation allocations, quarantine/disposal evidence and transfer receipt evidence are not physically deleted through ordinary workflows. Corrections use compensating movements, state transitions or new execution records. NO ACTION protects referenced history; it does not replace stock quantity caps, concurrency predicates, stocktake locks or transactional atomicity.
 
 This closes only the documentation-level delete-action mapping for the explicitly enumerated Branch inventory FKs. It does not verify generated SQL, deployed constraints, EF Core mappings or SQL Server concurrency tests, and does not authorize DbContexts, DDL or migrations.
 
 
-## 13. Supplier-return provenance and stock reservation alignment
+## Appendix B — Supplier-return provenance and stock reservation alignment
 
 Branch inventory.InventoryBatches must expose alternate key (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId) so procurement.SupplierReturnLines can prove exact original batch/receipt/product/unit identity through a composite local FK. This is in addition to, not a replacement for, the existing batch-to-receipt-line composite FK.
 
@@ -217,7 +217,7 @@ Supplier-return requests reserve quantity against the batch. The active reservat
 This does not add a new inventory table or change stock ownership. It documents the shared Branch transaction boundary required by TD-17 §16 and TD-32C §20.
 
 
-## 14. Branch inventory row-local quantity CHECK contracts
+## Appendix C — Branch inventory row-local quantity CHECK contracts
 
 The following named constraints apply to Branch-owned rows. They are row-local SQL Server CHECKs; aggregate reservation/disposal limits, stock availability, cumulative execution and stocktake-lock overlap remain transaction/concurrency rules and are not represented as CHECKs.
 

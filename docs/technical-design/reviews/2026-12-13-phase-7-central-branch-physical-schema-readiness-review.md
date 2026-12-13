@@ -1,7 +1,7 @@
 # Phase 7 — Central/Branch Physical Schema Readiness Review
 
 **Review date:** 2026-12-13  
-**Repository baseline:** `master` at `86fd486e1aa09697b7b3aacb6cd2a1b8cd63d320`  
+**Repository baseline:** `master` at `d8b212c8c3f4b323d18c8b89773d6d2a46719acd`  
 **Scope:** Initial readiness review of TD-13, TD-14, TD-32, TD-32A..TD-32M, TD-52 and the Phase 7 approval gate.  
 **Disposition:** **NOT APPROVED — preliminary review only.** This report does not grant owner approval and does not authorize EF Core, DbContexts, DDL or migrations.
 
@@ -9,13 +9,15 @@
 
 The authoritative inventory and closure ledger currently record:
 
-- 227/227 inventory entries crosswalked to source documentation.
-- 226 entries have detailed physical table specifications.
+- 228 distinct TD-13 named rows are reconciled: 227 active inventory entries plus the separately excluded `payments.RefundAttempts` proposal.
+- All 228 named rows have an audit/source crosswalk; the 227 active entries comprise 226 detailed physical table specifications plus one deferred placeholder.
 - `operations.PayrollTrackingRecords` is the one explicitly deferred, non-physical placeholder; it has no approved columns or physical table mapping.
 - `payments.RefundAttempts` is a proposal only and is explicitly excluded from first-release physical implementation.
 - TD-13 is a logical inventory and TD-14 is a logical relationship map. Neither is executable DDL or proof of deployed schema.
 
 These counts establish source coverage, not a row-by-row final approval of every physical table, column, FK, alternate key, unique/filtered index, CHECK, precision, rowversion, delete action, projection identity and transaction boundary.
+
+**Supplemental literal-name verification (2026-12-13):** an initial exact-name scan across TD-32A..TD-32M returned 22 inventory names without a literal match in those files. Cross-checking the authoritative logical specifications TD-16..TD-23, durable-messaging physical authority TD-12, the bounded audit reports TD-41..TD-51 and the 228-row matrix confirms that all 22 have recorded source mappings. They are not missing tables or missing source specifications; this was a limitation of searching only the TD-32A..M text. This source-level correction does not replace the remaining column/key/index/CHECK/precision/projection review.
 
 ## 2. Module specification readiness
 

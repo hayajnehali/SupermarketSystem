@@ -116,11 +116,11 @@ The owner delegated detailed design decisions on 2026-11-28. The decisions in th
 - Do not create an uppercase normalized code column unless a later approved requirement needs one; preserving user-entered casing is the display/storage rule.
 
 
-## 4. Product catalogue code constraints
+## Appendix A — Product catalogue code constraints
 
 Central `catalog.Products.ProductStatus` must have named CHECK `CK_Products_ProductStatus_Code` with `ProductStatus IN (1,2,3)`. Central `catalog.ProductUnits.UnitKind` must have named CHECK `CK_ProductUnits_UnitKind_Code` with `UnitKind IN (1,2,3,4,5)`. The ProductStatus and ProductUnitKind values are explicitly declared in `Central.Domain.ProductCatalog` and must remain numerically aligned with TD-34. The existing `IsWeightBased`/UnitKind semantic rule remains an additional validation; it does not replace the allowlist CHECK.
 
-## 5. Product attribute ValueType code CHECK constraints
+## Appendix B — Product attribute ValueType code CHECK constraints
 
 The shared persisted `ValueType` catalogue is Text=1, Number=2, Boolean=3, Date=4. Enforce the same allowlist in every database copy that persists these columns:
 

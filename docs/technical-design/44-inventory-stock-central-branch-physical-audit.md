@@ -66,7 +66,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 6. **Stocktake:** Central controls scope, assignments, blind counts, recounts, variance decisions and release commands. Branch durable locks protect Product/location scope in the same transaction as every stock mutation. Snapshot batch/location facts are immutable after freeze acknowledgement.
 7. **Partial transfers:** One StockTransferLine may have multiple separately authorized receipt installments. Each installment has one immutable receipt-line row, one destination batch and one movement line. Received totals are derived from those facts.
 8. **Quarantine/disposal:** Partial quarantine affects only the specified quantity/location. Disposal request creation reserves the quarantine; rejection releases it; actual disposal posts stock movement only after approval and physical execution.
-9. **Delete behavior:** TD-32E §12 and TD-32L §19 enumerate local NO ACTION FK policies. Central and Branch copies enforce only their own local relationships.
+9. **Delete behavior:** TD-32E Appendix A and TD-32L §19 enumerate local NO ACTION FK policies. Central and Branch copies enforce only their own local relationships.
 10. **Code contracts:** Branch source code allowlists are in TD-32E §12 and TD-32L §§17–18 define Central/projection code checks. Unknown source codes must be rejected before advancing a synchronized source version.
 
 ## 4. Findings requiring resolution
@@ -77,7 +77,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 
 **Disposition — design reconciled (2026-12-05):** Branch Product Catalog projections are mandatory for every Branch database. All inventory tables that store ProductId/ProductUnitId now have explicit local NO ACTION FKs. ProductId references local catalog.Products; `(ProductId, ProductUnitId)` references the Branch ProductUnits alternate key. StockReservations also validates RequestedProductUnitId as a ProductUnit of the same Product. StocktakeLocks.ProductId is a local Product FK; Central stocktake/session/line GUIDs remain correlations.
 
-The exact per-table matrix is in TD-32E §12 and the logical relationship map TD-14 §5. StockTransferReceiptLines now carries ProductId/ProductUnitId from the authorized transfer line. No cross-database FK is introduced. SQL Server 2025 contract evidence is in `InventoryProductProjectionFkTests` (PRs #302 and #304), including the commercial RequestedProductUnitId tuple, missing/mismatched parent rejection, and NO ACTION/trusted FK metadata. These are isolated DDL tests, not production schema deployment.
+The exact per-table matrix is in TD-32E Appendix A and the logical relationship map TD-14 §5. StockTransferReceiptLines now carries ProductId/ProductUnitId from the authorized transfer line. No cross-database FK is introduced. SQL Server 2025 contract evidence is in `InventoryProductProjectionFkTests` (PRs #302 and #304), including the commercial RequestedProductUnitId tuple, missing/mismatched parent rejection, and NO ACTION/trusted FK metadata. These are isolated DDL tests, not production schema deployment.
 
 ### F-44-02 — Same-batch Product/Unit identity for Branch stock rows
 
