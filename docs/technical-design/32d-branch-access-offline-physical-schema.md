@@ -120,6 +120,11 @@ The proposal recommends a separately derived Argon2id verifier (not a copy or tr
 
 **Approval boundary:** the proposal is not an owner decision. Offline credential verification remains disabled/not approved for implementation until the owner explicitly approves or amends the proposal and the required security/runtime tests are designed. Do not copy Identity PasswordHash, SecurityStamp, password reset tokens, refresh tokens or bearer credentials into Branch. No credential columns or tables are introduced by this proposal. If a reviewed design ultimately needs an opaque artifact reference/version, reconcile that shape separately before schema approval.
 
+
+
+
+
+
 ## 6. Required constraints and tests
 
 - One active access snapshot per Branch database.
