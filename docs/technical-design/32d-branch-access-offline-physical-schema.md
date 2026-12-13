@@ -112,18 +112,18 @@ Retain TD-15 `org.BranchRuntimePolicies`: BranchRuntimePolicyId, PolicyCode, Pol
 - Branch cannot create, edit, extend or publish Central policies.
 - An expired policy is not locally extended. Where a policy is mandatory for operation, expiry blocks the affected capability.
 
-## 5. Security implementation gate — not approved for code yet
+## 5. Security implementation gate — proposal recorded; owner approval still pending
 
-The cryptographic Offline credential verifier is deliberately not specified by this schema. Before implementing Offline password verification, complete a threat model and security review covering:
-- verifier derivation and resistance to offline brute-force;
-- unique per-user salt and key separation;
-- encryption/key protection using OS/platform protected storage or an HSM-backed mechanism where available;
-- key versioning, rotation, backup/restore and compromise response;
-- employee disablement/revocation propagation and maximum stale window;
-- secure memory/logging and device binding;
-- behavior after device replacement, database restore or clock rollback.
+The cryptographic Offline credential verifier remains deliberately outside the approved relational schema and is not approved for implementation. A deployment-aware threat model and concrete security decision proposal is recorded in `docs/technical-design/reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md`.
 
-Do not copy Identity PasswordHash, SecurityStamp, password reset tokens or central refresh tokens into Branch. If the security review selects a protected verifier artifact outside SQL, keep it outside these relational tables and store only its opaque reference/version in the Branch session subsystem.
+The proposal recommends a separately derived Argon2id verifier (not a copy or transformation of Central Identity PasswordHash), a signed and Branch/device-bound encrypted artifact, unique salts and credential versions, protected per-Branch/device private-key custody, explicit rotation/restore/compromise procedures, strict 24-hour expiry and fail-closed clock rollback behavior. Exact cryptographic parameters, algorithms, library and platform keystore remain subject to deployment-specific security review.
+
+**Approval boundary:** the proposal is not an owner decision. Offline credential verification remains disabled/not approved for implementation until the owner explicitly approves or amends the proposal and the required security/runtime tests are designed. Do not copy Identity PasswordHash, SecurityStamp, password reset tokens, refresh tokens or bearer credentials into Branch. No credential columns or tables are introduced by this proposal. If a reviewed design ultimately needs an opaque artifact reference/version, reconcile that shape separately before schema approval.
+
+
+
+
+
 
 ## 6. Required constraints and tests
 

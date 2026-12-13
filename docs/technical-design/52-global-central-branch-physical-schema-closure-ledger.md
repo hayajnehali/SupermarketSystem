@@ -256,3 +256,10 @@ The consolidated review recorded and corrected these source-level inconsistencie
 - The 97/97 SQL Server 2025 suite and successful CI prove only the isolated contracts included in that suite; they do not prove production DDL deployment, migration parity or whole-schema runtime behavior.
 
 **Approval state:** This reconciliation pass does not sign on behalf of the project owner. Central and Branch final physical-schema approvals remain separately pending until the complete 226-table column/key/FK/index/CHECK/precision/rowversion/delete/projection review is accepted and the owner records both approvals. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 7. Offline credential-verifier threat model proposal — 2026-12-13
+
+A deployment-aware threat model and security decision proposal is recorded at `docs/technical-design/reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md` and linked from TD-32D §5. It defines the assets/trust boundaries, independent password-verifier derivation, signed and Branch/device-bound encrypted artifact, protected key custody, rotation/restore/compromise handling, clock/expiry rules and required negative/runtime tests. The proposal recommends Argon2id subject to current OWASP guidance and deployment benchmarking; it does not select an unreviewed package or claim a completed security test.
+
+**Disposition:** proposal only — owner approval and deployment-specific cryptographic/platform review remain pending. The Offline verifier gate is still open; no credential schema, code, EF Core mapping, DDL or migration is authorized. This section does not change the 50-finding count or close any finding.
