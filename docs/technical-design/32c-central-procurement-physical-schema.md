@@ -980,8 +980,8 @@ Branch keys and constraints:
 - Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Add composite local FK `FK_BranchSupplierReturnLines_ProductUnit` from (ProductId, ProductUnitId) to the Branch ProductUnits alternate key.
 - CHECK CK_SupplierReturnLines_ReturnQuantity_Positive: ReturnQuantity > 0.
 - CHECK CK_SupplierReturnLines_UnitCostSnapshot_NonNegative: UnitCostSnapshot >= 0.
-- Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14.
-- Index (InventoryBatchId, SupplierReturnId) for active-return aggregation; index (SupplierReturnId, PurchaseReceiptLineId). No cross-database FK is created.
+- Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14. SQL Server 2025 positive/negative evidence for all four SupplierReturnLines row-local CHECKs in both Branch and Central, including enabled/trusted metadata, is recorded in `SupplierReturnRowLocalChecksContractTests`.
+- Index (InventoryBatchId, SupplierReturnId) for active-return aggregation; index (SupplierReturnId, PurchaseReceiptLineId). No cross-database FK is created. SQL Server 2025 positive/negative contract evidence for the Branch and Central composite provenance FKs, ProductUnit FKs, referenced key/index metadata and NO ACTION behavior is recorded in `CentralSupplierReturnBatchProvenanceFkTests`.
 
 Central projection keys and constraints:
 - Preserve source SupplierReturnLineId as the Central copy PK and InventoryBatchId as the source Branch batch GUID.
@@ -1027,7 +1027,7 @@ Central projection keys and constraints:
 - CHECK CK_SupplierReturnSettlements_SettlementStatus_Code: SettlementStatus IN (1,2,3).
 - CHECK CK_SupplierReturnSettlements_SettlementAmount_ByMethod: ((CompensationMethod IN (1,3) AND SettlementAmount IS NOT NULL AND SettlementAmount > 0) OR (CompensationMethod = 2 AND SettlementAmount IS NULL) OR (CompensationMethod = 4 AND (SettlementAmount IS NULL OR SettlementAmount > 0))).
 - CHECK CK_SupplierReturnSettlements_Confirmed_RequiresEvidence: (SettlementStatus <> 2 OR (NULLIF(LTRIM(RTRIM(SupplierReference)), N'') IS NOT NULL AND SettledAtUtc IS NOT NULL AND ConfirmedByUserId IS NOT NULL)).
-- Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope.
+- Index (SupplierReturnId, SettlementStatus); no uniqueness is imposed on SupplierReference without an approved supplier-reference uniqueness scope. SQL Server 2025 positive/negative evidence for all four named Settlement CHECKs, including enabled/trusted metadata, is recorded in `SupplierReturnRowLocalChecksContractTests`.
 - Confirming a settlement and transitioning the parent return to Settled are one Central transaction. Application validation rejects whitespace-only SupplierReference values including non-ASCII whitespace; preserve accepted text exactly.
 
 ### 20.5 Transaction, concurrency and lifecycle contract
