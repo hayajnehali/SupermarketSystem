@@ -69,7 +69,7 @@ These items remain explicitly open and are not represented as completed by this 
 
 | Item | Correct disposition |
 |---|---|
-| TD-32D Offline credential verifier | Pre-implementation security gate: threat model, derivation, salt/key separation, protected storage, rotation, backup/restore, compromise response and stale-revocation window. Do not copy Central password hashes or reusable tokens to Branch. |
+| TD-32D Offline credential verifier | TD-32D §7 already approves the Branch snapshot/session relational mapping for physical mapping; no verifier/hash/key column or table is approved. The cryptographic verifier remains a pre-implementation security gate: threat model, derivation, salt/key separation, protected storage, rotation, backup/restore, compromise response and stale-revocation window. Do not copy Central password hashes or reusable tokens to Branch. If the security review later requires relational reference/version fields, reopen the physical package rather than adding them by inference. |
 | F-41-02 | Partial SQL evidence for filtered at-most-one active snapshot; post-activation exactly-one, atomic publication/rollback and concurrency remain Application/transaction tests. |
 | F-43-03 | Eleven Procurement CHECK contracts tested; wider Procurement CHECK/FK/index and transaction/concurrency evidence remains incomplete. |
 | F-46-04 | Domain return valuation covered; persistence, transaction and concurrency proof remains. |
