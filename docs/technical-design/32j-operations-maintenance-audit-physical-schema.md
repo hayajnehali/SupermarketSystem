@@ -339,7 +339,7 @@ The Branch-local `maintenance.MaintenanceWorkLogs` table contains exactly:
 | ConfirmationNotes | nvarchar(1000) | Yes | Optional Branch confirmation notes |
 | RowVersion | rowversion | No | Branch-local concurrency token |
 
-Enforce a single-row confirmation shape: `BranchOperationalConfirmation IS NULL` is permitted only when `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NULL; when `BranchOperationalConfirmation IS NOT NULL`, all three evidence fields are NOT NULL. Apply a filtered unique index to `ConfirmationOperationId` where it is not NULL. The PK on `MaintenanceWorkLogId` permits at most one Branch confirmation projection per Central work-log identity.
+Enforce a single-row confirmation shape with `CK_MaintenanceWorkLogs_BranchConfirmation_Complete`: `BranchOperationalConfirmation IS NULL` is permitted only when `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NULL; when `BranchOperationalConfirmation IS NOT NULL`, all three evidence fields are NOT NULL. Use `PK_Branch_MaintenanceWorkLogs` on `MaintenanceWorkLogId`, `FK_Branch_MaintenanceWorkLogs_Request` to the Branch-local request, and filtered unique index `UX_Branch_MaintenanceWorkLogs_ConfirmationOperationId` on `ConfirmationOperationId` where it is not NULL. The PK permits at most one Branch confirmation projection per Central work-log identity.
 
 ### 14.2 Relationship and synchronization contract
 
