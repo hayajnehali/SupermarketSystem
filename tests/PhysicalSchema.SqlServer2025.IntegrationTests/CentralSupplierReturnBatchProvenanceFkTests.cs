@@ -158,6 +158,19 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
         var key = Assert.Single(alternateKeys);
         Assert.Equal("U", key["KeyType"]?.ToString());
         Assert.True(Convert.ToBoolean(key["IsUnique"]));
+
+        var keyColumns = await db.QueryAsync("""
+            SELECT c.name AS ColumnName
+            FROM sys.key_constraints kc
+            JOIN sys.index_columns ic ON ic.object_id=kc.parent_object_id AND ic.index_id=kc.unique_index_id
+            JOIN sys.columns c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+            WHERE kc.name='AK_InventoryBatches_Batch_Receipt_Product_Unit'
+              AND ic.key_ordinal > 0
+            ORDER BY ic.key_ordinal;
+            """);
+        Assert.Equal(
+            new[] { "InventoryBatchId", "SourcePurchaseReceiptLineId", "ProductId", "ProductUnitId" },
+            keyColumns.Select(row => Convert.ToString(row["ColumnName"]) ?? string.Empty).ToArray());
     }
 
     private const string BranchSchema = """
