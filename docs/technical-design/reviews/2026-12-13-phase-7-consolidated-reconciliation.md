@@ -69,7 +69,7 @@ A cross-document pass found duplicate section numbers in TD-32B, TD-32D and TD-3
 
 ### 2.8 Source-document section-ID integrity
 
-A wider pass found duplicate numbered headings in the historical source/audit documents TD-13, TD-14, TD-22, TD-24 and the TD-32 implementation register. The later addenda now have unique identifiers: TD-13 §6A; TD-14 §§12A/13A/14A; TD-22 §14A; TD-32 register §11A; and TD-24's later audit batch now uses §§14.48–14.78 (with the intervening procurement FK correction identified as §14.17A). Existing earlier section IDs cited by other documents were preserved, including TD-24 §14.32 and §14.39A. This removes ambiguous source citations without changing the underlying approved design decisions.
+A wider pass found duplicate numbered headings in the historical source/audit documents TD-13, TD-14, TD-22, TD-24 and the TD-32 implementation register. The later addenda now have unique identifiers: TD-13 §6A; TD-14 §§12A/13A/14A; TD-22 §14A; TD-32 register §11A; and TD-24's later audit batch now uses §§14.48–14.78 (with the intervening procurement FK correction identified as §14.17A). Existing earlier section IDs cited by other documents were preserved, including TD-24 §14.32 and §14.39A. This removes ambiguous source citations without changing the underlying approved design decisions. The full technical-design Markdown set (64 files) was scanned for duplicate numbered section headings after the corrections; none remain. The 228-row source matrix was also checked for duplicate table identifiers (228/228 unique), and the Inventory/Stock subset maps 36/36 names into TD-32E/TD-32L/TD-32M.
 
 ### 2.6 Central InventoryBatches supplier provenance alternate key
 
