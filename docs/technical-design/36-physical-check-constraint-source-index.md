@@ -466,6 +466,15 @@ The quantity-availability rule is aggregate and concurrent, not a CHECK constrai
 
 
 ## 10. Procurement payload-version and payment/revision checks — 2026-12-05
+The following six TD-32C §17.2 row-local checks were present in the physical source but had not been carried into this index; they are now reconciled here (2026-12-13):
+
+- TD-32C L522: `CK_Suppliers_SuspensionReason_Required` — `SupplierStatus <> 3 OR NULLIF(LTRIM(RTRIM(SuspensionReason)), N'') IS NOT NULL`.
+- TD-32C L523: `CK_Suppliers_ApprovalActorTimestamp_Paired` — `(ApprovedAtUtc IS NULL AND ApprovedByUserId IS NULL) OR (ApprovedAtUtc IS NOT NULL AND ApprovedByUserId IS NOT NULL)`.
+- TD-32C L524: `CK_Suppliers_SuspensionActorTimestamp_Paired` — `(SuspendedAtUtc IS NULL AND SuspendedByUserId IS NULL) OR (SuspendedAtUtc IS NOT NULL AND SuspendedByUserId IS NOT NULL)`.
+- TD-32C L560: `CK_SupplierReturnTerms_Version_Positive` — `Version > 0`.
+- TD-32C L561: `CK_SupplierReturnTerms_ReturnWindowDays_NonNegative` — `ReturnWindowDays IS NULL OR ReturnWindowDays >= 0`.
+- TD-32C L562: `CK_SupplierReturnTerms_EffectivePeriod_Valid` — `EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc`.
+
 
 TD-32C now declares these additional named row-local constraints. The source lines below are synchronized with the current TD-32C text; they remain design declarations, not deployed SQL evidence.
 
@@ -656,3 +665,13 @@ The ten named predicates below are declared by TD-12 §10.1 (added 2026-12-09), 
 | Central only | `CK_BranchCommands_TerminalState_ClearsLease` | `CommandStatus NOT IN (2,4) OR (LeaseOwner IS NULL AND LeaseUntilUtc IS NULL)` | TD-12 L338 |
 
 These ten CHECKs bring the TD-12 named-CHECK total to 35 (12 payload in §9.2, 13 row-local status/sequence in §10.1, 10 pairing in §10.1) and the TD-36 source-reference total to 446 (recounted 2026-12-09).
+
+
+## 18. Branch access snapshot permission result code source reconciliation — 2026-12-13
+
+The final Branch snapshot permission result catalogue is declared by TD-32D and cross-referenced by TD-32A. The same named physical CHECK is one Branch constraint, not separate Central and Branch constraints:
+
+- TD-32A L209: `CK_BranchAccessSnapshotPermissions_Effect_Code` — `Effect IN (1,2)`.
+- TD-32D L148: `CK_BranchAccessSnapshotPermissions_Effect_Code` — `Effect IN (1,2)`.
+
+TD-34 §21 remains the numeric authority: Granted=1, Denied=2. A missing row in the active snapshot means denied by default.
