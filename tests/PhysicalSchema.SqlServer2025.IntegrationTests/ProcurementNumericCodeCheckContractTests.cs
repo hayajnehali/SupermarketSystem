@@ -5,6 +5,7 @@ using Xunit;
 namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
+/// يختبر قيود الأكواد الرقمية للمشتريات على SQL Server 2025 ويتحقق من قبول القيم المعتمدة ورفض غيرها.
 /// SQL Server 2025 contracts for the Procurement numeric-code CHECK catalogue in TD-32C.
 /// Shared Branch/Central projections are tested independently. This isolated contract DDL
 /// is not evidence that a production database has been deployed.
