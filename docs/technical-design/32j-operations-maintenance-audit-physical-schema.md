@@ -290,7 +290,7 @@ No FK is introduced for generic AuditEntries.ActorId, EntityId, BranchId or Devi
 
 Expense approvals/executions/documents, cash deposits, maintenance requests/assignments/work logs/events, alert events/delivery attempts/acknowledgements/actions, audit changes and security events/reviews are retained as financial, operational or security history. Corrections use new revisions, compensating entries or append-only review/action records; ordinary workflows do not physically delete history. NO ACTION is the database safeguard and does not replace authorization, append-only permissions, idempotency, transaction boundaries or controlled archival.
 
-This closes only the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronized projection parity or SQL Server integration behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
+This closes the documentation-level delete-action mapping for the enumerated Operations / Maintenance / Alerts / Audit relationships. Targeted SQL Server 2025 contract evidence for F-50-01..F-50-04 is recorded in PR #311; that evidence does not prove every FK/index in this document, generated production DDL, EF Core mappings, synchronized projection parity or runtime behavior. Final Central/Branch row-by-row reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
 
 ### 13.7 Central actor/employee per-field FK disposition — 2026-12-09
 
@@ -317,7 +317,7 @@ F-50-04 requires an explicit per-field disposition instead of the blanket no-inf
 | `audit.AuditEntries.ActorId` | Polymorphic (Employee/Customer/Service/System) | No FK — unchanged polymorphic rule |
 | Branch-origin actor fields on Branch rows | Branch-origin | Correlation validated through session/snapshot context; no FK to Central identity tables |
 
-This is a physical-design disposition only: it introduces no column, table, DDL, EF Core mapping or migration, and SQL Server 2025 positive/negative FK evidence remains pending.
+This is a physical-design disposition only: it introduces no column, table, DDL, EF Core mapping or migration. **SQL Server 2025 evidence:** F-50-04's eleven typed Central User/Employee actor FKs were verified in PR #311 (valid/missing principals, nullability, NO ACTION, enabled/trusted metadata). The newly specified Branch MaintenanceWorkLogs confirmation projection and its idempotent synchronization behavior still require implementation/runtime tests; no production DDL is claimed.
 
 
 ## 14. Exact Branch MaintenanceWorkLogs confirmation projection — 2026-12-13
