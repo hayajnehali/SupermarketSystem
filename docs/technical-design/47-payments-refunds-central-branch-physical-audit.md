@@ -130,6 +130,8 @@ The approved allocation contract requires:
 
 TD-13, TD-14 and TD-21 record the approved logical model. The physical mapping is now specified and no longer gated by F-47-02: TD-32H §17.3 defines the Central `Refunds` / `RefundLines` / `RefundTenderAllocations` Branch-scoped identity columns, `AK_Refunds_SourceBranch_SourceRecord` and the composite tender-allocation FKs, and TD-32G §19 defines the two required Branch-local `RefundTenderAllocations` FKs (`RefundId` and `OriginalPaymentTransactionId`). SQL Server 2025 evidence for those keys is recorded under F-47-02 above. This section records an owner decision (commit `203e5bb`, 2026-12-05); it is not final whole-schema physical approval.
 
+**Owner classification recorded (2026-12-13):** F-47-04's remaining per-tender cap arithmetic, aggregate allocation equality and atomic concurrency proof are Application/transaction implementation gates, not missing physical-schema shape. They remain mandatory and F-47-04 is not marked closed until runtime evidence is recorded.
+
 
 ### F-47-05 — Central and Branch payment actor identity matrix reconciled
 
