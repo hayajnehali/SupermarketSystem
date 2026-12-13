@@ -21,29 +21,30 @@ public sealed class OperationsMaintenanceIntegrityContractTests
     public async Task Expense_execution_cannot_reference_an_approval_for_another_request()
     {
         await using var db = await CreateAsync("F50ExpenseApprovalTuple");
-        await db.ExecuteAsync("""
+        await db.ExecuteAsync($"""
+            INSERT auth.Users VALUES ('{UserId}');
             INSERT operations.ExpenseRequests VALUES
               ('d5000000-0000-0000-0000-000000000001'),
               ('d5000000-0000-0000-0000-000000000002');
             INSERT operations.ExpenseApprovals VALUES
-              ('e5000000-0000-0000-0000-000000000001','d5000000-0000-0000-0000-000000000001'),
-              ('e5000000-0000-0000-0000-000000000002','d5000000-0000-0000-0000-000000000002');
+              ('e5000000-0000-0000-0000-000000000001','d5000000-0000-0000-0000-000000000001','{UserId}'),
+              ('e5000000-0000-0000-0000-000000000002','d5000000-0000-0000-0000-000000000002','{UserId}');
             """);
 
         await db.ExecuteAsync("""
             INSERT operations.ExpenseExecutions
-              (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId)
+              (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId, ReviewedByUserId)
             VALUES ('f5000000-0000-0000-0000-000000000001',
                     'd5000000-0000-0000-0000-000000000001',
-                    'e5000000-0000-0000-0000-000000000001');
+                    'e5000000-0000-0000-0000-000000000001','{UserId}');
             """);
 
         await AssertSqlViolationAsync(db, """
             INSERT operations.ExpenseExecutions
-              (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId)
+              (ExpenseExecutionId, ExpenseRequestId, ApprovedExpenseApprovalId, ReviewedByUserId)
             VALUES ('f5000000-0000-0000-0000-000000000002',
                     'd5000000-0000-0000-0000-000000000001',
-                    'e5000000-0000-0000-0000-000000000002');
+                    'e5000000-0000-0000-0000-000000000002','{UserId}');
             """);
 
         await AssertSqlViolationAsync(db, """
@@ -254,6 +255,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
           CashDepositLineId uniqueidentifier NOT NULL PRIMARY KEY, CashDepositId uniqueidentifier NOT NULL,
           SourceBranchId uniqueidentifier NOT NULL, CashierShiftId uniqueidentifier NOT NULL,
           CashDrawerReconciliationId uniqueidentifier NOT NULL, SourceBranchOperationId uniqueidentifier NOT NULL,
+          CONSTRAINT FK_F50_CashDepositLine_DepositId FOREIGN KEY(CashDepositId) REFERENCES operations.CashDeposits(CashDepositId) ON DELETE NO ACTION,
           CONSTRAINT FK_F50_CashDepositLine_Deposit FOREIGN KEY(CashDepositId,SourceBranchId) REFERENCES operations.CashDeposits(CashDepositId,SourceBranchId) ON DELETE NO ACTION,
           CONSTRAINT FK_CashDepositLines_SourceBranch_Shift FOREIGN KEY(SourceBranchId,CashierShiftId) REFERENCES sales.CashierShifts(SourceBranchId,SourceRecordId) ON DELETE NO ACTION,
           CONSTRAINT FK_CashDepositLines_SourceBranch_Reconciliation FOREIGN KEY(SourceBranchId,CashDrawerReconciliationId) REFERENCES sales.CashDrawerReconciliations(SourceBranchId,SourceRecordId) ON DELETE NO ACTION,
