@@ -208,7 +208,7 @@ The owner approved TD-32M and its nine-point recommendation package. The followi
 TD-32M closes the previously open TD-24 partial-receipt gate. This approval records design authority only. The complete Central and Branch physical schema packages still require final reconciliation/sign-off before EF Core DbContexts or migrations.
 
 
-## 11. Numeric-code and Domain inventory reconciliation — 2026-12-02
+## 11A. Numeric-code and Domain inventory reconciliation — 2026-12-02
 
 The owner-approved Branch snapshot permission result is closed in TD-34 §21 and reflected in TD-32D and TD-32A §13. Earlier unresolved wording in this register and TD-32A §12 is historical and superseded by that decision.
 
