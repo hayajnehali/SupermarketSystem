@@ -160,7 +160,7 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
             WHERE kc.name='AK_InventoryBatches_Batch_Receipt_Product_Unit';
             """);
         var key = Assert.Single(alternateKeys);
-        Assert.Equal("U", key["KeyType"]?.ToString());
+        Assert.Equal("UQ", key["KeyType"]?.ToString());
         Assert.True(Convert.ToBoolean(key["IsUnique"]));
 
         var keyColumns = await db.QueryAsync("""
