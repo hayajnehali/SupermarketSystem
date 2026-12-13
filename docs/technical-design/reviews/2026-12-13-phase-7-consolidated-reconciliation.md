@@ -31,7 +31,7 @@ The eleven audit-batch crosswalks were re-counted against TD-13 by exact table n
 | TD-51 | Durable Messaging / Offline Sync | 5 |
 | **Total** | **All TD-13 inventory entries** | **228** |
 
-This is exact inventory-to-audit source coverage. It must not be misrepresented as the final column/key/index/constraint sign-off for every physical table.
+This is exact inventory-to-audit source coverage. It must not be misrepresented as the final column/key/index/constraint sign-off for every physical table. The generated table-by-table source matrix is `docs/technical-design/reviews/2026-12-13-phase-7-td13-table-source-crosswalk-matrix.md`.
 
 
 ## 2. Reconciliation corrections
