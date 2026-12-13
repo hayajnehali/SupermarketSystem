@@ -84,6 +84,7 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
         await AssertSqlViolationAsync(db, $"DELETE maintenance.MaintenanceRequests WHERE MaintenanceRequestId='{RequestId}';");
 
         await AssertFkCatalogAsync(db);
+        await AssertCheckCatalogAsync(db);
         await AssertIdempotencyIndexCatalogAsync(db);
         await AssertRowVersionCatalogAsync(db);
         var localForeignKeys = await db.QueryAsync("""
@@ -125,6 +126,18 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
             """);
         var row = Assert.Single(rows);
         Assert.Equal((byte)0, Convert.ToByte(row["DeleteAction"]));
+        Assert.False(Convert.ToBoolean(row["IsDisabled"]));
+        Assert.False(Convert.ToBoolean(row["IsNotTrusted"]));
+    }
+
+    private static async Task AssertCheckCatalogAsync(SqlServer2025TestDatabase db)
+    {
+        var rows = await db.QueryAsync("""
+            SELECT is_disabled AS IsDisabled, is_not_trusted AS IsNotTrusted
+            FROM sys.check_constraints
+            WHERE name='CK_MaintenanceWorkLogs_BranchConfirmation_Complete';
+            """);
+        var row = Assert.Single(rows);
         Assert.False(Convert.ToBoolean(row["IsDisabled"]));
         Assert.False(Convert.ToBoolean(row["IsNotTrusted"]));
     }
