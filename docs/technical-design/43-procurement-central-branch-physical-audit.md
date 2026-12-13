@@ -3,7 +3,7 @@
 **Date:** 2026-12-05  
 **Baseline:** `master` after PR #241 merge (`898f1e956441a3f2ed66aa2fea52bc5b060cc766`)  
 **Scope:** TD-13 §3.3 Procurement inventory; TD-14 §4 relationships; TD-17 logical specifications; TD-32C physical supplements.  
-**Status:** Inventory/source crosswalk and targeted integrity review completed; all three findings (F-43-01..03) carry recorded design dispositions (2026-12-05); SQL Server 2025 evidence remains pending. Not final schema approval.
+**Status:** Inventory/source crosswalk and targeted integrity review completed; all three findings (F-43-01..03) carry recorded design dispositions; SQL Server 2025 contract evidence is recorded for F-43-01 and F-43-02, and partial evidence for F-43-03. Remaining Procurement CHECK/index/FK coverage, application validation and transaction/concurrency evidence remain open. Not final schema approval.
 
 ## 1. Audit method and limits
 
@@ -68,7 +68,7 @@ All 28 Procurement table entries, including the later inventory additions for Su
 
 **Disposition — design resolved (2026-12-05):** `PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in Central. A Branch-local NO ACTION FK now links Branch `SupplierReturns.PurchaseReceiptId` to Branch `PurchaseReceipts`; the Central synchronized copy has its own Central-local NO ACTION FK to Central `PurchaseReceipts`. This uses the existing receipt header in each database, adds no column or table, and creates no cross-database FK. The return-line/batch receipt-line lineage and transaction locking contract in §20.5 remain additional consistency checks, not substitutes for the header FK.
 
-The logical relationship is recorded in TD-14 §4, the source identity is clarified in TD-17 §8.1, and the physical FK/copy rules are explicit in TD-32C §§16.2–16.3 and 20.1. SQL Server 2025 positive/negative FK and delete-behavior tests remain pending; finding closure is therefore design-level only until that evidence is recorded.
+The logical relationship is recorded in TD-14 §4, the source identity is clarified in TD-17 §8.1, and the physical FK/copy rules are explicit in TD-32C §§16.2–16.3 and 20.1. SQL Server 2025 contract evidence is recorded in `ProcurementSupplierReturnReceiptFkTests`: the Branch and Central copies are tested independently; valid parents are accepted, missing parents rejected (547), referenced receipt deletion blocked by NO ACTION, and FK metadata verified enabled/trusted. This is isolated contract DDL, not production deployment.
 
 ### F-43-02 — JSON/structured payloads need explicit schema-version contracts
 
@@ -84,7 +84,7 @@ The Procurement sources include three payload columns whose serialization/versio
 
 TD-26 §4.1 requires JSON payload columns to use SQL ISJSON checks where supported and to be validated against a versioned application schema.
 
-**Disposition — design reconciled (2026-12-05):** TD-32C now defines version-1 JSON envelopes, strict application validation, supported-version rejection behavior, byte limits, and named ISJSON/size CHECK constraints for all three Procurement payloads. `PurchaseOrderRevisions.RevisionNumber` remains distinct from `SnapshotPayload.schemaVersion`. Exact contracts are recorded in TD-32C §§10.3, 15.7 and 17.2. SQL Server 2025 positive/negative JSON, byte-limit and application-schema compatibility tests remain pending.
+**Disposition — design reconciled (2026-12-05). SQL Server 2025 contract evidence is recorded in `ProcurementPayloadContractTests`: all three payloads are tested as JSON OBJECTs, including optional NULLs, exact byte limits (32,768 / 16,384 / 1,048,576), malformed/array rejection, over-limit rejection, enabled/trusted CHECK metadata, and required SnapshotPayload nullability. Version-1 property validation, allowed reason-code uniqueness and unknown-property rejection remain Application Layer gates.
 
 **Physical predicate reconciliation (2026-12-12):** the earlier bare `ISJSON(...) = 1` predicates accepted both JSON objects and arrays, while the approved payload envelopes require JSON objects. The three named JSON CHECKs now use SQL Server 2025 `ISJSON(payload, OBJECT) = 1` (preserving NULL-optional behavior for the two nullable columns). TD-36 and TD-37 carry the matching predicates. Version-1 property validation, allowed reason-code uniqueness and unknown-property rejection remain Application Layer responsibilities.
 
@@ -102,7 +102,7 @@ TD-26 §2 defines stable CHECK naming, and §7 requires row-local CHECKs where p
 
 The payload byte-limit constraints are separately named under F-43-02. The Draft-only nullable current-revision rule remains distinct from the positive revision-number rule.
 
-**Disposition — design reconciled (2026-12-05):** Exact predicates and names are now included in TD-32C and the TD-36/TD-37 source indexes. SQL Server 2025 positive/negative CHECK tests remain pending.
+**Disposition — design reconciled (2026-12-05). Partial SQL Server 2025 evidence recorded:** `ProcurementRowLocalCheckContractTests` verifies five contracts (supplier payment amount, supplier payment allocation amount, nullable/current PO revision pointer, positive revision number and SnapshotPayload JSON) with positive/negative behavior and enabled/trusted metadata. The remaining Procurement row-local and code CHECK inventory in TD-32C/TD-36 is not covered by this test and remains open.
 
 ## 5. Additional evidence gates
 
@@ -116,8 +116,9 @@ The payload byte-limit constraints are separately named under F-43-02. The Draft
 
 - TD-13 Procurement source crosswalk: **28/28 located**.
 - Central/Branch authority and synchronization boundaries: **documented at source level; runtime proof pending**.
-- F-43-01: **design decision reconciled; SQL Server 2025 FK/delete-behavior evidence pending**.
-- F-43-02 and F-43-03: **design contracts reconciled; SQL Server 2025 constraint/JSON validation evidence pending**.
+- F-43-01: **SQL Server 2025 local FK contract evidence recorded** in `ProcurementSupplierReturnReceiptFkTests` (Branch + Central, positive/negative parent behavior, NO ACTION and enabled/trusted metadata).
+- F-43-02: **SQL Server 2025 payload contract evidence recorded** in `ProcurementPayloadContractTests`; Application schema-version/property validation remains open.
+- F-43-03: **partial SQL Server 2025 CHECK evidence recorded** in `ProcurementRowLocalCheckContractTests`; full Procurement CHECK/code registry parity and additional FK/index/transaction coverage remain open.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Inventory, stocktaking, transfers and disposal using TD-13 §3.4, TD-14 §5, TD-18 and TD-32L. Findings must be recorded before any physical mapping is changed.
