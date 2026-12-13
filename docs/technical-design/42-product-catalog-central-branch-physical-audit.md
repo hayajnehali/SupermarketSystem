@@ -94,7 +94,7 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 **Required decision/reconciliation:** specify whether this field is JSON or another explicit representation. If JSON, define the schema version, allowed shape/size and exact `ISJSON` CHECK name/predicate, with Central validation against the supported version. If it is not JSON, document the serialization format and strict validation contract. Do not infer a JSON contract solely from the phrase “structured data.”
 
-**Disposition — design reconciled (2026-12-08):** `ProductRequestLines.ProposedAdditionalInfo` is designated JSON: an optional version-1 envelope (integer `schemaVersion = 1` plus a `proposal` object) validated at Central by the strict `product-request-proposal/v1` Application schema, capped at 16,384 bytes measured with `DATALENGTH`. Named CHECKs `CK_ProductRequestLines_ProposedAdditionalInfo_Json` (`ProposedAdditionalInfo IS NULL OR ISJSON(ProposedAdditionalInfo, OBJECT) = 1`) and `CK_ProductRequestLines_ProposedAdditionalInfo_Size` (`ProposedAdditionalInfo IS NULL OR DATALENGTH(ProposedAdditionalInfo) <= 16384`) are declared in TD-32B §15, recorded in TD-16 §3.11 and indexed in TD-36 §13/TD-37. Malformed JSON, unsupported versions or unknown properties are rejected at ingress. SQL Server 2025 positive/negative JSON and byte-limit tests remain pending; no column, table, DDL or migration is introduced.
+**Disposition — design reconciled (2026-12-08). SQL Server 2025 contract evidence recorded:** `ProductRequestPayloadContractTests` executes the two approved CHECKs against SQL Server 2025. It accepts NULL, a version-1 JSON object and an exact 16,384-byte payload; rejects malformed JSON, a JSON array and an over-limit 16,386-byte payload; and verifies both CHECKs are enabled and trusted in `sys.check_constraints`. Strict `schemaVersion`/property validation remains an Application ingress responsibility and is not claimed by the SQL test. The test uses isolated contract DDL; no production deployment, EF mapping or migration is implied.
 
 ## 5. Additional evidence gates
 
@@ -109,7 +109,7 @@ TD-16 §3.11 defines `ProposedAdditionalInfo nvarchar(max)` as structured propos
 
 - TD-13 Product Catalog source crosswalk: **15/15 located**.
 - Central/Branch ownership and bilingual mapping: **documented at source level; projection runtime proof pending**.
-- F-42-01: **design reconciled 2026-12-09** (Central actor FK enumeration in TD-32B §14/TD-14 §3; SQL Server 2025 evidence pending). F-42-02 and F-42-03: **design reconciled 2026-12-08** (named row-local CHECKs and payload contract respectively; SQL Server 2025 evidence pending). No schema shape was changed by this audit.
+- F-42-01: **design reconciled 2026-12-09; SQL evidence pending**. F-42-02: **design reconciled 2026-12-08; SQL evidence pending for the 17 named row-local/localized-pair CHECKs**. F-42-03: **SQL Server 2025 JSON/size contract evidence recorded** in `ProductRequestPayloadContractTests`; strict Application schema validation remains open. No schema shape was changed by this audit.
 - EF Core entities/configurations, DbContexts, DDL and migrations: **still blocked**.
 
 Next audit batch should cover Suppliers and Procurement using TD-13 §3.3, TD-14 §4, TD-17 and TD-32C. Findings must be recorded before any physical mapping is changed.
