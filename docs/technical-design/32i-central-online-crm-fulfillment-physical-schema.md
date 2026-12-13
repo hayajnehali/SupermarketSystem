@@ -220,7 +220,7 @@ Additional payload validation: `CK_FreeDeliveryRules_ConditionPayload_IsJson` en
 
 ## 15. Remaining TD-22 numeric code CHECK constraints
 
-The following named CHECK constraints complete the TD-22 code allowlists. Each table copy enforces the same code family locally; Central authority and Branch execution/projection boundaries remain unchanged. Existing Section 14 catalogues (DeliveryConditionType, FulfillmentExceptionDecision/ApprovedOutcome, OrderNotificationType, ComplaintCategory, PickupNonCollectionDecision and ProductDisposition) retain their named constraints already recorded in TD-34.
+The following named CHECK constraints complete the TD-22 code allowlists. Each table copy enforces the same code family locally; Central authority and Branch execution/projection boundaries remain unchanged. The owner-approved TD-22 §14A catalogues (DeliveryConditionType, FulfillmentExceptionDecision/ApprovedOutcome, OrderNotificationType, ComplaintCategory, PickupNonCollectionDecision and ProductDisposition) retain their named constraints already recorded in TD-34.
 
 | Owning database | Physical field | Code family | Required named CHECK | Exact predicate |
 |---|---|---|---|---|

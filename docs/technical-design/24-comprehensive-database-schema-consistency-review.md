@@ -400,7 +400,7 @@ The owner-approved numeric catalogue work and physical named-CHECK design mappin
 The implementation prohibition in Section 13.3 remains unchanged: no BranchDbContext, CentralDbContext, EF configurations, DDL or migrations before all physical schema groups and the final Central/Branch reconciliation are explicitly approved.
 
 
-## 14. Audit corrections and current numeric-code status — 2026-12-02
+## 14A. Audit corrections and current numeric-code status — 2026-12-02
 
 This addendum supersedes stale open-choice statements in earlier audit checkpoints without deleting their historical record:
 
@@ -687,7 +687,7 @@ The audit preserves the existing distinction between local FKs and cross-databas
 This closes the documentation-level delete-action mapping for the Product Catalog structural relationships only. It does not close the global FK audit for Procurement, Pricing, Inventory, POS, Payments, Online/CRM/Fulfillment, Operations/Audit or synchronization, nor does it verify generated SQL, deployed constraints or migration behavior. The whole-package row-by-row audit, explicit final Central/Branch owner sign-off and all implementation/evidence gates remain open. No persistence implementation gate is changed.
 
 
-## 14.17 Procurement FK delete-behavior audit — 2026-12-03
+## 14.17A Procurement FK delete-behavior audit — 2026-12-03
 
 TD-32C §16 now enumerates the Procurement local FK relationships that are explicitly defined by TD-17, TD-14 and the linked Branch receipt/batch provenance contract. The approved delete action for each enumerated FK is SQL Server `ON DELETE NO ACTION`, with explicit EF Core `DeleteBehavior.NoAction`; no Procurement FK uses cascade, set-null or set-default. Optional FKs remain nullable but still use NO ACTION when a referenced row exists. The rule preserves supplier/product master references, request and decision history, approved PO/revision snapshots, receipt and invoice evidence, three-way matching, supplier payments/allocations, supplier returns/events/settlements and inventory-batch provenance.
 
@@ -983,7 +983,7 @@ The historical findings in §§14.30A–14.31A and §14.37A are resolved by the 
 No Procurement table-shape mapping remains open. This is limited to Procurement documentation closure and does not certify the global 228-table audit, final Central/Branch package approval, generated SQL, deployed constraints, or SQL Server 2025 concurrency/integration evidence. No EF Core mapping, DbContext, DDL, migration or persistence implementation is authorized by this reconciliation.
 
 
-## 14.16 Numeric registry crosswalk count correction — 2026-12-05
+## 14.48 Numeric registry crosswalk count correction — 2026-12-05
 
 A fresh source-level recount of TD-37 through TD-40 was performed against the current default-branch CSV files and reconciled with TD-34 §§19.5–19.8. This section supersedes the historical 179-family / 208-comparison counts retained in §§14.13–14.14 and earlier checkpoints.
 
@@ -999,7 +999,7 @@ The counts above were recomputed from the CSV contents, not copied from an earli
 **Scope limitation:** this correction validates document row counts, family coverage and numeric set comparison only. It does not verify that SQL CHECK constraints exist, are enabled/trusted, or behave correctly in SQL Server. It does not complete the 226-table column/FK/index/precision/rowversion/delete/projection/transaction audit, the final Central and Branch package sign-off, or the separate security and runtime evidence gates. EF Core mappings, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.17 Central Identity and Branch Access physical audit — 2026-12-05
+## 14.49 Central Identity and Branch Access physical audit — 2026-12-05
 
 TD-41 records the first bounded batch of the final 226-table audit: the 20 Identity/Organization inventory entries in TD-13 §3.1. All 20 entries have an identifiable physical-definition source across TD-15, TD-32A and TD-32D; this is source crosswalk coverage, not complete field-level or SQL Server verification.
 
@@ -1014,7 +1014,7 @@ See [TD-41 — Central Identity and Branch Access Physical Audit](41-central-ide
 No FK, column, index, CHECK, or lifecycle behavior was changed by this audit. The findings remain open pending an explicit design decision and cross-document reconciliation. SQL Server 2025 evidence, the remaining 206 inventory entries, whole-package Central/Branch sign-off, and security/legal evidence remain outstanding. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.18 Product Catalog Central/Branch physical audit — 2026-12-05
+## 14.50 Product Catalog Central/Branch physical audit — 2026-12-05
 
 TD-42 records the second bounded batch of the final 226-table audit: all 15 Product Catalog entries in TD-13 §3.2 have detailed table specifications in TD-16, with physical refinements in TD-32B and bilingual projection rules in TD-32K. This is source crosswalk coverage, not final field-level approval or SQL Server execution evidence.
 
@@ -1029,7 +1029,7 @@ See [TD-42 — Product Catalog Central/Branch Physical Audit](42-product-catalog
 No physical schema shape was changed by this audit. The 15/15 result does not close the remaining 191 inventory entries, SQL Server 2025 verification, security/object-storage evidence or explicit whole-package Central/Branch sign-off. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.19 Suppliers and Procurement Central/Branch physical audit — 2026-12-05
+## 14.51 Suppliers and Procurement Central/Branch physical audit — 2026-12-05
 
 TD-43 records the third bounded batch of the final 226-table audit: all 28 Procurement inventory entries have identifiable logical/physical sources across TD-17 and TD-32C. The batch reconciles the Central supplier/PO/payment authority, Branch-originated requests/receipts/invoices/returns, stable source GUIDs, composite integrity and NO ACTION local-FK policy. This is source coverage, not SQL Server execution evidence.
 
@@ -1044,7 +1044,7 @@ See [TD-43 — Procurement Central/Branch Physical Audit](43-procurement-central
 No schema shape was changed by this audit. The remaining 163 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.20 Inventory and Stock Central/Branch physical audit — 2026-12-05
+## 14.52 Inventory and Stock Central/Branch physical audit — 2026-12-05
 
 TD-44 records the fourth bounded batch of the final 226-table audit: all 36 Inventory/Stock entries in TD-13 §3.4 have identifiable logical/physical sources across TD-18, TD-32E, TD-32L and TD-32M. The review reconciles Branch stock authority, Central governance/projections, batch provenance, reservations, stocktake, partial transfers, quarantine and disposal. This is source coverage, not SQL Server execution evidence.
 
@@ -1059,7 +1059,7 @@ See [TD-44 — Inventory and Stock Central/Branch Physical Audit](44-inventory-s
 No physical schema shape was changed by this audit. The remaining 127 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.21 Pricing, Promotions and Coupons Central/Branch physical audit — 2026-12-05
+## 14.53 Pricing, Promotions and Coupons Central/Branch physical audit — 2026-12-05
 
 TD-45 records the fifth bounded batch of the final 226-table audit: all 12 Pricing/Promotions entries in TD-13 §3.5 have identifiable logical/physical sources across TD-19 and TD-32F. The batch reconciles Central publication authority, atomic Branch snapshots, deterministic promotion rules, offline quota issuance/consumption and redemption idempotency. This is source coverage, not SQL Server execution evidence.
 
@@ -1076,7 +1076,7 @@ See [TD-45 — Pricing, Promotions and Coupons Central/Branch Physical Audit](45
 No physical schema shape was changed by this audit. The remaining 115 inventory entries, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.22 POS, Sales, Returns and Cash Drawers Central/Branch physical audit — 2026-12-05
+## 14.54 POS, Sales, Returns and Cash Drawers Central/Branch physical audit — 2026-12-05
 
 TD-46 reconciles the POS/Sales module across TD-13, TD-14, TD-20 and TD-32G. The source documents define 24 distinct physical tables. TD-13 §3.6 previously listed only 23: the owner-approved `sales.SalesInvoiceDiscountLineAllocations` table in TD-20 §5.5.1 / TD-32G §17 was missing. This branch adds the table to TD-13 and adds its two parent relationships to TD-14 §7.
 
@@ -1096,7 +1096,7 @@ See [TD-46 — POS, Sales, Returns and Cash Drawers Central/Branch Physical Audi
 No physical schema shape was changed by this audit. The current inventory contains 227 unique entries; source crosswalks completed to date cover 135/227, leaving 92 inventory entries for the remaining batches. Further later-approved physical additions must still be reconciled. SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.23 Payments and Refunds Central/Branch physical audit — 2026-12-05
+## 14.55 Payments and Refunds Central/Branch physical audit — 2026-12-05
 
 TD-47 records the seventh bounded batch of the Central/Branch physical audit: all 15 Payments/Refunds candidate entries in TD-13 §3.7 have logical/physical source locations across TD-21 and TD-32H. Fourteen are first-release physical scope; RefundAttempts remains an excluded proposal and must not become an initial-release table or migration.
 
@@ -1117,7 +1117,7 @@ See [TD-47 — Payments and Refunds Central/Branch Physical Audit](47-payments-r
 No physical schema shape was changed by this audit. At completion of this Payments batch, 150/227 source entries were crosswalked and 77 remained. Subsequent batches recorded in TD-24 §§14.24–14.27 completed the remaining source crosswalks; the current source coverage is 227/227. Seven Payments findings remain open: three additional design gaps were identified in the post-merge review, while RefundAttempts is confirmed as an excluded first-release proposal rather than an open schema finding. SQL Server 2025 verification, whole-package Central/Branch sign-off and provider security evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.24 Online Orders and Fulfillment Central/Branch physical audit — 2026-12-05
+## 14.56 Online Orders and Fulfillment Central/Branch physical audit — 2026-12-05
 
 TD-48 records the eighth bounded batch of the Central/Branch physical audit: all 36 Online/Fulfillment entries in TD-13 §§3.8–3.9 have identifiable logical/physical sources across TD-22 and TD-32I. The review reconciles Central order authority, Branch stock reservation/picking/delivery/pickup execution, failed-delivery returns, notification history and pickup retention. This is source coverage, not SQL Server execution evidence.
 
@@ -1134,7 +1134,7 @@ See [TD-48 — Online Orders and Fulfillment Central/Branch Physical Audit](48-o
 No physical schema shape was changed by this audit. Customer CRM/loyalty/complaints and remaining modules, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.25 Customer CRM, Loyalty and Complaints Central/Branch physical audit — 2026-12-05
+## 14.57 Customer CRM, Loyalty and Complaints Central/Branch physical audit — 2026-12-05
 
 TD-49 records the ninth bounded batch of the Central/Branch physical audit: all 11 CRM/Loyalty/Complaints entries in TD-13 §3.10 have identifiable logical/physical sources across TD-22 and TD-32I. The batch reconciles Central customer/OTP authority, duplicate resolution, immutable loyalty ledger/lots, offline earning events and Central-only complaint workflows. This is source coverage, not SQL Server execution evidence.
 
@@ -1151,7 +1151,7 @@ See [TD-49 — Customer CRM, Loyalty and Complaints Central/Branch Physical Audi
 No physical schema shape was changed by this audit. The current 227-entry inventory has 197 entries crosswalked in the first nine batches; 30 inventory entries remain across Operations, Maintenance, Alerts, Audit and Reporting. The global table-count reconciliation, SQL Server 2025 verification, whole-package Central/Branch sign-off and runtime/security/retention evidence remain open. EF Core, DbContexts, DDL and migrations remain blocked.
 
 
-## 14.26 Operations, Maintenance, Alerts, Audit and Reporting Central/Branch physical audit — 2026-12-05
+## 14.58 Operations, Maintenance, Alerts, Audit and Reporting Central/Branch physical audit — 2026-12-05
 
 TD-50 accounts for all 25 inventory entries in TD-13 §§3.11–3.12 against TD-23 and TD-32J. Twenty-four have detailed physical table specifications; PayrollTrackingRecords remains the explicitly deferred FIN-03 placeholder with no approved columns or DDL. The batch reconciles Branch expense requests/execution, Central approval, cash deposits, maintenance assets/work logs, append-only alert delivery, audit/security history and report-run retention.
 
@@ -1168,7 +1168,7 @@ See [TD-50 — Operations, Maintenance, Alerts, Audit and Reporting Physical Aud
 The current 227-entry inventory has 222 entries accounted for across the first ten batches; five Offline/Sync infrastructure entries remain. Of the 226 detailed table specifications, 221 are now crosswalked; PayrollTrackingRecords remains one inventory placeholder without a physical table definition. EF Core, DbContexts, DDL and migrations remain blocked pending the final Sync batch and global Central/Branch reconciliation.
 
 
-## 14.27 Durable Messaging and Offline/Sync Central/Branch physical audit — 2026-12-05
+## 14.59 Durable Messaging and Offline/Sync Central/Branch physical audit — 2026-12-05
 
 TD-51 completes the eleventh and final bounded inventory batch. All five Offline/Sync tables in TD-13 §3.13 have logical/physical definitions in TD-10/TD-12 and operational recovery behavior in TD-11. The batch confirms MessageId vs OperationId separation, source-scoped Inbox identity, ProcessedOperations filtered uniqueness, BranchCommands transport/outcome separation, fixed checkpoint directions and atomic worker claims.
 
@@ -1185,7 +1185,7 @@ See [TD-51 — Durable Messaging and Offline/Sync Physical Audit](51-durable-mes
 The inventory reconciliation now accounts for all **227/227** TD-13 entries. There are **226** detailed table specifications; PayrollTrackingRecords remains one deferred placeholder without approved columns or physical DDL. This completes source crosswalk coverage only; all findings across TD-41–TD-51, SQL Server 2025 execution evidence and final Central/Branch owner sign-off remain open. EF Core, DbContexts, DDL and migrations remain blocked pending the global closure review.
 
 
-## 14.28 Global Central/Branch physical schema reconciliation and closure ledger — 2026-12-05
+## 14.60 Global Central/Branch physical schema reconciliation and closure ledger — 2026-12-05
 
 TD-52 consolidates all eleven bounded audits TD-41 through TD-51. The inventory source crosswalk is complete: **227/227 TD-13 entries accounted for**, comprising **226 detailed table specifications** and one deferred `operations.PayrollTrackingRecords` placeholder without approved columns or physical table mapping. The POS audit's missing `sales.SalesInvoiceDiscountLineAllocations` entry and its two TD-14 relationships were corrected in PR #245.
 
@@ -1198,7 +1198,7 @@ Source crosswalk completion does not mean physical schema approval. SQL Server 2
 See [TD-52 — Global Central/Branch Physical Schema Closure Ledger](52-global-central-branch-physical-schema-closure-ledger.md) for the complete 48-finding register, recommended resolution policy and EF Core readiness gate.
 
 
-## 14.29 FK and composite-key closure decision proposal — 2026-12-05
+## 14.61 FK and composite-key closure decision proposal — 2026-12-05
 
 TD-53 proposes a consistent disposition for the **27 FK/composite-key/typed-source findings** in TD-52 workstream A (2026-12-08: the CashDepositLines uniqueness content was re-attributed from a mislabeled F-50-05 row to F-50-03). The recommendations apply the approved Central/Branch boundary: same-database relationships use explicit local NO ACTION FKs and composite alternate keys where needed; cross-database relationships remain typed GUID correlations validated by the owning transaction/worker; Central user actors are mapped to auth.Users only when guaranteed to be Central users; Branch employee actors are validated through Branch access/session snapshots.
 
@@ -1209,19 +1209,19 @@ This is a decision proposal only: no table, column, FK, unique index, CHECK, DDL
 See [TD-53 — Central/Branch FK and Composite-Key Closure Decision Proposal](53-fk-composite-key-closure-decision-proposal.md). All 50 TD-52 findings remain open; SQL Server 2025 evidence and final Central/Branch physical sign-off remain mandatory before EF Core.
 
 
-## 14.30 Procurement SupplierReturns receipt-header FK reconciliation — 2026-12-05
+## 14.62 Procurement SupplierReturns receipt-header FK reconciliation — 2026-12-05
 
 The owner-approved TD-53 FK policy is applied to F-43-01. `SupplierReturns.PurchaseReceiptId` is the original Branch-generated `PurchaseReceipts.PurchaseReceiptId`, preserved unchanged in the Central synchronized copy. Branch now has a local NO ACTION FK from SupplierReturns to its local PurchaseReceipts; Central has a separate local NO ACTION FK to its synchronized PurchaseReceipts copy. TD-14 §4, TD-17 §8.1 and TD-32C §§16.2–16.3/20.1 now agree. This adds no column/table and creates no cross-database FK. Existing return-line batch/receipt-line provenance and atomic quantity reservation checks remain required. The F-43-01 design ambiguity is reconciled; SQL Server 2025 positive/negative FK and delete-behavior tests remain pending, so this is not runtime evidence or final physical-schema approval.
 
 
-## 14.31 Procurement payload-version and row-local CHECK reconciliation — 2026-12-05
+## 14.63 Procurement payload-version and row-local CHECK reconciliation — 2026-12-05
 
 The owner-approved TD-53 policy is applied to TD-43 F-43-02/F-43-03. `SupplierProductTerms.TermsPayload` is an optional version-1 JSON envelope (`schemaVersion`, `terms`) validated by the strict `supplier-product-terms/v1` Application schema and capped at 16 KiB. `SupplierReturnTerms.AcceptedReasons` is an optional version-1 JSON envelope with unique `acceptedReasonCodes` from TD-34 `SupplierReturnReason` (1–7), capped at 8 KiB. `PurchaseOrderRevisions.SnapshotPayload` is a version-1 immutable JSON envelope (`schemaVersion`, `purchaseOrder`, `lines`); its business `RevisionNumber` remains separate, and the payload is capped at 1 MiB. Each payload has named ISJSON and size CHECK contracts; application validation rejects malformed, unknown or unsupported versions and properties. The previously attributed `PurchaseRequestLines.ProposedAdditionalInfo` is not Procurement; it belongs to Product Catalog `ProductRequestLines` and remains tracked by F-42-03.
 
 Stable names now cover `SupplierPayments.PaymentAmount`, `SupplierPaymentAllocations.AllocatedAmount`, `PurchaseOrders.CurrentRevisionNumber`, `PurchaseOrderRevisions.RevisionNumber` and `PurchaseOrderRevisions.SnapshotPayload`. TD-36/TD-37 are updated with exact source lines. SQL Server 2025 positive/negative CHECK/ISJSON/size tests and application-schema compatibility tests remain pending; these are design-level reconciliations, not deployed SQL evidence or final Central/Branch physical approval.
 
 
-## 14.32 Inventory Branch ProductUnit and same-batch tuple reconciliation — 2026-12-05
+## 14.64 Inventory Branch ProductUnit and same-batch tuple reconciliation — 2026-12-05
 
 The owner-approved TD-53 recommendations for F-44-01/F-44-02 are applied. Branch catalogue projections are mandatory: every Branch inventory ProductId references local catalog.Products and every stored ProductId/ProductUnitId pair references the exact local catalog.ProductUnits alternate key. StockReservations validates both its inventory base unit and RequestedProductUnitId; StocktakeLocks uses a local Product FK while Central stocktake IDs remain correlations. StockTransferReceiptLines now carries the authorized ProductId/ProductUnitId and validates its exact destination batch tuple.
 
@@ -1230,63 +1230,63 @@ Branch InventoryBatches exposes `AK_InventoryBatches_Batch_Product_Unit` on `(In
 TD-18, TD-14, TD-32E, TD-32L and TD-32M are reconciled. TD-44 F-44-01/F-44-02 are design-resolved; SQL Server 2025 positive/negative composite-FK and NO ACTION delete tests remain pending. No EF Core, DDL or migration is introduced, and final Central/Branch physical approval remains outstanding.
 
 
-## 14.33 Inventory/Stock row-local CHECK naming reconciliation — 2026-12-05
+## 14.65 Inventory/Stock row-local CHECK naming reconciliation — 2026-12-05
 
 TD-44 F-44-03 is reconciled at design level. TD-32E now defines 14 Branch row-local quantity/cost CHECK constraints; TD-32L defines 13 matching Central-projection constraints; TD-32M defines two Central stocktake snapshot constraints. The names cover positive batch original quantity, non-negative batch cost, non-negative balance buckets and the unavailable-within-on-hand limit, positive movement/reservation/allocation/quarantine/disposal/replenishment quantities, positive reservation conversion factors and exact base-unit conversion rounding, and non-negative stocktake snapshot buckets/cost. TD-36 and TD-37 carry exact source lines for all 29 definitions. Aggregate stock availability, allocation sums, disposal caps, stocktake scope totals, cumulative execution and lock overlap remain transaction/concurrency invariants. SQL Server 2025 positive/negative CHECK tests across both databases remain pending; no EF Core/DDL/migration is authorized.
 
 
-## 14.34 Pricing/Promotion Branch-local FK matrix reconciliation — 2026-12-05
+## 14.66 Pricing/Promotion Branch-local FK matrix reconciliation — 2026-12-05
 
 TD-53's approved same-database FK policy is applied to F-45-01. TD-32F §13.2 now lists the Branch-local NO ACTION FK matrix for ProductPrices, Promotions, PromotionConditions, PromotionRewards, Coupons, PromotionRedemptions, CouponRedemptions and both quota projections. Composite Product/ProductUnit relationships use the matching local catalogue tuple. Promotion/Coupon quota projections can be used only when their matching definition is present in the same active Branch publication. BranchPricingSnapshots version numbers remain publication evidence, not cross-database FKs. CustomerId, BranchId and Central IssuedByUserId remain source correlations/actor provenance in Branch; polymorphic transaction identity remains tracked separately by F-45-03. TD-14 §6 is aligned. No columns/tables were added and no cross-database FK is introduced. SQL Server 2025 positive/negative FK and NO ACTION delete-behavior tests remain pending; this is design-level reconciliation only.
 
 
-## 14.35 Pricing redemption typed source and Customer FK reconciliation — 2026-12-05
+## 14.67 Pricing redemption typed source and Customer FK reconciliation — 2026-12-05
 
 TD-53's approved typed-source policy is applied to F-45-03 without adding columns or tables. POSInvoice redemption events map to Branch SalesInvoices/SalesInvoiceLines and their Central synchronized immutable history; OnlineOrder redemption events map to Central Orders/OrderLines and originate centrally. Optional PromotionRedemptions.TransactionLineId must belong to the exact source header. Central CustomerId has a nullable NO ACTION FK to crm.Customers; OnlineOrder requires equality with Orders.CustomerId, while Branch CustomerId remains a Central GUID correlation checked against the invoice snapshot when present. BranchId is authenticated source context and must be populated from the sync envelope for POS in Central; for OnlineOrder it is required and must match the order's assigned Branch. CouponRedemptions must match their linked PromotionRedemptions on transaction type, transaction ID and customer, and the Coupon must belong to the same Promotion. Separate TD-34 Promotion/Coupon TransactionType catalogues retain POSInvoice=1 and OnlineOrder=2. Unique redemption indexes include TransactionType. No generic polymorphic FK is introduced. SQL Server 2025 customer-FK, unique-index and atomic source-validation tests remain pending; this is design-level reconciliation only.
 
 
-## 14.36 Branch pricing snapshot bootstrap and exactly-one lifecycle reconciliation — 2026-12-05
+## 14.68 Branch pricing snapshot bootstrap and exactly-one lifecycle reconciliation — 2026-12-05
 
 TD-45 F-45-02 is reconciled at design level. A newly provisioned Branch may have zero active BranchPricingSnapshots only before its first complete approved publication; price-dependent operations are blocked until bootstrap succeeds. Thereafter exactly one active snapshot must exist at every committed operational state. Each replacement publication is serialized per Branch and atomically applies the full validated projection, deactivates the previous snapshot, inserts the new active row last and commits. Failure preserves the prior active snapshot. The filtered unique index enforces at most one; the transaction protocol establishes at least one after bootstrap. Unexpected zero-active recovery requires taking the Branch out of price-dependent service until an approved publication is reapplied. TD-19 §3.3 and TD-32F §§1/9 are aligned. No schema-shape change is introduced. SQL Server 2025 bootstrap, concurrency, rollback and filtered-index tests remain pending; no EF Core/DDL/migration is authorized.
 
 
-## 14.37 Pricing/Promotion row-local CHECK naming reconciliation — 2026-12-05
+## 14.69 Pricing/Promotion row-local CHECK naming reconciliation — 2026-12-05
 
 TD-45 F-45-04 is reconciled at design level. TD-32F §14 defines 22 deterministic named row-local CHECK constraints and exact predicates across PriceVersions, ProductPrices, PromotionVersions, Promotions, PromotionConditions, PromotionRewards, PromotionRedemptions, Coupons, PromotionUsageQuotas and CouponUsageQuotas. TD-36 and TD-37 index every exact source line. The same predicates apply to Central and the corresponding Branch projection/event copy where persisted. Cross-row effective-period overlap, reward/condition compatibility, aggregate quota caps and idempotency remain Application/transaction invariants. No columns or tables were added. SQL Server 2025 positive/negative CHECK evidence remains pending; EF Core/DDL/migrations remain blocked.
 
 
-## 14.38 Pricing/Promotion actor FK and Branch provenance reconciliation — 2026-12-05
+## 14.70 Pricing/Promotion actor FK and Branch provenance reconciliation — 2026-12-05
 
 TD-45 F-45-05 is reconciled at design level. TD-32F §13.1 enumerates Central-local NO ACTION FKs for all PriceVersions, ProductPrices, PromotionVersions, Promotions and Coupons creator/approver columns, plus both quota IssuedByUserId columns. Required actor fields remain NOT NULL; optional ApprovedByUserId values are NULL until approval and reference auth.Users when populated. All populated pricing actors must be Central Employee accounts and pass Application authorization. Pricing does not accept System/Service actors; TD-32A §14.4's two nullable revocation actor representations remain the only approved System/Service exception. Branch copies retain Central actor GUIDs as provenance only, with no Branch auth.Users FK or cross-database FK. TD-14 §6 and TD-19 §5.6 are aligned. No columns/tables are added. SQL Server 2025 FK/delete-behavior and Employee-authorization tests remain pending.
 
 
-## 14.39 SalesReturnDispositions inventory reference FK reconciliation — 2026-12-05
+## 14.71 SalesReturnDispositions inventory reference FK reconciliation — 2026-12-05
 
 TD-46 F-46-01 is reconciled at design level. Branch `sales.SalesReturnDispositions.InventoryMovementId`, `InventoryQuarantineId` and `InventoryDisposalRequestId` have optional local NO ACTION FKs to Branch `inventory.InventoryMovements`, `InventoryQuarantines` and `InventoryDisposalRequests`. `InventoryDisposalRequestId` is the original Branch-generated request GUID preserved unchanged in Central. The Central synchronized disposition copy has a local composite NO ACTION FK `(SourceBranchId, InventoryDisposalRequestId)` to the Central inventory disposal request projection `(SourceBranchId, SourceRecordId)` from TD-32L §3.4. Central movement/quarantine projection tuples remain for F-46-02 because their Central PKs are independently generated. TD-14, TD-18, TD-20 and TD-32G are aligned. No schema-shape change or cross-database FK is introduced. Application must still validate exact disposition/return/batch/quantity lineage. SQL Server 2025 FK and delete-behavior evidence remains pending.
 
 
-## 14.40 Central POS history projection FK tuple reconciliation — 2026-12-05
+## 14.72 Central POS history projection FK tuple reconciliation — 2026-12-05
 
 TD-46 F-46-02 is reconciled at design level. TD-32G §19 now lists Central-local NO ACTION composite FKs for all POS/Sales history parent-child projections, using `(SourceBranchId, original Branch parent GUID)` to the principal projection's unique `(SourceBranchId, SourceRecordId)` key. This includes invoice/line/snapshot/discount/batch issue/component issue/payment allocation/cancellation, return/line/batch allocation/inspection/disposition, inventory movement/quarantine/disposal source projections and exchange links. Central POS discount-allocation projections additionally use invoice-scoped alternate keys `(SourceBranchId, SourceRecordId, SalesInvoiceId)` on both discount and line principals, and matching three-column dependent tuples, proving both belong to the same original invoice and Branch. The Branch source GUID remains distinct from Central-generated projection PKs. No new columns/tables or cross-database FKs are introduced. F-46-05 still covers same-product/unit and exact original invoice-line provenance; F-46-06 remains open for the SalePaymentAllocations.PaymentTransactionId FK, while PaymentMethodId parity is reconciled under F-47-01. SQL Server 2025 positive/negative FK, wrong-Branch, duplicate replay and NO ACTION evidence remains pending. This does not grant EF Core/migration authorization or final physical-schema approval.
 
-## 14.41 PaymentMethods Central/Branch local FK parity reconciliation — 2026-12-05
+## 14.73 PaymentMethods Central/Branch local FK parity reconciliation — 2026-12-05
 
 TD-47 F-47-01 is reconciled at design level. TD-32H §16.1–§16.2 now enumerates Central-local NO ACTION FKs from online PaymentTransactions and synchronized POS payment history, Central-owned Online Refunds and synchronized POS refund history, the Central review copy of RefundMethodExceptionRequests and RefundMethodExceptionDecisions to Central payments.PaymentMethods(PaymentMethodId). Branch POS PaymentTransactions, Branch-owned Refunds, Branch-origin RefundMethodExceptionRequests and sales.SalePaymentAllocations reference the approved Branch-local read-only PaymentMethods projection with NO ACTION; the synchronized Central SalePaymentAllocations history copy references Central PaymentMethods locally. OriginalPaymentMethodId and RefundPaymentMethodId are separate required roles; ApprovedRefundMethodId is nullable and populated only for an approved decision. The same existing PaymentMethodId is preserved in both databases. Branch PaymentMethods.PaymentProviderAccountId remains a Central correlation GUID and receives no Branch FK. No columns, tables, indexes or cross-database FKs are added. TD-14 §7/§20, TD-32G §18 and TD-32H §16 are aligned. SQL Server 2025 positive/negative FK, nullable approved-decision and NO ACTION delete tests remain pending. This is design-level closure only; EF Core, DDL, migrations and final physical-schema approval remain blocked.
 
 
-## 14.42 Central PaymentReconciliationLines transaction FK reconciliation — 2026-12-05
+## 14.74 Central PaymentReconciliationLines transaction FK reconciliation — 2026-12-05
 
 TD-47 F-47-03 is reconciled at design level. PaymentReconciliationLines belongs to the Central provider-settlement workflow; a populated PaymentTransactionId identifies only a matched Central online PaymentTransactions row. TD-32H §16.1 now defines a nullable Central-local NO ACTION FK to PaymentTransactions(PaymentTransactionId). Unmatched, missing-in-system or unresolved provider settlement rows retain NULL and preserve ProviderTransactionReference as reconciliation evidence. Branch POS payment projections and cross-database source GUIDs are not valid targets. TD-14 §8 records the optional PaymentTransactions-to-PaymentReconciliationLines relationship. No columns, tables, indexes or code values are added or changed. SQL Server 2025 positive/negative FK, NULL unmatched-row and NO ACTION delete-behavior evidence remains pending; this is design-level closure only and does not authorize EF Core, DDL, migrations or final physical-schema approval.
 
 
-## 14.44 Product, CRM and Durable Messaging payload contract reconciliation — 2026-12-08
+## 14.75 Product, CRM and Durable Messaging payload contract reconciliation — 2026-12-08
 
 TD-42 F-42-03, TD-48 F-48-05, TD-49 F-49-05 and TD-51 F-51-01 are reconciled at design level as the payload-contract workstream of the TD-52 phase-5 closure. `ProductRequestLines.ProposedAdditionalInfo` is an optional version-1 JSON proposal envelope (`product-request-proposal/v1`, 16 KiB) with named ISJSON/size CHECKs declared in TD-32B §15 and recorded in TD-16 §3.11. `FreeDeliveryRules.ConditionPayload` is a version-1 JSON condition envelope (`free-delivery-rule/v1`, 8 KiB); its existing IsJson CHECK is completed by a named size CHECK in TD-32I §16.1. `LoyaltyProgramRules` earning/redemption payloads are version-1 JSON envelopes (`loyalty-earn-rules/v1` and `loyalty-redemption-rules/v1`, 16 KiB each) with named ISJSON/size CHECKs, and ten CRM/Loyalty row-local CHECK names with exact predicates are declared in TD-32I §16.2–§16.3. All six durable messaging payload fields are designated JSON in TD-12 §9 with 12 named ISJSON/size CHECKs: envelope bodies are capped at 262,144 bytes under the single supported `SchemaVersion = 1`, result/outcome bodies at 65,536 bytes, and result/outcome schema versions are bound to `OperationType`/`OutcomeCode` with unchanged-bytes replay — no new column.
 
 TD-16 and TD-22 logical rules are aligned with the physical declarations in TD-32B §15, TD-32I §16 and TD-12 §9; TD-36 §13 and TD-37 carry exact source lines for the 17 TD-32B/TD-32I declarations, while the 12 TD-12 declarations are indexed together with the remaining TD-12 CHECKs in TD-36 §16 under F-51-02 (design reconciled 2026-12-08). SQL Server 2025 positive/negative JSON, size and row-local CHECK tests remain pending; this is design-level reconciliation only and does not authorize EF Core, DDL, migrations or final physical-schema approval.
 
 
-## 14.45 CHECK naming and code-registry workstream - 2026-12-08
+## 14.76 CHECK naming and code-registry workstream - 2026-12-08
 
 TD-42 F-42-02, TD-48 F-48-04 and TD-51 F-51-02 are reconciled at design level as the CHECK/code-registry workstream of the TD-52 phase-5 closure. **52 new deterministic `CK_{Table}_{Rule}` names** with exact predicates and owning databases are declared: 17 Product Catalog row-local and localized-pair CHECKs in TD-32B §16 (eight row-local including the four-disjunct `CK_ProductAttributes_ValueGroup_ExactlyOne`, plus nine optional localized-pair CHECKs covering descriptions, unit labels, media alt text and the three ProductRequestLines proposal pairs); 10 Online/Fulfillment row-local CHECKs in TD-32I §17 (seven Central Online and three Branch Fulfillment); and 25 durable messaging CHECKs in TD-12 - the 12 payload ISJSON/size CHECKs of §9.2 from the payload workstream plus 13 row-local CHECKs in §10.1 (positive SchemaVersion, non-negative AttemptCount, status allowlists, positive AggregateSequence, Direction allowlist and non-negative LastAcknowledgedSequence).
 
@@ -1294,7 +1294,7 @@ Two design choices were confirmed by the owner on 2026-12-08: `SourceSystem` rec
 
 TD-16 §3.1/§3.4/§3.6/§3.9/§3.10/§3.11, TD-22 and TD-32K §8 now cite the assigned names; `fulfillment.DeliveryReturnInspections` has no inspected-quantity column, so that F-48-04 predicate maps to the already named `CK_SalesReturnInspections_InspectedQuantity_Positive` (TD-32G §20) with full returned-quantity coverage kept transactional. TD-36's scope is widened to include the TD-12 durable messaging baseline and its reference count is recounted to 436 across 13 documents; TD-37 grows from 391 to 443 rows. TD-42, TD-48 and TD-51 record the dispositions and updated batch lines. Cross-row caps, effective-period overlap, task cardinality, category cycles and worker state-machine transitions remain Application/transaction contracts because a row-local CHECK cannot inspect another row. SQL Server 2025 positive/negative CHECK tests remain pending; this is design-level reconciliation only and does not authorize EF Core, DDL, migrations or final physical-schema approval.
 
-## 14.46 FK and tuple workstream - 2026-12-09
+## 14.77 FK and tuple workstream - 2026-12-09
 
 TD-41 F-41-01/F-41-03, TD-42 F-42-01, TD-48 F-48-01, TD-49 F-49-01/F-49-03/F-49-04 and TD-50 F-50-01/F-50-02/F-50-04 - ten findings - are reconciled at design level as the local-FK/composite-key/typed-source/actor workstream of the TD-52 phase-5 closure, executing the TD-53 decision proposal under the owner's approval of all five of its design recommendations on 2026-12-09. **No column, table, CHECK, index-name registry entry or database object shape is added by this workstream**: every composite key and FK uses columns already declared in TD-23/TD-18/TD-22, and no new numeric code enters TD-34/TD-36/TD-37.
 
@@ -1302,7 +1302,7 @@ The five owner-approved decisions: (1) F-41-01 `BranchEmployeeSessions` gets two
 
 `DeliveryReturnInspections.InventoryMovementId`/`InventoryQuarantineId` (F-48-01) are bound to the exact Branch inventory PKs with optional local `NO ACTION` FKs, recorded in TD-18 §5.1/§9.1, TD-32E Appendix A, TD-22 §11.2 and TD-32I §8.4/§8.5; no Central synchronized copy of `DeliveryReturnInspections` exists. At the 2026-12-09 historical snapshot, TD-52 still listed eight findings without recorded dispositions and ten FK/tuple findings awaiting design/SQL closure. Subsequent Phase 5d decisions and SQL Server 2025 contract evidence are recorded in the current TD-52 ledger and later PR evidence references; this historical section is not the current closure status. No EF Core, DDL, migrations or final physical-schema approval is authorized by this historical review.
 
-## 14.47 Lifecycle and retention workstream - 2026-12-09
+## 14.78 Lifecycle and retention workstream - 2026-12-09
 
 TD-41 F-41-02, TD-48 F-48-02/F-48-03, TD-49 F-49-02, TD-50 F-50-03 and TD-51 F-51-03/F-51-04/F-51-05 - the final eight open TD-52 findings - are reconciled at design level as the lifecycle/concurrency/retention workstream of the TD-52 phase-5 closure, under the owner's approval of all eight decisions on 2026-12-09 (phase 5d).
 

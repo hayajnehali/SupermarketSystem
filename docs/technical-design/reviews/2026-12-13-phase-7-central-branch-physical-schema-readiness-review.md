@@ -1,7 +1,7 @@
 # Phase 7 — Central/Branch Physical Schema Readiness Review
 
 **Review date:** 2026-12-13  
-**Repository baseline:** `master` at `d8b212c8c3f4b323d18c8b89773d6d2a46719acd`  
+**Repository baseline:** `master` at `9eddbb666ffd15bcd2bb50c4c9029cd871b00f18`  
 **Scope:** Initial readiness review of TD-13, TD-14, TD-32, TD-32A..TD-32M, TD-52 and the Phase 7 approval gate.  
 **Disposition:** **NOT APPROVED — preliminary review only.** This report does not grant owner approval and does not authorize EF Core, DbContexts, DDL or migrations.
 
@@ -17,7 +17,7 @@ The authoritative inventory and closure ledger currently record:
 
 These counts establish source coverage, not a row-by-row final approval of every physical table, column, FK, alternate key, unique/filtered index, CHECK, precision, rowversion, delete action, projection identity and transaction boundary.
 
-**Supplemental literal-name verification (2026-12-13):** an initial exact-name scan across TD-32A..TD-32M returned 22 inventory names without a literal match in those files. Cross-checking the authoritative logical specifications TD-16..TD-23, durable-messaging physical authority TD-12, the bounded audit reports TD-41..TD-51 and the 228-row matrix confirms that all 22 have recorded source mappings. They are not missing tables or missing source specifications; this was a limitation of searching only the TD-32A..M text. This source-level correction does not replace the remaining column/key/index/CHECK/precision/projection review.
+**Supplemental literal-name verification (2026-12-13):** an initial exact-name scan across TD-32A..TD-32M returned 22 inventory names without a literal match in those files. Cross-checking the authoritative logical specifications TD-16..TD-23, durable-messaging physical authority TD-12, the bounded audit reports TD-41..TD-51 and the 228-row matrix confirms that all 22 have recorded source mappings. They are not missing tables or missing source specifications; this was a limitation of searching only the TD-32A..M text. This source-level correction does not replace the remaining column/key/index/CHECK/precision/projection review. A separate inventory-scope cross-check confirms all 36 TD-13 §3.4 Inventory/Stock table names appear in TD-32E/TD-32L/TD-32M, with no unmatched Inventory/Stock table name. The 228-row crosswalk itself contains 228 unique table identifiers (no duplicate row keys). A direct scan confirms all 228 identifiers also appear in TD-14's logical relationship matrix (228/228); this is relationship-source coverage, not proof that every FK/alternate key/predicate is fully approved.
 
 ## 2. Module specification readiness
 

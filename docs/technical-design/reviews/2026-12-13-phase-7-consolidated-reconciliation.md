@@ -1,7 +1,7 @@
 # Phase 7 — Consolidated Central/Branch Schema Reconciliation
 
 **Date:** 2026-12-13  
-**Baseline:** `master` at `d8b212c8c3f4b323d18c8b89773d6d2a46719acd`  
+**Baseline:** `master` at `9eddbb666ffd15bcd2bb50c4c9029cd871b00f18`  
 **Disposition:** Reconciliation corrections recorded; final Central/Branch approval is still pending.
 
 ## 1. Inventory boundary
@@ -66,6 +66,10 @@ TD-32B, TD-32G and TD-32I now state the already-recorded isolated SQL Server 202
 ### 2.7 Physical-specification section and cross-reference reconciliation
 
 A cross-document pass found duplicate section numbers in TD-32B, TD-32D and TD-32E, making references such as `TD-32D §6` and `TD-32E §12` ambiguous. The appended material is now labelled as appendices without moving source text or changing schema rules: TD-32B Appendix A/B (catalogue code contracts), TD-32D Appendix A (Branch access local FK delete behavior), and TD-32E Appendices A–C (Branch inventory FK matrix, supplier-return provenance/stock reservation alignment, and row-local quantity CHECKs). All affected references in TD-16, TD-24, TD-36, TD-41, TD-44, TD-48, TD-52 and TD-32M were reconciled. The F-41-01/02 evidence wording was also aligned with PR #307; F-48-03 and F-51-04 are explicitly treated as Application/operations runtime evidence gates rather than missing row-local SQL constraints. The same pass aligned TD-32J §§3/13 with the exact Branch `MaintenanceWorkLogs` projection already defined in §14.1/§14.2; older summary sentences no longer describe that subset as awaiting definition. No physical schema shape or business rule changed.
+
+### 2.8 Source-document section-ID integrity
+
+A wider pass found duplicate numbered headings in the historical source/audit documents TD-13, TD-14, TD-22, TD-24 and the TD-32 implementation register. The later addenda now have unique identifiers: TD-13 §6A; TD-14 §§12A/13A/14A; TD-22 §14A; TD-32 register §11A; and TD-24's later audit batch now uses §§14.48–14.78 (with the intervening procurement FK correction identified as §14.17A). Existing earlier section IDs cited by other documents were preserved, including TD-24 §14.32 and §14.39A. This removes ambiguous source citations without changing the underlying approved design decisions. The full technical-design Markdown set (68 files) was scanned for duplicate numbered section headings after the corrections; none remain. The 228-row source matrix was also checked for duplicate table identifiers (228/228 unique), and the Inventory/Stock subset maps 36/36 names into TD-32E/TD-32L/TD-32M. A separate cross-check confirms that all 228 matrix table identifiers occur in TD-14's relationship matrix; this establishes traceability coverage only, not full row-level acceptance of each relationship.
 
 ### 2.6 Central InventoryBatches supplier provenance alternate key
 

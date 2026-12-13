@@ -387,7 +387,7 @@ TD-12 remains authoritative for the physical columns, uniqueness, indexes, lease
 **No SQL table, EF Core entity, DDL or migration is created or authorized by this relationship model.**
 
 
-## 13. TD-32 physical reconciliation addendum (2026-11-28)
+## 13A. TD-32 physical reconciliation addendum (2026-11-28)
 
 The following relationships are added/clarified by the later physical supplements. All are same-database FKs unless explicitly marked as a projection/correlation.
 
@@ -524,7 +524,7 @@ TD-32A §14.4 defines the following Central-local actor foreign keys. These rows
 
 The `org.EmployeeSessions(DeviceId, ActiveBranchId)` relationship is additionally enforced by the composite FK to `org.RegisteredDevices(DeviceId, BranchId)` and the corresponding unique alternate key; a device-bound session cannot select a device from another Branch. These actor relationships do not introduce a universal FK for generic `audit.AuditEntries.ActorId`; its polymorphic ActorType contract remains unchanged. They also do not create cross-database FKs or permit fabricated UserIds for System/Service actors.
 
-## 12. TD-32M inventory relationship reconciliation — 2026-11-29
+## 12A. TD-32M inventory relationship reconciliation — 2026-11-29
 
 TD-32M supersedes the former StockTransferLine-to-destination-InventoryBatch 1:0..1 relationship. The approved chain is StockTransferLine 1:N StockTransferReceiptLines, and each receipt line has exactly one destination InventoryBatch and one InventoryMovementLine. A batch's SourceStockTransferLineId is non-unique lineage; SourceStockTransferReceiptLineId identifies the unique receipt installment.
 
@@ -621,7 +621,7 @@ The older §13 list is retained as historical context. Its current disposition i
 The reserved `RefundAttempts` proposal remains excluded from the initial physical schema. None of these relationship reconciliations authorizes EF Core mappings, DbContexts, DDL or migrations.
 
 
-## 14. Supplier-return source identity and integrity relationships
+## 14A. Supplier-return source identity and integrity relationships
 
 The logical SupplierReturns → SupplierReturnLines relationship remains 1:N; SupplierReturns → SupplierReturnEvents remains 1:N; SupplierReturns → SupplierReturnSettlements remains 0..N. Each return line now has an enforced local provenance tuple: (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) must identify one exact original Branch batch and its source receipt line. The Central synchronized copy uses (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against the Central InventoryBatches projection's source identity tuple. Both are same-database FKs only.
 

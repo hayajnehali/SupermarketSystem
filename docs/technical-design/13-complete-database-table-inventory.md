@@ -415,7 +415,7 @@ These are technical modeling tasks, not requests to reopen approved business pol
 **No database table has been created by this document. No EF Core code, DDL, or migration is authorized by this inventory.**
 
 
-## 6. TD-32 physical reconciliation addendum (2026-11-28)
+## 6A. TD-32 physical reconciliation addendum (2026-11-28)
 
 This addendum updates the candidate inventory where later approved detailed physical design introduced an explicit table or clarified ownership. It does not change the business rules already approved in TD-13/TD-22/TD-23.
 
