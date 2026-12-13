@@ -84,13 +84,14 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
         await AssertFkCatalogAsync(db);
         await AssertIdempotencyIndexCatalogAsync(db);
         await AssertRowVersionCatalogAsync(db);
-        await Assert.SingleAsync(db.QueryAsync("""
+        var localForeignKeys = await db.QueryAsync("""
             SELECT fk.name
             FROM sys.foreign_keys fk
             JOIN sys.tables t ON t.object_id=fk.parent_object_id
             JOIN sys.schemas s ON s.schema_id=t.schema_id
             WHERE s.name='maintenance' AND t.name='MaintenanceWorkLogs';
-            """));
+            """);
+        Assert.Single(localForeignKeys);
     }
 
     private static async Task<SqlServer2025TestDatabase> CreateAsync()
