@@ -487,7 +487,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
 | `org.Employees` | `org.EmployeeSessions` | 1:N | Central FK through EmployeeId. |
-| `auth.Users` | `online.StorePolicies` | 1:N | Central FK from required `online.StorePolicies.ApprovedByUserId` to `auth.Users.UserId`, with `ON DELETE RESTRICT`. Application Layer verifies the approver is an active Employee with policy-approval permission; no cross-database actor reference. |
+| `auth.Users` | `online.StorePolicies` | 1:N | Central-local FK from required `online.StorePolicies.ApprovedByUserId` to `auth.Users.UserId`, with SQL Server `ON DELETE NO ACTION` (EF Core `DeleteBehavior.NoAction`). Application Layer verifies the approver is an active Employee with policy-approval permission; no cross-database actor reference. |
 | `auth.Users` | `org.EmployeeSessions` | 1:N | Central FK through IdentityUserId; the referenced user must be the Identity account linked to the same Employee profile. |
 | `org.RegisteredDevices` | `org.EmployeeSessions` | 1:0..N | Central optional FK through DeviceId; device-bound sessions reference the registered device. |
 | `org.Branches` | `org.EmployeeSessions` | 1:N | Central FK through ActiveBranchId; each session has one active branch context. |
@@ -503,7 +503,7 @@ The following relationships are explicit in TD-15, TD-20 and TD-22 and are inclu
 
 ### 15.5 Central Identity/Organization actor and device-audit relationships
 
-TD-32A §14.4 defines the following Central-local actor foreign keys. These rows make the approved actor references explicit in the logical relationship inventory. Required actor columns reference a real Central user; nullable revocation actor columns may use the separately constrained System/Service representation defined by TD-32A. All user FKs use restrictive/no-action delete behavior.
+TD-32A §14.4 defines the following Central-local actor foreign keys. These rows make the approved actor references explicit in the logical relationship inventory. Required actor columns reference a real Central user; nullable revocation actor columns may use the separately constrained System/Service representation defined by TD-32A. All user FKs use SQL Server ON DELETE NO ACTION (EF Core DeleteBehavior.NoAction).
 
 | Parent | Child | Cardinality | Boundary and notes |
 |---|---|---|---|
