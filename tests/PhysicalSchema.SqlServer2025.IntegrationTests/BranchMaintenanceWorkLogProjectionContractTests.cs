@@ -36,7 +36,10 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
                ConfirmedByEmployeeId, ConfirmedAtUtc, ConfirmationOperationId, ConfirmationNotes)
             VALUES
               ('a6400000-0000-0000-0000-000000000002', '{RequestId}', 1,
-               '{EmployeeId}', '2026-12-13T10:00:00.000', '{OperationId}', N'Confirmed by Branch');
+               '{EmployeeId}', '2026-12-13T10:00:00.000', '{OperationId}', N'Confirmed by Branch'),
+              ('a6400000-0000-0000-0000-000000000007', '{RequestId}', 0,
+               '{EmployeeId}', '2026-12-13T10:01:00.000',
+               'a6300000-0000-0000-0000-000000000007', N'Not yet operational');
             """);
 
         // The Branch work-log cannot point to a request outside this Branch database.
