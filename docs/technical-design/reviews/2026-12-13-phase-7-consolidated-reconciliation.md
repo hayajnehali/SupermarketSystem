@@ -29,6 +29,7 @@ TD-23 and TD-24 establish Central technician-work authority and Branch operation
 - Confirmation fields `BranchOperationalConfirmation`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc`, `ConfirmationOperationId`, `ConfirmationNotes`, plus Branch RowVersion.
 - Central Employee GUID validation through the authenticated Branch session/access snapshot; no Branch Employee table or cross-database FK.
 - Idempotent confirmation synchronization; Central technician description, assignment, report reference and cost remain unchanged.
+- TD-14 now records both local parent relationships and explicitly distinguishes the Central assignment/work-log FKs from the Branch confirmation projection; no cross-database FK is introduced.
 - Central retains final review/closure authority.
 
 ### 2.3 TD-32K test sequencing
