@@ -438,7 +438,7 @@ The following named CHECK constraints complete the numeric code allowlists for t
 
 
 
-## 13. Central Inventory FK delete-behavior audit — 2026-12-03
+## 19. Central Inventory FK delete-behavior audit — 2026-12-03
 
 This matrix enumerates the Central-local relationships explicitly specified by TD-32L and TD-32M. Every enumerated FK uses SQL Server `ON DELETE NO ACTION`; future EF Core configurations must explicitly set `DeleteBehavior.NoAction`. No enumerated FK uses cascade, set-null or set-default. Central projection rows are retained as historical evidence and never FK to Branch source databases.
 
@@ -480,21 +480,21 @@ This matrix enumerates the Central-local relationships explicitly specified by T
 
 Central Branch-origin projection IDs and Branch source GUIDs remain distinct. All SourceRecordId, Branch-origin movement/reservation/quarantine/disposal identifiers, and transfer receipt identities are synchronization correlations; they are not cross-database FKs. The table above lists local Central targets only. For optional relationships, null remains permitted when the business scenario does not populate the reference.
 
-### 13.1 Inventory retention and implementation boundary
+### 19.1 Inventory retention and implementation boundary
 
 Inventory batches, stock movements/lines, balances, reservation/quarantine/disposal projections, stocktake snapshots/counts/decisions/allocations, transfer events/receipt installments and replenishment decisions are retained. Corrections use compensating movements, append-only decisions or a new synchronized version; they do not physically delete posted stock history. NO ACTION is a relational safeguard and does not replace transaction-level quantity caps, same-Branch composite-key validation, concurrency controls or source-version ordering.
 
 This closes only the documentation-level delete-action mapping for the enumerated Central inventory relationships. It does not prove generated SQL, deployed constraints, EF Core mappings, synchronization projection parity or SQL Server integration behavior. Final Central/Branch package reconciliation and explicit owner sign-off remain open. No EF Core mapping, DbContext, DDL or migration is authorized by this section.
 
 
-## 14. Supplier-return projection provenance and quantity-reservation alignment
+## 20. Supplier-return projection provenance and quantity-reservation alignment
 
 The Central inventory.InventoryBatches projection exposes alternate key (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId). Central procurement.SupplierReturnLines uses the composite FK (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to this key. This proves that the synchronized return line points to the exact projected batch and its original receipt line, without a cross-database FK. The Branch source independently enforces (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) against its Branch InventoryBatches alternate key.
 
 The projection remains read-only; Central never updates Branch balances or posts stock movements. Supplier-return quantity reservation is a Branch transaction contract and is not independently recomputed from stale Central projections. The Central one-to-zero-or-one receipt-provenance cardinality is enforced by `UX_InventoryBatches_SourceBranch_SourcePurchaseReceiptLine`, documented in §§3.1/10.5 and reconciled in TD-24 §14.32.
 
 
-## 15. Central inventory projection row-local quantity CHECK contracts
+## 21. Central inventory projection row-local quantity CHECK contracts
 
 The Central synchronized copies enforce the same row-local invariants as Branch for each replicated table. Central does not mutate Branch stock; these checks protect the local reporting/projection copy from malformed synchronization data. Aggregate quantity caps and lifecycle transitions remain transaction/workflow rules.
 
