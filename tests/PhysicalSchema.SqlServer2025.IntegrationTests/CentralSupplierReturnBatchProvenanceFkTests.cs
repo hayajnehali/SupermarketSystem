@@ -140,14 +140,18 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
         var foreignKeys = await db.QueryAsync("""
             SELECT fk.delete_referential_action_desc AS DeleteAction,
                    fk.is_disabled AS IsDisabled,
-                   fk.is_not_trusted AS IsNotTrusted
+                   fk.is_not_trusted AS IsNotTrusted,
+                   i.name AS ReferencedIndexName
             FROM sys.foreign_keys fk
+            JOIN sys.indexes i
+              ON i.object_id=fk.referenced_object_id AND i.index_id=fk.key_index_id
             WHERE fk.name='FK_SupplierReturnLines_Batch_Receipt_Product_Unit';
             """);
         var fk = Assert.Single(foreignKeys);
         Assert.Equal("NO_ACTION", fk["DeleteAction"]?.ToString());
         Assert.False(Convert.ToBoolean(fk["IsDisabled"]));
         Assert.False(Convert.ToBoolean(fk["IsNotTrusted"]));
+        Assert.Equal("AK_InventoryBatches_Batch_Receipt_Product_Unit", fk["ReferencedIndexName"]?.ToString());
 
         var alternateKeys = await db.QueryAsync("""
             SELECT kc.type AS KeyType, i.is_unique AS IsUnique
