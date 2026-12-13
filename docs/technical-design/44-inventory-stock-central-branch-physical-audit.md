@@ -19,7 +19,7 @@ All 36 Inventory/Stock tables in TD-13 §3.4 have identifiable logical and physi
 |---:|---|---|---|
 | 1 | `inventory.Warehouses` | TD-18 §3.1 | TD-32L §3.5 |
 | 2 | `inventory.WarehouseLocations` | TD-18 §3.2 | TD-32L §3.5 |
-| 3 | `inventory.InventoryBatches` | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5 |
+| 3 | `inventory.InventoryBatches` | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5, 19, 20 |
 | 4 | `inventory.InventoryBalances` | TD-18 §4.2 | TD-32E §3; TD-32L §3.3 |
 | 5 | `inventory.InventoryMovements` | TD-18 §5.1 | TD-32E §3; TD-32L §3.2 |
 | 6 | `inventory.InventoryMovementLines` | TD-18 §5.2 | TD-32E §3; TD-32L §3.2 |
