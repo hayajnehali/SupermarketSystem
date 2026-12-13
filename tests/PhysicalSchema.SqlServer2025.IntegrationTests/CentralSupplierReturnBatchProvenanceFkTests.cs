@@ -272,7 +272,7 @@ public sealed class CentralSupplierReturnBatchProvenanceFkTests
             """);
         Assert.Equal(
             new[] { "SourceBranchId", "SourceRecordId", "SourcePurchaseReceiptLineId", "ProductId", "ProductUnitId" },
-            rows.Select(row => row["ColumnName"]?.ToString()).ToArray());
+            rows.Select(row => Convert.ToString(row["ColumnName"]) ?? string.Empty).ToArray());
     }
 
     private const string Schema = """
