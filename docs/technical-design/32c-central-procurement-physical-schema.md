@@ -977,7 +977,7 @@ Branch keys and constraints:
 - PK PK_SupplierReturnLines; FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION.
 - Add alternate key AK_InventoryBatches_Batch_Receipt_Product_Unit to Branch inventory.InventoryBatches on (InventoryBatchId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId).
 - Composite FK FK_SupplierReturnLines_Batch_Receipt_Product_Unit from (InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to that Branch InventoryBatches alternate key, ON DELETE NO ACTION. This proves the selected batch originated from the exact receipt line and that product/unit match; the existing InventoryBatches composite FK then proves that receipt line exists locally.
-- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Product/unit also uses the local (ProductId, ProductUnitId) catalogue alternate key.
+- Branch FK SupplierReturnId → local SupplierReturns, ON DELETE NO ACTION. Add composite local FK `FK_BranchSupplierReturnLines_ProductUnit` from (ProductId, ProductUnitId) to the Branch ProductUnits alternate key.
 - CHECK CK_SupplierReturnLines_ReturnQuantity_Positive: ReturnQuantity > 0.
 - CHECK CK_SupplierReturnLines_UnitCostSnapshot_NonNegative: UnitCostSnapshot >= 0.
 - Retain CK_SupplierReturnLines_ReturnReason_Code and CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther exactly as TD-32C §14.
@@ -987,7 +987,7 @@ Central projection keys and constraints:
 - Preserve source SupplierReturnLineId as the Central copy PK and InventoryBatchId as the source Branch batch GUID.
 - Add alternate key to Central inventory.InventoryBatches on (SourceBranchId, SourceRecordId, SourcePurchaseReceiptLineId, ProductId, ProductUnitId), backed by unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance` declared in TD-32L §3.1. SourceRecordId is the source Branch InventoryBatchId; the existing (SourceBranchId, SourceRecordId) key remains unique.
 - Composite FK FK_SupplierReturnLines_CentralBatch_Receipt_Product_Unit from (SourceBranchId, InventoryBatchId, PurchaseReceiptLineId, ProductId, ProductUnitId) to the Central InventoryBatches alternate key above, ON DELETE NO ACTION. This is Central-local and proves same Branch, exact source batch, original receipt line and product/unit. It does not reference Branch tables.
-- Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; local Product/ProductUnit FKs use the Central catalogue.
+- Composite FK (SupplierReturnId, SourceBranchId) → Central SupplierReturns(SupplierReturnId, SourceBranchId), ON DELETE NO ACTION; add composite local FK `FK_CentralSupplierReturnLines_ProductUnit` from (ProductId, ProductUnitId) to the Central ProductUnits alternate key.
 - Apply the same positive quantity, non-negative cost and reason/detail CHECK definitions in Central. The Central copy is read-only for Branch-owned quantity and handover facts.
 
 ### 20.3 procurement.SupplierReturnEvents — Branch facts; Central synchronized history
