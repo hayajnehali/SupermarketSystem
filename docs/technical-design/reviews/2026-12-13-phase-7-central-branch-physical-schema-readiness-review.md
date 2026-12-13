@@ -64,7 +64,7 @@ The existing source crosswalk and SQL contract tests are inputs to this review, 
 - TD-32A: Identity mapping acceptance and security-sensitive session/token behavior must remain explicit; do not infer a physical rule from a generic ASP.NET Identity default.
 - TD-32I/TD-32J: storage/security, Worker retry/backoff, report formula/source-lineage acceptance, audit retention/legal policy and final Central/Branch mapping reconciliation remain outside the completed module baseline.
 - TD-32L: Central inventory projection and governance mapping is still marked Draft; reconcile every Central projected source/child key and relationship with TD-32C/TD-32E/TD-32M and TD-14 before approval.
-- TD-52 still records partial evidence for F-41-02 and F-43-03 and non-DDL/runtime gates including F-46-04, F-47-04, F-48-03 and F-51-04. These must be explicitly classified as schema-approval blockers or post-approval implementation gates by the owner; they must not be silently closed or misrepresented as SQL DDL evidence.
+- TD-52 records partial evidence for F-41-02 and F-43-03. The owner explicitly classified F-46-04, F-47-04, F-48-03 and F-51-04 (2026-12-13) as Application/Worker or operations implementation/runtime-test gates rather than blockers solely because they require runtime evidence. They remain open and mandatory until their owning implementation phases produce and record the required evidence; they are not represented as SQL DDL evidence.
 
 ### 3.3 SQL evidence boundary
 

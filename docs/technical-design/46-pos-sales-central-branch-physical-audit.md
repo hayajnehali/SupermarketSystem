@@ -105,6 +105,8 @@ TD-32G §17.2 requires the exact basket discount to be allocated across eligible
 
 **Implementation disposition — Domain path and acceptance tests verified:** `SalesReturn.AddLine` selects the original invoice line's immutable `DiscountLineAllocations`; `SalesReturnLine.Create` combines the original line-level discount snapshot with those saved basket allocations and apportions the cumulative discount across partial-return quantities. It does not query current promotion definitions, prices or catalogue state. Tests cover partial returns, multiple independently identified basket discounts, an eligible zero-share allocation, and deterministic largest-remainder ties. These tests passed in PR #305 CI (Branch.Domain.UnitTests: 178/178). SQL Server persistence/transaction evidence and full return/refund concurrency-cap evidence remain separate gates.
 
+**Owner classification recorded (2026-12-13):** F-46-04 is a reconciled design with Domain acceptance tests already passing. Its remaining persistence/transaction and concurrent refund-cap tests are mandatory Application/runtime implementation evidence; their absence does not by itself block physical-schema review. The finding remains open until that evidence is produced.
+
 ### F-46-05 — Sale and return batch provenance lacks complete same-product/source-line keys
 
 **Severity:** High — stock-cost and return-provenance integrity.
