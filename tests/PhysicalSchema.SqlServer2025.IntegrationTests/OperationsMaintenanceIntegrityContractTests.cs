@@ -275,7 +275,7 @@ public sealed class OperationsMaintenanceIntegrityContractTests
         CREATE TABLE maintenance.MaintenanceAssignments(
           MaintenanceAssignmentId uniqueidentifier NOT NULL PRIMARY KEY, MaintenanceRequestId uniqueidentifier NOT NULL,
           AssignedByUserId uniqueidentifier NOT NULL,
-          CONSTRAINT UQ_F50_Assignment_Request UNIQUE(MaintenanceAssignmentId,MaintenanceRequestId),
+          CONSTRAINT UQ_F50_Assignment_Request UNIQUE(MaintenanceRequestId,MaintenanceAssignmentId),
           CONSTRAINT FK_F50_Assignment_Request FOREIGN KEY(MaintenanceRequestId) REFERENCES maintenance.MaintenanceRequests(MaintenanceRequestId) ON DELETE NO ACTION,
           CONSTRAINT FK_F50_Actor_Assignment FOREIGN KEY(AssignedByUserId) REFERENCES auth.Users(UserId) ON DELETE NO ACTION);
         CREATE TABLE maintenance.MaintenanceWorkLogs(
