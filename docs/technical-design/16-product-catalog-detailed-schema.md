@@ -280,7 +280,7 @@ A request submitted from a Branch is durably recorded with a stable request GUID
 | ProductAttributeId | uniqueidentifier | No | PK; UUID v4 |
 | ProductId | uniqueidentifier | No | FK → Products |
 | ProductAttributeDefinitionId | uniqueidentifier | No | FK → ProductAttributeDefinitions |
-| ValueType | tinyint | No | Persisted Text=1, Number=2, Boolean=3, Date=4; must match the referenced definition ValueType, with the allowlist CHECK defined in TD-32B §5 / TD-34 |
+| ValueType | tinyint | No | Persisted Text=1, Number=2, Boolean=3, Date=4; must match the referenced definition ValueType, with the allowlist CHECK defined in TD-32B Appendix B / TD-34 |
 | TextValueAr | nvarchar(2000) | Yes | Arabic text value; populated together with TextValueEn for Text ValueType |
 | TextValueEn | nvarchar(2000) | Yes | English text value; populated together with TextValueAr for Text ValueType |
 | NumberValue | decimal(18,6) | Yes | Used for numeric attributes/measurements |
