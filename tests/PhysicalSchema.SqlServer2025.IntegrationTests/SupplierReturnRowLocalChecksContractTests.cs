@@ -139,31 +139,59 @@ public sealed class SupplierReturnRowLocalChecksContractTests
     {
         await db.ExecuteAsync("""
             INSERT procurement.SupplierReturnLines
-              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot)
-            VALUES ('c7300000-0000-0000-0000-000000000001', 1.000, 0.000);
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason, ReturnReasonDetails)
+            VALUES
+              ('c7300000-0000-0000-0000-000000000001', 1.000, 0.000, 1, NULL),
+              ('c7300000-0000-0000-0000-000000000005', 2.000, 1.250, 7, N'Other approved reason');
             """);
 
         await AssertSqlViolationAsync(db, """
             INSERT procurement.SupplierReturnLines
-              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot)
-            VALUES ('c7300000-0000-0000-0000-000000000002', 0.000, 1.000);
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason)
+            VALUES ('c7300000-0000-0000-0000-000000000002', 0.000, 1.000, 1);
             """);
 
         await AssertSqlViolationAsync(db, """
             INSERT procurement.SupplierReturnLines
-              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot)
-            VALUES ('c7300000-0000-0000-0000-000000000003', -1.000, 1.000);
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason)
+            VALUES ('c7300000-0000-0000-0000-000000000003', -1.000, 1.000, 1);
             """);
 
         await AssertSqlViolationAsync(db, """
             INSERT procurement.SupplierReturnLines
-              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot)
-            VALUES ('c7300000-0000-0000-0000-000000000004', 1.000, -0.001);
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason)
+            VALUES ('c7300000-0000-0000-0000-000000000004', 1.000, -0.001, 1);
+            """);
+
+        await AssertSqlViolationAsync(db, """
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason)
+            VALUES ('c7300000-0000-0000-0000-000000000006', 1.000, 1.000, 8);
+            """);
+
+        await AssertSqlViolationAsync(db, """
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason, ReturnReasonDetails)
+            VALUES ('c7300000-0000-0000-0000-000000000007', 1.000, 1.000, 7, NULL);
+            """);
+
+        await AssertSqlViolationAsync(db, """
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason, ReturnReasonDetails)
+            VALUES ('c7300000-0000-0000-0000-000000000008', 1.000, 1.000, 7, N'  ');
+            """);
+
+        await AssertSqlViolationAsync(db, """
+            INSERT procurement.SupplierReturnLines
+              (SupplierReturnLineId, ReturnQuantity, UnitCostSnapshot, ReturnReason, ReturnReasonDetails)
+            VALUES ('c7300000-0000-0000-0000-000000000009', 1.000, 1.000, 1, N'Not applicable');
             """);
 
         await AssertCheckConstraintsTrustedAsync(db,
             "CK_SupplierReturnLines_ReturnQuantity_Positive",
-            "CK_SupplierReturnLines_UnitCostSnapshot_NonNegative");
+            "CK_SupplierReturnLines_UnitCostSnapshot_NonNegative",
+            "CK_SupplierReturnLines_ReturnReason_Code",
+            "CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther");
     }
 
     private static async Task AssertSqlViolationAsync(SqlServer2025TestDatabase db, string sql)
@@ -200,8 +228,16 @@ public sealed class SupplierReturnRowLocalChecksContractTests
             SupplierReturnLineId uniqueidentifier NOT NULL CONSTRAINT PK_SupplierReturnLineChecks PRIMARY KEY,
             ReturnQuantity decimal(18,3) NOT NULL,
             UnitCostSnapshot decimal(18,3) NOT NULL,
+            ReturnReason tinyint NOT NULL,
+            ReturnReasonDetails nvarchar(500) NULL,
             CONSTRAINT CK_SupplierReturnLines_ReturnQuantity_Positive CHECK (ReturnQuantity > 0),
-            CONSTRAINT CK_SupplierReturnLines_UnitCostSnapshot_NonNegative CHECK (UnitCostSnapshot >= 0)
+            CONSTRAINT CK_SupplierReturnLines_UnitCostSnapshot_NonNegative CHECK (UnitCostSnapshot >= 0),
+            CONSTRAINT CK_SupplierReturnLines_ReturnReason_Code CHECK (ReturnReason IN (1,2,3,4,5,6,7)),
+            CONSTRAINT CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther CHECK
+            (
+                (ReturnReason = 7 AND NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ReturnReasonDetails, N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)
+                OR (ReturnReason <> 7 AND ReturnReasonDetails IS NULL)
+            )
         );
         """;
 
