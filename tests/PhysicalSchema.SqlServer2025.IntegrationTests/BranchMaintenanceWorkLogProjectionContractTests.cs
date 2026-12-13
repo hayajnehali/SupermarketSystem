@@ -145,7 +145,8 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
     private static async Task AssertIdempotencyIndexCatalogAsync(SqlServer2025TestDatabase db)
     {
         var rows = await db.QueryAsync("""
-            SELECT i.is_unique AS IsUnique, i.has_filter AS HasFilter
+            SELECT i.is_unique AS IsUnique, i.has_filter AS HasFilter,
+                   i.is_disabled AS IsDisabled, i.filter_definition AS FilterDefinition
             FROM sys.indexes i
             JOIN sys.tables t ON t.object_id=i.object_id
             JOIN sys.schemas s ON s.schema_id=t.schema_id
@@ -155,6 +156,8 @@ public sealed class BranchMaintenanceWorkLogProjectionContractTests
         var row = Assert.Single(rows);
         Assert.True(Convert.ToBoolean(row["IsUnique"]));
         Assert.True(Convert.ToBoolean(row["HasFilter"]));
+        Assert.False(Convert.ToBoolean(row["IsDisabled"]));
+        Assert.Contains("IS NOT NULL", Convert.ToString(row["FilterDefinition"]), StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task AssertRowVersionCatalogAsync(SqlServer2025TestDatabase db)
