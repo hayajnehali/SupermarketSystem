@@ -98,3 +98,17 @@ This focused audit does not change the existing readiness disposition:
 ## 5. Gate
 
 **F-43-03 remains OPEN.** This audit identifies a concrete test-coverage gap and the exact identifiers to investigate. It does not create tests, claim SQL Server execution, close any finding, or grant schema approval. No EF Core, DbContext, DDL or migration work is authorized by this report.
+
+
+## 6. Expanded repository test-source search — 2026-12-13
+
+After the focused audit was merged in PR #324, the search was expanded beyond the original five-file scope using GitHub's repository code index, restricted to `path:tests`:
+
+- A broad `CK_` search returned 26 indexed test/source files, including the Procurement row-local and payload tests, SupplierReturn row-local tests, Architecture tests, and other module CHECK contract/registry tests.
+- A Procurement-specific `CK_Purchase` search returned only `ProcurementRowLocalCheckContractTests.cs` and `ProcurementPayloadContractTests.cs`.
+- A Supplier-specific `CK_Supplier` search returned `ProcurementPayloadContractTests.cs`, `ProcurementRowLocalCheckContractTests.cs`, `SupplierReturnRowLocalChecksContractTests.cs`, and the generic Architecture test source.
+- Searches for `CK_PurchaseReceipt` and `CK_PurchaseRequest` returned no test-source matches. `CK_SupplierInvoice` returned only the generic Architecture test source; `CK_SupplierProduct` returned only ProcurementPayloadContractTests.
+
+This expanded index search supports the conclusion that the previously listed receipt/request/invoice row-local predicates do not have dedicated named SQL Server contract references in the indexed test sources. It is still a code-index search, not an execution result or a substitute for a local complete-project grep/build. It also does not establish that a generic payload or architecture test executes the corresponding SQL predicate.
+
+**Updated disposition:** the 53 identifiers remain candidates for missing direct SQL contract tests; the search did not identify additional dedicated Procurement CHECK contract files that would close the gap. Before adding tests, perform a reproducible full checkout search and classify each identifier by owning database (Central, Branch, or synchronized copies), then compare exact TD-32C/TD-36/TD-37 predicates. F-43-03 remains OPEN.
