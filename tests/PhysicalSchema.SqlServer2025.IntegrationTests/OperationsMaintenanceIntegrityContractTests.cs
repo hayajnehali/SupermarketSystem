@@ -190,6 +190,10 @@ public sealed class OperationsMaintenanceIntegrityContractTests
     {
         var db = await SqlServer2025TestDatabase.CreateAsync(name);
         Assert.StartsWith("17.", db.ProductVersion);
+        foreach (var schema in new[] { "auth", "org", "operations", "maintenance", "sales", "alerts", "audit", "reporting" })
+        {
+            await db.ExecuteAsync($"CREATE SCHEMA {schema};");
+        }
         await db.ExecuteAsync(Schema);
         return db;
     }
@@ -214,10 +218,6 @@ public sealed class OperationsMaintenanceIntegrityContractTests
     }
 
     private const string Schema = """
-        CREATE SCHEMA auth; CREATE SCHEMA org; CREATE SCHEMA operations;
-        CREATE SCHEMA maintenance; CREATE SCHEMA sales; CREATE SCHEMA alerts;
-        CREATE SCHEMA audit; CREATE SCHEMA reporting;
-
         CREATE TABLE auth.Users(UserId uniqueidentifier NOT NULL PRIMARY KEY);
         CREATE TABLE org.Employees(EmployeeId uniqueidentifier NOT NULL PRIMARY KEY);
         CREATE TABLE org.Branches(BranchId uniqueidentifier NOT NULL PRIMARY KEY);
