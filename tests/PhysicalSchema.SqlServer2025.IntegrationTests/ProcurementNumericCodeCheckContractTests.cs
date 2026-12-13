@@ -16,7 +16,8 @@ public sealed class ProcurementNumericCodeCheckContractTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcurementNumericCodes");
         Assert.StartsWith("17.", database.ProductVersion);
-        await database.ExecuteAsync("CREATE SCHEMA procurement_Branch; CREATE SCHEMA procurement_Central;");
+        await database.ExecuteAsync("CREATE SCHEMA procurement_Branch;");
+        await database.ExecuteAsync("CREATE SCHEMA procurement_Central;");
 
         var cases = new[]
         {
