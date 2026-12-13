@@ -212,7 +212,7 @@ Then proceed in a separate implementation sequence: shared primitives/convention
 
 ## 5. Current disposition
 
-- Inventory source crosswalk: **227/227 complete**.
+- Inventory source crosswalk: **227/227 active inventory entries complete**. TD-13 has 228 named rows because `payments.RefundAttempts` is separately listed as a reserved proposal excluded from the initial inventory/physical scope; TD-41–TD-51 crosswalks cover all 228 named rows including that exclusion.
 - Detailed table specifications: **226/226 accounted for**; PayrollTrackingRecords remains a nonphysical placeholder.
 - Consolidated findings: **50 total — none formally closed pending whole-package closure/sign-off**; per-finding recorded states are in §2.E (0 without disposition, four findings with explicit non-DDL/runtime gates, 43 with at least partial SQL Server 2025 contract evidence, 1 release guardrail; F-41-03 has relationship-matrix evidence and F-51-05 is owner-approved governance).
 - SQL Server 2025 physical execution evidence: **CI verification suite completed successfully on 2026-12-13, but not a whole-schema production approval**; PR #311 adds F-50-01..04, PR #313 adds F-42-01/02, and PR #315 extends F-43-03 to eleven Procurement CHECK contracts and enforces source-to-registry coverage across TD-32A..TD-32M. F-41-02 and F-43-03 remain partial; four non-DDL/runtime gates remain. Production DDL/migration parity and final Central/Branch sign-off are still open.
@@ -238,7 +238,7 @@ This ledger supersedes “source crosswalk incomplete” status statements in th
 
 ## 6. Phase 7 consolidated reconciliation pass — 2026-12-13
 
-The Phase 7 review confirmed that TD-13 contains 228 distinct named inventory rows: 226 in-scope physical tables, the deferred non-physical `operations.PayrollTrackingRecords` placeholder, and the first-release-excluded `payments.RefundAttempts` proposal. The 226 physical definitions remain distributed across the module detailed schemas and TD-32A..TD-32M; the two exclusions are not missing physical tables.
+The Phase 7 review confirmed that TD-13 contains 228 distinct named rows: 227 active inventory entries plus the separately excluded `payments.RefundAttempts` proposal. The 227 active entries comprise 226 in-scope physical tables and the deferred non-physical `operations.PayrollTrackingRecords` placeholder. The 226 physical definitions remain distributed across the module detailed schemas and TD-32A..TD-32M; neither the placeholder nor the proposal is a missing physical table.
 
 The consolidated review recorded and corrected these source-level inconsistencies:
 
