@@ -67,6 +67,8 @@ TD-32B, TD-32G and TD-32I now state the already-recorded isolated SQL Server 202
 
 TD-32L §20 used a five-column `InventoryBatches` alternate key for the `SupplierReturnLines` composite FK, but §3.1's authoritative alternate-key and index lists omitted it. The key is now declared in §3.1 with named unfiltered unique index `UX_InventoryBatches_SourceReceiptProvenance`; TD-44 and the 228-row source matrix now point to §§19–20.
 
+The related historical open findings TD-24 §§14.30–14.31 are now explicitly marked closed by the later approved TD-32C §20.2 mapping. TD-17 §8.1, TD-32C §§16/20.2, TD-32E, TD-32L §§3.1/20 and TD-14 now agree on both Branch and Central tuples. New SQL Server 2025 tests cover the exact composite FK, key-column order, unique-index target, NO ACTION behavior and invalid batch/receipt/product/unit combinations in both databases; CI evidence is pending.
+
 ## 3. Security and runtime disposition
 
 These items remain explicitly open and are not represented as completed by this documentation pass:
