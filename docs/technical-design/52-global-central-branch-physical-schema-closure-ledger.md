@@ -234,3 +234,24 @@ Also recorded with the owner's approval: **Branch `payments.Refunds` stores `Ref
 Remaining Payments items are **runtime gates, not design gaps**: adapter/security/retention runtime evidence (F-47-07), typed polymorphic `SourceTransactionId`/`SourceLineId` Application-transaction validation, per-tender cap and allocation-sum arithmetic (F-47-04), and the deferred OnlineOrderReturn source aggregate.
 
 This ledger supersedes “source crosswalk incomplete” status statements in the bounded reports, but it does not supersede or silently close any finding. The original TD-41–TD-51 batch reports remain the detailed source of truth for each finding.
+
+
+## 6. Phase 7 consolidated reconciliation pass — 2026-12-13
+
+The Phase 7 review confirmed that TD-13 contains 228 distinct named inventory rows: 226 in-scope physical tables, the deferred non-physical `operations.PayrollTrackingRecords` placeholder, and the first-release-excluded `payments.RefundAttempts` proposal. The 226 physical definitions remain distributed across the module detailed schemas and TD-32A..TD-32M; the two exclusions are not missing physical tables.
+
+The consolidated review recorded and corrected these source-level inconsistencies:
+
+1. **SQL Server delete action:** TD-14 previously described `online.StorePolicies.ApprovedByUserId` with `ON DELETE RESTRICT`, while TD-32I specified `NO ACTION`. TD-14 now uses SQL Server `ON DELETE NO ACTION` and EF Core `DeleteBehavior.NoAction`, consistent with the physical schema standard.
+2. **Maintenance work-log projection:** TD-32J now defines the exact Branch confirmation-only column subset, its Branch-local MaintenanceRequests FK, Central Employee GUID correlation, idempotency key, and Central synchronization boundary. Central technician work/report/cost authority is unchanged.
+3. **Central inventory section references:** TD-32L's appended FK/provenance/CHECK sections had duplicate section numbers 13–15 after sections 17–18. They are now numbered 19–21, and TD-32M points to the corrected FK matrix at TD-32L §19.
+
+### Phase 7 disposition of non-DDL/security gates
+
+- TD-32D's offline credential-verifier cryptography, key custody, threat model, rotation and restore/compromise behavior remain a mandatory **pre-implementation security gate**. TD-32D explicitly keeps the verifier artifact outside the relational schema unless a separately reviewed design requires an opaque reference/version. This gate is not silently closed and does not justify inventing credential columns in Branch SQL.
+- F-41-02 remains partial for SQL evidence: the filtered unique index proves at-most-one active snapshot; post-activation exactly-one, atomic publication/rollback and concurrency are Application/transaction tests.
+- F-43-03 remains partial for SQL evidence: eleven Procurement CHECK contracts are tested; the broader Procurement FK/index/transaction/concurrency suite remains an evidence gate. Named CHECK references across TD-32A..TD-32M are source-indexed and Architecture parity is enforced.
+- F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker persistence, transaction, concurrency, provider or retention runtime gates as recorded in their owning audit documents. They are not reported as completed SQL DDL tests.
+- The 97/97 SQL Server 2025 suite and successful CI prove only the isolated contracts included in that suite; they do not prove production DDL deployment, migration parity or whole-schema runtime behavior.
+
+**Approval state:** This reconciliation pass does not sign on behalf of the project owner. Central and Branch final physical-schema approvals remain separately pending until the complete 226-table column/key/FK/index/CHECK/precision/rowversion/delete/projection review is accepted and the owner records both approvals. EF Core, DbContexts, DDL and migrations remain blocked.
