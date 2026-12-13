@@ -27,7 +27,7 @@ All 25 inventory entries have an identifiable source. Twenty-four have detailed 
 | 8 | `operations.CashDepositLines` | TD-23 §5.2 | TD-32J §§2, 10, 12.1, 13.1 |
 | 9 | `maintenance.MaintainableAssets` | TD-23 §6.1 | TD-32J §§3, 12, 13.2 |
 | 10 | `maintenance.MaintenanceRequests` | TD-23 §6.2 | TD-32J §§3, 10, 13.2 |
-| 11 | `maintenance.MaintenanceAssignments` | TD-23 §6.3 | TD-32J §§3, 10, 12, 13.2 |
+| 11 | `maintenance.MaintenanceAssignments` | TD-23 §6.3 | TD-32J §§3, 10, 12, 13.2, 14 |
 | 12 | `maintenance.MaintenanceWorkLogs` | TD-23 §6.4 | TD-32J §§3, 10, 12, 13.2 |
 | 13 | `maintenance.MaintenanceDocuments` | TD-23 §6.5 | TD-32J §§3, 10, 12.1, 13.2 |
 | 14 | `maintenance.MaintenanceRequestEvents` | TD-23 §6.5 | TD-32J §§3, 10, 13.2 |
@@ -51,7 +51,7 @@ All 25 inventory entries have an identifiable source. Twenty-four have detailed 
 2. **Approval revision:** ExpenseApprovals retain immutable decisions by RequestRevisionNumber. ExpenseExecutions preserve the exact ApprovedExpenseApprovalId; Branch stores the Central approval GUID as correlation and the Central synchronized execution copy may use a Central-local FK.
 3. **Documents:** Expense and maintenance attachments store metadata, checksum, media type, size and protected object reference; file bytes remain in managed object storage.
 4. **Cash deposits:** Central owns deposit headers and lines. Shift/reconciliation IDs originate in Branch and are correlations, never cross-database FKs. A source shift/reconciliation cannot be deposited twice.
-5. **Maintenance:** MaintainableAssets is a Central master with Branch reference projection. Requests originate in Branch; Central assigns/records work; Branch confirms operational readiness; Central closes the request. Work logs, documents and request events preserve history.
+5. **Maintenance:** MaintainableAssets is a Central master with Branch reference projection. Requests originate in Branch; Central assigns/records technician work; Branch stores only the confirmation projection defined in TD-32J §14 (same MaintenanceWorkLogId, Branch-local request FK and confirmation evidence); Central retains work/report/cost and final closure authority. Documents and request events preserve history.
 6. **Alerts:** AlertEvents are immutable facts with unique EventKey. AlertDeliveries is an append-only completed-attempt ledger; retries append new rows and never overwrite outcomes. Acknowledgements are unique per recipient; AlertActions are append-only.
 7. **Audit/security:** AuditEntries and AuditChangeDetails are local to each database; generic ActorId/ActorType and EntityId are intentionally polymorphic. SecurityEvents are Central-authoritative with Branch source synchronization; SecurityEventReviews are Central-local.
 8. **Reporting:** ReportRunRecords preserve report key/version, validated non-secret filters, lifecycle timestamps, row count, correlation and protected export expiry. They are execution history, not a new data warehouse.
