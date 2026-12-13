@@ -283,7 +283,7 @@ Add the separate conditional constraint `CK_StocktakeVarianceDecisionAllocations
 
 ## 16. Inventory reconciliation FK delete-behavior notes — 2026-12-03
 
-TD-32M's stocktake snapshot/variance allocation, transfer receipt installment and disposal execution relationships are split across Central governance projections and Branch physical execution. The approved delete behavior for the same-database relationships in these flows is SQL Server `ON DELETE NO ACTION`, with explicit EF Core `DeleteBehavior.NoAction`; the detailed Central FK matrix is in TD-32L §13 and the Branch-local inventory FK matrix is in TD-32E §12.
+TD-32M's stocktake snapshot/variance allocation, transfer receipt installment and disposal execution relationships are split across Central governance projections and Branch physical execution. The approved delete behavior for the same-database relationships in these flows is SQL Server `ON DELETE NO ACTION`, with explicit EF Core `DeleteBehavior.NoAction`; the detailed Central FK matrix is in TD-32L §19 and the Branch-local inventory FK matrix is in TD-32E §12.
 
 The following boundary rules are essential:
 - StocktakeScopeLineBatchSnapshots and StocktakeVarianceDecisionAllocations are Central-owned; their composite FKs bind one Stocktake/ScopeLine/VarianceCase/Decision to the exact Branch batch/location projection. Branch stocktake count facts and lock IDs are not cross-database FKs.
