@@ -69,7 +69,7 @@
 | `procurement.SupplierReturnSettlements` | C | TD-17 §8.3 | TD-32C §20.4 | TD43 | Physical table — row-level final approval pending |
 | `inventory.Warehouses` | B; C synchronized reference/projection | TD-18 §3.1 | TD-32L §3.5 | TD44 | Physical table — row-level final approval pending |
 | `inventory.WarehouseLocations` | B; C required synchronized reference projection | TD-18 §3.2 | TD-32L §3.5 | TD44 | Physical table — row-level final approval pending |
-| `inventory.InventoryBatches` | B authoritative; C projection | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5 | TD44 | Physical table — row-level final approval pending |
+| `inventory.InventoryBatches` | B authoritative; C projection | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5, 19, 20 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryBalances` | B authoritative; C read-only projection | TD-18 §4.2 | TD-32E §3; TD-32L §3.3 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryMovements` | B authoritative; C immutable synchronized history | TD-18 §5.1 | TD-32E §3; TD-32L §3.2 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryMovementLines` | Same as parent | TD-18 §5.2 | TD-32E §3; TD-32L §3.2 | TD44 | Physical table — row-level final approval pending |
