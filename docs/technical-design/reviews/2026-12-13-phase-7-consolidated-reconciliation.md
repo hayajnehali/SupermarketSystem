@@ -59,6 +59,10 @@ TD-32K listed EF Core materialization tests under tests required before schema a
 
 TD-32L appended its Central FK delete-behavior, supplier-return provenance and row-local quantity CHECK sections after §§17–18 but reused section numbers 13–15. They are now §§19–21. TD-32M's reference to the Central FK matrix now correctly points to TD-32L §19.
 
+### 2.5 Targeted SQL Server evidence wording in physical specifications
+
+TD-32B, TD-32G and TD-32I now state the already-recorded isolated SQL Server 2025 contract evidence for F-42-02 (PR #313), F-46-03 (PR #305), and F-48-04/F-48-05/F-49-05 (PR #295), rather than incorrectly saying those contracts are still untested. TD-32J now records F-50-04 actor-FK evidence from PR #311 and distinguishes it from the still-untested Branch MaintenanceWorkLogs projection/runtime behavior. All of this remains isolated contract DDL, not production migration proof.
+
 ## 3. Security and runtime disposition
 
 These items remain explicitly open and are not represented as completed by this documentation pass:
