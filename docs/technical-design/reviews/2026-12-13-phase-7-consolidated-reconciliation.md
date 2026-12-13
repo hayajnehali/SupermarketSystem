@@ -57,7 +57,7 @@ TD-32K listed EF Core materialization tests under tests required before schema a
 
 ### 2.4 TD-32L section numbering and cross-reference
 
-TD-32L appended its Central FK delete-behavior, supplier-return provenance and row-local quantity CHECK sections after §§17–18 but reused section numbers 13–15. They are now §§19–21. TD-32M's reference to the Central FK matrix now correctly points to TD-32L §19.
+TD-32L appended its Central FK delete-behavior, supplier-return provenance and row-local quantity CHECK sections after §§17–18 but reused section numbers 13–15. They are now §§19–21. TD-32M and TD-44's references to the Central FK matrix now correctly point to TD-32L §19.
 
 ### 2.5 Targeted SQL Server evidence wording in physical specifications
 
