@@ -491,7 +491,7 @@ The matrix above covers the Procurement FKs that are explicitly defined by TD-17
 
 ## 17. Supplier master and return-terms physical mappings — 2026-12-04
 
-This section closes the Supplier master/terms mapping batch identified in TD-24 §14.39. TD-17 §§3.1 and 3.4 remain the logical source; TD-32C §2 remains authoritative for the owner-approved supplier lifecycle and return-term decisions. These are physical design contracts only, not DDL or implementation authorization.
+This section closes the Supplier master/terms mapping batch identified in TD-24 §14.39A. TD-17 §§3.1 and 3.4 remain the logical source; TD-32C §2 remains authoritative for the owner-approved supplier lifecycle and return-term decisions. These are physical design contracts only, not DDL or implementation authorization.
 
 ### 17.1 `procurement.Suppliers` — Central authority
 
@@ -573,14 +573,14 @@ This section closes the Supplier master/terms mapping batch identified in TD-24 
 
 ### 17.3 Supplier batch closure and implementation boundary
 
-The two mappings above close only the first Procurement mapping batch in TD-24 §14.39. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
+The two mappings above close only the first Procurement mapping batch in TD-24 §14.39A. The supplier master/terms columns, PKs, unique keys, local supplier FK, code CHECKs, effective-period rules, rowversion and delete behavior are now documented. The supplier-code exact-comparison policy is explicit and preserves the stored text. Supplier actor GUIDs are intentionally not converted into FKs because the current approved actor-FK contract does not authorize them.
 
 This closure does not approve or implement the remaining Procurement batches, the full 226-table Central/Branch package, EF Core mappings, DbContext, DDL, migrations or deployment. Final whole-package parity review and explicit owner sign-off remain mandatory.
 
 
 ## 18. Purchase requests, orders and receiving physical mappings — 2026-12-04
 
-This section closes Procurement mapping batch 2 from TD-24 §14.39. TD-17 §§4.1–6.3 remain the logical source; TD-32C §§3–4 remain authoritative for request, PO, exceptional receipt and excess-approval workflow. These mappings define physical shapes and local integrity only. They do not authorize EF Core, DbContexts, DDL, migrations or deployment.
+This section closes Procurement mapping batch 2 from TD-24 §14.39A. TD-17 §§4.1–6.3 remain the logical source; TD-32C §§3–4 remain authoritative for request, PO, exceptional receipt and excess-approval workflow. These mappings define physical shapes and local integrity only. They do not authorize EF Core, DbContexts, DDL, migrations or deployment.
 
 ### 18.1 `procurement.PurchaseRequests` — Branch authority; Central workflow copy
 
