@@ -209,3 +209,32 @@ Still open:
 - F-46 duplicate source replay/idempotency and immutable Central projection transaction behavior.
 - F-46-04 persistence/transaction proof and concurrent return/refund cap enforcement.
 - Whole-package physical schema verification, Phase 6d sign-off and separate Central/Branch physical approval.
+
+
+## 8. Phase 6c2 — Product Catalog actor and row-local CHECK evidence (2026-12-13, PR #313)
+
+**Merged commit:** `a90a5dba43f2f158a5f6616b202c3c7a8330bf6c` (branch `test/f42-product-catalog-integrity-sqlserver-2025-12-13`).
+
+### 8.1 CI commands and results
+
+| Test project/check | Result |
+|---|---|
+| PhysicalSchema.SqlServer2025.IntegrationTests on SQL Server 2025 (17.x) | **97/97 passed, 0 failed** |
+| Central.SqlServer.IntegrationTests | **2/2 passed** |
+| Central.Domain.UnitTests | **68/68 passed** |
+| Branch.Domain.UnitTests | **178/178 passed** |
+| Architecture.Tests | **40/40 passed** |
+| NuGet direct/transitive license audit | **Passed** |
+| **Total executed test facts** | **385/385 passed, 0 failed** |
+
+### 8.2 F-42-01 — Central actor FK and Branch correlation contract
+
+`ProductCatalogActorFkContractTests.cs` verifies all nine Central actor FKs to `auth.Users(UserId)`: valid actors are accepted; an unknown actor is rejected with SQL error 547; deletion of a referenced user is blocked; all nine FKs are enabled/trusted and use `ON DELETE NO ACTION`. The Branch projection accepts Central actor GUIDs as correlation values and confirms no local Identity FK is created.
+
+### 8.3 F-42-02 — 17 row-local/localized-pair CHECK contracts
+
+`ProductCatalogRowLocalCheckContractTests.cs` executes all 17 named predicates on both Central and Branch isolated contract databases. Valid rows are accepted; invalid display order, self-parent, localized-pair, effective-period, precision, typed-value, media-size and proposal-pair rows are rejected with SQL error 547. The catalog reports exactly the 17 expected CHECK constraints per database, all enabled and trusted.
+
+### 8.4 Evidence limits
+
+These are isolated contract-DDL tests derived from TD-32B §14/§16. They do not prove production schema deployment, EF Core/migration parity, Product Catalog publication atomicity, category-cycle prevention, effective-period overlap concurrency, exactly-one-base-unit activation or strict Application payload validation. No production schema, migration or business rule was changed.
