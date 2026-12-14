@@ -219,7 +219,10 @@ public sealed class ProcurementReceiptRowCheckContractTests
         await database.ExecuteAsync("""
             INSERT INTO procurement.PurchaseRequestDecisions
                 (PurchaseRequestDecisionId, PurchaseRequestId, Decision, Reason, DecidedByUserId, DecidedAtUtc)
-            VALUES ('a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000101', 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+            VALUES
+                ('a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000101', 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00'),
+                ('a4520000-0000-0000-0000-000000000005', 'a4520000-0000-0000-0000-000000000102', 2, N'Rejected', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00'),
+                ('a4520000-0000-0000-0000-000000000006', 'a4520000-0000-0000-0000-000000000103', 3, N'Return for correction', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
 
             INSERT INTO procurement.PurchaseRequestDecisionLines
                 (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
@@ -230,7 +233,10 @@ public sealed class ProcurementReceiptRowCheckContractTests
 
             INSERT INTO procurement.PurchaseReceiptDecisions
                 (PurchaseReceiptDecisionId, PurchaseReceiptId, Decision, DecisionType, Reason, DecidedByUserId, DecidedAtUtc)
-            VALUES ('a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000111', 1, 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+            VALUES
+                ('a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000111', 1, 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00'),
+                ('a4520000-0000-0000-0000-000000000014', 'a4520000-0000-0000-0000-000000000112', 2, 2, N'Rejected', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00'),
+                ('a4520000-0000-0000-0000-000000000015', 'a4520000-0000-0000-0000-000000000113', 3, 3, N'Return for correction', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
 
             INSERT INTO procurement.PurchaseReceiptDecisionLines
                 (PurchaseReceiptDecisionLineId, PurchaseReceiptId, PurchaseReceiptDecisionId, PurchaseReceiptLineId, ApprovedExcessQuantity, Decision)
