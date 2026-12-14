@@ -32,7 +32,7 @@ public sealed class ProcurementReceiptRowCheckContractTests
                     ReceivedAtUtc datetime2(3) NULL,
                     ReceivedByEmployeeId uniqueidentifier NULL,
                     CONSTRAINT CK_PurchaseReceipts_ReceiptStatus_Code CHECK (ReceiptStatus IN (1,2,3,4,5)),
-                CONSTRAINT CK_PurchaseReceipts_ExceptionalReason_Required
+                    CONSTRAINT CK_PurchaseReceipts_ExceptionalReason_Required
                         CHECK (IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL),
                     CONSTRAINT CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission
                         CHECK (IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL),
@@ -64,7 +64,10 @@ public sealed class ProcurementReceiptRowCheckContractTests
                     (PurchaseReceiptId, IsExceptionalReceipt, ExceptionalApprovalId, ExceptionalReason, ReceiptStatus, ReceivedAtUtc, ReceivedByEmployeeId)
                 VALUES
                     ('a4510000-0000-0000-0000-000000000001', 0, NULL, NULL, 1, NULL, NULL),
-                    ('a4510000-0000-0000-0000-000000000002', 1, 'a4510000-0000-0000-0000-000000000099', N'Approved exception', 2, '2026-12-13T10:00:00', 'a4510000-0000-0000-0000-000000000098');
+                    ('a4510000-0000-0000-0000-000000000002', 1, 'a4510000-0000-0000-0000-000000000099', N'Approved exception', 2, '2026-12-13T10:00:00', 'a4510000-0000-0000-0000-000000000098'),
+                ('a4510000-0000-0000-0000-000000000004', 0, NULL, NULL, 3, '2026-12-13T10:00:00', 'a4510000-0000-0000-0000-000000000098'),
+                ('a4510000-0000-0000-0000-000000000005', 0, NULL, NULL, 4, '2026-12-13T10:00:00', 'a4510000-0000-0000-0000-000000000098'),
+                ('a4510000-0000-0000-0000-000000000006', 0, NULL, NULL, 5, '2026-12-13T10:00:00', 'a4510000-0000-0000-0000-000000000098');
                 INSERT INTO procurement.PurchaseReceiptLines
                     (PurchaseReceiptLineId, ReceivedQuantity, AcceptedQuantity, ExcessQuantity, UnitCost)
                 VALUES ('a4510000-0000-0000-0000-000000000003', 2, 2, 0, 0);
