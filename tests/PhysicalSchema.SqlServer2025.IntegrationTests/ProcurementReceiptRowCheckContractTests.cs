@@ -31,7 +31,8 @@ public sealed class ProcurementReceiptRowCheckContractTests
                     ReceiptStatus tinyint NOT NULL,
                     ReceivedAtUtc datetime2(3) NULL,
                     ReceivedByEmployeeId uniqueidentifier NULL,
-                    CONSTRAINT CK_PurchaseReceipts_ExceptionalReason_Required
+                    CONSTRAINT CK_PurchaseReceipts_ReceiptStatus_Code CHECK (ReceiptStatus IN (1,2,3,4,5)),
+                CONSTRAINT CK_PurchaseReceipts_ExceptionalReason_Required
                         CHECK (IsExceptionalReceipt = 0 OR NULLIF(LTRIM(RTRIM(ExceptionalReason)), N'') IS NOT NULL),
                     CONSTRAINT CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission
                         CHECK (IsExceptionalReceipt = 0 OR ReceiptStatus = 1 OR ExceptionalApprovalId IS NOT NULL),
@@ -88,6 +89,14 @@ public sealed class ProcurementReceiptRowCheckContractTests
             await AssertCheckViolationAsync(database, """
                 INSERT INTO procurement.PurchaseReceipts
                 VALUES ('a4510000-0000-0000-0000-000000000015', 0, NULL, NULL, 2, NULL, NULL);
+            """);
+            await AssertCheckViolationAsync(database, """
+                INSERT INTO procurement.PurchaseReceipts
+                VALUES ('a4510000-0000-0000-0000-000000000016', 0, NULL, NULL, 0, NULL, NULL);
+                """);
+            await AssertCheckViolationAsync(database, """
+                INSERT INTO procurement.PurchaseReceipts
+                VALUES ('a4510000-0000-0000-0000-000000000017', 0, NULL, NULL, 6, NULL, NULL);
                 """);
 
             await AssertCheckViolationAsync(database, """
@@ -115,6 +124,7 @@ public sealed class ProcurementReceiptRowCheckContractTests
                 """);
             var expected = new[]
             {
+                "CK_PurchaseReceipts_ReceiptStatus_Code",
                 "CK_PurchaseReceipts_ExceptionalReason_Required",
                 "CK_PurchaseReceipts_ExceptionApproval_BeforeSubmission",
                 "CK_PurchaseReceipts_ApprovalId_OnlyForExceptional",
@@ -134,6 +144,179 @@ public sealed class ProcurementReceiptRowCheckContractTests
                 Assert.Equal(false, row["is_not_trusted"]);
             });
         }
+    }
+
+
+    [Fact]
+    public async Task Central_Procurement_Decision_Checks_Enforce_Exact_Codes_And_Quantity_Rules()
+    {
+        await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcDecisionChecks");
+        Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA procurement;");
+
+        await database.ExecuteAsync("""
+            CREATE TABLE procurement.PurchaseRequestDecisions
+            (
+                PurchaseRequestDecisionId uniqueidentifier NOT NULL CONSTRAINT PK_Test_PurchaseRequestDecisions PRIMARY KEY,
+                PurchaseRequestId uniqueidentifier NOT NULL,
+                Decision tinyint NOT NULL,
+                Reason nvarchar(1000) NOT NULL,
+                DecidedByUserId uniqueidentifier NOT NULL,
+                DecidedAtUtc datetime2(3) NOT NULL,
+                RowVersion rowversion NOT NULL,
+                CONSTRAINT CK_PurchaseRequestDecisions_Decision_Code CHECK (Decision IN (1,2,3))
+            );
+
+            CREATE TABLE procurement.PurchaseRequestDecisionLines
+            (
+                PurchaseRequestDecisionLineId uniqueidentifier NOT NULL CONSTRAINT PK_Test_PurchaseRequestDecisionLines PRIMARY KEY,
+                PurchaseRequestId uniqueidentifier NOT NULL,
+                PurchaseRequestDecisionId uniqueidentifier NOT NULL,
+                PurchaseRequestLineId uniqueidentifier NOT NULL,
+                ApprovedQuantity decimal(18,3) NULL,
+                LineDecision tinyint NOT NULL,
+                Reason nvarchar(500) NULL,
+                RowVersion rowversion NOT NULL,
+                CONSTRAINT CK_PurchaseRequestDecisionLines_LineDecision_Code CHECK (LineDecision IN (1,2,3)),
+                CONSTRAINT CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid
+                    CHECK ((LineDecision = 2 AND ApprovedQuantity IS NULL) OR (LineDecision IN (1,3) AND ApprovedQuantity IS NOT NULL AND ApprovedQuantity >= 0))
+            );
+
+            CREATE TABLE procurement.PurchaseReceiptDecisions
+            (
+                PurchaseReceiptDecisionId uniqueidentifier NOT NULL CONSTRAINT PK_Test_PurchaseReceiptDecisions PRIMARY KEY,
+                PurchaseReceiptId uniqueidentifier NOT NULL,
+                Decision tinyint NOT NULL,
+                DecisionType tinyint NOT NULL,
+                Reason nvarchar(1000) NOT NULL,
+                DecidedByUserId uniqueidentifier NOT NULL,
+                DecidedAtUtc datetime2(3) NOT NULL,
+                RowVersion rowversion NOT NULL,
+                CONSTRAINT CK_PurchaseReceiptDecisions_Decision_Code CHECK (Decision IN (1,2,3)),
+                CONSTRAINT CK_PurchaseReceiptDecisions_DecisionType_Code CHECK (DecisionType IN (1,2,3))
+            );
+
+            CREATE TABLE procurement.PurchaseReceiptDecisionLines
+            (
+                PurchaseReceiptDecisionLineId uniqueidentifier NOT NULL CONSTRAINT PK_Test_PurchaseReceiptDecisionLines PRIMARY KEY,
+                PurchaseReceiptId uniqueidentifier NOT NULL,
+                PurchaseReceiptDecisionId uniqueidentifier NOT NULL,
+                PurchaseReceiptLineId uniqueidentifier NOT NULL,
+                ApprovedExcessQuantity decimal(18,3) NOT NULL,
+                Decision tinyint NOT NULL,
+                Reason nvarchar(500) NULL,
+                RowVersion rowversion NOT NULL,
+                CONSTRAINT CK_PurchaseReceiptDecisionLines_Decision_Code CHECK (Decision IN (1,2)),
+                CONSTRAINT CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative CHECK (ApprovedExcessQuantity >= 0),
+                CONSTRAINT CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero
+                    CHECK (Decision <> 2 OR ApprovedExcessQuantity = 0)
+            );
+            """);
+
+        await database.ExecuteAsync("""
+            INSERT INTO procurement.PurchaseRequestDecisions
+                (PurchaseRequestDecisionId, PurchaseRequestId, Decision, Reason, DecidedByUserId, DecidedAtUtc)
+            VALUES ('a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000101', 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+
+            INSERT INTO procurement.PurchaseRequestDecisionLines
+                (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
+            VALUES
+                ('a4520000-0000-0000-0000-000000000002', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000301', 0, 1),
+                ('a4520000-0000-0000-0000-000000000003', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000302', NULL, 2),
+                ('a4520000-0000-0000-0000-000000000004', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000303', 0.001, 3);
+
+            INSERT INTO procurement.PurchaseReceiptDecisions
+                (PurchaseReceiptDecisionId, PurchaseReceiptId, Decision, DecisionType, Reason, DecidedByUserId, DecidedAtUtc)
+            VALUES ('a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000111', 1, 1, N'Approved', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+
+            INSERT INTO procurement.PurchaseReceiptDecisionLines
+                (PurchaseReceiptDecisionLineId, PurchaseReceiptId, PurchaseReceiptDecisionId, PurchaseReceiptLineId, ApprovedExcessQuantity, Decision)
+            VALUES
+                ('a4520000-0000-0000-0000-000000000012', 'a4520000-0000-0000-0000-000000000111', 'a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000311', 0, 2),
+                ('a4520000-0000-0000-0000-000000000013', 'a4520000-0000-0000-0000-000000000111', 'a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000312', 0.001, 1);
+            """);
+
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseRequestDecisions
+                (PurchaseRequestDecisionId, PurchaseRequestId, Decision, Reason, DecidedByUserId, DecidedAtUtc)
+            VALUES ('a4520000-0000-0000-0000-000000000021', 'a4520000-0000-0000-0000-000000000101', 4, N'Invalid', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseRequestDecisionLines
+                (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
+            VALUES ('a4520000-0000-0000-0000-000000000022', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000304', NULL, 1);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseRequestDecisionLines
+                (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
+            VALUES ('a4520000-0000-0000-0000-000000000023', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000305', -0.001, 1);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseRequestDecisionLines
+                (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
+            VALUES ('a4520000-0000-0000-0000-000000000024', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000306', 0, 2);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseRequestDecisionLines
+                (PurchaseRequestDecisionLineId, PurchaseRequestId, PurchaseRequestDecisionId, PurchaseRequestLineId, ApprovedQuantity, LineDecision)
+            VALUES ('a4520000-0000-0000-0000-000000000025', 'a4520000-0000-0000-0000-000000000101', 'a4520000-0000-0000-0000-000000000001', 'a4520000-0000-0000-0000-000000000307', 0, 4);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseReceiptDecisions
+                (PurchaseReceiptDecisionId, PurchaseReceiptId, Decision, DecisionType, Reason, DecidedByUserId, DecidedAtUtc)
+            VALUES ('a4520000-0000-0000-0000-000000000031', 'a4520000-0000-0000-0000-000000000111', 4, 1, N'Invalid', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseReceiptDecisions
+                (PurchaseReceiptDecisionId, PurchaseReceiptId, Decision, DecisionType, Reason, DecidedByUserId, DecidedAtUtc)
+            VALUES ('a4520000-0000-0000-0000-000000000032', 'a4520000-0000-0000-0000-000000000111', 1, 4, N'Invalid', 'a4520000-0000-0000-0000-000000000201', '2026-12-14T10:00:00');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseReceiptDecisionLines
+                (PurchaseReceiptDecisionLineId, PurchaseReceiptId, PurchaseReceiptDecisionId, PurchaseReceiptLineId, ApprovedExcessQuantity, Decision)
+            VALUES ('a4520000-0000-0000-0000-000000000041', 'a4520000-0000-0000-0000-000000000111', 'a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000313', -0.001, 1);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseReceiptDecisionLines
+                (PurchaseReceiptDecisionLineId, PurchaseReceiptId, PurchaseReceiptDecisionId, PurchaseReceiptLineId, ApprovedExcessQuantity, Decision)
+            VALUES ('a4520000-0000-0000-0000-000000000042', 'a4520000-0000-0000-0000-000000000111', 'a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000314', 0.001, 2);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.PurchaseReceiptDecisionLines
+                (PurchaseReceiptDecisionLineId, PurchaseReceiptId, PurchaseReceiptDecisionId, PurchaseReceiptLineId, ApprovedExcessQuantity, Decision)
+            VALUES ('a4520000-0000-0000-0000-000000000043', 'a4520000-0000-0000-0000-000000000111', 'a4520000-0000-0000-0000-000000000011', 'a4520000-0000-0000-0000-000000000315', 0, 3);
+            """);
+
+        var constraints = await database.QueryAsync("""
+            SELECT name, is_disabled, is_not_trusted
+            FROM sys.check_constraints
+            WHERE parent_object_id IN
+            (
+                OBJECT_ID(N'procurement.PurchaseRequestDecisions'),
+                OBJECT_ID(N'procurement.PurchaseRequestDecisionLines'),
+                OBJECT_ID(N'procurement.PurchaseReceiptDecisions'),
+                OBJECT_ID(N'procurement.PurchaseReceiptDecisionLines')
+            )
+            ORDER BY name;
+            """);
+        var expected = new[]
+        {
+            "CK_PurchaseRequestDecisions_Decision_Code",
+            "CK_PurchaseRequestDecisionLines_LineDecision_Code",
+            "CK_PurchaseRequestDecisionLines_ApprovedQuantity_Valid",
+            "CK_PurchaseReceiptDecisions_Decision_Code",
+            "CK_PurchaseReceiptDecisions_DecisionType_Code",
+            "CK_PurchaseReceiptDecisionLines_Decision_Code",
+            "CK_PurchaseReceiptDecisionLines_ApprovedExcessQuantity_NonNegative",
+            "CK_PurchaseReceiptDecisionLines_RejectedQuantity_Zero"
+        };
+        Assert.Equal(expected.OrderBy(x => x, StringComparer.Ordinal),
+            constraints.Select(row => Assert.IsType<string>(row["name"])).OrderBy(x => x, StringComparer.Ordinal));
+        Assert.All(constraints, row =>
+        {
+            Assert.Equal(false, row["is_disabled"]);
+            Assert.Equal(false, row["is_not_trusted"]);
+        });
     }
 
     private static async Task AssertCheckViolationAsync(SqlServer2025TestDatabase database, string sql)
