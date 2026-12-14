@@ -5,9 +5,9 @@ using Xunit;
 namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
-/// اختبارات SQL Server 2025 لقيود الاستلام وقرارات الاستلام في Procurement (F-43-03).
+/// اختبارات SQL Server 2025 للقيود الصفّية الخاصة باستلام المشتريات في Procurement (F-43-03).
 /// تغطي القيود الصفّية للـ PurchaseReceipts وPurchaseReceiptLines في نسختي Branch وCentral،
-/// وقيود DecisionLines وRequestDecisionLines المركزية، مع التحقق من الاسم والتفعيل والثقة.
+/// مع التحقق من أسماء القيود وتفعيلها وثقتها.
 /// هذه عقود DDL معزولة ولا تثبت نشر مخطط الإنتاج أو سلامة قواعد التجميع والتزامن.
 /// </summary>
 public sealed class ProcurementReceiptRowCheckContractTests
