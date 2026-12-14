@@ -6,8 +6,8 @@ namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
 /// اختبارات SQL Server 2025 للقيود الصفّية الخاصة باستلام المشتريات في Procurement (F-43-03).
-/// تغطي القيود الصفّية للـ PurchaseReceipts وPurchaseReceiptLines في نسختي Branch وCentral،
-/// مع التحقق من أسماء القيود وتفعيلها وثقتها.
+/// تغطي قيود PurchaseReceipts وPurchaseReceiptLines في نسختي Branch وCentral،
+/// وقيود قرارات PurchaseRequest وPurchaseReceipt في Central، مع التحقق من الأسماء والتفعيل والثقة.
 /// هذه عقود DDL معزولة ولا تثبت نشر مخطط الإنتاج أو سلامة قواعد التجميع والتزامن.
 /// </summary>
 public sealed class ProcurementReceiptRowCheckContractTests
