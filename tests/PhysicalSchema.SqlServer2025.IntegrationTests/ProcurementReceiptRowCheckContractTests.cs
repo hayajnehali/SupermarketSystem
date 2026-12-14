@@ -13,7 +13,7 @@ namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 public sealed class ProcurementReceiptRowCheckContractTests
 {
     [Fact]
-    public async Task Receipt_And_Decision_Checks_Enforce_Row_Local_Rules_And_Are_Trusted()
+    public async Task Receipt_Row_Local_Checks_Enforce_Rules_And_Are_Trusted()
     {
         foreach (var databaseName in new[] { "ProcReceiptBranch", "ProcReceiptCentral" })
         {
