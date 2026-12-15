@@ -299,3 +299,8 @@ The owner selected **Windows Server 2025** as the target server operating system
 - Hosting provider, physical/virtual hardware, TPM passthrough/availability, firmware/attestation support, key backup/recovery custody, and operational access procedures remain unverified until the actual target environment is specified and tested.
 
 This decision does not authorize cryptographic implementation or Offline enablement. The deployment-specific review and security/runtime evidence in TD-32D remain mandatory.
+
+**Compatibility references checked on 2026-12-15:** Microsoft lists Windows Server 2025 as supported for SQL Server 2025 Enterprise, Standard and Express editions, and .NET 10 as supported on Windows Server 2025. These references validate the selected OS/runtime compatibility baseline only; they do not replace sizing, licensing, TPM, security or deployment acceptance tests:
+- SQL Server 2025 hardware/software requirements: https://learn.microsoft.com/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025
+- .NET 10 supported Windows versions: https://learn.microsoft.com/en-us/dotnet/core/install/windows
+
