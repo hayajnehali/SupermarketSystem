@@ -306,3 +306,12 @@ The merged change closes the previously identified BranchPricingSnapshots source
 - The four runtime findings F-46-04, F-47-04, F-48-03 and F-51-04 remain implementation-phase evidence gates under the recorded owner classification; they are not represented as closed by this schema review.
 
 No final Central/Branch approval is inferred. EF Core configurations, DbContexts, production DDL and migrations remain blocked. The next Phase 7 work remains the complete table-by-table reconciliation and preparation of separate approval records; those records must not be signed or fabricated by automation.
+
+
+## 13. TD-13 logical-source pointer reconciliation — 2026-12-15
+
+A follow-up exact-name audit compared the logical-source column of the 228-row crosswalk with the cited TD-15..TD-23 documents. It found 39 rows whose table names were valid in TD-13 and had audit/physical sources, but were not literally present in the older detailed logical document section cited in the crosswalk. These were later inventory entries; the crosswalk's logical-source cell did not explicitly identify TD-13 as the table-name source.
+
+The 39 affected rows now cite their exact TD-13 inventory section first, followed by the original detailed logical section as the related business-area source. This preserves the original thematic source while making the table-name provenance explicit. No table was added, removed, renamed or reclassified. The separately excluded `payments.RefundAttempts` and deferred non-physical `operations.PayrollTrackingRecords` dispositions remain unchanged.
+
+**Validation:** all 228 unique crosswalk table names are present in TD-13 and TD-14; all 39 corrected table names are explicitly traceable to their TD-13 inventory section; the cited TD-32A..TD-32M physical source table names and section references remain valid. This is source-provenance/navigation reconciliation only, not the 226-table field-level approval review.
