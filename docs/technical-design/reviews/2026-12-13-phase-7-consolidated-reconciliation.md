@@ -83,9 +83,9 @@ These items remain explicitly open and are not represented as completed by this 
 
 | Item | Correct disposition |
 |---|---|
-| TD-32D Offline credential verifier | TD-32D §7 already approves the Branch snapshot/session relational mapping for physical mapping; no verifier/hash/key column or table is approved. The cryptographic verifier remains a pre-implementation security gate: threat model, derivation, salt/key separation, protected storage, rotation, backup/restore, compromise response and stale-revocation window. Do not copy Central password hashes or reusable tokens to Branch. If the security review later requires relational reference/version fields, reopen the physical package rather than adding them by inference. |
-| F-41-02 | Partial SQL evidence for filtered at-most-one active snapshot; post-activation exactly-one, atomic publication/rollback and concurrency remain Application/transaction tests. |
-| F-43-03 | Eleven core Procurement CHECK contracts plus eight supplemental supplier-return CHECK contracts tested; wider Procurement CHECK/code/FK/index and transaction/concurrency evidence remains incomplete. |
+| TD-32D Offline credential verifier | The owner approved the threat-model proposal as the security design baseline on 2026-12-15. No verifier/hash/key column or table is approved, and implementation remains blocked pending deployment-specific Argon2id/FIPS parameters, cryptographic library/algorithms, OS keystore/TPM, protected key custody/recovery, rotation, backup/restore, compromise response and required security/runtime tests. Do not copy Central password hashes or reusable tokens to Branch. If security review later requires relational reference/version fields, reopen the physical package rather than adding them by inference. |
+| F-41-02 | PR #307 verifies the filtered at-most-one index; PR #331 adds SQL Server 2025 transaction-contract evidence (111/111 Physical Schema tests) for bootstrap-only zero-active state, exactly-one activation, rollback, concurrent SourceVersion publication, idempotency, session rebinding/revocation and unchanged deadlines. The fixture is test-only; production Application-service integration remains required. |
+| F-43-03 | All 77/77 unique TD-32C named CHECK identifiers are referenced by six SQL Server 2025 Procurement test suites, with positive/negative cases and enabled/trusted metadata; PR #330 adds nullable-code NULL acceptance, 255 rejection and an Architecture guard for exact 77-name test-source coverage. Aggregate transaction/concurrency behavior remains a separate Application/runtime gate. |
 | F-46-04 | Domain return valuation covered; persistence, transaction and concurrency proof remains. |
 | F-47-04 | Tender/refund allocation caps and atomic concurrency remain Application/transaction proof. |
 | F-48-03 | Atomic creation of the required Picking plus Delivery/Pickup tasks remains an Application transaction gate. |
@@ -106,3 +106,13 @@ Until both package approvals are explicitly recorded:
 - No Phase 8 Domain Entity coverage sign-off against an unapproved physical schema.
 
 **Conclusion:** The known cross-document inconsistencies above are corrected in this pass. Phase 7 remains open for complete table-by-table acceptance and separate Central/Branch owner approval; no unsupported completion claim is made.
+
+
+## 5. Evidence updates after the 2026-12-13 reconciliation — 2026-12-15
+
+- PR #330 completed the F-43-03 named row-local CHECK source reconciliation: all 77 unique TD-32C CHECK names are covered by six SQL Server 2025 test sources; nullable SupplierReturnTerms code fields accept NULL, numeric allowlists reject 255, and an Architecture test locks exact source/test-set equality. CI passed Physical Schema 107/107, Architecture 42/42, Central SQL 2/2, Central Domain 68/68 and Branch Domain 178/178; NuGet and .NET 10 passed. (The later PR #331 suite increased Physical Schema to 111/111.)
+- PR #331 completed SQL Server 2025 transaction-contract testing for F-41-02: 111/111 Physical Schema tests, 42/42 Architecture, 2/2 Central SQL, 68/68 Central Domain and 178/178 Branch Domain passed; NuGet and .NET 10 passed. The test-only fixture covers atomic rollback, concurrent publication, session continuity/revocation and bootstrap-only zero-active behavior. Production Application-service integration remains required.
+- The owner approved the Offline credential-verifier threat model as the security design baseline on 2026-12-15. This resolves the design-decision ambiguity but does not authorize implementation or Offline enablement; deployment-specific crypto/platform/key-custody review and security/runtime tests remain open.
+- The TD-13 crosswalk's 228 unique named rows are not 228 physical tables: 227 are active inventory entries, consisting of 226 in-scope physical tables plus one deferred non-physical `operations.PayrollTrackingRecords` placeholder; the remaining row is the excluded `payments.RefundAttempts` proposal. The 226-table row-by-row approval gate remains open.
+
+These updates do not grant Central or Branch approval and do not authorize EF Core, DbContexts, DDL or migrations.

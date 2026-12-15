@@ -94,3 +94,14 @@ Phase 6 passed the documented SQL Server 2025 contract suite and its CI checks. 
 | Cross-database projection boundary | **Pending whole-package sign-off** | Pending |
 
 **Conclusion:** Phase 7 has started with a documented readiness review, but the physical schema is not yet approved. EF Core, DbContexts, DDL and migrations remain blocked.
+
+
+## 7. Evidence update — 2026-12-15 (supersedes only the dated evidence statements above)
+
+- **F-43-03:** PR #330 reconciled all 77/77 unique TD-32C named CHECK identifiers against six SQL Server 2025 Procurement test suites. It added nullable SupplierReturnTerms NULL acceptance, 255 rejection and an Architecture guard enforcing exact source/test-set equality. CI passed Physical Schema 107/107, Architecture 42/42, Central SQL 2/2, Central Domain 68/68 and Branch Domain 178/178; NuGet and .NET 10 passed.
+- **F-41-02:** PR #331 adds SQL Server 2025 transaction-contract tests for bootstrap-only zero-active state, exactly-one activation, rollback, concurrent SourceVersion publication, idempotency/hash conflicts, session rebinding/revocation and deadline preservation. CI passed Physical Schema 111/111, Architecture 42/42, Central SQL 2/2, Central Domain 68/68 and Branch Domain 178/178; NuGet and .NET 10 passed. The fixture is test-only; production Application-service integration remains required.
+- **TD-32D Offline verifier:** the owner approved the threat-model proposal as the security design baseline on 2026-12-15. This resolves the design-decision ambiguity, not the implementation gate: deployment-specific cryptographic parameters/library, OS keystore/TPM, key custody/recovery and required security/runtime tests remain mandatory before implementation or Offline enablement.
+- **Inventory scope:** the 228-row TD-13 crosswalk represents 226 in-scope physical tables, one deferred non-physical `operations.PayrollTrackingRecords` placeholder and one excluded `payments.RefundAttempts` proposal. The earlier 22-name literal scan gap was reconciled to existing source mappings; the 36 Inventory/Stock names also have source coverage. These checks establish source coverage only.
+- **Still open:** row-by-row final review of all 226 physical tables against TD-13, TD-14 and their physical source specifications; final cross-schema reconciliation of TD-32I/TD-32J/TD-32K; maturity/review of TD-32L; exact parity of TD-32M with TD-32E/TD-32L/TD-14; production Application integration for F-41-02; deployment-specific Offline security/runtime evidence; and separate final Central and Branch owner approvals.
+
+**Approval status remains NOT APPROVED.** These evidence updates do not authorize EF Core, DbContexts, DDL or migrations and do not replace the 226-table review or explicit owner sign-off.

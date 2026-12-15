@@ -114,7 +114,7 @@ Retain TD-15 `org.BranchRuntimePolicies`: BranchRuntimePolicyId, PolicyCode, Pol
 
 ## 5. Security implementation gate — owner-approved design baseline; implementation evidence pending
 
-The cryptographic Offline credential verifier remains deliberately outside the approved relational schema and is not approved for implementation. A deployment-aware threat model and concrete security decision proposal is recorded in `docs/technical-design/reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md`.
+The cryptographic Offline credential verifier remains deliberately outside the approved relational schema and is not approved for implementation. The owner approved the threat-model proposal as the security design baseline on 2026-12-15; deployment-specific review of Argon2id parameters or any FIPS-driven alternative, cryptographic algorithms/library, OS keystore/TPM, key custody/recovery, rotation/restore, compromise response and required security/runtime tests remains mandatory before implementation or Offline enablement. The approval does not authorize credential columns, tables, EF Core mappings, DDL or migrations.
 
 The proposal recommends a separately derived Argon2id verifier (not a copy or transformation of Central Identity PasswordHash), a signed and Branch/device-bound encrypted artifact, unique salts and credential versions, protected per-Branch/device private-key custody, explicit rotation/restore/compromise procedures, strict 24-hour expiry and fail-closed clock rollback behavior. Exact cryptographic parameters, algorithms, library and platform keystore remain subject to deployment-specific security review.
 
@@ -180,6 +180,15 @@ The owner approved the following atomic activation contract for the Branch acces
 
 These rules resolve the prior ambiguity between “sessions reference the active snapshot” and “only affected sessions are invalidated.” This section is a design contract only; it does not authorize implementation of the offline credential verifier or its cryptographic/key-custody design.
 
+
+
+## 10.4 SQL Server 2025 transaction-contract evidence — PR #331
+
+The test-only `BranchAccessSnapshotActivationContractTests` fixture exercises the §10.2–10.3 persistence transaction contract on SQL Server 2025: bootstrap and exactly-one active state, rejection of a return to bootstrap after publication, child-count/relationship validation, SourceVersion monotonicity and idempotency, concurrent activation serialization, full rollback on injected failure, session rebind/revocation and unchanged session deadlines, and default-deny behavior after permission removal.
+
+PR #331 CI passed: Physical Schema 111/111, Architecture 42/42, Central SQL 2/2, Central Domain 68/68 and Branch Domain 178/178; NuGet audit and .NET 10 build/test succeeded. Detailed results are recorded in `docs/evidence/phase-7-branch-access-snapshot-activation-evidence-2026-12-15.md`.
+
+**Boundary:** the stored procedure exists only in the isolated test database and is not production code. This evidence validates the SQL transaction contract, not production deployment or the future Application service. The production service must later use and integration-test an equivalent atomic boundary. No production schema shape is changed or newly authorized.
 
 ## Appendix A — Explicit local FK delete behavior — Branch access snapshots
 
