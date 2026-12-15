@@ -21,6 +21,22 @@ public sealed class LoyaltyAccountTests
         Assert.Single(account.Allocations);
     }
     [Fact]
+    public void SalesReturn_ReversesUnspentEarnedPointsAndRestoresPreviouslyRedeemedPoints()
+    {
+        var now = DateTime.UtcNow; var account = LoyaltyAccount.Create(Guid.NewGuid(), Guid.NewGuid(), now);
+        account.Earn(10m, LoyaltySourceType.OnlineOrder, Guid.NewGuid(), 1, now, now.AddDays(30), Guid.NewGuid());
+        var lot = Assert.Single(account.Lots);
+        account.Redeem(4m, Guid.NewGuid(), 1, null, new Dictionary<Guid, decimal> { [lot.Id] = 4m }, now, Guid.NewGuid());
+        account.ReverseEarn(2m, Guid.NewGuid(), 1, "Returned goods",
+            new Dictionary<Guid, decimal> { [lot.Id] = 2m }, now, Guid.NewGuid());
+        Assert.Equal(4m, account.AvailablePoints);
+        account.RestoreRedeemedPoints(1m, Guid.NewGuid(), 1, "Refunded redeemed points",
+            new Dictionary<Guid, decimal> { [lot.Id] = 1m }, now, Guid.NewGuid());
+        Assert.Equal(5m, account.AvailablePoints);
+        Assert.Contains(account.Transactions, x => x.TransactionType == LoyaltyTransactionType.EarnReversal);
+        Assert.Contains(account.Transactions, x => x.TransactionType == LoyaltyTransactionType.RedeemReversal);
+    }
+    [Fact]
     public void ExpiredLot_CannotBeRedeemedAndExpiryPostsImmutableTransaction()
     {
         var now = DateTime.UtcNow; var account = LoyaltyAccount.Create(Guid.NewGuid(), Guid.NewGuid(), now);

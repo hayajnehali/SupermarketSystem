@@ -40,6 +40,13 @@ public sealed class LoyaltyPointLot : EntityBase
         if (atUtc < ExpiresAtUtc || points != RemainingPoints || points <= 0) throw new InvalidOperationException("Only the remaining points of an expired lot can be expired.");
         RemainingPoints = 0; LotStatus = LoyaltyPointLotStatus.Expired;
     }
+    internal void Restore(decimal points)
+    {
+        if (points <= 0 || RemainingPoints + points > EarnedPoints || LotStatus is LoyaltyPointLotStatus.Expired or LoyaltyPointLotStatus.Reversed)
+            throw new InvalidOperationException("Points cannot be restored to this lot.");
+        RemainingPoints += points;
+        LotStatus = RemainingPoints == EarnedPoints ? LoyaltyPointLotStatus.Active : LoyaltyPointLotStatus.PartiallyConsumed;
+    }
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
@@ -163,6 +170,52 @@ public sealed class LoyaltyAccount : AggregateRoot
         var records = selected.Select(x => LoyaltyPointLotAllocation.Create(transaction.Id, x.Lot.Id, Id,
             LoyaltyAllocationType.Redeem, x.Points, redeemedAtUtc, operationId)).ToArray();
         foreach (var item in selected) item.Lot.Allocate(item.Points);
+        _transactions.Add(transaction); _allocations.AddRange(records);
+    }
+    public void ReverseEarn(decimal points, Guid sourceReturnId, long ruleVersion, string reason,
+        IReadOnlyDictionary<Guid, decimal> lotAllocations, DateTime reversedAtUtc, Guid operationId)
+    {
+        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceReturnId, nameof(sourceReturnId)); Utc(reversedAtUtc, nameof(reversedAtUtc));
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (points <= 0 || points > AvailablePoints) throw new ArgumentOutOfRangeException(nameof(points));
+        ArgumentNullException.ThrowIfNull(lotAllocations);
+        if (lotAllocations.Count == 0 || lotAllocations.Values.Any(x => x <= 0) || lotAllocations.Values.Sum() != points)
+            throw new ArgumentException("Earn reversal allocations must be positive and total exactly to reversed points.", nameof(lotAllocations));
+        var selected = new List<(LoyaltyPointLot Lot, decimal Points)>();
+        foreach (var allocation in lotAllocations)
+        {
+            var lot = _lots.SingleOrDefault(x => x.Id == allocation.Key) ?? throw new InvalidOperationException("Allocated lot does not belong to this account.");
+            if (reversedAtUtc >= lot.ExpiresAtUtc || allocation.Value > lot.RemainingPoints)
+                throw new InvalidOperationException("Only unexpired, unspent points can be reversed from an earned lot.");
+            selected.Add((lot, allocation.Value));
+        }
+        var transaction = LoyaltyPointTransaction.Create(Id, LoyaltyTransactionType.EarnReversal, -points, null,
+            LoyaltySourceType.SalesReturn, sourceReturnId, ruleVersion, reversedAtUtc, operationId, reason);
+        var records = selected.Select(x => LoyaltyPointLotAllocation.Create(transaction.Id, x.Lot.Id, Id,
+            LoyaltyAllocationType.Reverse, x.Points, reversedAtUtc, operationId)).ToArray();
+        foreach (var item in selected) item.Lot.Allocate(item.Points);
+        _transactions.Add(transaction); _allocations.AddRange(records);
+    }
+    public void RestoreRedeemedPoints(decimal points, Guid sourceReturnId, long ruleVersion, string reason,
+        IReadOnlyDictionary<Guid, decimal> lotAllocations, DateTime restoredAtUtc, Guid operationId)
+    {
+        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceReturnId, nameof(sourceReturnId)); Utc(restoredAtUtc, nameof(restoredAtUtc));
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason); ArgumentNullException.ThrowIfNull(lotAllocations);
+        if (points <= 0 || lotAllocations.Count == 0 || lotAllocations.Values.Any(x => x <= 0) || lotAllocations.Values.Sum() != points)
+            throw new ArgumentException("Restore allocations must be positive and total exactly to restored points.", nameof(lotAllocations));
+        var selected = new List<(LoyaltyPointLot Lot, decimal Points)>();
+        foreach (var allocation in lotAllocations)
+        {
+            var lot = _lots.SingleOrDefault(x => x.Id == allocation.Key) ?? throw new InvalidOperationException("Allocated lot does not belong to this account.");
+            if (restoredAtUtc >= lot.ExpiresAtUtc || lot.RemainingPoints + allocation.Value > lot.EarnedPoints)
+                throw new InvalidOperationException("Points can only be restored to their original unexpired lot capacity.");
+            selected.Add((lot, allocation.Value));
+        }
+        var transaction = LoyaltyPointTransaction.Create(Id, LoyaltyTransactionType.RedeemReversal, points, null,
+            LoyaltySourceType.SalesReturn, sourceReturnId, ruleVersion, restoredAtUtc, operationId, reason);
+        var records = selected.Select(x => LoyaltyPointLotAllocation.Create(transaction.Id, x.Lot.Id, Id,
+            LoyaltyAllocationType.Restore, x.Points, restoredAtUtc, operationId)).ToArray();
+        foreach (var item in selected) item.Lot.Restore(item.Points);
         _transactions.Add(transaction); _allocations.AddRange(records);
     }
     public void ExpireLot(Guid lotId, DateTime expiredAtUtc, long ruleVersion, Guid operationId)
