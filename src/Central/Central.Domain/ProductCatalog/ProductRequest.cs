@@ -4,7 +4,9 @@ namespace Central.Domain.ProductCatalog;
 public enum ProductRequestStatus : byte { Submitted = 1, UnderReview = 2, Approved = 3, Rejected = 4, ReturnedForCorrection = 5 }
 public enum ProductRequestDecisionType : byte { Approve = 1, Reject = 2, ReturnForCorrection = 3 }
 
-/// <summary>بند مقترح ضمن طلب منتج؛ يحفظ الاقتراح كما أدخله الفرع دون إنشاء Product فعلي قبل موافقة Central.</summary>
+/// <summary>
+/// بند مقترح ضمن طلب منتج؛ يحفظ الاقتراح كما أدخله الفرع دون إنشاء Product فعلي قبل موافقة Central.
+/// </summary>
 public sealed class ProductRequestLine : EntityBase
 {
     private ProductRequestLine() { }
@@ -48,7 +50,9 @@ public sealed class ProductRequestLine : EntityBase
     }
 }
 
-/// <summary>قرار مركزي append-only تابع لطلب المنتج؛ يحتفظ بسبب القرار والفاعل والوقت.</summary>
+/// <summary>
+/// قرار مركزي append-only تابع لطلب المنتج؛ يحتفظ بسبب القرار والفاعل والوقت.
+/// </summary>
 public sealed class ProductRequestDecision : EntityBase
 {
     private ProductRequestDecision() { }
@@ -66,7 +70,9 @@ public sealed class ProductRequestDecision : EntityBase
     }
 }
 
-/// <summary>جذر طلب المنتج في Central؛ يستقبل طلب الفرع ويحتفظ بسجل قرارات غير قابل للاستبدال.</summary>
+/// <summary>
+/// جذر طلب المنتج في Central؛ يستقبل طلب الفرع ويحتفظ بسجل قرارات غير قابل للاستبدال.
+/// </summary>
 public sealed class ProductRequest : AggregateRoot
 {
     private readonly List<ProductRequestLine> _lines = [];

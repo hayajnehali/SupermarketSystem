@@ -3,7 +3,9 @@ namespace Central.Domain.Pricing;
 
 public enum PriceVersionStatus : byte { Draft = 1, Approved = 2, Published = 3, Superseded = 4 }
 
-/// <summary>سعر منتج/وحدة ضمن إصدار أسعار؛ لا يتغير بعد اعتماد الإصدار أو نشره.</summary>
+/// <summary>
+/// سعر منتج/وحدة ضمن إصدار أسعار؛ لا يتغير بعد اعتماد الإصدار أو نشره.
+/// </summary>
 public sealed class ProductPrice : EntityBase
 {
     private ProductPrice() { }
@@ -27,7 +29,9 @@ public sealed class ProductPrice : EntityBase
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
-/// <summary>جذر إصدار الأسعار المركزي؛ ينشر لقطة غير قابلة للتعديل ويجعل التصحيح بإصدار جديد.</summary>
+/// <summary>
+/// جذر إصدار الأسعار المركزي؛ ينشر لقطة غير قابلة للتعديل ويجعل التصحيح بإصدار جديد.
+/// </summary>
 public sealed class PriceVersion : AggregateRoot
 {
     private readonly List<ProductPrice> _prices = [];

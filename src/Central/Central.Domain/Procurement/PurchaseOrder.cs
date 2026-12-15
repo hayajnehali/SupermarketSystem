@@ -3,7 +3,9 @@ namespace Central.Domain.Procurement;
 
 public enum PurchaseOrderStatus : byte { Draft = 1, Approved = 2, PartiallyReceived = 3, FullyReceived = 4, Cancelled = 5 }
 
-/// <summary>بند أمر شراء يحفظ لقطة المنتج والوحدة والكمية والسعر ويتبع جذر أمر الشراء.</summary>
+/// <summary>
+/// بند أمر شراء يحفظ لقطة المنتج والوحدة والكمية والسعر ويتبع جذر أمر الشراء.
+/// </summary>
 public sealed class PurchaseOrderLine : EntityBase
 {
     private PurchaseOrderLine() { }
@@ -24,7 +26,9 @@ public sealed class PurchaseOrderLine : EntityBase
     }
 }
 
-/// <summary>جذر أمر الشراء المركزي؛ يثبت البنود والأسعار عند الاعتماد ويمنع اعتماد طلب لمورد غير معتمد.</summary>
+/// <summary>
+/// جذر أمر الشراء المركزي؛ يثبت البنود والأسعار عند الاعتماد ويمنع اعتماد طلب لمورد غير معتمد.
+/// </summary>
 public sealed class PurchaseOrder : AggregateRoot
 {
     private readonly List<PurchaseOrderLine> _lines = [];

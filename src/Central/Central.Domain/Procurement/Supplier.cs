@@ -3,7 +3,9 @@ namespace Central.Domain.Procurement;
 
 public enum SupplierStatus : byte { Pending = 1, Approved = 2, Suspended = 3 }
 
-/// <summary>جهة اتصال مملوكة للمورد؛ تديرها Supplier لضمان جهة اتصال أساسية نشطة واحدة.</summary>
+/// <summary>
+/// جهة اتصال مملوكة للمورد؛ تديرها Supplier لضمان جهة اتصال أساسية نشطة واحدة.
+/// </summary>
 public sealed class SupplierContact : EntityBase
 {
     private SupplierContact() { }
@@ -24,7 +26,9 @@ public sealed class SupplierContact : EntityBase
     private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
 }
 
-/// <summary>جذر تجميع المورد المركزي؛ يدير الاعتماد والإيقاف وجهات الاتصال ويحفظ السجل التاريخي.</summary>
+/// <summary>
+/// جذر تجميع المورد المركزي؛ يدير الاعتماد والإيقاف وجهات الاتصال ويحفظ السجل التاريخي.
+/// </summary>
 public sealed class Supplier : AggregateRoot
 {
     private readonly List<SupplierContact> _contacts = [];

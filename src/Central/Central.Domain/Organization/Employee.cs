@@ -3,7 +3,9 @@ namespace Central.Domain.Organization;
 
 public enum EmployeeStatus : byte { Active = 1, Suspended = 2, Ended = 3 }
 
-/// <summary>تعيين فرع مؤرخ تابع للموظف؛ يسمح بالتعيين المتزامن في عدة فروع.</summary>
+/// <summary>
+/// تعيين فرع مؤرخ تابع للموظف؛ يسمح بالتعيين المتزامن في عدة فروع.
+/// </summary>
 public sealed class EmployeeBranchAssignment : EntityBase
 {
     private EmployeeBranchAssignment() { }
@@ -27,7 +29,9 @@ public sealed class EmployeeBranchAssignment : EntityBase
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
-/// <summary>جذر تجميع الموظف؛ يفصل ملف العمل عن بيانات الدخول ويدير التعيينات المؤرخة.</summary>
+/// <summary>
+/// جذر تجميع الموظف؛ يفصل ملف العمل عن بيانات الدخول ويدير التعيينات المؤرخة.
+/// </summary>
 public sealed class Employee : AggregateRoot
 {
     private readonly List<EmployeeBranchAssignment> _assignments = [];
