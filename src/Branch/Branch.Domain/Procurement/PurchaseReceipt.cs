@@ -3,7 +3,9 @@ namespace Branch.Domain.Procurement;
 
 public enum PurchaseReceiptStatus : byte { Draft = 1, Submitted = 2, PartiallyApproved = 3, Approved = 4, Rejected = 5 }
 
-/// <summary>بند استلام فعلي يمثل دفعة مورد مستقلة ويحفظ كميتها وتكلفتها وتاريخ صلاحيتها.</summary>
+/// <summary>
+/// بند استلام فعلي يمثل دفعة مورد مستقلة ويحفظ كميتها وتكلفتها وتاريخ صلاحيتها.
+/// </summary>
 public sealed class PurchaseReceiptLine : EntityBase
 {
     private PurchaseReceiptLine() { }
@@ -37,7 +39,9 @@ public sealed class PurchaseReceiptLine : EntityBase
     }
 }
 
-/// <summary>جذر استلام المشتريات في Branch؛ يسجل نية الاستلام والكمية الفعلية، ولا يمنح صلاحية تعديل مخزون Central.</summary>
+/// <summary>
+/// جذر استلام المشتريات في Branch؛ يسجل نية الاستلام والكمية الفعلية، ولا يمنح صلاحية تعديل مخزون Central.
+/// </summary>
 public sealed class PurchaseReceipt : AggregateRoot
 {
     private readonly List<PurchaseReceiptLine> _lines = [];

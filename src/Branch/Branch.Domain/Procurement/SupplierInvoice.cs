@@ -3,7 +3,9 @@ namespace Branch.Domain.Procurement;
 
 public enum SupplierInvoiceStatus : byte { Registered = 1, Matching = 2, Discrepancy = 3, Approved = 4, Rejected = 5 }
 
-/// <summary>بند فاتورة المورد؛ يحتفظ بالكمية والسعر والقيمة كما وردت في فاتورة المورد.</summary>
+/// <summary>
+/// بند فاتورة المورد؛ يحتفظ بالكمية والسعر والقيمة كما وردت في فاتورة المورد.
+/// </summary>
 public sealed class SupplierInvoiceLine : EntityBase
 {
     private SupplierInvoiceLine() { }
@@ -22,7 +24,9 @@ public sealed class SupplierInvoiceLine : EntityBase
     }
 }
 
-/// <summary>جذر تسجيل فاتورة المورد في Branch؛ يحفظ رقم المورد الأصلي دون تطبيعه ويترك المطابقة والاعتماد لـCentral.</summary>
+/// <summary>
+/// جذر تسجيل فاتورة المورد في Branch؛ يحفظ رقم المورد الأصلي دون تطبيعه ويترك المطابقة والاعتماد لـCentral.
+/// </summary>
 public sealed class SupplierInvoice : AggregateRoot
 {
     private readonly List<SupplierInvoiceLine> _lines = [];

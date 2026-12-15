@@ -9,7 +9,9 @@ public enum PromotionConditionOperator : byte { Equals = 1, In = 2, GreaterThan 
 public enum PromotionLogicalOperator : byte { And = 1, Or = 2 }
 public enum PromotionRewardType : byte { PercentageDiscount = 1, FixedMonetaryDiscount = 2, FixedUnitPrice = 3, FreeBonusQuantity = 4 }
 
-/// <summary>شرط ترويجي تابع للعرض؛ يحتفظ بنوع الشرط وقيمته المنظمة دون تخزين تعبير قابل للتنفيذ.</summary>
+/// <summary>
+/// شرط ترويجي تابع للعرض؛ يحتفظ بنوع الشرط وقيمته المنظمة دون تخزين تعبير قابل للتنفيذ.
+/// </summary>
 public sealed class PromotionCondition : EntityBase
 {
     private PromotionCondition() { }
@@ -50,7 +52,9 @@ public sealed class PromotionCondition : EntityBase
     }
 }
 
-/// <summary>مكافأة العرض الترويجي؛ لا تخزن شيفرة أو تعبيراً قابلاً للتنفيذ وتتحقق من حقول نوع المكافأة.</summary>
+/// <summary>
+/// مكافأة العرض الترويجي؛ لا تخزن شيفرة أو تعبيراً قابلاً للتنفيذ وتتحقق من حقول نوع المكافأة.
+/// </summary>
 public sealed class PromotionReward : EntityBase
 {
     private PromotionReward() { }
@@ -89,7 +93,9 @@ public sealed class PromotionReward : EntityBase
     }
 }
 
-/// <summary>جذر العرض الترويجي المركزي؛ يدير شروطه ومكافآته وفترة سريانه وسياسة الدمج الصريحة.</summary>
+/// <summary>
+/// جذر العرض الترويجي المركزي؛ يدير شروطه ومكافآته وفترة سريانه وسياسة الدمج الصريحة.
+/// </summary>
 public sealed class Promotion : AggregateRoot
 {
     private readonly List<PromotionCondition> _conditions = [];
@@ -106,7 +112,7 @@ public sealed class Promotion : AggregateRoot
     public DateTime EffectiveToUtc { get; private set; }
     public DateTime? ApprovedAtUtc { get; private set; }
     public Guid? ApprovedByUserId { get; private set; }
-    public PromotionCombinationMode { get; private set; }
+    public PromotionCombinationMode CombinationMode { get; private set; }
     public bool CanCombineWithProductPromotions { get; private set; }
     public bool CanCombineWithBasketPromotions { get; private set; }
     public bool CanCombineWithCoupons { get; private set; }
