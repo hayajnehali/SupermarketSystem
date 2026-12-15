@@ -71,20 +71,6 @@ public sealed class ProcurementRemainingRowCheckContractTests
                                 OR (ResolutionStatus IN (2,3,4) AND ResolvedByUserId IS NOT NULL AND ResolvedAtUtc IS NOT NULL
                                     AND NULLIF(LTRIM(RTRIM(ResolutionReason)), N'') IS NOT NULL))
                     );
-                    CREATE TABLE [{schema}].SupplierInvoices
-                    (
-                        Id uniqueidentifier NOT NULL PRIMARY KEY,
-                        InvoiceStatus tinyint NOT NULL,
-                        Subtotal decimal(18,3) NOT NULL,
-                        TotalAmount decimal(18,3) NOT NULL,
-                        ApprovedByUserId uniqueidentifier NULL,
-                        ApprovedAtUtc datetime2(3) NULL,
-                        CONSTRAINT CK_SupplierInvoices_Subtotal_NonNegative CHECK (Subtotal >= 0),
-                        CONSTRAINT CK_SupplierInvoices_TotalAmount_Positive CHECK (TotalAmount > 0),
-                        CONSTRAINT CK_SupplierInvoices_ApprovalActorTimestamp_Paired
-                            CHECK ((ApprovedByUserId IS NULL AND ApprovedAtUtc IS NULL) OR
-                                   (ApprovedByUserId IS NOT NULL AND ApprovedAtUtc IS NOT NULL))
-                    );
                     """);
             }
 
@@ -121,12 +107,6 @@ public sealed class ProcurementRemainingRowCheckContractTests
                 );
                 """);
 
-            var invoiceLineChecks = new[]
-            {
-                ("CK_SupplierInvoiceLines_InvoicedQuantity_Positive", "InvoicedQuantity", "0"),
-                ("CK_SupplierInvoiceLines_UnitPrice_NonNegative", "UnitPrice", "-0.001"),
-                ("CK_SupplierInvoiceLines_LineAmount_NonNegative", "LineAmount", "-0.001")
-            };
             await database.ExecuteAsync($"""
                 INSERT INTO [{schema}].PurchaseRequestLines VALUES ('a4610000-0000-0000-0000-000000000001', 0.001);
                 INSERT INTO [{schema}].SupplierInvoiceLines VALUES ('a4610000-0000-0000-0000-000000000002', 0.001, 0, 0);
