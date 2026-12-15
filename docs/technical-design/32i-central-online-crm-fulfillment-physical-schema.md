@@ -1,7 +1,7 @@
 # TD-32I — Central Online Commerce, Customer, Loyalty and Fulfillment Physical Mapping
 
 **Version:** 0.1  
-**Status:** Implementation baseline — aligned to approved TD-22 and TD-32 register  
+**Status:** Implementation baseline — aligned to approved TD-22/TD-32; final cross-schema reconciliation and 226-table field-level review pending  
 **Date:** 2026-11-28  
 **Depends on:** TD-12, TD-19, TD-20, TD-21, TD-22, TD-26, TD-29, TD-30, TD-31 and TD-32.
 
