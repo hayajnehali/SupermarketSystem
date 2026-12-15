@@ -385,3 +385,12 @@ For each of the 226 active physical tables, the reviewer must record a source-ba
 3. Central and Branch approval packages cannot be issued as final while any included physical table is Evidence Missing/Contradiction, or while required environment evidence is absent.
 
 No EF Core, DbContexts, production DDL or migrations are authorized by this status record. Continue only within the four frozen Phase 7 items; consolidate all eventual changes into one PR and run the repository's required CI before requesting owner approval/merge.
+
+
+## 19. Owner configuration decision — Offline verifier key references — 2026-12-15
+
+The owner requested `appsettings.json` for Offline verifier key settings. The accepted safe interpretation is to place non-secret settings and opaque references there (key identifier/version, certificate thumbprint, certificate-store name/location, algorithm/profile identifiers and non-secret policy values), while the private/symmetric key material remains protected by the Windows Certificate Store and the dedicated least-privilege service identity. Prefer non-exportable TPM-backed key protection only after the target host proves support.
+
+Raw private keys, symmetric master keys, passwords and raw secret bytes must never be stored in JSON configuration, source control, logs or ordinary backups. Missing/inaccessible keys fail closed; no plaintext-file or embedded-key fallback is allowed. Key rotation, revocation, backup/recovery custody and compromise procedures plus actual host/TPM, cryptographic-library/parameter and security/runtime evidence remain mandatory.
+
+**Phase 7 impact:** this decision resolves only where non-secret key configuration and key references belong. It does not close the Offline deployment/security gate, authorize verifier implementation or enable Offline mode. The four frozen Phase 7 work items and all remaining blockers in §18 remain unchanged.
