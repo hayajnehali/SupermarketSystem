@@ -259,6 +259,44 @@ public sealed class BranchAccessSnapshotActivationContractTests
         Assert.Equal(1, await ActiveSnapshotCountAsync(database));
     }
 
+    [Fact]
+    public async Task Operational_Branch_With_No_Active_Snapshot_Is_Not_Treated_As_Initial_Bootstrap()
+    {
+        await using var database = await CreateDatabaseAsync();
+        var now = Utc(2030, 1, 1, 12, 0, 0);
+        var branchId = Id("b4500000-0000-0000-0000-000000000001");
+        var employeeId = Id("b4510000-0000-0000-0000-000000000001");
+        var deviceId = Id("b4520000-0000-0000-0000-000000000001");
+        var first = Request("b4530000-0000-0000-0000-000000000001", 1, "bootstrap-v1");
+        var second = Request("b4530000-0000-0000-0000-000000000002", 2, "bootstrap-v2");
+
+        await StageSnapshotAsync(
+            database,
+            first,
+            new[] { new EmployeeInput(employeeId, 1) },
+            new[] { new DeviceInput(deviceId, 2) },
+            Array.Empty<PermissionInput>());
+        await ActivateAsync(database, first, branchId, now);
+
+        await database.ExecuteAsync("UPDATE org.BranchAccessSnapshots SET IsActive = 0 WHERE IsActive = 1;");
+        await StageSnapshotAsync(
+            database,
+            second,
+            new[] { new EmployeeInput(employeeId, 1) },
+            new[] { new DeviceInput(deviceId, 2) },
+            Array.Empty<PermissionInput>());
+
+        var exception = await Assert.ThrowsAsync<SqlException>(
+            () => ActivateAsync(database, second, branchId, now));
+        Assert.Equal(51009, exception.Number);
+        Assert.Equal(0, await ActiveSnapshotCountAsync(database));
+
+        var secondHeader = await database.QueryAsync(
+            "SELECT COUNT(*) AS SnapshotCount FROM org.BranchAccessSnapshots " +
+            "WHERE BranchAccessSnapshotId = '" + second.SnapshotId.ToString("D") + "';");
+        Assert.Equal(0, Convert.ToInt32(Assert.Single(secondHeader)["SnapshotCount"]));
+    }
+
     private static async Task<SqlServer2025TestDatabase> CreateDatabaseAsync()
     {
         var database = await SqlServer2025TestDatabase.CreateAsync("BranchAccessSnapshotActivation");
@@ -635,6 +673,10 @@ public sealed class BranchAccessSnapshotActivationContractTests
                 DECLARE @CurrentSnapshotId uniqueidentifier;
                 DECLARE @CurrentSourceVersion bigint;
                 DECLARE @CurrentPayloadHash binary(32);
+                DECLARE @LatestSourceVersion bigint;
+
+                SELECT @LatestSourceVersion = MAX(SourceVersion)
+                FROM org.BranchAccessSnapshots WITH (UPDLOCK, HOLDLOCK);
 
                 SELECT
                     @CurrentSnapshotId = BranchAccessSnapshotId,
@@ -642,6 +684,12 @@ public sealed class BranchAccessSnapshotActivationContractTests
                     @CurrentPayloadHash = PayloadHash
                 FROM org.BranchAccessSnapshots WITH (UPDLOCK, HOLDLOCK)
                 WHERE IsActive = 1;
+
+                IF @CurrentSnapshotId IS NULL AND @LatestSourceVersion IS NOT NULL
+                    THROW 51009, 'An operational Branch cannot return to the bootstrap zero-active state.', 1;
+
+                IF @CurrentSnapshotId IS NOT NULL AND @CurrentSourceVersion <> @LatestSourceVersion
+                    THROW 51010, 'The active snapshot is not the latest published source version.', 1;
 
                 IF @CurrentSourceVersion = @SourceVersion
                 BEGIN
@@ -652,7 +700,7 @@ public sealed class BranchAccessSnapshotActivationContractTests
                     RETURN;
                 END;
 
-                IF @CurrentSourceVersion IS NOT NULL AND @SourceVersion <= @CurrentSourceVersion
+                IF @LatestSourceVersion IS NOT NULL AND @SourceVersion <= @LatestSourceVersion
                     THROW 51002, 'Snapshot SourceVersion is stale.', 1;
 
                 IF @SourceVersion <= 0
