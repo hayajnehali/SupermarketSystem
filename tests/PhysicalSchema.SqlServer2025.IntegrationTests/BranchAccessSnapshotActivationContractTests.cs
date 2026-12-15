@@ -311,7 +311,7 @@ public sealed class BranchAccessSnapshotActivationContractTests
                 new SqlParameter("@PermissionCode", SqlDbType.NVarChar, 100) { Value = permission.PermissionCode },
                 new SqlParameter("@Effect", SqlDbType.TinyInt) { Value = permission.Effect },
                 new SqlParameter("@EffectiveFromUtc", SqlDbType.DateTime2) { Value = permission.EffectiveFromUtc },
-                new SqlParameter("@EffectiveToUtc", SqlDbType.DateTime2) { Value = permission.EffectiveToUtc ?? (object)DBNull.Value });
+                new SqlParameter("@EffectiveToUtc", SqlDbType.DateTime2) { Value = (object?)permission.EffectiveToUtc ?? DBNull.Value });
         }
     }
 
@@ -745,11 +745,11 @@ public sealed class BranchAccessSnapshotActivationContractTests
                             CASE
                                 WHEN s.BranchId <> @BranchId THEN N'BranchMismatch'
                                 WHEN s.ExpiresAtUtc <= @NowUtc THEN N'SessionExpired'
+                                WHEN s.LastCentralVerifiedAtUtc <= DATEADD(HOUR, -24, @NowUtc)
+                                    THEN N'OfflineAuthorizationExpired'
                                 WHEN s.ExpiresAtUtc > DATEADD(HOUR, 24, s.LastCentralVerifiedAtUtc)
                                     THEN N'OfflineDeadlineExceeded'
                                 WHEN s.LastActivityAtUtc <= DATEADD(MINUTE, -30, @NowUtc) THEN N'IdleTimeout'
-                                WHEN s.LastCentralVerifiedAtUtc <= DATEADD(HOUR, -24, @NowUtc)
-                                    THEN N'OfflineAuthorizationExpired'
                                 WHEN NOT EXISTS
                                 (
                                     SELECT 1
