@@ -17,7 +17,8 @@ public sealed class ProcurementRemainingRowCheckContractTests
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcurementOrderInvoiceChecks");
         Assert.StartsWith("17.", database.ProductVersion);
-        await database.ExecuteAsync("CREATE SCHEMA procurement_Central; CREATE SCHEMA procurement_Branch;");
+        await database.ExecuteAsync("CREATE SCHEMA procurement_Central;");
+        await database.ExecuteAsync("CREATE SCHEMA procurement_Branch;");
 
         foreach (var owner in new[] { "Central", "Branch" })
         {
