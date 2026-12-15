@@ -1,7 +1,7 @@
 using Supermarket.Domain.Shared.Entities;
 namespace Central.Domain.Crm;
 
-public enum LoyaltyAccountStatus : byte { Active = 1, Suspended = 2, Closed = 3 }
+public enum LoyaltyAccountStatus : byte { Active = 1, Suspended = 2 }
 public enum LoyaltyTransactionType : byte { Earn = 1, Redeem = 2, Expire = 3, EarnReversal = 4, RedeemReversal = 5, Adjustment = 6 }
 public enum LoyaltySourceType : byte { PosInvoice = 1, OnlineOrder = 2, SalesReturn = 3, Expiry = 4, CentralAdjustment = 5 }
 public enum LoyaltyAllocationType : byte { Redeem = 1, Restore = 2, Reverse = 3 }
@@ -243,11 +243,6 @@ public sealed class LoyaltyAccount : AggregateRoot
     {
         if (Status != LoyaltyAccountStatus.Suspended) throw new InvalidOperationException("Only a suspended loyalty account can be reactivated.");
         Status = LoyaltyAccountStatus.Active;
-    }
-    public void Close()
-    {
-        if (Status != LoyaltyAccountStatus.Active || AvailablePoints != 0) throw new InvalidOperationException("A loyalty account can close only when active with zero available points.");
-        Status = LoyaltyAccountStatus.Closed;
     }
     private void EnsureActive() { if (Status != LoyaltyAccountStatus.Active) throw new InvalidOperationException("Loyalty account is not active."); }
     private void EnsureNewOperation(Guid operationId)
