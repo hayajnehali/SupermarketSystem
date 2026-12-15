@@ -1290,6 +1290,38 @@ public sealed class ArchitectureRulesTests
 
 
     [Fact]
+    public void Every_TD32C_procurement_check_must_be_covered_by_a_SQL_Server_2025_test_source()
+    {
+        var physicalSchema = File.ReadAllText(FullPath(
+            "docs/technical-design/32c-central-procurement-physical-schema.md"));
+        var expected = Regex.Matches(physicalSchema, @"CK_[A-Za-z0-9_]+")
+            .Select(match => match.Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(77, expected.Count);
+
+        var testSources = new[]
+        {
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/ProcurementRowLocalCheckContractTests.cs",
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/ProcurementPayloadContractTests.cs",
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/ProcurementNumericCodeCheckContractTests.cs",
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/ProcurementReceiptRowCheckContractTests.cs",
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/ProcurementRemainingRowCheckContractTests.cs",
+            "tests/PhysicalSchema.SqlServer2025.IntegrationTests/SupplierReturnRowLocalChecksContractTests.cs"
+        };
+
+        var covered = testSources
+            .SelectMany(path => Regex.Matches(
+                    File.ReadAllText(FullPath(path)),
+                    @"CK_[A-Za-z0-9_]+")
+                .Select(match => match.Value))
+            .ToHashSet(StringComparer.Ordinal);
+
+        Assert.Empty(expected.Except(covered));
+        Assert.Empty(covered.Except(expected));
+    }
+
+    [Fact]
     public void Product_catalog_and_procurement_check_sources_must_match_TD36_and_TD37_registries()
     {
         static Dictionary<string, string> ReadProductCatalogRows(string heading)
