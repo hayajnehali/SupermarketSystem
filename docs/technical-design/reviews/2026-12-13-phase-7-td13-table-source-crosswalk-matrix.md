@@ -104,7 +104,7 @@
 | `inventory.StockIncreaseRequests` | B request origin; C review/decision authority | TD-18 §9.6 | TD-32L §§6.3, 13, 18 | TD44 | Physical table — row-level final approval pending |
 | `inventory.StockIncreaseRequestDecisions` | C | TD-18 §9.6 | TD-32L §§6.3, 13, 18 | TD44 | Physical table — row-level final approval pending |
 | `pricing.PriceVersions` | C; B approved version projection | TD-19 §3.1 | TD-32F §§1, 2, 8, 12, 13 | TD45 | Physical table — row-level final approval pending |
-| `pricing.BranchPricingSnapshots` | B | TD-19 §3.3 | TD-32F §§1, 8, 13 | TD45 | Physical table — row-level final approval pending |
+| `pricing.BranchPricingSnapshots` | B | TD-19 §3.3 | TD-32F §§1, 8, 13, 15 | TD45 | Physical table — row-level final approval pending |
 | `pricing.ProductPrices` | C; B approved price projection | TD-19 §3.2 | TD-32F §§2, 8, 13 | TD45 | Physical table — row-level final approval pending |
 | `pricing.PromotionVersions` | C; B approved version projection | TD-19 §4.1 | TD-32F §§1, 8, 12, 13 | TD45 | Physical table — row-level final approval pending |
 | `pricing.Promotions` | C; B approved promotion projection | TD-19 §4.2 | TD-32F §§3, 4, 5, 12, 13 | TD45 | Physical table — row-level final approval pending |
@@ -140,7 +140,7 @@
 | `payments.PaymentProviders` | C | TD-21 §3.1 | TD-32H §§2.1, 11, 13 | TD47 | Physical table — row-level final approval pending |
 | `payments.PaymentProviderAccounts` | C | TD-21 §3.1.1 | TD-32H §§2.1, 11, 13 | TD47 | Physical table — row-level final approval pending |
 | `payments.PaymentProviderConfigurations` | C | TD-21 §3.2 | TD-32H §§2.2, 11, 13 | TD47 | Physical table — row-level final approval pending |
-| `payments.PaymentMethods` | C; B approved configuration projection | TD-21 §3.3 | TD-32H §§2.3, 11, 13, 16 | TD47 | Physical table — row-level final approval pending |
+| `payments.PaymentMethods` | C; B approved configuration projection | TD-21 §3.3 | TD-32H §§2.1, 11, 13, 16 | TD47 | Physical table — row-level final approval pending |
 | `payments.PaymentTransactions` | B for POS tender; C for online payment | TD-21 §4.1 | TD-32H §§2.2, 4, 12, 13, 16 | TD47 | Physical table — row-level final approval pending |
 | `payments.PaymentAttempts` | C for online provider attempts | TD-21 §4.2 | TD-32H §§2.2, 3, 11, 13 | TD47 | Physical table — row-level final approval pending |
 | `payments.PaymentProviderEvents` | C | TD-21 §4.3 | TD-32H §§2.1, 3, 11, 13, 16 | TD47 | Physical table — row-level final approval pending |
