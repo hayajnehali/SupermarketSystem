@@ -287,3 +287,33 @@ The implementation and production readiness review must demonstrate that:
 ## 14. Approval boundary
 
 TD-08 establishes deployment topology, backup/recovery principles and operational readiness requirements. It does not select a cloud vendor, hardware model, ISP, SQL license, monitoring product, exact branch recovery target or authorize production deployment.
+
+## 15. Owner-selected operating system baseline — 2026-12-15
+
+The owner selected **Windows Server 2025** as the target server operating system for the Central and Branch production environments. This is an operating-system baseline decision; it does not select a cloud/hosting provider, server hardware model, SQL Server edition/license, or final capacity profile.
+
+- Central.Api, Central.Worker, Branch.Api and Branch.Worker are to be deployed on supported Windows Server 2025 hosts, using the approved .NET runtime and service identities. Angular applications remain browser/client assets and are not tied to the server OS.
+- SQL Server remains a separately sized and licensed database component; the exact SQL Server 2025 edition and host placement remain procurement decisions.
+- Windows-specific deployment controls (service identities, Windows Services or an approved process host, NTFS ACLs, certificate lifecycle and protected configuration) must follow least privilege and be covered by deployment tests/runbooks.
+- For the Offline credential-verifier security gate, Windows certificate/key storage and TPM-backed protection may be evaluated. **TPM 2.0 is a required capability to verify on the selected physical/virtual host, not an assumed available device.** No key may silently fall back to unprotected file storage if TPM is unavailable; the approved security design must define an explicitly reviewed alternative or keep Offline verification disabled.
+- Hosting provider, physical/virtual hardware, TPM passthrough/availability, firmware/attestation support, key backup/recovery custody, and operational access procedures remain unverified until the actual target environment is specified and tested.
+
+This decision does not authorize cryptographic implementation or Offline enablement. The deployment-specific review and security/runtime evidence in TD-32D remain mandatory.
+
+**Compatibility references checked on 2026-12-15:** Microsoft lists Windows Server 2025 as supported for SQL Server 2025 Enterprise, Standard and Express editions, and .NET 10 as supported on Windows Server 2025. These references validate the selected OS/runtime compatibility baseline only; they do not replace sizing, licensing, TPM, security or deployment acceptance tests:
+- SQL Server 2025 hardware/software requirements: https://learn.microsoft.com/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025
+- .NET 10 supported Windows versions: https://learn.microsoft.com/en-us/dotnet/core/install/windows
+
+
+
+## 16. Owner decision — Offline verifier settings and key protection — 2026-12-15
+
+The owner requested that Offline verifier key configuration be held in `appsettings.json`. The implementation contract is:
+
+- Store only non-secret configuration and opaque key references in JSON: key identifier/version, certificate thumbprint, store name/location, algorithm/profile identifiers and non-secret policy settings.
+- Resolve the private key from the Windows Certificate Store under the dedicated least-privilege application service identity. Use non-exportable, hardware-backed protection where the actual Windows Server 2025 host supports it and the capability is verified.
+- Do not store private keys, symmetric master keys, passwords or raw secret bytes in `appsettings*.json`, source control, logs or ordinary backups. Protect environment-specific configuration with deployment ACLs and secret scanning.
+- Key backup/recovery must use a separate approved protected custody procedure; configuration files and database backups are not key custody mechanisms.
+- Missing or inaccessible key material must fail closed; no plaintext-file or embedded-key fallback is permitted.
+
+This resolves the configuration-location preference, not the deployment security gate. The actual host/TPM capability, cryptographic library and parameters, key lifecycle/custody procedures and security/runtime test evidence remain required. Offline verification remains disabled until those requirements are met.

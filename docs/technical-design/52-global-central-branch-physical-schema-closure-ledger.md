@@ -339,3 +339,78 @@ The remaining Phase 7 scope is frozen to the four work items below. This section
 **Explicitly out of Phase 7 scope:** F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker implementation evidence gates under the owner's recorded classification. The completed 228/228 name/source navigation audit, 39 TD-13 pointer corrections, five intentional Identity exclusions and four TD-12 sync-source mappings are not to be repeated absent contradictory evidence. No scope expansion, new entities, unrelated enhancements, EF Core configurations, DbContexts, production DDL or migrations are authorized in this phase. EF Core/DbContexts/DDL/Migrations remain blocked until the Central and Branch approvals and the subsequent Phase 8 Entity Coverage gate.
 
 **Closure rule:** Phase 7 closes only when the 226-table review is recorded, TD-32I..M reconciliation is resolved, the required Offline deployment/security gate is evidenced, both separate approval packages are prepared, and the owner explicitly approves Central and Branch. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.
+
+## 16. Owner-selected deployment platform — Windows Server 2025 — 2026-12-15
+
+The owner selected **Windows Server 2025** as the target operating system for Central and Branch servers. TD-08 §15 and TD-32D §5.1 now record this decision. This resolves the OS-selection question within Phase 7 item 3; it does **not** close the Offline Credential Verifier deployment/security gate.
+
+Still unverified and required before implementation or Offline enablement: actual hosting provider and host model; TPM 2.0 presence and availability (including virtual TPM/firmware support where applicable); protected Windows key-storage configuration; approved cryptographic library and exact parameters; per-Branch/device key custody, rotation, backup/recovery and compromise response; and required security/runtime test results. Do not assume TPM 2.0 exists merely because Windows Server 2025 is selected. If protected key storage cannot be evidenced, keep Offline verification disabled pending an explicitly reviewed and tested alternative.
+
+No credential columns/tables, EF Core mappings, production DDL or migrations are authorized by this platform decision. The remaining Phase 7 scope remains the four frozen work items in §15.
+
+## 17. Focused TD-32I..TD-32M authority and projection consistency pass — 2026-12-15
+
+A bounded document-level pass was performed against the current branch versions of TD-13, TD-14, TD-16, TD-18, TD-22, TD-23, TD-32I, TD-32J, TD-32K, TD-32L and TD-32M. The pass focused on authority/placement, cross-database identity boundaries, and the specific later supplements that could supersede earlier logical mappings.
+
+Verified in the reviewed sections:
+- TD-32I preserves Central ownership of customer/order/loyalty/fulfillment decisions and confines Branch to assigned-order projections and local execution; cross-database GUIDs are correlations, not FKs. Its task-type, task-count, reservation expiry and transaction requirements remain Application/runtime gates where the database cannot express the invariant.
+- TD-32J preserves Central approval/policy/reporting authority and Branch-originated operational execution facts; the exact confirmation-only MaintenanceWorkLogs projection remains explicitly bounded in §§14.1–14.2.
+- TD-32K paired Arabic/English columns, lengths, nullability and logical typed-value grouping are consistent with the approved LocalizedString contract and TD-16 catalogue authority/projection model. Pair/typed-value CHECK declarations remain sourced from TD-32B; this pass did not substitute an EF Core materialization test or claim one.
+- TD-32L/TD-32M retain Central stocktake/transfer governance and Branch physical stock authority. Receipt installments, batch/location snapshots, variance allocations, inventory movement provenance, conversion precision and projection identity are described as distinct source facts; cross-database references remain correlations and same-database composite FKs are used for local integrity.
+
+No material contradiction was established by this bounded authority/projection review, so no business rule or table definition was changed. This is **not** the required exhaustive 226-table field-level verification: it does not certify every column/type/nullability/default, ordered FK, index/filter, CHECK predicate, precision/rowversion, delete action or SQL Server catalog contract. The exhaustive review and separate Central/Branch approval packages remain open. The Windows Server 2025 selection is recorded in §16; actual TPM/key-custody/security evidence remains open.
+
+## 18. Phase 7 execution status and evidence acceptance protocol — 2026-12-15
+
+This section makes the frozen four-item scope executable without treating inventory coverage or narrative consistency as physical-schema approval.
+
+### Verified completion versus remaining work
+- **Inventory/source navigation:** complete at 228/228 names in TD-13 and TD-14, with 39 source-pointer corrections and the documented Identity/sync exceptions. This is not a physical-field audit.
+- **TD-32I..TD-32M reconciliation:** bounded authority/projection consistency pass recorded in §17. It found no material contradiction in the reviewed scope, but is not an exhaustive per-table definition reconciliation.
+- **Windows deployment baseline:** Windows Server 2025 selected and recorded in §16 and TD-08/TD-32D. This resolves OS selection only; it does not evidence an actual host, TPM 2.0, key store, cryptographic implementation, custody ceremony or runtime tests.
+- **Physical table review:** 0 of 226 tables are certified as fully field-audited by the evidence recorded in this ledger. The crosswalk's `row-level final approval pending` label remains correct for every active physical table until the full checklist below is evidenced. This count is deliberately conservative; do not infer completion from nearby prose or grouped module documents.
+
+### Mandatory per-table evidence record
+For each of the 226 active physical tables, the reviewer must record a source-backed result for: (1) Central/Branch database and schema placement; (2) ownership versus projection and authoritative source; (3) every column in order, including SQL type, length, precision/scale, nullability, default, identity/computed and rowversion; (4) PK and alternate/unique keys; (5) each FK's ordered source/target column tuple and delete/update behavior; (6) each index's ordered keys, included columns, uniqueness and filter; (7) exact CHECK predicate and TD-36/TD-37 parity where applicable; (8) transaction/concurrency/lifecycle constraints and whether they are database-enforceable or explicitly Application/Worker gates; and (9) exact source document/section for each contract. Missing evidence is not Pass.
+
+### Separate approval package requirements
+- **Central package:** Central-owned and Central-projection tables only, with a row per physical table, detailed evidence references, unresolved exceptions, SQL Server 2025 validation references, and an explicit owner decision field.
+- **Branch package:** Branch-owned and Branch-projection tables only, same evidence depth, including per-branch deployment/security assumptions where relevant, and a separate explicit owner decision field.
+- Shared sync tables must be represented in each database package only where physically deployed; a cross-database correlation must never be reported as a physical FK.
+- The owner approval fields remain **Not yet approved** until the owner explicitly approves each database package. No automated or agent-generated approval is valid.
+
+### Current blockers and stop conditions
+1. The 226-table field audit has not been completed; grouped design sections and exact-name matches do not prove all column/key/index/constraint contracts.
+2. The actual Windows Server 2025 hosting environment is not specified or available for testing. TPM 2.0 and protected key storage are therefore unverified. Offline verifier stays disabled until the real target or a formally equivalent test host proves the complete approved security baseline.
+3. Central and Branch approval packages cannot be issued as final while any included physical table is Evidence Missing/Contradiction, or while required environment evidence is absent.
+
+No EF Core, DbContexts, production DDL or migrations are authorized by this status record. Continue only within the four frozen Phase 7 items; consolidate all eventual changes into one PR and run the repository's required CI before requesting owner approval/merge.
+
+
+## 19. Owner configuration decision — Offline verifier key references — 2026-12-15
+
+The owner requested `appsettings.json` for Offline verifier key settings. The accepted safe interpretation is to place non-secret settings and opaque references there (key identifier/version, certificate thumbprint, certificate-store name/location, algorithm/profile identifiers and non-secret policy values), while the private/symmetric key material remains protected by the Windows Certificate Store and the dedicated least-privilege service identity. Prefer non-exportable TPM-backed key protection only after the target host proves support.
+
+Raw private keys, symmetric master keys, passwords and raw secret bytes must never be stored in JSON configuration, source control, logs or ordinary backups. Missing/inaccessible keys fail closed; no plaintext-file or embedded-key fallback is allowed. Key rotation, revocation, backup/recovery custody and compromise procedures plus actual host/TPM, cryptographic-library/parameter and security/runtime evidence remain mandatory.
+
+**Phase 7 impact:** this decision resolves only where non-secret key configuration and key references belong. It does not close the Offline deployment/security gate, authorize verifier implementation or enable Offline mode. The four frozen Phase 7 work items and all remaining blockers in §18 remain unchanged.
+
+
+## 20. Owner-directed Phase 7 bypass and Phase 8 authorization — 2026-12-15
+
+The owner explicitly directed the project to bypass Phase 7 as the current execution gate and proceed to Phase 8 (Domain Entity Coverage).
+
+**Disposition:** Phase 7 is **Owner-skipped / Technically incomplete**, not completed or physically approved. The evidence status in §18 remains unchanged: the exhaustive field-level review is not evidenced for the 226 physical tables; the Windows Server 2025 target host, TPM/protected key storage and Offline verifier security/runtime evidence remain unverified; separate Central and Branch approval packages and explicit owner approvals have not been issued. Offline verification remains disabled.
+
+**Authorized next work:** Phase 8 may begin against the existing Domain Model and approved logical/design sources. Its coverage matrix must classify each relevant physical table as Domain Entity, Child Entity, Association, Value Object representation, Projection/Read Model, or Persistence/Technical/Audit table, with a source reference and confidence/evidence status. Any classification or property mapping that depends on unverified Phase 7 physical details must be marked **Pending verification**; do not infer missing entities from table names alone or change approved business decisions.
+
+**Not authorized by this bypass:** Phase 9 EF Core Configurations/DbContexts, Phase 10 production migrations, production DDL, or Offline verifier implementation/enablement. These remain blocked pending resolution and explicit approval of the relevant physical-schema/security risks, unless the owner issues a separate informed bypass decision for those gates.
+
+This entry records an execution-order exception only. It does not close, waive, or erase the Phase 7 evidence gaps and does not create new scope, tables, entities or findings.
+
+
+## 21. Phase 8 Domain Entity Coverage baseline — 2026-12-16
+
+Repository-backed baseline: `docs/evidence/phase-8-domain-entity-coverage-2026-12-16.md` records the complete TD-13 crosswalk (228 inventory entries; 226 active physical rows and two excluded/deferred entries) against the current Central/Branch Domain source tree. 33 active rows have a name-based match to a concrete Domain type; 137 active business aggregate candidates have no matching type. These counts are conservative navigation indicators, not semantic coverage certification. Technical/persistence, projection, association, child-entity and value-object/snapshot rows are classified separately; provisional decisions remain explicitly provisional.
+
+Phase 8 is **assessment recorded / implementation incomplete**. Missing business concepts must be modeled by justified aggregates and owned child entities with invariant-focused tests; do not generate one class per table. Existing matches require semantic review. Any mapping depending on Phase 7 physical details remains Pending verification. This section does not alter Phase 7's Owner-skipped / Technically incomplete disposition and does not authorize EF Core, DbContexts, Configurations, production DDL or Migrations.

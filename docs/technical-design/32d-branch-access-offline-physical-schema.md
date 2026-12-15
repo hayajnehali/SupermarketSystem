@@ -206,3 +206,22 @@ All local foreign keys in this Branch access package use ON DELETE NO ACTION (EF
 Preserve old snapshot headers and child rows as immutable audit/recovery history. A snapshot is deactivated through the atomic activation lifecycle; it is not physically deleted while employees, devices, permissions or session history reference it. BranchRuntimePolicies has no cross-database FK to Central policy rows. Central EmployeeId/DeviceId/BranchId values in Branch tables remain validated GUID correlations, not SQL foreign keys.
 
 No cascade path may cross a Branch database boundary. These are Branch-local constraints only and do not authorize a BranchDbContext, EF mapping, DDL or migration.
+
+### 5.1 Owner-selected platform baseline — Windows Server 2025 (2026-12-15)
+
+The owner selected Windows Server 2025 as the target operating system for Central and Branch servers. This resolves the OS choice only. The hosting provider, physical/virtual host model, actual TPM 2.0 availability, firmware/TPM passthrough, Windows key-storage configuration, cryptographic library/parameters, key custody, rotation/recovery/backup and compromise procedures remain subject to deployment evidence. TPM 2.0 must be verified on the real target host; it must not be assumed from the OS selection. If the required protected-key capability is unavailable, Offline credential verification stays disabled until an explicitly reviewed and tested alternative is approved. This platform decision does not authorize implementation, credential persistence, EF Core mapping, DDL or migrations.
+
+
+## 5.2 Owner decision — application configuration and protected key material — 2026-12-15
+
+The owner requested that Offline verifier key settings be placed in `appsettings.json`. Adopt the following safe configuration contract for the future implementation:
+
+- Environment-independent, non-secret settings may be represented in the normal `appsettings.json`: verifier profile/version, algorithm identifier, approved parameter-profile identifier, key purpose, key identifier/version, and the Windows certificate-store location/store name plus certificate thumbprint or other opaque key reference.
+- Environment-specific references and overrides belong in the corresponding environment configuration (for example `appsettings.Production.json`) or deployment configuration, with strict file ACLs and secret/configuration scanning. Do not commit production-specific identifiers or deployment secrets to source control unless they are explicitly classified as non-sensitive.
+- **Never place private signing/decryption keys, symmetric master keys, passwords, raw key bytes, or recoverable secret material in `appsettings.json`, environment JSON files, source control, logs, or ordinary backup copies.** A JSON file is configuration, not a protected key vault.
+- On Windows Server 2025, the application resolves the configured key identifier/thumbprint from the Windows Certificate Store (LocalMachine scope where appropriate); private-key access is granted only to the dedicated least-privilege service identity. Prefer a non-exportable private key protected by TPM-backed/CNG provider when the actual host supports and proves it. The certificate thumbprint is a locator, not the private key.
+- Key generation/import, per-Branch/device isolation, rotation, revocation, backup/recovery custody, restore drills and compromise response must be documented and tested. Back up recoverable key material only through the approved protected key-backup ceremony, separately from application configuration and ordinary database backups.
+- Missing certificate, inaccessible private key, unsupported algorithm/profile, failed integrity/authentication, expired/revoked key or untrusted platform state must fail closed; do not silently fall back to plaintext files or an embedded key.
+- The final cryptographic library, algorithms and exact parameters remain subject to the existing deployment-specific security review. This configuration decision does not select or approve those values and does not authorize implementation or Offline enablement.
+
+This records the owner's configuration preference while preserving the existing Phase 7 security gate. It does not add credential columns/tables or alter the approved relational schema.
