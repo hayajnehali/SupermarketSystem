@@ -326,3 +326,27 @@ The following row-local CHECK constraints use deterministic TD-26 names and iden
 The following remain outside row-local CHECK enforcement and require Application/Domain validation or transactional tests: exact RewardType-to-value-field population, ConditionType-to-Operator compatibility, promotion/coupon effective-period overlap across rows, global/per-customer quota aggregate caps, redemption uniqueness/operation idempotency and atomic quota consumption. Do not represent these cross-row or lifecycle invariants as a single-row CHECK.
 
 **Runtime test requirement:** for every named CHECK in this section, execute positive and negative SQL Server 2025 cases in Central and each Branch copy where the table is persisted; verify the constraint is enabled and trusted after initial deployment and after data backfill.
+
+## 15. BranchPricingSnapshots physical table mapping and activation boundary
+
+The Branch-local `pricing.BranchPricingSnapshots` table is the durable activation record for the complete, atomically published catalogue/pricing/promotion/coupon snapshot. This is one independent Branch database per Branch; the physical table therefore has no `BranchId` column and no FK to Central version rows. Central version numbers are immutable publication correlations, not local relational parents.
+
+| Column | SQL Server type | Null | Rule |
+|---|---|---:|---|
+| BranchPricingSnapshotId | uniqueidentifier | No | PK; Guid v4 |
+| PriceVersionNumber | bigint | No | Last successfully applied Central price version; > 0 |
+| PromotionVersionNumber | bigint | No | Last successfully applied Central promotion/coupon publication version; > 0 |
+| AppliedAtUtc | datetime2(3) | No | UTC time at which the complete combined publication became active |
+| PayloadHash | binary(32) | No | SHA-256 hash of the canonical complete combined publication payload |
+| IsActive | bit | No | Marks the currently active combined publication |
+| RowVersion | rowversion | No | Local concurrency token |
+
+**Constraints and lifecycle**
+- Named CHECK `CK_BranchPricingSnapshots_VersionNumbers_Positive`: `PriceVersionNumber > 0 AND PromotionVersionNumber > 0`.
+- Unique filtered index `UX_BranchPricingSnapshots_OneActive` on `IsActive` WHERE `IsActive = 1`; this enforces at most one active snapshot in this Branch database.
+- Zero rows/zero active snapshots are permitted only before the first complete approved publication is successfully applied. Until then, price-dependent Branch operations fail closed as not-ready.
+- After bootstrap, exactly one active row must exist at every committed operational state. A replacement validates and applies the complete publication, deactivates the previous row, activates the new row and commits in one serialized Branch transaction. Any failure rolls back and preserves the previous active row; no committed zero-active interval is permitted.
+- `AppliedAtUtc` records successful activation; failed attempts do not advance it. `PayloadHash` is compared with the canonical publication hash for replay/conflict detection. Replaying the same version/hash is idempotent; the same version with a different hash is rejected for reconciliation.
+- The filtered unique index proves at-most-one only. The transaction protocol and lifecycle tests prove post-bootstrap existence and atomic replacement. No Branch-local price snapshot is created or extended by users, and no stale/default price fallback is permitted.
+
+This mapping makes the approved TD-19 §3.3 logical/column contract explicit in the physical register. It is design documentation; it does not claim deployed DDL or authorize EF Core/migrations.
