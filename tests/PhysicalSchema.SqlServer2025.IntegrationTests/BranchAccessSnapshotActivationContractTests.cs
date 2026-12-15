@@ -436,6 +436,9 @@ public sealed class BranchAccessSnapshotActivationContractTests
     private static SnapshotRequest Request(string snapshotId, long sourceVersion, string payload)
         => new(Id(snapshotId), sourceVersion, SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
 
+    private static SnapshotRequest Request(Guid snapshotId, long sourceVersion, string payload)
+        => new(snapshotId, sourceVersion, SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+
     private static Guid Id(string value) => Guid.Parse(value);
 
     private static DateTime Utc(int year, int month, int day, int hour, int minute, int second)
