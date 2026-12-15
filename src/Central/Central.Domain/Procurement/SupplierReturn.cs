@@ -144,15 +144,19 @@ public sealed class SupplierReturn : AggregateRoot
     }
     public void RecordBranchEvent(SupplierReturnEventType type, Guid actorEmployeeId, DateTime atUtc, string? notes = null, string? documentReference = null)
     {
+        var record = SupplierReturnEvent.Create(type, actorEmployeeId, atUtc, notes, documentReference);
+        if (_events.Count > 0 && record.OccurredAtUtc < _events[^1].OccurredAtUtc)
+            throw new ArgumentOutOfRangeException(nameof(atUtc));
+        var nextStatus = Status;
         if (type == SupplierReturnEventType.Prepared)
         {
             if (Status != SupplierReturnStatus.Approved) throw new InvalidOperationException("Physical preparation requires prior Central approval.");
-            Status = SupplierReturnStatus.Prepared;
+            nextStatus = SupplierReturnStatus.Prepared;
         }
         else if (type == SupplierReturnEventType.HandedOver)
         {
             if (Status != SupplierReturnStatus.Prepared) throw new InvalidOperationException("Physical handover requires a prepared return.");
-            Status = SupplierReturnStatus.HandedOver;
+            nextStatus = SupplierReturnStatus.HandedOver;
         }
         else if (type == SupplierReturnEventType.SupplierResponse)
         {
@@ -162,8 +166,8 @@ public sealed class SupplierReturn : AggregateRoot
         {
             if (Status != SupplierReturnStatus.Settled) throw new InvalidOperationException("Supplier-return completion requires confirmed settlement.");
         }
-        if (_events.Count > 0 && atUtc < _events[^1].OccurredAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
-        _events.Add(SupplierReturnEvent.Create(type, actorEmployeeId, atUtc, notes, documentReference));
+        Status = nextStatus;
+        _events.Add(record);
     }
     public void Settle(SupplierReturnCompensationMethod method, decimal? amount, string? supplierReference, DateTime settledAtUtc, Guid actorUserId)
     {

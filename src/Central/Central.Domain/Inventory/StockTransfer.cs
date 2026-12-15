@@ -154,14 +154,14 @@ public sealed class StockTransfer : AggregateRoot
         ValidateCompleteQuantities(approvedQuantities, (line, quantity) => quantity <= line.RequestedQuantity);
         if (approvedQuantities.Values.Sum() <= 0) throw new InvalidOperationException("At least one positive line quantity must be approved.");
         foreach (var line in _lines) line.Approve(approvedQuantities[line.Id]);
-        ApprovedByUserId = actorUserId; ApprovedAtUtc = atUtc; Status = StockTransferStatus.Approved;
         AddEvent(StockTransferEventType.Approved, actorUserId, atUtc, null, operationId, null);
+        ApprovedByUserId = actorUserId; ApprovedAtUtc = atUtc; Status = StockTransferStatus.Approved;
     }
     public void Reject(Guid actorUserId, DateTime atUtc, string reason, Guid operationId)
     {
         EnsureRequested(); Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
-        RejectedByUserId = actorUserId; RejectedAtUtc = atUtc; Status = StockTransferStatus.Rejected;
         AddEvent(StockTransferEventType.Rejected, actorUserId, atUtc, reason, operationId, null);
+        RejectedByUserId = actorUserId; RejectedAtUtc = atUtc; Status = StockTransferStatus.Rejected;
     }
     public void Dispatch(Guid actorUserId, DateTime atUtc, IReadOnlyDictionary<Guid, decimal> dispatchedQuantities,
         Guid authorizationOperationId, Guid operationId)
@@ -170,10 +170,12 @@ public sealed class StockTransfer : AggregateRoot
         Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
         ValidateCompleteQuantities(dispatchedQuantities, (line, quantity) => quantity <= line.ApprovedQuantity);
         if (dispatchedQuantities.Values.Sum() <= 0) throw new InvalidOperationException("At least one positive line quantity must be dispatched.");
+        if (authorizationOperationId == operationId) throw new ArgumentException("Dispatch authorization and dispatch events require distinct operation identities.");
+        var authorizationEvent = BuildEvent(StockTransferEventType.DispatchAuthorized, actorUserId, atUtc, null, authorizationOperationId, null);
+        var dispatchedEvent = BuildEvent(StockTransferEventType.Dispatched, actorUserId, atUtc, null, operationId, null);
+        _events.Add(authorizationEvent); _events.Add(dispatchedEvent);
         foreach (var line in _lines) line.Dispatch(dispatchedQuantities[line.Id]);
-        AddEvent(StockTransferEventType.DispatchAuthorized, actorUserId, atUtc, null, authorizationOperationId, null);
         DispatchedByUserId = actorUserId; DispatchedAtUtc = atUtc; Status = StockTransferStatus.Dispatched;
-        AddEvent(StockTransferEventType.Dispatched, actorUserId, atUtc, null, operationId, null);
     }
     public void AuthorizeReceipt(Guid actorUserId, Guid receiptAuthorizationId, DateTime atUtc, Guid operationId)
     {
@@ -202,25 +204,26 @@ public sealed class StockTransfer : AggregateRoot
             throw new InvalidOperationException("Receipt quantity cannot exceed the remaining dispatched quantity.");
         var receipt = StockTransferReceiptLine.Create(transferLineId, DestinationBranchId, sourceRecordId, receiptAuthorizationId,
             receivedQuantity, destinationInventoryBatchId, inventoryMovementId, inventoryMovementLineId, receivedByEmployeeId, receivedAtUtc, operationId);
+        AddEvent(StockTransferEventType.Received, actorUserId, receivedAtUtc, null, operationId, null);
         _receiptLines.Add(receipt); _authorizedReceiptIds.Remove(receiptAuthorizationId); ReceivedByUserId = actorUserId; ReceivedAtUtc = receivedAtUtc;
         var allReceived = _lines.All(x => _receiptLines.Where(r => r.StockTransferLineId == x.Id).Sum(r => r.ReceivedQuantity) == x.DispatchedQuantity);
         Status = allReceived ? StockTransferStatus.Received : StockTransferStatus.PartiallyReceived;
-        AddEvent(StockTransferEventType.Received, actorUserId, receivedAtUtc, null, operationId, null);
     }
     public void MarkDifferenceForReview(Guid actorUserId, DateTime atUtc, string reason, Guid operationId)
     {
         if (Status is not (StockTransferStatus.PartiallyReceived or StockTransferStatus.Received))
             throw new InvalidOperationException("Only a dispatched transfer with receipt evidence can enter difference review.");
         Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
-        Status = StockTransferStatus.DifferenceReview;
         AddEvent(StockTransferEventType.DifferenceRecorded, actorUserId, atUtc, reason, operationId, null);
+        Status = StockTransferStatus.DifferenceReview;
     }
     public void Close(Guid actorUserId, DateTime atUtc, Guid operationId)
     {
         if (Status is not (StockTransferStatus.Received or StockTransferStatus.DifferenceReview))
             throw new InvalidOperationException("Only a received or reconciled transfer can be closed.");
         Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
-        Status = StockTransferStatus.Closed; AddEvent(StockTransferEventType.Closed, actorUserId, atUtc, null, operationId, null);
+        AddEvent(StockTransferEventType.Closed, actorUserId, atUtc, null, operationId, null);
+        Status = StockTransferStatus.Closed;
     }
     private void ValidateCompleteQuantities(IReadOnlyDictionary<Guid, decimal> quantities, Func<StockTransferLine, decimal, bool> isValid)
     {
@@ -231,12 +234,14 @@ public sealed class StockTransfer : AggregateRoot
             if (quantities[line.Id] < 0 || !isValid(line, quantities[line.Id]))
                 throw new ArgumentOutOfRangeException(nameof(quantities), "Transfer quantity is outside the permitted line bounds.");
     }
-    private void AddEvent(StockTransferEventType type, Guid actor, DateTime atUtc, string? reason, Guid operationId, string? payload)
+    private StockTransferEvent BuildEvent(StockTransferEventType type, Guid actor, DateTime atUtc, string? reason, Guid operationId, string? payload)
     {
         if (_events.Any(x => x.OperationId == operationId)) throw new InvalidOperationException("Operation identity has already been used for this transfer.");
         if (_events.Count > 0 && atUtc < _events[^1].OccurredAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc), "Transfer event timestamps must be chronological.");
-        _events.Add(StockTransferEvent.Create(type, actor, atUtc, reason, operationId, payload));
+        return StockTransferEvent.Create(type, actor, atUtc, reason, operationId, payload);
     }
+    private void AddEvent(StockTransferEventType type, Guid actor, DateTime atUtc, string? reason, Guid operationId, string? payload)
+        => _events.Add(BuildEvent(type, actor, atUtc, reason, operationId, payload));
     private void EnsureRequested() { if (Status != StockTransferStatus.Requested) throw new InvalidOperationException("Transfer request is no longer editable."); }
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
