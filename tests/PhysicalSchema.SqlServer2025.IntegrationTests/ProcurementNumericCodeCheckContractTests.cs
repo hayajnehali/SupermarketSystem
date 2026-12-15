@@ -85,7 +85,7 @@ public sealed class ProcurementNumericCodeCheckContractTests
             {
                 await database.ExecuteAsync($"""
                     INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.check.ColumnName}])
-                    VALUES ('${Guid.NewGuid()}', NULL);
+                    VALUES ('{Guid.NewGuid()}', NULL);
                     """);
             }
 
