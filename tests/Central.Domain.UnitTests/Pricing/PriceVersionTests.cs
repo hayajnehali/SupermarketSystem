@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Pricing;
 
-/// <summary>اختبارات نشر إصدار الأسعار وعدم تعديل لقطة السعر بعد الاعتماد.</summary>
+/// <summary>
+/// اختبارات نشر إصدار الأسعار وعدم تعديل لقطة السعر بعد الاعتماد.
+/// </summary>
 public sealed class PriceVersionTests
 {
     [Fact]

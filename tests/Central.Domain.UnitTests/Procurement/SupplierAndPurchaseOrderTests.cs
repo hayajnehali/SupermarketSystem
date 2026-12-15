@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Procurement;
 
-/// <summary>اختبارات اعتماد المورد، جهة الاتصال الأساسية وثبات لقطة أمر الشراء.</summary>
+/// <summary>
+/// اختبارات اعتماد المورد، جهة الاتصال الأساسية وثبات لقطة أمر الشراء.
+/// </summary>
 public sealed class SupplierAndPurchaseOrderTests
 {
     [Fact]

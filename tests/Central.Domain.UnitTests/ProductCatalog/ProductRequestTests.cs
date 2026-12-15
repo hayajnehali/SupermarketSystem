@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.ProductCatalog;
 
-/// <summary>اختبارات طلب المنتج المركزي وأزواج النصوص المترجمة وسجل القرار.</summary>
+/// <summary>
+/// اختبارات طلب المنتج المركزي وأزواج النصوص المترجمة وسجل القرار.
+/// </summary>
 public sealed class ProductRequestTests
 {
     [Fact]
