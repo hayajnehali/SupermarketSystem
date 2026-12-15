@@ -79,3 +79,30 @@ The following domain areas still require source-backed classification, justified
 - Phase 7 remains **owner-skipped / technically incomplete**; the sequencing bypass is not approval of Central or Branch schemas.
 - No EF Core, DbContexts, Configurations, Infrastructure mappings, production DDL or Migrations are authorized by this batch.
 - Phases 9 and 10 remain blocked until their separate schema approval gate is satisfied or the owner issues a separate explicit waiver after risk review.
+
+
+## Implementation expansion — same PR #336
+
+The implementation now contains **20 Aggregate Roots** (not only the initial 10 listed above), and **17 focused unit-test files**:
+
+- Organization: `Branch`, `Employee`, `Role`, `Permission`.
+- Procurement: `Supplier`, `PurchaseOrder`, Branch `PurchaseRequest`, Branch `PurchaseReceipt`, Branch `SupplierInvoice`, Central `SupplierReturn`.
+- Product/Pricing: Central `ProductRequest`, `PriceVersion`, `Promotion`.
+- Customer/Commerce: `Customer`, `OnlineOrder`.
+- Inventory: `Stocktake`, `StockTransfer`.
+- POS/Fulfillment: Branch `Refund`, `PickingSession`, `DeliveryAttempt`.
+
+Additional owned records include promotion conditions/rewards, receipt and invoice lines, supplier-return lines/events/settlement, refund lines/tender allocations, stock-transfer lines/events/receipt installments, and picking lines/barcode scans.
+
+The additional lifecycle invariants include:
+- TD-34 stable code alignment for PurchaseRequestStatus, PurchaseReceiptStatus, SupplierInvoiceStatus, PromotionStatus, PaymentRefundStatus, StocktakeStatus, PickingSessionStatus, FulfillmentLineStatus, BarcodeScanResult and StockTransferStatus.
+- PurchaseRequest and SupplierInvoice remain transient draft objects until a registered/submitted state is assigned; no synthetic numeric status outside the approved registry is persisted.
+- PurchaseReceipt exceptional intent requires Central approval before Branch records physical acceptance.
+- Promotion approval is distinct from scheduling and activation.
+- Supplier return cannot be prepared or handed over before Central approval; settlement follows physical handover.
+- POS refund remains cash-only; electronic original tenders require Central approval before payout. Tender cumulative caps across multiple refunds remain an atomic Application/transaction invariant.
+- Picking records every scan attempt, but mismatch/unknown barcodes never alter the ordered product or picked quantity.
+- Stock transfer has separate dispatch and receipt authorization events, permits multiple receipt installments, and prevents cumulative receipt above dispatched quantity.
+- DeliveryAttempt enforces the first-release single-attempt rule and requires a reason on failure.
+
+**Current-head verification is pending.** The last completed full Release build/test + Architecture result was on commit `5dbe806`; the subsequent SupplierReturn and DeliveryAttempt additions require the new CI run to finish. SQL Server 2025 integration checks also must pass. Do not treat the prior commit's green checks as proof for the current head.
