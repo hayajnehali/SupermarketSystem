@@ -19,6 +19,8 @@ public sealed class PromotionTests
             PromotionConditionOperator.GreaterOrEqual, minimumQuantity: 2m);
         promotion.AddReward(PromotionRewardType.PercentageDiscount, percent: 10m);
         promotion.Approve(Guid.NewGuid(), now);
+        Assert.Equal(PromotionStatus.Approved, promotion.Status);
+        promotion.Activate(now);
         Assert.Equal(PromotionStatus.Active, promotion.Status);
         Assert.Throws<InvalidOperationException>(() => promotion.AddReward(PromotionRewardType.FixedMonetaryDiscount, amount: 1m));
     }
