@@ -710,6 +710,22 @@ public sealed class BranchAccessSnapshotActivationContractTests
                    AND e.EmployeeId = p.EmployeeId
                 WHERE p.SnapshotId = @SnapshotId;
 
+                IF (SELECT COUNT(*) FROM org.IncomingSnapshotEmployees WHERE SnapshotId = @SnapshotId)
+                   <> (SELECT COUNT(*) FROM org.BranchAccessSnapshotEmployees WHERE BranchAccessSnapshotId = @SnapshotId)
+                    THROW 51008, 'Persisted employee snapshot count does not match the incoming snapshot.', 1;
+
+                IF (SELECT COUNT(*) FROM org.IncomingSnapshotDevices WHERE SnapshotId = @SnapshotId)
+                   <> (SELECT COUNT(*) FROM org.BranchAccessSnapshotDevices WHERE BranchAccessSnapshotId = @SnapshotId)
+                    THROW 51008, 'Persisted device snapshot count does not match the incoming snapshot.', 1;
+
+                IF (SELECT COUNT(*) FROM org.IncomingSnapshotPermissions WHERE SnapshotId = @SnapshotId)
+                   <> (SELECT COUNT(*)
+                       FROM org.BranchAccessSnapshotPermissions AS p
+                       INNER JOIN org.BranchAccessSnapshotEmployees AS e
+                           ON e.BranchAccessSnapshotEmployeeId = p.BranchAccessSnapshotEmployeeId
+                       WHERE e.BranchAccessSnapshotId = @SnapshotId)
+                    THROW 51008, 'Persisted permission snapshot count does not match the incoming snapshot.', 1;
+
                 IF @CurrentSnapshotId IS NOT NULL
                 BEGIN
                     UPDATE s
