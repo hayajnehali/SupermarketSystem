@@ -359,3 +359,29 @@ Verified in the reviewed sections:
 - TD-32L/TD-32M retain Central stocktake/transfer governance and Branch physical stock authority. Receipt installments, batch/location snapshots, variance allocations, inventory movement provenance, conversion precision and projection identity are described as distinct source facts; cross-database references remain correlations and same-database composite FKs are used for local integrity.
 
 No material contradiction was established by this bounded authority/projection review, so no business rule or table definition was changed. This is **not** the required exhaustive 226-table field-level verification: it does not certify every column/type/nullability/default, ordered FK, index/filter, CHECK predicate, precision/rowversion, delete action or SQL Server catalog contract. The exhaustive review and separate Central/Branch approval packages remain open. The Windows Server 2025 selection is recorded in §16; actual TPM/key-custody/security evidence remains open.
+
+## 18. Phase 7 execution status and evidence acceptance protocol — 2026-12-15
+
+This section makes the frozen four-item scope executable without treating inventory coverage or narrative consistency as physical-schema approval.
+
+### Verified completion versus remaining work
+- **Inventory/source navigation:** complete at 228/228 names in TD-13 and TD-14, with 39 source-pointer corrections and the documented Identity/sync exceptions. This is not a physical-field audit.
+- **TD-32I..TD-32M reconciliation:** bounded authority/projection consistency pass recorded in §17. It found no material contradiction in the reviewed scope, but is not an exhaustive per-table definition reconciliation.
+- **Windows deployment baseline:** Windows Server 2025 selected and recorded in §16 and TD-08/TD-32D. This resolves OS selection only; it does not evidence an actual host, TPM 2.0, key store, cryptographic implementation, custody ceremony or runtime tests.
+- **Physical table review:** 0 of 226 tables are certified as fully field-audited by the evidence recorded in this ledger. The crosswalk's `row-level final approval pending` label remains correct for every active physical table until the full checklist below is evidenced. This count is deliberately conservative; do not infer completion from nearby prose or grouped module documents.
+
+### Mandatory per-table evidence record
+For each of the 226 active physical tables, the reviewer must record a source-backed result for: (1) Central/Branch database and schema placement; (2) ownership versus projection and authoritative source; (3) every column in order, including SQL type, length, precision/scale, nullability, default, identity/computed and rowversion; (4) PK and alternate/unique keys; (5) each FK's ordered source/target column tuple and delete/update behavior; (6) each index's ordered keys, included columns, uniqueness and filter; (7) exact CHECK predicate and TD-36/TD-37 parity where applicable; (8) transaction/concurrency/lifecycle constraints and whether they are database-enforceable or explicitly Application/Worker gates; and (9) exact source document/section for each contract. Missing evidence is not Pass.
+
+### Separate approval package requirements
+- **Central package:** Central-owned and Central-projection tables only, with a row per physical table, detailed evidence references, unresolved exceptions, SQL Server 2025 validation references, and an explicit owner decision field.
+- **Branch package:** Branch-owned and Branch-projection tables only, same evidence depth, including per-branch deployment/security assumptions where relevant, and a separate explicit owner decision field.
+- Shared sync tables must be represented in each database package only where physically deployed; a cross-database correlation must never be reported as a physical FK.
+- The owner approval fields remain **Not yet approved** until the owner explicitly approves each database package. No automated or agent-generated approval is valid.
+
+### Current blockers and stop conditions
+1. The 226-table field audit has not been completed; grouped design sections and exact-name matches do not prove all column/key/index/constraint contracts.
+2. The actual Windows Server 2025 hosting environment is not specified or available for testing. TPM 2.0 and protected key storage are therefore unverified. Offline verifier stays disabled until the real target or a formally equivalent test host proves the complete approved security baseline.
+3. Central and Branch approval packages cannot be issued as final while any included physical table is Evidence Missing/Contradiction, or while required environment evidence is absent.
+
+No EF Core, DbContexts, production DDL or migrations are authorized by this status record. Continue only within the four frozen Phase 7 items; consolidate all eventual changes into one PR and run the repository's required CI before requesting owner approval/merge.
