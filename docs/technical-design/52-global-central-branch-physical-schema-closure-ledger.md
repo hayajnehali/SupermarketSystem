@@ -325,3 +325,17 @@ The remaining qualified names map to the existing TD-13 crosswalk entries or app
 
 
 The same reverse scan found four crosswalk entries not defined in TD-32A..TD-32M because their authoritative physical design is intentionally maintained in TD-12 §3: `sync.OutboxMessages`, `sync.InboxMessages`, `sync.ProcessedOperations`, and `sync.SyncCheckpoints`. All four names are present in TD-12; this is an intentional source split, not a missing TD-32 definition. The 228-row crosswalk continues to identify their TD-12 source and Central/Branch placement.
+
+
+## 15. Frozen remaining Phase 7 scope — 2026-12-15
+
+The remaining Phase 7 scope is frozen to the four work items below. This section is authoritative together with `docs/roadmaps/ROADMAP-TO-API.md`; no additional tasks, entities, findings, or PRs are to be opened unless concrete evidence demonstrates a material schema contradiction that blocks Central or Branch approval.
+
+1. **226-table field-level review:** reconcile each in-scope physical table against TD-13, TD-14, TD-32A..TD-32M and TD-12 where applicable. Record placement/schema, columns and SQL types, lengths, nullability/defaults/precision/rowversion, PK/alternate keys, ordered composite FKs, indexes/filters, CHECK predicates and TD-36/TD-37 parity, delete actions, ownership/source identity and Central/Branch projection boundaries. Record results in the existing crosswalk/reconciliation artifacts; do not create new tables or entities as a side effect.
+2. **Final cross-schema reconciliation limited to TD-32I/J/K/L/M:** resolve actual contradictions against TD-13/TD-14 and the existing logical design sources. Earlier TD-32A..H decisions and completed source-navigation checks remain closed unless specific contradictory evidence is found.
+3. **Offline Credential Verifier deployment gate:** validate the already owner-approved design against the actual deployment platform, cryptographic library/parameters, OS keystore or TPM, key custody/rotation/recovery/compromise procedures, and required security/runtime tests. This is a deployment-readiness gate, not permission to redesign the approved baseline without evidence.
+4. **Separate Central and Branch approval packages:** prepare one evidence-backed report per database, listing reviewed tables, resolved exceptions and remaining risks. The owner must explicitly approve each package; automation must not manufacture or imply approval.
+
+**Explicitly out of Phase 7 scope:** F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker implementation evidence gates under the owner's recorded classification. The completed 228/228 name/source navigation audit, 39 TD-13 pointer corrections, five intentional Identity exclusions and four TD-12 sync-source mappings are not to be repeated absent contradictory evidence. No scope expansion, new entities, unrelated enhancements, EF Core configurations, DbContexts, production DDL or migrations are authorized in this phase. EF Core/DbContexts/DDL/Migrations remain blocked until the Central and Branch approvals and the subsequent Phase 8 Entity Coverage gate.
+
+**Closure rule:** Phase 7 closes only when the 226-table review is recorded, TD-32I..M reconciliation is resolved, the required Offline deployment/security gate is evidenced, both separate approval packages are prepared, and the owner explicitly approves Central and Branch. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.
