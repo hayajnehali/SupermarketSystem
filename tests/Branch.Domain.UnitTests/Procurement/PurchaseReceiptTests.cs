@@ -14,9 +14,9 @@ public sealed class PurchaseReceiptTests
         var now = DateTime.UtcNow;
         var receipt = PurchaseReceipt.CreateDraft(null, Guid.NewGuid(), Guid.NewGuid(), true, "Emergency purchase", Guid.NewGuid(), now);
         receipt.AddLine(null, Guid.NewGuid(), Guid.NewGuid(), null, 3m, 1m, null);
-        receipt.RecordPhysicalReceipt(now, Guid.NewGuid());
-        Assert.Throws<InvalidOperationException>(() => receipt.Submit(now));
+        Assert.Throws<InvalidOperationException>(() => receipt.RecordPhysicalReceipt(now, Guid.NewGuid()));
         receipt.ApplyExceptionalApproval(Guid.NewGuid());
+        receipt.RecordPhysicalReceipt(now, Guid.NewGuid());
         receipt.Submit(now);
         Assert.Equal(PurchaseReceiptStatus.Submitted, receipt.Status);
     }

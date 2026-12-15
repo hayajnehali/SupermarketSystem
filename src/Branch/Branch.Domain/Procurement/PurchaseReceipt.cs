@@ -83,7 +83,10 @@ public sealed class PurchaseReceipt : AggregateRoot
     }
     public void RecordPhysicalReceipt(DateTime receivedAtUtc, Guid receivedByEmployeeId)
     {
-        EnsureDraft(); Utc(receivedAtUtc, nameof(receivedAtUtc));
+        EnsureDraft();
+        if (IsExceptionalReceipt && !ExceptionalApprovalId.HasValue)
+            throw new InvalidOperationException("Central exceptional-receipt approval is required before physical acceptance.");
+        Utc(receivedAtUtc, nameof(receivedAtUtc));
         if (receivedAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(receivedAtUtc));
         if (receivedByEmployeeId == Guid.Empty) throw new ArgumentException("Receiving employee identity cannot be empty.", nameof(receivedByEmployeeId));
         if (ReceivedAtUtc.HasValue) throw new InvalidOperationException("Physical receipt is already recorded.");

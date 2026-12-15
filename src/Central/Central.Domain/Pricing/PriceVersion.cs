@@ -61,7 +61,7 @@ public sealed class PriceVersion : AggregateRoot
         EnsureDraft();
         if (_prices.Any(x => x.ProductId == productId && x.ProductUnitId == productUnitId && x.BranchId == branchId))
             throw new InvalidOperationException("A price version cannot contain duplicate product/unit/branch entries.");
-        if (fromUtc < EffectiveFromUtc || (EffectiveToUtc.HasValue && (!toUtc.HasValue || toUtc > EffectiveToUtc)))
+        if (fromUtc < EffectiveFromUtc || (EffectiveToUtc.HasValue && (fromUtc >= EffectiveToUtc.Value || !toUtc.HasValue || toUtc > EffectiveToUtc.Value)))
             throw new ArgumentOutOfRangeException(nameof(fromUtc), "Price validity must be contained in the version validity.");
         _prices.Add(ProductPrice.Create(productId, productUnitId, branchId, currency, price, fromUtc, toUtc));
     }

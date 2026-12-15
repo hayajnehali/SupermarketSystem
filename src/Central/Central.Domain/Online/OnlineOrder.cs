@@ -86,8 +86,10 @@ public sealed class OnlineOrder : AggregateRoot
         Required(orderNumber, 50, nameof(orderNumber)); Identity(customerId, nameof(customerId)); Identity(branchId, nameof(branchId));
         if (!Enum.IsDefined(source) || !Enum.IsDefined(fulfillment)) throw new ArgumentOutOfRangeException(nameof(source));
         Utc(createdAtUtc, nameof(createdAtUtc));
-        return new OnlineOrder { OrderNumber = orderNumber, CustomerId = customerId, BranchId = branchId, SourceType = source,
+        var order = new OnlineOrder { OrderNumber = orderNumber, CustomerId = customerId, BranchId = branchId, SourceType = source,
             FulfillmentType = fulfillment, CreatedAtUtc = createdAtUtc };
+        order._history.Add(OrderStatusHistory.Create(null, OrderStatus.PendingPayment, null, createdAtUtc, null, null, Guid.NewGuid()));
+        return order;
     }
     public void AddLine(Guid productId, Guid unitId, string sku, string productName, decimal quantity, decimal unitPrice, decimal gross, decimal discount)
     {
@@ -123,6 +125,8 @@ public sealed class OnlineOrder : AggregateRoot
     }
     private void ChangeStatus(OrderStatus next, DateTime atUtc, string? reasonCode, string? reason, Guid correlation, Guid? actor = null)
     {
+        if (_history.Count > 0 && atUtc < _history[^1].ChangedAtUtc)
+            throw new ArgumentOutOfRangeException(nameof(atUtc), "Order status timestamps must be chronological.");
         _history.Add(OrderStatusHistory.Create(Status == next ? null : Status, next, actor, atUtc, reasonCode, reason, correlation));
         Status = next;
     }
@@ -136,7 +140,13 @@ public sealed class OnlineOrder : AggregateRoot
         (OrderStatus.Disputed, OrderStatus.Closed) => true,
         _ => false
     };
-    private void Recalculate() { FinalAmount = SubtotalAmount - DiscountAmount + DeliveryFeeAmount - LoyaltyRedemptionAmount; if (FinalAmount < 0) throw new InvalidOperationException("Checkout deductions cannot exceed the order subtotal and delivery fee."); }
+    private void Recalculate()
+    {
+        if (LoyaltyRedemptionAmount > SubtotalAmount - DiscountAmount)
+            throw new InvalidOperationException("Loyalty redemption cannot exceed the discounted merchandise subtotal.");
+        FinalAmount = SubtotalAmount - DiscountAmount + DeliveryFeeAmount - LoyaltyRedemptionAmount;
+        if (FinalAmount < 0) throw new InvalidOperationException("Checkout deductions cannot exceed the order subtotal and delivery fee.");
+    }
     private void EnsurePending() { if (Status != OrderStatus.PendingPayment) throw new InvalidOperationException("Confirmed order contents and amounts are immutable."); }
     private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
