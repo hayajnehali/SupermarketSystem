@@ -122,3 +122,10 @@ These updates do not grant Central or Branch approval and do not authorize EF Co
 PR #333 merged as `17fa00235f42cb0998c33cb38ffe15f8e3861fad` after all four required CI checks passed. It completes the BranchPricingSnapshots TD-32F mapping/test alignment and adds its positive-version CHECK to TD-36/TD-37, correcting the Architecture source-registry failure.
 
 This is a targeted physical-source correction, not the complete 226-table review. The remaining Phase 7 acceptance work is: full field-level review of all 226 physical tables; final cross-schema reconciliation of TD-32I/J/K and detailed review of TD-32L/M; deployment-specific security/platform/key-custody review and security/runtime tests before Offline verifier implementation/enablement; and separate explicit owner approvals for Central and Branch. EF Core/DbContexts/DDL/Migrations remain blocked until those approvals are recorded.
+
+
+## 7. TD-13 logical-source pointer reconciliation — 2026-12-15
+
+The Phase 7 crosswalk audit found 39 later-added inventory entries whose exact names were present in TD-13 and their corresponding audit/physical documents, but not literally present in the older TD-17/TD-18/TD-20/TD-21/TD-22/TD-23 detailed logical source section cited by the crosswalk. The 39 logical-source cells now explicitly cite the corresponding TD-13 §3.x inventory entry before retaining the original detailed logical section as thematic context. This fixes provenance clarity without inventing a missing entity or changing schema design.
+
+Validation after correction: 228/228 crosswalk names occur in TD-13 and TD-14; all cited TD-32 source table names and section references remain resolvable. Field-level review of all 226 physical tables and separate Central/Branch approval remain open.
