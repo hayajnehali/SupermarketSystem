@@ -23,8 +23,8 @@ public sealed class ProcurementNumericCodeCheckContractTests
         var cases = new[]
         {
             new CheckCase("Suppliers", "SupplierStatus", "CK_Suppliers_SupplierStatus_Code", new[] { 1, 2, 3 }, "Central"),
-            new CheckCase("SupplierReturnTerms", "TransportCostResponsibility", "CK_SupplierReturnTerms_TransportCostResponsibility_Code", new[] { 1, 2, 3 }, "Central"),
-            new CheckCase("SupplierReturnTerms", "CompensationMethod", "CK_SupplierReturnTerms_CompensationMethod_Code", new[] { 1, 2, 3, 4 }, "Central"),
+            new CheckCase("SupplierReturnTerms", "TransportCostResponsibility", "CK_SupplierReturnTerms_TransportCostResponsibility_Code", new[] { 1, 2, 3 }, "Central") { AllowsNull = true },
+            new CheckCase("SupplierReturnTerms", "CompensationMethod", "CK_SupplierReturnTerms_CompensationMethod_Code", new[] { 1, 2, 3, 4 }, "Central") { AllowsNull = true },
             new CheckCase("PurchaseRequests", "RequestStatus", "CK_PurchaseRequests_RequestStatus_Code", new[] { 1, 2, 3, 4, 5 }, "Branch", "Central"),
             new CheckCase("PurchaseRequestDecisions", "Decision", "CK_PurchaseRequestDecisions_Decision_Code", new[] { 1, 2, 3 }, "Central"),
             new CheckCase("PurchaseRequestDecisionLines", "LineDecision", "CK_PurchaseRequestDecisionLines_LineDecision_Code", new[] { 1, 2, 3 }, "Central"),
@@ -55,12 +55,16 @@ public sealed class ProcurementNumericCodeCheckContractTests
                 var schemaName = $"procurement_{owner}";
                 var tableName = $"{owner}_{check.TableName}_{ordinal++}";
                 var allowedCodes = string.Join(", ", check.AllowedCodes);
+                var columnNullability = check.AllowsNull ? "NULL" : "NOT NULL";
+                var predicate = check.AllowsNull
+                    ? $"([{check.ColumnName}] IS NULL OR [{check.ColumnName}] IN ({allowedCodes}))"
+                    : $"[{check.ColumnName}] IN ({allowedCodes})";
                 await database.ExecuteAsync($"""
                     CREATE TABLE [{schemaName}].[{tableName}]
                     (
                         Id uniqueidentifier NOT NULL CONSTRAINT [PK_{tableName}] PRIMARY KEY,
-                        [{check.ColumnName}] tinyint NOT NULL,
-                        CONSTRAINT [{check.ConstraintName}] CHECK ([{check.ColumnName}] IN ({allowedCodes}))
+                        [{check.ColumnName}] tinyint {columnNullability},
+                        CONSTRAINT [{check.ConstraintName}] CHECK ({predicate})
                     );
                     """);
                 created.Add((schemaName, tableName, check));
@@ -77,7 +81,15 @@ public sealed class ProcurementNumericCodeCheckContractTests
                     """);
             }
 
-            foreach (var invalidCode in new[] { 0, item.check.AllowedCodes.Max() + 1 })
+            if (item.check.AllowsNull)
+            {
+                await database.ExecuteAsync($"""
+                    INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.check.ColumnName}])
+                    VALUES ('{Guid.NewGuid()}', NULL);
+                    """);
+            }
+
+            foreach (var invalidCode in new[] { 0, item.check.AllowedCodes.Max() + 1, 255 })
             {
                 var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync($"""
                     INSERT INTO [{item.schemaName}].[{item.tableName}] (Id, [{item.check.ColumnName}])
@@ -108,5 +120,8 @@ public sealed class ProcurementNumericCodeCheckContractTests
         string ColumnName,
         string ConstraintName,
         int[] AllowedCodes,
-        params string[] Owners);
+        params string[] Owners)
+    {
+        public bool AllowsNull { get; init; }
+    }
 }
