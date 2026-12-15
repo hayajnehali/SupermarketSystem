@@ -339,3 +339,11 @@ The remaining Phase 7 scope is frozen to the four work items below. This section
 **Explicitly out of Phase 7 scope:** F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker implementation evidence gates under the owner's recorded classification. The completed 228/228 name/source navigation audit, 39 TD-13 pointer corrections, five intentional Identity exclusions and four TD-12 sync-source mappings are not to be repeated absent contradictory evidence. No scope expansion, new entities, unrelated enhancements, EF Core configurations, DbContexts, production DDL or migrations are authorized in this phase. EF Core/DbContexts/DDL/Migrations remain blocked until the Central and Branch approvals and the subsequent Phase 8 Entity Coverage gate.
 
 **Closure rule:** Phase 7 closes only when the 226-table review is recorded, TD-32I..M reconciliation is resolved, the required Offline deployment/security gate is evidenced, both separate approval packages are prepared, and the owner explicitly approves Central and Branch. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.
+
+## 16. Owner-selected deployment platform — Windows Server 2025 — 2026-12-15
+
+The owner selected **Windows Server 2025** as the target operating system for Central and Branch servers. TD-08 §15 and TD-32D §5.1 now record this decision. This resolves the OS-selection question within Phase 7 item 3; it does **not** close the Offline Credential Verifier deployment/security gate.
+
+Still unverified and required before implementation or Offline enablement: actual hosting provider and host model; TPM 2.0 presence and availability (including virtual TPM/firmware support where applicable); protected Windows key-storage configuration; approved cryptographic library and exact parameters; per-Branch/device key custody, rotation, backup/recovery and compromise response; and required security/runtime test results. Do not assume TPM 2.0 exists merely because Windows Server 2025 is selected. If protected key storage cannot be evidenced, keep Offline verification disabled pending an explicitly reviewed and tested alternative.
+
+No credential columns/tables, EF Core mappings, production DDL or migrations are authorized by this platform decision. The remaining Phase 7 scope remains the four frozen work items in §15.
