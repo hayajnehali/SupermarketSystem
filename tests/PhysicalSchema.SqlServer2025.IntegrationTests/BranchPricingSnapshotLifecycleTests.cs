@@ -23,11 +23,14 @@ public sealed class BranchPricingSnapshotLifecycleTests
             CREATE TABLE pricing.BranchPricingSnapshots
             (
                 BranchPricingSnapshotId uniqueidentifier NOT NULL CONSTRAINT PK_BranchPricingSnapshots PRIMARY KEY,
+                -- Test-harness partition only; the production per-Branch database has no BranchId column.
                 BranchId uniqueidentifier NOT NULL,
-                PriceVersionNumber int NOT NULL,
-                PromotionVersionNumber int NOT NULL,
-                PayloadHash char(64) NOT NULL,
+                PriceVersionNumber bigint NOT NULL,
+                PromotionVersionNumber bigint NOT NULL,
+                AppliedAtUtc datetime2(3) NOT NULL,
+                PayloadHash binary(32) NOT NULL,
                 IsActive bit NOT NULL,
+                RowVersion rowversion NOT NULL,
                 CONSTRAINT CK_BranchPricingSnapshots_VersionNumbers_Positive
                     CHECK (PriceVersionNumber > 0 AND PromotionVersionNumber > 0)
             );
@@ -79,6 +82,28 @@ public sealed class BranchPricingSnapshotLifecycleTests
         Assert.Equal(true, uniqueIndex["has_filter"]);
         Assert.Contains("IsActive", uniqueIndex["filter_definition"]?.ToString(), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("1", uniqueIndex["filter_definition"]?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+        var columns = await database.QueryAsync("""
+            SELECT c.name, t.name AS type_name, c.max_length, c.precision, c.scale, c.is_nullable, c.system_type_id
+            FROM sys.columns AS c
+            INNER JOIN sys.types AS t ON c.user_type_id = t.user_type_id
+            WHERE c.object_id = OBJECT_ID(N'pricing.BranchPricingSnapshots');
+            """);
+        var priceVersion = Assert.Single(columns.Where(c => Equals(c["name"], "PriceVersionNumber")));
+        Assert.Equal("bigint", priceVersion["type_name"]?.ToString());
+        Assert.Equal((short)8, Convert.ToInt16(priceVersion["max_length"], System.Globalization.CultureInfo.InvariantCulture));
+        var promotionVersion = Assert.Single(columns.Where(c => Equals(c["name"], "PromotionVersionNumber")));
+        Assert.Equal("bigint", promotionVersion["type_name"]?.ToString());
+        var appliedAt = Assert.Single(columns.Where(c => Equals(c["name"], "AppliedAtUtc")));
+        Assert.Equal("datetime2", appliedAt["type_name"]?.ToString());
+        Assert.Equal((byte)3, Convert.ToByte(appliedAt["scale"], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(false, appliedAt["is_nullable"]);
+        var payloadHash = Assert.Single(columns.Where(c => Equals(c["name"], "PayloadHash")));
+        Assert.Equal("binary", payloadHash["type_name"]?.ToString());
+        Assert.Equal((short)32, Convert.ToInt16(payloadHash["max_length"], System.Globalization.CultureInfo.InvariantCulture));
+        var rowVersion = Assert.Single(columns.Where(c => Equals(c["name"], "RowVersion")));
+        Assert.Equal((byte)189, Convert.ToByte(rowVersion["system_type_id"], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal((short)8, Convert.ToInt16(rowVersion["max_length"], System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static async Task<int> ActiveCountAsync(SqlServer2025TestDatabase database, Guid branchId)
@@ -127,7 +152,7 @@ public sealed class BranchPricingSnapshotLifecycleTests
                     THROW 51002, 'Injected failure after deactivation.', 1;
 
                 UPDATE pricing.BranchPricingSnapshots
-                SET IsActive = 1
+                SET IsActive = 1, AppliedAtUtc = SYSUTCDATETIME()
                 WHERE BranchPricingSnapshotId = @SnapshotId AND BranchId = @BranchId;
 
                 IF @@ROWCOUNT <> 1
