@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Organization;
 
-/// <summary>اختبارات قواعد الفرع والموظف وتعييناته المؤرخة.</summary>
+/// <summary>
+/// اختبارات قواعد الفرع والموظف وتعييناته المؤرخة.
+/// </summary>
 public sealed class BranchAndEmployeeTests
 {
     [Fact]

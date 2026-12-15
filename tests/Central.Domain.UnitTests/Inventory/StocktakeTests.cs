@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Inventory;
 
-/// <summary>اختبارات بوابة تجميد الفرع وتثبيت الكميات المتوقعة ودورة إغلاق الجرد.</summary>
+/// <summary>
+/// اختبارات بوابة تجميد الفرع وتثبيت الكميات المتوقعة ودورة إغلاق الجرد.
+/// </summary>
 public sealed class StocktakeTests
 {
     [Fact]

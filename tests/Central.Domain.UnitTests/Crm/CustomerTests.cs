@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Crm;
 
-/// <summary>اختبارات منع تفعيل حساب العميل قبل التحقق من رقم الهاتف.</summary>
+/// <summary>
+/// اختبارات منع تفعيل حساب العميل قبل التحقق من رقم الهاتف.
+/// </summary>
 public sealed class CustomerTests
 {
     [Fact]

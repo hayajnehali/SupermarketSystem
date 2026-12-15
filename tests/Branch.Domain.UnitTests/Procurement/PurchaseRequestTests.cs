@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Branch.Domain.UnitTests.Procurement;
 
-/// <summary>اختبارات إرسال طلب الشراء وقفل بنوده وترك قرار الاعتماد لـCentral.</summary>
+/// <summary>
+/// اختبارات إرسال طلب الشراء وقفل بنوده وترك قرار الاعتماد لـCentral.
+/// </summary>
 public sealed class PurchaseRequestTests
 {
     [Fact]

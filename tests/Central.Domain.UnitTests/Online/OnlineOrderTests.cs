@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Online;
 
-/// <summary>اختبارات لقطات الطلب وثبات محتواه ومسارات التوصيل والاستلام.</summary>
+/// <summary>
+/// اختبارات لقطات الطلب وثبات محتواه ومسارات التوصيل والاستلام.
+/// </summary>
 public sealed class OnlineOrderTests
 {
     [Fact]
