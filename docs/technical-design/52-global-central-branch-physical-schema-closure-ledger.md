@@ -394,3 +394,16 @@ The owner requested `appsettings.json` for Offline verifier key settings. The ac
 Raw private keys, symmetric master keys, passwords and raw secret bytes must never be stored in JSON configuration, source control, logs or ordinary backups. Missing/inaccessible keys fail closed; no plaintext-file or embedded-key fallback is allowed. Key rotation, revocation, backup/recovery custody and compromise procedures plus actual host/TPM, cryptographic-library/parameter and security/runtime evidence remain mandatory.
 
 **Phase 7 impact:** this decision resolves only where non-secret key configuration and key references belong. It does not close the Offline deployment/security gate, authorize verifier implementation or enable Offline mode. The four frozen Phase 7 work items and all remaining blockers in §18 remain unchanged.
+
+
+## 20. Owner-directed Phase 7 bypass and Phase 8 authorization — 2026-12-15
+
+The owner explicitly directed the project to bypass Phase 7 as the current execution gate and proceed to Phase 8 (Domain Entity Coverage).
+
+**Disposition:** Phase 7 is **Owner-skipped / Technically incomplete**, not completed or physically approved. The evidence status in §18 remains unchanged: the exhaustive field-level review is not evidenced for the 226 physical tables; the Windows Server 2025 target host, TPM/protected key storage and Offline verifier security/runtime evidence remain unverified; separate Central and Branch approval packages and explicit owner approvals have not been issued. Offline verification remains disabled.
+
+**Authorized next work:** Phase 8 may begin against the existing Domain Model and approved logical/design sources. Its coverage matrix must classify each relevant physical table as Domain Entity, Child Entity, Association, Value Object representation, Projection/Read Model, or Persistence/Technical/Audit table, with a source reference and confidence/evidence status. Any classification or property mapping that depends on unverified Phase 7 physical details must be marked **Pending verification**; do not infer missing entities from table names alone or change approved business decisions.
+
+**Not authorized by this bypass:** Phase 9 EF Core Configurations/DbContexts, Phase 10 production migrations, production DDL, or Offline verifier implementation/enablement. These remain blocked pending resolution and explicit approval of the relevant physical-schema/security risks, unless the owner issues a separate informed bypass decision for those gates.
+
+This entry records an execution-order exception only. It does not close, waive, or erase the Phase 7 evidence gaps and does not create new scope, tables, entities or findings.
