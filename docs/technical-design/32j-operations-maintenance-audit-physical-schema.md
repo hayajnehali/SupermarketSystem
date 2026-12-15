@@ -1,7 +1,7 @@
 # TD-32J — Operations, Maintenance, Alerts, Audit, Reporting and Branch Execution Physical Mapping
 
 **Version:** 0.1  
-**Status:** Implementation baseline — aligned to TD-23 and TD-32  
+**Status:** Implementation baseline — aligned to TD-23/TD-32; final cross-schema reconciliation and 226-table field-level review pending  
 **Date:** 2026-11-28  
 **Depends on:** TD-12, TD-23, TD-26, TD-29, TD-30, TD-31 and TD-32.
 
