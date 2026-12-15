@@ -206,3 +206,7 @@ All local foreign keys in this Branch access package use ON DELETE NO ACTION (EF
 Preserve old snapshot headers and child rows as immutable audit/recovery history. A snapshot is deactivated through the atomic activation lifecycle; it is not physically deleted while employees, devices, permissions or session history reference it. BranchRuntimePolicies has no cross-database FK to Central policy rows. Central EmployeeId/DeviceId/BranchId values in Branch tables remain validated GUID correlations, not SQL foreign keys.
 
 No cascade path may cross a Branch database boundary. These are Branch-local constraints only and do not authorize a BranchDbContext, EF mapping, DDL or migration.
+
+### 5.1 Owner-selected platform baseline — Windows Server 2025 (2026-12-15)
+
+The owner selected Windows Server 2025 as the target operating system for Central and Branch servers. This resolves the OS choice only. The hosting provider, physical/virtual host model, actual TPM 2.0 availability, firmware/TPM passthrough, Windows key-storage configuration, cryptographic library/parameters, key custody, rotation/recovery/backup and compromise procedures remain subject to deployment evidence. TPM 2.0 must be verified on the real target host; it must not be assumed from the OS selection. If the required protected-key capability is unavailable, Offline credential verification stays disabled until an explicitly reviewed and tested alternative is approved. This platform decision does not authorize implementation, credential persistence, EF Core mapping, DDL or migrations.
