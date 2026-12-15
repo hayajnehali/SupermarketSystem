@@ -1,7 +1,7 @@
 using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Procurement;
 
-public enum SupplierInvoiceStatus : byte { Draft = 0, Registered = 1, Matching = 2, Discrepancy = 3, Approved = 4, Rejected = 5 }
+public enum SupplierInvoiceStatus : byte { Registered = 1, Matching = 2, Discrepancy = 3, Approved = 4, Rejected = 5 }
 
 /// <summary>بند فاتورة المورد؛ يحتفظ بالكمية والسعر والقيمة كما وردت في فاتورة المورد.</summary>
 public sealed class SupplierInvoiceLine : EntityBase
@@ -35,7 +35,7 @@ public sealed class SupplierInvoice : AggregateRoot
     public string CurrencyCode { get; private set; } = "JOD";
     public decimal Subtotal { get; private set; }
     public decimal TotalAmount { get; private set; }
-    public SupplierInvoiceStatus Status { get; private set; } = SupplierInvoiceStatus.Draft;
+    public SupplierInvoiceStatus? Status { get; private set; }
     public Guid RegisteredByEmployeeId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? RegisteredAtUtc { get; private set; }
@@ -66,7 +66,7 @@ public sealed class SupplierInvoice : AggregateRoot
         Utc(registeredAtUtc, nameof(registeredAtUtc)); if (registeredAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(registeredAtUtc));
         RegisteredAtUtc = registeredAtUtc; Status = SupplierInvoiceStatus.Registered;
     }
-    private void EnsureDraft() { if (Status != SupplierInvoiceStatus.Draft) throw new InvalidOperationException("A registered supplier invoice is immutable."); }
+    private void EnsureDraft() { if (Status.HasValue) throw new InvalidOperationException("A registered supplier invoice is immutable."); }
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }

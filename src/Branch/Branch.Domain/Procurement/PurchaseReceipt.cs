@@ -1,7 +1,7 @@
 using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Procurement;
 
-public enum PurchaseReceiptStatus : byte { Draft = 0, Submitted = 1, PartiallyApproved = 2, Approved = 3, Rejected = 4 }
+public enum PurchaseReceiptStatus : byte { Draft = 1, Submitted = 2, PartiallyApproved = 3, Approved = 4, Rejected = 5 }
 
 /// <summary>بند استلام فعلي يمثل دفعة مورد مستقلة ويحفظ كميتها وتكلفتها وتاريخ صلاحيتها.</summary>
 public sealed class PurchaseReceiptLine : EntityBase

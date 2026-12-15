@@ -1,7 +1,7 @@
 using Supermarket.Domain.Shared.Entities;
 namespace Branch.Domain.Procurement;
 
-public enum PurchaseRequestStatus : byte { Draft = 0, Submitted = 1, UnderReview = 2, Approved = 3, Rejected = 4, ReturnedForCorrection = 5 }
+public enum PurchaseRequestStatus : byte { Submitted = 1, UnderReview = 2, Approved = 3, Rejected = 4, ReturnedForCorrection = 5 }
 
 /// <summary>
 /// بند طلب شراء تابع لطلب الفرع؛ يحفظ معرف المنتج والوحدة والكمية المطلوبة.
@@ -33,7 +33,7 @@ public sealed class PurchaseRequest : AggregateRoot
     public Guid RequestedByEmployeeId { get; private set; }
     public DateTime? SubmittedAtUtc { get; private set; }
     public string? RequestReason { get; private set; }
-    public PurchaseRequestStatus Status { get; private set; } = PurchaseRequestStatus.Draft;
+    public PurchaseRequestStatus? Status { get; private set; }
     public IReadOnlyCollection<PurchaseRequestLine> Lines => _lines.AsReadOnly();
 
     public static PurchaseRequest CreateDraft(Guid branchId, Guid employeeId, string? reason = null)
@@ -62,7 +62,7 @@ public sealed class PurchaseRequest : AggregateRoot
             throw new ArgumentOutOfRangeException(nameof(decision));
         Status = decision;
     }
-    private void EnsureDraft() { if (Status != PurchaseRequestStatus.Draft) throw new InvalidOperationException("A submitted purchase request cannot be structurally changed."); }
+    private void EnsureDraft() { if (Status.HasValue) throw new InvalidOperationException("A submitted purchase request cannot be structurally changed."); }
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

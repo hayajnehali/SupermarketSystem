@@ -104,7 +104,9 @@ public sealed class Promotion : AggregateRoot
     public PromotionStatus Status { get; private set; } = PromotionStatus.Draft;
     public DateTime EffectiveFromUtc { get; private set; }
     public DateTime EffectiveToUtc { get; private set; }
-    public PromotionCombinationMode CombinationMode { get; private set; }
+    public DateTime? ApprovedAtUtc { get; private set; }
+    public Guid? ApprovedByUserId { get; private set; }
+    public PromotionCombinationMode { get; private set; }
     public bool CanCombineWithProductPromotions { get; private set; }
     public bool CanCombineWithBasketPromotions { get; private set; }
     public bool CanCombineWithCoupons { get; private set; }
@@ -148,11 +150,25 @@ public sealed class Promotion : AggregateRoot
         EnsureDraft(); if (_rewards.Count == 0) throw new InvalidOperationException("A promotion requires at least one reward.");
         Identity(actorId, nameof(actorId)); Utc(approvedAtUtc, nameof(approvedAtUtc));
         if (approvedAtUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(approvedAtUtc));
-        Status = approvedAtUtc < EffectiveFromUtc ? PromotionStatus.Scheduled : PromotionStatus.Active;
+        ApprovedAtUtc = approvedAtUtc; ApprovedByUserId = actorId; Status = PromotionStatus.Approved;
+    }
+    public void Schedule(DateTime atUtc)
+    {
+        if (Status != PromotionStatus.Approved) throw new InvalidOperationException("Only an approved promotion can be scheduled.");
+        Utc(atUtc, nameof(atUtc));
+        if (atUtc >= EffectiveFromUtc || atUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        Status = PromotionStatus.Scheduled;
+    }
+    public void Activate(DateTime atUtc)
+    {
+        if (Status is not (PromotionStatus.Approved or PromotionStatus.Scheduled)) throw new InvalidOperationException("Only an approved or scheduled promotion can be activated.");
+        Utc(atUtc, nameof(atUtc));
+        if (atUtc < EffectiveFromUtc || atUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        Status = PromotionStatus.Active;
     }
     public void Expire(DateTime atUtc)
     {
-        if (Status is not (PromotionStatus.Active or PromotionStatus.Scheduled)) throw new InvalidOperationException("Only an active or scheduled promotion can expire.");
+        if (Status is not (PromotionStatus.Approved or PromotionStatus.Active or PromotionStatus.Scheduled)) throw new InvalidOperationException("Only an approved, active or scheduled promotion can expire.");
         Utc(atUtc, nameof(atUtc)); if (atUtc < EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = PromotionStatus.Expired;
     }
