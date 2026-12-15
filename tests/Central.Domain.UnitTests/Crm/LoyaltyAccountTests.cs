@@ -33,6 +33,6 @@ public sealed class LoyaltyAccountTests
         account.ExpireLot(lot.Id, afterExpiry, 1, Guid.NewGuid());
         Assert.Equal(0m, account.AvailablePoints);
         Assert.Equal(LoyaltyTransactionType.Expire, account.Transactions.Last().TransactionType);
-        Assert.Empty(account.Allocations.Where(x => x.AllocationType == LoyaltyAllocationType.Expire));
+        Assert.Empty(account.Allocations);
     }
 }

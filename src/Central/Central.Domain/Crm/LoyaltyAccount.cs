@@ -90,15 +90,15 @@ public sealed class LoyaltyPointTransaction : EntityBase
     {
         if (accountId == Guid.Empty || sourceId == Guid.Empty || operationId == Guid.Empty) throw new ArgumentException("Account, source and operation identities are required.");
         if (!Enum.IsDefined(type) || !Enum.IsDefined(sourceType)) throw new ArgumentOutOfRangeException(nameof(type));
-        if (pointsDelta == 0 || (type is LoyaltyTransactionType.Earn or LoyaltyTransactionType.RedeemReversal && pointsDelta < 0) ||
-            (type is LoyaltyTransactionType.Redeem or LoyaltyTransactionType.Expire or LoyaltyTransactionType.EarnReversal && pointsDelta > 0))
+        if (pointsDelta == 0 || ((type is LoyaltyTransactionType.Earn or LoyaltyTransactionType.RedeemReversal) && pointsDelta < 0) ||
+            ((type is LoyaltyTransactionType.Redeem or LoyaltyTransactionType.Expire or LoyaltyTransactionType.EarnReversal) && pointsDelta > 0))
             throw new ArgumentOutOfRangeException(nameof(pointsDelta), "PointsDelta sign must match the transaction type.");
         if (monetaryValue < 0) throw new ArgumentOutOfRangeException(nameof(monetaryValue));
         if (ruleVersion <= 0) throw new ArgumentOutOfRangeException(nameof(ruleVersion));
         if (!Enum.IsDefined(sourceType)) throw new ArgumentOutOfRangeException(nameof(sourceType));
         if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
         if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
-        if (type is LoyaltyTransactionType.Adjustment or LoyaltyTransactionType.EarnReversal or LoyaltyTransactionType.RedeemReversal &&
+        if ((type is LoyaltyTransactionType.Adjustment or LoyaltyTransactionType.EarnReversal or LoyaltyTransactionType.RedeemReversal) &&
             string.IsNullOrWhiteSpace(reason)) throw new ArgumentException("Adjustment and reversal transactions require a reason.", nameof(reason));
         return new LoyaltyPointTransaction { LoyaltyAccountId = accountId, TransactionType = type, PointsDelta = pointsDelta,
             MonetaryValue = monetaryValue, SourceType = sourceType, SourceTransactionId = sourceId, RuleVersion = ruleVersion,
@@ -134,7 +134,7 @@ public sealed class LoyaltyAccount : AggregateRoot
     {
         EnsureActive(); EnsureNewOperation(operationId); Identity(sourceTransactionId, nameof(sourceTransactionId)); Utc(earnedAtUtc, nameof(earnedAtUtc));
         if (earnedAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(earnedAtUtc));
-        if (sourceType is not (LoyaltySourceType.PosInvoice or LoyaltySourceType.OnlineOrder or LoyaltySourceType.SalesReturn))
+        if (sourceType is not (LoyaltySourceType.PosInvoice or LoyaltySourceType.OnlineOrder))
             throw new ArgumentOutOfRangeException(nameof(sourceType), "Earn events require a completed sale or approved sales-return source.");
         var transaction = LoyaltyPointTransaction.Create(Id, LoyaltyTransactionType.Earn, points, null, sourceType,
             sourceTransactionId, ruleVersion, earnedAtUtc, operationId);
