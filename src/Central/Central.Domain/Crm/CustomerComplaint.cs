@@ -90,10 +90,14 @@ public sealed class CustomerComplaint : AggregateRoot
     public void Assign(Guid employeeId, Guid actorUserId, DateTime atUtc, string? reason = null)
     {
         EnsureNotClosed(); Utc(atUtc, nameof(atUtc));
-        if (ActiveAssignment is { } active) active.Unassign(atUtc);
+        if (atUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         var assignment = ComplaintAssignment.Create(employeeId, actorUserId, atUtc, reason);
-        _assignments.Add(assignment);
-        ChangeStatus(CustomerComplaintStatus.Assigned, ComplaintActionType.StatusChanged, "Complaint assigned.", actorUserId, atUtc, assignment.Id);
+        var previous = ActiveAssignment;
+        if (previous is not null && atUtc <= previous.AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        var action = ComplaintAction.Create(assignment.Id, ComplaintActionType.StatusChanged, "Complaint assigned.", Status,
+            CustomerComplaintStatus.Assigned, actorUserId, atUtc);
+        previous?.Unassign(atUtc);
+        _assignments.Add(assignment); _actions.Add(action); Status = CustomerComplaintStatus.Assigned;
     }
     public void AddNote(string note, Guid actorUserId, DateTime atUtc)
         => AddAction(ComplaintActionType.Note, note, actorUserId, atUtc);
@@ -137,13 +141,13 @@ public sealed class CustomerComplaint : AggregateRoot
     private void AddAction(ComplaintActionType type, string description, Guid actorId, DateTime atUtc)
     {
         EnsureNotClosed(); Utc(atUtc, nameof(atUtc));
-        if (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        if (atUtc < CreatedAtUtc || (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc)) throw new ArgumentOutOfRangeException(nameof(atUtc));
         _actions.Add(ComplaintAction.Create(ActiveAssignment?.Id, type, description, null, null, actorId, atUtc));
     }
     private void ChangeStatus(CustomerComplaintStatus next, ComplaintActionType type, string description, Guid actorId, DateTime atUtc, Guid? assignmentId = null)
     {
         Utc(atUtc, nameof(atUtc));
-        if (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        if (atUtc < CreatedAtUtc || (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc)) throw new ArgumentOutOfRangeException(nameof(atUtc));
         var action = ComplaintAction.Create(assignmentId ?? ActiveAssignment?.Id, type, description, Status, next, actorId, atUtc);
         _actions.Add(action); Status = next;
     }
