@@ -167,7 +167,8 @@ public sealed class SupplierReturn : AggregateRoot
         }
         else if (type == SupplierReturnEventType.Completed)
         {
-            if (Status != SupplierReturnStatus.Settled || Settlement is not { } settlement)
+            var settlement = Settlement;
+            if (Status != SupplierReturnStatus.Settled || settlement is null)
                 throw new InvalidOperationException("Supplier-return completion requires confirmed settlement.");
             if (atUtc < settlement.SettledAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         }
