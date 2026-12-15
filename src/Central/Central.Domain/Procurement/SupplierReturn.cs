@@ -30,7 +30,7 @@ public sealed class SupplierReturnLine : EntityBase
         if (!Enum.IsDefined(reason)) throw new ArgumentOutOfRangeException(nameof(reason));
         if (reason == SupplierReturnReason.Other)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(details);
+            if (string.IsNullOrWhiteSpace(details)) throw new ArgumentException("Other return reason requires details.", nameof(details));
             if (details.Length > 500) throw new ArgumentOutOfRangeException(nameof(details));
         }
         else if (details is not null) throw new ArgumentException("Reason details are allowed only for Other.", nameof(details));
