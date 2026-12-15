@@ -407,3 +407,10 @@ The owner explicitly directed the project to bypass Phase 7 as the current execu
 **Not authorized by this bypass:** Phase 9 EF Core Configurations/DbContexts, Phase 10 production migrations, production DDL, or Offline verifier implementation/enablement. These remain blocked pending resolution and explicit approval of the relevant physical-schema/security risks, unless the owner issues a separate informed bypass decision for those gates.
 
 This entry records an execution-order exception only. It does not close, waive, or erase the Phase 7 evidence gaps and does not create new scope, tables, entities or findings.
+
+
+## 21. Phase 8 Domain Entity Coverage baseline — 2026-12-16
+
+Repository-backed baseline: `docs/evidence/phase-8-domain-entity-coverage-2026-12-16.md` records the complete TD-13 crosswalk (228 inventory entries; 226 active physical rows and two excluded/deferred entries) against the current Central/Branch Domain source tree. 33 active rows have a name-based match to a concrete Domain type; 137 active business aggregate candidates have no matching type. These counts are conservative navigation indicators, not semantic coverage certification. Technical/persistence, projection, association, child-entity and value-object/snapshot rows are classified separately; provisional decisions remain explicitly provisional.
+
+Phase 8 is **assessment recorded / implementation incomplete**. Missing business concepts must be modeled by justified aggregates and owned child entities with invariant-focused tests; do not generate one class per table. Existing matches require semantic review. Any mapping depending on Phase 7 physical details remains Pending verification. This section does not alter Phase 7's Owner-skipped / Technically incomplete disposition and does not authorize EF Core, DbContexts, Configurations, production DDL or Migrations.
