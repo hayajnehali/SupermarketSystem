@@ -66,7 +66,7 @@ Each public type includes Arabic XML documentation for its responsibility and ow
 - `tests/Central.Domain.UnitTests/Inventory/StocktakeTests.cs`
 - `tests/Branch.Domain.UnitTests/Procurement/PurchaseRequestTests.cs`
 
-All 20 test files are authored. On commit `dae2431`, Release build and all tests passed (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests passed, and the NuGet license audit passed. The separate SQL Server 2025 physical-schema integration job is still running; current-head completion is required before merge.
+All 20 test files are authored. On commit `5c9aee2`, Release build and all tests passed (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests passed, and the NuGet license audit passed. The separate SQL Server 2025 physical-schema integration job is still running; current-head completion is required before merge.
 
 ## Important semantic corrections to the initial coverage pass
 
@@ -116,7 +116,7 @@ The implementation now contains **23 Aggregate Roots** (not only the initial 10 
 Additional owned records include promotion conditions/rewards, receipt and invoice lines, supplier-return lines/events/settlement, refund lines/tender allocations, stock-transfer lines/events/receipt installments, and picking lines/barcode scans.
 
 The additional lifecycle invariants include:
-- TD-34 stable code alignment for PurchaseRequestStatus, PurchaseReceiptStatus, SupplierInvoiceStatus, PromotionStatus, PaymentRefundStatus, StocktakeStatus, PickingSessionStatus, FulfillmentLineStatus, BarcodeScanResult and StockTransferStatus.
+- TD-34 code values were checked for the registered families used here: PurchaseReceiptStatus, SupplierInvoiceStatus, PromotionStatus, PaymentRefundStatus, StocktakeStatus, TransferStatus/StockTransferEventType, PickingSessionStatus, FulfillmentLineStatus, BarcodeScanResult, LoyaltyAccountStatus, LoyaltyTransactionType, LoyaltySourceType, LoyaltyLotStatus, LoyaltyAllocationType, ComplaintCategory/Status/ActionType. Other workflow status families (including PurchaseRequest, SupplierReturn, ProductRequest and DeliveryAttempt) are sourced from their owning TD-15–TD-23 table contracts and remain part of the final semantic code audit; they are not claimed as TD-34 entries.
 - PurchaseRequest and SupplierInvoice remain transient draft objects until a registered/submitted state is assigned; no synthetic numeric status outside the approved registry is persisted.
 - PurchaseReceipt exceptional intent requires Central approval before Branch records physical acceptance.
 - Promotion approval is distinct from scheduling and activation.
@@ -126,4 +126,4 @@ The additional lifecycle invariants include:
 - Stock transfer has separate dispatch and receipt authorization events, permits multiple receipt installments, and prevents cumulative receipt above dispatched quantity.
 - DeliveryAttempt enforces the first-release single-attempt rule and requires a reason on failure.
 
-**Current-head verification:** commit `dae2431` passed Release build and all tests (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests, and NuGet license audit. The separate SQL Server 2025 physical-schema integration job remains in progress at the time of this update. A later documentation-only commit will retrigger CI; merge remains blocked until every required check on the final PR head is green.
+**Current-head verification:** code commit `5c9aee2` passed Release build and all tests (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests, and NuGet license audit. The separate SQL Server 2025 physical-schema integration job remains in progress at the time of this update. The evidence correction itself will create a documentation-only commit and retrigger CI; merge remains blocked until every required check on the final PR head is green.
