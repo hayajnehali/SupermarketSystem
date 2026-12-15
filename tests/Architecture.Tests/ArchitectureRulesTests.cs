@@ -670,6 +670,72 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void TD13_crosswalk_must_distinguish_226_physical_tables_from_two_nonphysical_entries()
+    {
+        // This is an inventory/classification guard, not a field-level physical-schema approval.
+        var crosswalkPath = FullPath(
+            "docs/technical-design/reviews/2026-12-13-phase-7-td13-table-source-crosswalk-matrix.md");
+        var rows = File.ReadAllLines(crosswalkPath)
+            .Where(line => line.StartsWith("| `", StringComparison.Ordinal))
+            .Select(line => line.Split('|')
+                .Skip(1)
+                .Take(6)
+                .Select(cell => cell.Trim())
+                .ToArray())
+            .ToArray();
+
+        Assert.Equal(228, rows.Length);
+        Assert.Equal(228, rows.Select(row => row[0]).Distinct(StringComparer.Ordinal).Count());
+
+        var physicalRows = rows
+            .Where(row => row[5] == "Physical table — row-level final approval pending")
+            .ToArray();
+        Assert.Equal(226, physicalRows.Length);
+
+        var deferredPlaceholder = Assert.Single(rows.Where(row =>
+            row[0] == "`operations.PayrollTrackingRecords`" &&
+            row[5] == "Deferred non-physical placeholder — no table definition"));
+        Assert.Equal("TD50", deferredPlaceholder[4]);
+
+        var excludedProposal = Assert.Single(rows.Where(row =>
+            row[0] == "`payments.RefundAttempts`" &&
+            row[5] == "Excluded first-release proposal — do not create without new decision"));
+        Assert.Equal("TD47", excludedProposal[4]);
+
+        var expectedBatchCounts = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["TD41"] = 20,
+            ["TD42"] = 15,
+            ["TD43"] = 28,
+            ["TD44"] = 36,
+            ["TD45"] = 12,
+            ["TD46"] = 24,
+            ["TD47"] = 15,
+            ["TD48"] = 36,
+            ["TD49"] = 11,
+            ["TD50"] = 24,
+            ["TD51"] = 5
+        };
+
+        var actualBatchCounts = physicalRows
+            .GroupBy(row => row[4], StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+
+        Assert.Equal(expectedBatchCounts.Count, actualBatchCounts.Count);
+        foreach (var (batch, expectedCount) in expectedBatchCounts)
+        {
+            Assert.Equal(expectedCount, actualBatchCounts[batch]);
+        }
+
+        Assert.All(physicalRows, row =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(row[0]));
+            Assert.False(string.IsNullOrWhiteSpace(row[3]));
+            Assert.False(string.IsNullOrWhiteSpace(row[4]));
+        });
+    }
+
+    [Fact]
     public void Every_inventory_table_must_have_a_detailed_physical_schema_heading()
     {
         var inventoryPath = FullPath("docs/technical-design/13-complete-database-table-inventory.md");
