@@ -1,7 +1,7 @@
 # TD-32K — Bilingual Product Catalog Physical Schema
 
 **Version:** 0.2  
-**Status:** Owner-approved design direction — merged in PR #72; final cross-schema reconciliation remains pending  
+**Status:** Owner-approved design direction — merged in PR #72; final cross-schema reconciliation and 226-table field-level review remain pending  
 **Date:** 2026-11-28  
 **Depends on:** TD-16, TD-26, TD-27, TD-28, TD-32B and the approved `LocalizedString` Value Object in `Supermarket.Domain.Shared`.
 
