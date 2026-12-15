@@ -5,9 +5,9 @@ using Xunit;
 namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 
 /// <summary>
-/// SQL Server 2025 contract tests for the remaining Procurement order, invoice and supplier-master
-/// row-local CHECK predicates in TD-32C. Shared projections run independently in both databases.
-/// These isolated DDL contracts do not prove production deployment.
+/// اختبارات SQL Server 2025 لبقية قيود CHECK الصفّية للمشتريات والفواتير والموردين في TD-32C.
+/// تُختبر النسخ المتزامنة في Branch وCentral بصورة مستقلة، دون الادعاء بنشر مخطط الإنتاج.
+/// SQL Server 2025 contracts for remaining Procurement row-local CHECK predicates.
 /// </summary>
 public sealed class ProcurementRemainingRowCheckContractTests
 {
