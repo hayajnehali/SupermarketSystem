@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using System.Text.RegularExpressions;
 using PhysicalSchema.SqlServer2025.IntegrationTests.Infrastructure;
 using Xunit;
 
@@ -23,7 +24,7 @@ public sealed class ProcurementRemainingRowCheckContractTests
             var schema = $"procurement_{owner}";
             if (owner == "Central")
             {
-                await database.ExecuteAsync($"""
+                await ExecuteCreateStatementsAsync(database, $"""
                     CREATE TABLE [{schema}].PurchaseOrderLines
                     (
                         Id uniqueidentifier NOT NULL PRIMARY KEY,
@@ -74,7 +75,7 @@ public sealed class ProcurementRemainingRowCheckContractTests
                     """);
             }
 
-            await database.ExecuteAsync($"""
+            await ExecuteCreateStatementsAsync(database, $"""
                 CREATE TABLE [{schema}].PurchaseRequestLines
                 (
                     Id uniqueidentifier NOT NULL PRIMARY KEY,
@@ -236,7 +237,7 @@ public sealed class ProcurementRemainingRowCheckContractTests
         Assert.StartsWith("17.", database.ProductVersion);
         await database.ExecuteAsync("CREATE SCHEMA procurement;");
 
-        await database.ExecuteAsync("""
+        await ExecuteCreateStatementsAsync(database, """
             CREATE TABLE procurement.SupplierPayments
             (
                 Id uniqueidentifier NOT NULL PRIMARY KEY,
@@ -341,6 +342,19 @@ public sealed class ProcurementRemainingRowCheckContractTests
             Assert.Equal(false, row["is_disabled"]);
             Assert.Equal(false, row["is_not_trusted"]);
         });
+    }
+
+
+    private static async Task ExecuteCreateStatementsAsync(SqlServer2025TestDatabase database, string sql)
+    {
+        // SQL Server integration fixtures execute each CREATE TABLE as its own batch.
+        // This keeps DDL batch boundaries explicit and avoids parser state leaking
+        // between consecutive CREATE TABLE statements in a single command.
+        foreach (var statement in Regex.Split(sql, @"(?=CREATE TABLE\\s)", RegexOptions.IgnoreCase)
+                     .Where(statement => !string.IsNullOrWhiteSpace(statement)))
+        {
+            await database.ExecuteAsync(statement);
+        }
     }
 
     private static async Task AssertCheckViolationAsync(SqlServer2025TestDatabase database, string sql)
