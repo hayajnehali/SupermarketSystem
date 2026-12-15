@@ -228,6 +228,121 @@ public sealed class ProcurementRemainingRowCheckContractTests
         });
     }
 
+
+    [Fact]
+    public async Task Supplier_Master_Conditional_Checks_Enforce_Approved_Values()
+    {
+        await using var database = await SqlServer2025TestDatabase.CreateAsync("ProcurementSupplierMasterChecks");
+        Assert.StartsWith("17.", database.ProductVersion);
+        await database.ExecuteAsync("CREATE SCHEMA procurement;");
+
+        await database.ExecuteAsync("""
+            CREATE TABLE procurement.SupplierPayments
+            (
+                Id uniqueidentifier NOT NULL PRIMARY KEY,
+                PaymentMethod tinyint NOT NULL,
+                ExternalReference nvarchar(500) NULL,
+                CONSTRAINT CK_SupplierPayments_OtherApproved_ExternalReference_Required
+                    CHECK (PaymentMethod <> 5 OR
+                        NULLIF(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ExternalReference,
+                            N' ', N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), NCHAR(160), N''), N'') IS NOT NULL)
+            );
+            CREATE TABLE procurement.SupplierProductIdentifiers
+            (
+                Id uniqueidentifier NOT NULL PRIMARY KEY,
+                SupplierProductCode nvarchar(80) NULL,
+                SupplierBarcode nvarchar(64) NULL,
+                CONSTRAINT CK_SupplierProductIdentifiers_AtLeastOneIdentifier
+                    CHECK (NULLIF(SupplierProductCode, N'') IS NOT NULL OR NULLIF(SupplierBarcode, N'') IS NOT NULL)
+            );
+            CREATE TABLE procurement.SupplierProductPrices
+            (
+                Id uniqueidentifier NOT NULL PRIMARY KEY,
+                UnitPurchasePrice decimal(18,3) NOT NULL,
+                EffectiveFromUtc datetime2(3) NOT NULL,
+                EffectiveToUtc datetime2(3) NULL,
+                CONSTRAINT CK_SupplierProductPrices_UnitPurchasePrice_NonNegative CHECK (UnitPurchasePrice >= 0),
+                CONSTRAINT CK_SupplierProductPrices_EffectivePeriod_Valid
+                    CHECK (EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc)
+            );
+            CREATE TABLE procurement.SupplierProductTerms
+            (
+                Id uniqueidentifier NOT NULL PRIMARY KEY,
+                EffectiveFromUtc datetime2(3) NOT NULL,
+                EffectiveToUtc datetime2(3) NULL,
+                CONSTRAINT CK_SupplierProductTerms_EffectivePeriod_Valid
+                    CHECK (EffectiveToUtc IS NULL OR EffectiveToUtc > EffectiveFromUtc)
+            );
+
+            INSERT INTO procurement.SupplierPayments VALUES
+                ('a4620000-0000-0000-0000-000000000001', 1, NULL),
+                ('a4620000-0000-0000-0000-000000000002', 5, N'BANK-REF-001');
+            INSERT INTO procurement.SupplierProductIdentifiers VALUES
+                ('a4620000-0000-0000-0000-000000000003', N'SUP-001', NULL),
+                ('a4620000-0000-0000-0000-000000000004', NULL, N'123456789');
+            INSERT INTO procurement.SupplierProductPrices VALUES
+                ('a4620000-0000-0000-0000-000000000005', 0, '2026-01-01', NULL);
+            INSERT INTO procurement.SupplierProductTerms VALUES
+                ('a4620000-0000-0000-0000-000000000006', '2026-01-01', NULL);
+            """);
+
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierPayments VALUES
+                ('a4620000-0000-0000-0000-000000000011', 5, NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierPayments VALUES
+                ('a4620000-0000-0000-0000-000000000012', 5, N' ' + NCHAR(9) + NCHAR(10) + NCHAR(13) + NCHAR(160));
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductIdentifiers VALUES
+                ('a4620000-0000-0000-0000-000000000013', NULL, NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductIdentifiers VALUES
+                ('a4620000-0000-0000-0000-000000000014', N'', N'');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductPrices VALUES
+                ('a4620000-0000-0000-0000-000000000015', -0.001, '2026-01-01', NULL);
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductPrices VALUES
+                ('a4620000-0000-0000-0000-000000000016', 0, '2026-02-01', '2026-02-01');
+            """);
+        await AssertCheckViolationAsync(database, """
+            INSERT INTO procurement.SupplierProductTerms VALUES
+                ('a4620000-0000-0000-0000-000000000017', '2026-02-01', '2026-01-31');
+            """);
+
+        var expected = new[]
+        {
+            "CK_SupplierPayments_OtherApproved_ExternalReference_Required",
+            "CK_SupplierProductIdentifiers_AtLeastOneIdentifier",
+            "CK_SupplierProductPrices_UnitPurchasePrice_NonNegative",
+            "CK_SupplierProductPrices_EffectivePeriod_Valid",
+            "CK_SupplierProductTerms_EffectivePeriod_Valid"
+        };
+        var metadata = await database.QueryAsync("""
+            SELECT name, is_disabled, is_not_trusted
+            FROM sys.check_constraints
+            WHERE parent_object_id IN
+            (
+                OBJECT_ID(N'procurement.SupplierPayments'),
+                OBJECT_ID(N'procurement.SupplierProductIdentifiers'),
+                OBJECT_ID(N'procurement.SupplierProductPrices'),
+                OBJECT_ID(N'procurement.SupplierProductTerms')
+            );
+            """);
+        Assert.Equal(expected.OrderBy(x => x, StringComparer.Ordinal),
+            metadata.Select(row => Assert.IsType<string>(row["name"])).OrderBy(x => x, StringComparer.Ordinal));
+        Assert.All(metadata, row =>
+        {
+            Assert.Equal(false, row["is_disabled"]);
+            Assert.Equal(false, row["is_not_trusted"]);
+        });
+    }
+
     private static async Task AssertCheckViolationAsync(SqlServer2025TestDatabase database, string sql)
     {
         var exception = await Assert.ThrowsAsync<SqlException>(() => database.ExecuteAsync(sql));
