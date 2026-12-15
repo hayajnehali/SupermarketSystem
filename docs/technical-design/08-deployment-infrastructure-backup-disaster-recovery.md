@@ -287,3 +287,15 @@ The implementation and production readiness review must demonstrate that:
 ## 14. Approval boundary
 
 TD-08 establishes deployment topology, backup/recovery principles and operational readiness requirements. It does not select a cloud vendor, hardware model, ISP, SQL license, monitoring product, exact branch recovery target or authorize production deployment.
+
+## 15. Owner-selected operating system baseline — 2026-12-15
+
+The owner selected **Windows Server 2025** as the target server operating system for the Central and Branch production environments. This is an operating-system baseline decision; it does not select a cloud/hosting provider, server hardware model, SQL Server edition/license, or final capacity profile.
+
+- Central.Api, Central.Worker, Branch.Api and Branch.Worker are to be deployed on supported Windows Server 2025 hosts, using the approved .NET runtime and service identities. Angular applications remain browser/client assets and are not tied to the server OS.
+- SQL Server remains a separately sized and licensed database component; the exact SQL Server 2025 edition and host placement remain procurement decisions.
+- Windows-specific deployment controls (service identities, Windows Services or an approved process host, NTFS ACLs, certificate lifecycle and protected configuration) must follow least privilege and be covered by deployment tests/runbooks.
+- For the Offline credential-verifier security gate, Windows certificate/key storage and TPM-backed protection may be evaluated. **TPM 2.0 is a required capability to verify on the selected physical/virtual host, not an assumed available device.** No key may silently fall back to unprotected file storage if TPM is unavailable; the approved security design must define an explicitly reviewed alternative or keep Offline verification disabled.
+- Hosting provider, physical/virtual hardware, TPM passthrough/availability, firmware/attestation support, key backup/recovery custody, and operational access procedures remain unverified until the actual target environment is specified and tested.
+
+This decision does not authorize cryptographic implementation or Offline enablement. The deployment-specific review and security/runtime evidence in TD-32D remain mandatory.
