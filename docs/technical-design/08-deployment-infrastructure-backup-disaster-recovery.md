@@ -304,3 +304,16 @@ This decision does not authorize cryptographic implementation or Offline enablem
 - SQL Server 2025 hardware/software requirements: https://learn.microsoft.com/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025
 - .NET 10 supported Windows versions: https://learn.microsoft.com/en-us/dotnet/core/install/windows
 
+
+
+## 16. Owner decision — Offline verifier settings and key protection — 2026-12-15
+
+The owner requested that Offline verifier key configuration be held in `appsettings.json`. The implementation contract is:
+
+- Store only non-secret configuration and opaque key references in JSON: key identifier/version, certificate thumbprint, store name/location, algorithm/profile identifiers and non-secret policy settings.
+- Resolve the private key from the Windows Certificate Store under the dedicated least-privilege application service identity. Use non-exportable, hardware-backed protection where the actual Windows Server 2025 host supports it and the capability is verified.
+- Do not store private keys, symmetric master keys, passwords or raw secret bytes in `appsettings*.json`, source control, logs or ordinary backups. Protect environment-specific configuration with deployment ACLs and secret scanning.
+- Key backup/recovery must use a separate approved protected custody procedure; configuration files and database backups are not key custody mechanisms.
+- Missing or inaccessible key material must fail closed; no plaintext-file or embedded-key fallback is permitted.
+
+This resolves the configuration-location preference, not the deployment security gate. The actual host/TPM capability, cryptographic library and parameters, key lifecycle/custody procedures and security/runtime test evidence remain required. Offline verification remains disabled until those requirements are met.
