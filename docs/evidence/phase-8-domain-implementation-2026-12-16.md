@@ -8,18 +8,31 @@
 
 ## Implemented Aggregate Roots
 
+The consolidated PR currently adds **23 Aggregate Roots** across Central and Branch, with **20 focused unit-test files**.
+
 | Domain type | Authority | Responsibility |
 |---|---|---|
 | `Central.Domain.Organization.Branch` | Central | Branch master lifecycle; suspension blocks operational changes without deleting history. |
 | `Central.Domain.Organization.Employee` | Central | Employee profile separate from Identity; manages effective-dated multi-branch assignments. |
+| `Central.Domain.Organization.Role` / `Permission` | Central | Central role and permission catalogues; role-owned grants and system-role protection. |
 | `Central.Domain.Procurement.Supplier` | Central | Supplier approval/suspension and supplier-owned contacts; at most one active primary contact. |
 | `Central.Domain.Procurement.PurchaseOrder` | Central | Purchase-order lines and price snapshots; approval requires an approved supplier and at least one line. |
 | `Branch.Domain.Procurement.PurchaseRequest` | Branch origin | Branch-originated purchase need; Central decision is received as a status, not decided locally. |
+| `Branch.Domain.Procurement.PurchaseReceipt` / `SupplierInvoice` | Branch | Physical supplier receipt and invoice registration; Central approval/matching authority remains separate. |
+| `Central.Domain.Procurement.SupplierReturn` | Central | Supplier-return approval and settlement; Branch physical preparation/handover is recorded as source evidence. |
+| `Branch.Domain.ProductCatalog.ProductRequest` | Branch origin | Creates and submits bilingual product proposals; cannot create or approve Products locally. |
 | `Central.Domain.ProductCatalog.ProductRequest` | Central workflow copy | Receives branch proposal lines and appends Central decisions; approval does not create a Product. |
 | `Central.Domain.Pricing.PriceVersion` | Central | Versioned price publication; approved/published price rows are immutable. |
+| `Central.Domain.Pricing.Promotion` | Central | Typed promotion conditions/rewards and explicit approval, scheduling, activation and expiry. |
 | `Central.Domain.Crm.Customer` | Central | Business profile separate from Identity; activation requires verification of the same normalized phone. |
+| `Central.Domain.Crm.CustomerComplaint` | Central | Complaint status, employee assignment history and append-only actions. |
+| `Central.Domain.Crm.LoyaltyAccount` | Central | Ledger-derived points balance, earn/redeem/expire, earn reversal and redeemed-point restoration. |
 | `Central.Domain.Online.OnlineOrder` | Central | Order-line price/product snapshots and fulfillment lifecycle; payment status remains separate. |
 | `Central.Domain.Inventory.Stocktake` | Central | Stocktake workflow; counting requires a complete Branch freeze acknowledgement and immutable expected quantities. |
+| `Central.Domain.Inventory.StockTransfer` | Central | Approved dispatch and separately authorized, installment-based Branch receipt with quantity caps. |
+| `Branch.Domain.Pos.Payments.Refund` | Branch | POS refund lines/tender allocations; cash-only payout and Central exception approval for electronic original tenders. |
+| `Branch.Domain.Pos.Fulfillment.PickingSession` | Branch | Picking session, barcode scan history and quantity-safe matching. |
+| `Branch.Domain.Pos.Fulfillment.DeliveryAttempt` | Branch | Single first-release delivery attempt with required failure reason. |
 
 ## Owned types added
 
@@ -31,6 +44,14 @@
 - `ProductPrice`: product/unit/branch price snapshot; owned by PriceVersion.
 - `OnlineOrderLine` and `OrderStatusHistory`: immutable order snapshot and append-only status transition evidence.
 - `StocktakeScopeLine`: stocktake scope and expected-quantity snapshot.
+- `PromotionCondition` / `PromotionReward`: typed promotion rules owned by Promotion.
+- `PurchaseReceiptLine` / `SupplierInvoiceLine`: Branch-owned receiving and invoice detail.
+- `SupplierReturnLine` / `SupplierReturnEvent` / `SupplierReturnSettlement`: Central return workflow with Branch-originated physical evidence.
+- `RefundLine` / `RefundTenderAllocation`: POS refund details and original-tender allocation.
+- `StockTransferLine` / `StockTransferEvent` / `StockTransferReceiptLine`: immutable transfer lifecycle and receipt installments.
+- `PickingLine` / `PickingLineScan`: order-line picking and append-only barcode scans.
+- `ComplaintAssignment` / `ComplaintAction`: complaint assignment history and actions.
+- `LoyaltyPointLot` / `LoyaltyPointLotAllocation` / `LoyaltyPointTransaction`: account-scoped point ledger and lot accounting.
 
 Each public type includes Arabic XML documentation for its responsibility and ownership. All entity identities come from the existing `EntityBase` UUID v4 policy; no caller-supplied primary keys were introduced.
 
@@ -45,7 +66,7 @@ Each public type includes Arabic XML documentation for its responsibility and ow
 - `tests/Central.Domain.UnitTests/Inventory/StocktakeTests.cs`
 - `tests/Branch.Domain.UnitTests/Procurement/PurchaseRequestTests.cs`
 
-These tests are authored but **not yet reported as passing**. PR #336 must complete the repository's Release build, unit tests, SQL Server 2025 contract tests, Architecture tests and license audit.
+All 20 test files are authored. On commit `dae2431`, Release build and all tests passed (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests passed, and the NuGet license audit passed. The separate SQL Server 2025 physical-schema integration job is still running; current-head completion is required before merge.
 
 ## Important semantic corrections to the initial coverage pass
 
@@ -62,14 +83,14 @@ The corrections above are examples identified from TD-16/TD-18. They must be pro
 
 The following domain areas still require source-backed classification, justified aggregate boundaries, implementation where required, and invariant tests:
 
-- Organization/access beyond Branch and Employee: assignments, roles/permissions, devices, sessions, access snapshots and runtime policies.
-- Product catalog extensions: attributes, media, unit conversions, composite products, barcode/availability, Branch-originated product requests.
-- Procurement: supplier terms/prices/identifiers, receipt workflows, invoice registration and three-way matching, supplier returns and settlements.
-- Pricing/promotion: promotion publication, conditions/rewards, coupons, quotas and redemption events.
-- Inventory: stock transfers, stocktake assignments/counts/recounts/variance decisions, quarantine, disposal and reorder/expiry policies.
-- POS/Payments: remaining POS auxiliary workflows, refunds, refund allocations/execution, reconciliation and cash workflows.
-- CRM/Loyalty: customer verification history, duplicate resolution, carts, loyalty accounts/ledger/lots/allocations and complaints.
-- Fulfillment: picking, delivery assignments/attempts, pickup handover, failed-delivery returns and disputes.
+- Organization/access beyond Branch, Employee, Role and Permission: registered devices, employee sessions, access snapshots and runtime policies.
+- Product catalog extensions: attributes, media, unit conversions, composite products, barcodes and availability; Branch/Central ProductRequest roots are present.
+- Procurement: supplier terms/prices/identifiers, receipt approval decisions, invoice three-way matching/discrepancies/due dates/payments; supplier-return workflow is present.
+- Pricing/promotion: price publication and promotion conditions/rewards are present; coupons, quotas and redemption events remain.
+- Inventory: stock transfer and stocktake header are present; stocktake assignments/counts/recounts/variance decisions, quarantine, disposal and reorder/expiry policies remain.
+- POS/Payments: POS refund and tender-allocation model is present; online refund/cancellation workflow, refund execution, payment reconciliation and remaining cash workflows remain.
+- CRM/Loyalty: customer, complaint and loyalty-account ledger/lot model are present; phone-verification history, duplicate resolution, carts, loyalty rule governance and Offline pending-event reconciliation remain.
+- Fulfillment: picking and single delivery-attempt models are present; delivery assignments/shift coordination, pickup handover, failed-delivery returns and disputes remain.
 - Operations/Maintenance/Alerts/Audit: expense requests/approvals/execution, assets/maintenance lifecycle, alert actions and domain-owned audit behavior.
 - Semantic review of all existing Domain types, not only name matches.
 - Complete corrected 228-entry coverage matrix with evidence and explicit Pending verification where Phase 7 physical detail is unaudited.
@@ -83,12 +104,12 @@ The following domain areas still require source-backed classification, justified
 
 ## Implementation expansion — same PR #336
 
-The implementation now contains **20 Aggregate Roots** (not only the initial 10 listed above), and **17 focused unit-test files**:
+The implementation now contains **23 Aggregate Roots** (not only the initial 10 listed above), and **20 focused unit-test files**:
 
 - Organization: `Branch`, `Employee`, `Role`, `Permission`.
 - Procurement: `Supplier`, `PurchaseOrder`, Branch `PurchaseRequest`, Branch `PurchaseReceipt`, Branch `SupplierInvoice`, Central `SupplierReturn`.
-- Product/Pricing: Central `ProductRequest`, `PriceVersion`, `Promotion`.
-- Customer/Commerce: `Customer`, `OnlineOrder`.
+- Product/Pricing: Branch and Central `ProductRequest`, `PriceVersion`, `Promotion`.
+- Customer/Commerce: `Customer`, `CustomerComplaint`, `LoyaltyAccount`, `OnlineOrder`.
 - Inventory: `Stocktake`, `StockTransfer`.
 - POS/Fulfillment: Branch `Refund`, `PickingSession`, `DeliveryAttempt`.
 
@@ -105,4 +126,4 @@ The additional lifecycle invariants include:
 - Stock transfer has separate dispatch and receipt authorization events, permits multiple receipt installments, and prevents cumulative receipt above dispatched quantity.
 - DeliveryAttempt enforces the first-release single-attempt rule and requires a reason on failure.
 
-**Current-head verification is pending.** The last completed full Release build/test + Architecture result was on commit `5dbe806`; the subsequent SupplierReturn and DeliveryAttempt additions require the new CI run to finish. SQL Server 2025 integration checks also must pass. Do not treat the prior commit's green checks as proof for the current head.
+**Current-head verification:** commit `dae2431` passed Release build and all tests (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests, and NuGet license audit. The separate SQL Server 2025 physical-schema integration job remains in progress at the time of this update. A later documentation-only commit will retrigger CI; merge remains blocked until every required check on the final PR head is green.
