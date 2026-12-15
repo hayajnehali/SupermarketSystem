@@ -293,3 +293,16 @@ A repository-wide automated consistency pass was run against all 228 named rows 
 - The crosswalk now cites TD-32F §15 for the complete BranchPricingSnapshots physical mapping.
 
 **Evidence boundary:** this pass validates source navigation and resolves the identified mapping omission/reference defect. It does not constitute the required field-by-field review of every PK/FK/index/CHECK/type/precision/nullability/default/rowversion/delete/projection rule across all 226 physical tables, does not prove production DDL deployment, and does not issue owner approval. Central and Branch approvals remain pending; EF Core/DbContexts/DDL/Migrations remain blocked.
+
+## 12. Phase 7 checkpoint after PR #333 merge — 2026-12-15
+
+PR #333 was merged to master as commit `17fa00235f42cb0998c33cb38ffe15f8e3861fad` after all four required CI checks passed on head `3ee2a1d38fb84316c98405297021a4cb213db4ba`: .NET 10 build/tests, Architecture tests, SQL Server 2025 physical-schema integration tests, and NuGet license audit.
+
+The merged change closes the previously identified BranchPricingSnapshots source-mapping omission and aligns its SQL Server contract fixture with TD-19 §3.3. It also adds the named positive-version CHECK to TD-36 and TD-37, resolving the Architecture source-registry failure. The crosswalk source-reference scan remains limited to table-name presence and cited-section navigation; it is not the 226-table field-level review.
+
+**Current Phase 7 disposition:**
+- Closed in this pass: the PR #333 CI failure; BranchPricingSnapshots TD-32F mapping/test drift; TD-36/TD-37 source-registry omission.
+- Still required: field-by-field verification for all 226 physical tables (placement, columns/nullability, PK/alternate keys, ordered composite FKs, indexes, CHECK predicates, types/precision/defaults/rowversion, delete actions, source/projection identity and transaction/concurrency invariants); final cross-schema reconciliation of TD-32I/TD-32J/TD-32K and detailed review of TD-32L/TD-32M; deployment-specific cryptographic/platform/key-custody review and security/runtime tests before Offline verifier implementation or enablement; separate explicit Central and Branch physical-schema approvals.
+- The four runtime findings F-46-04, F-47-04, F-48-03 and F-51-04 remain implementation-phase evidence gates under the recorded owner classification; they are not represented as closed by this schema review.
+
+No final Central/Branch approval is inferred. EF Core configurations, DbContexts, production DDL and migrations remain blocked. The next Phase 7 work remains the complete table-by-table reconciliation and preparation of separate approval records; those records must not be signed or fabricated by automation.
