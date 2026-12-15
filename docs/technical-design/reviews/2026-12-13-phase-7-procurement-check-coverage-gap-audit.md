@@ -112,3 +112,27 @@ After the focused audit was merged in PR #324, the search was expanded beyond th
 This expanded index search supports the conclusion that the previously listed receipt/request/invoice row-local predicates do not have dedicated named SQL Server contract references in the indexed test sources. It is still a code-index search, not an execution result or a substitute for a local complete-project grep/build. It also does not establish that a generic payload or architecture test executes the corresponding SQL predicate.
 
 **Updated disposition:** the 53 identifiers remain candidates for missing direct SQL contract tests; the search did not identify additional dedicated Procurement CHECK contract files that would close the gap. Before adding tests, perform a reproducible full checkout search and classify each identifier by owning database (Central, Branch, or synchronized copies), then compare exact TD-32C/TD-36/TD-37 predicates. F-43-03 remains OPEN.
+
+## 8. Final expanded repository reconciliation — 2026-12-15
+
+The earlier 24/77 versus 53/77 result was limited to five named test files and must not be treated as the repository-wide result. A complete recursive test-project inventory and literal identifier reconciliation was performed against the current master sources and the tests added by PRs #327 and #328.
+
+**Current source-level result: 77/77 unique TD-32C CHECK identifiers are referenced by SQL Server 2025 integration-test sources.** Coverage is distributed across:
+
+- `ProcurementRowLocalCheckContractTests`: 11 identifiers.
+- `ProcurementPayloadContractTests`: 6 identifiers.
+- `ProcurementNumericCodeCheckContractTests`: 22 identifiers.
+- `ProcurementReceiptRowCheckContractTests`: 19 identifiers (PR #327).
+- `ProcurementRemainingRowCheckContractTests`: 21 identifiers (PR #328).
+- `SupplierReturnRowLocalChecksContractTests`: 8 identifiers.
+
+The sets overlap; the union is exactly the 77 unique names declared in TD-32C. No TD-32C CHECK identifier is left without a test-source reference, and no unmatched CHECK identifier was found in the test-source union. The two FK-only Procurement tests are not counted as CHECK coverage.
+
+The numeric-code contract test was strengthened in this work package to:
+- test every allowed value and reject 0, the first value above the allowlist, and 255;
+- preserve nullable semantics for `SupplierReturnTerms.TransportCostResponsibility` and `SupplierReturnTerms.CompensationMethod`, explicitly accepting NULL and rejecting invalid non-NULL values;
+- assert each named constraint exists and is enabled/trusted for each authoritative or synchronized owner database.
+
+The existing row-local contract tests include positive and negative cases and enabled/trusted catalog checks. Shared Branch/Central copies are exercised independently where specified; Central-only predicates remain Central-only. Architecture tests enforce TD-32C source CHECK names against TD-36 and TD-37, and the numeric predicate parity test compares approved numeric values to TD-34 and the physical source.
+
+**Disposition:** the source-coverage gap identified by the original scoped audit is resolved at the test-source level. The strengthened nullable/255 numeric cases are included in the current Phase 7 PR and must pass its SQL Server 2025 CI before this evidence is accepted. Aggregate invoice/payment/return caps, transaction boundaries and concurrency remain separate Application/runtime obligations; this CHECK finding does not claim those behaviors are proven. F-43-03 is evidence-complete for its named row-local CHECK scope, but is not formally closed until the whole Central/Branch package closure and owner sign-off.
