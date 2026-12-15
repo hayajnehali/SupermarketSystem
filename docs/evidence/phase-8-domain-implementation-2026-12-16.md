@@ -8,7 +8,7 @@
 
 ## Implemented Aggregate Roots
 
-The consolidated PR currently adds **23 Aggregate Roots** across Central and Branch, with **20 focused unit-test files**.
+The consolidated PR currently adds **26 Aggregate Roots** across Central and Branch, with **23 focused unit-test files**.
 
 | Domain type | Authority | Responsibility |
 |---|---|---|
@@ -83,7 +83,7 @@ The corrections above are examples identified from TD-16/TD-18. They must be pro
 
 The following domain areas still require source-backed classification, justified aggregate boundaries, implementation where required, and invariant tests:
 
-- Organization/access beyond Branch, Employee, Role and Permission: registered devices, employee sessions, access snapshots and runtime policies.
+- Organization/access beyond Branch, Employee, Role, Permission, RegisteredDevice, EmployeeSession and RuntimePolicy: Branch access snapshots, snapshot employees/permissions/devices, Branch-local employee sessions and Branch runtime-policy projections.
 - Product catalog extensions: attributes, media, unit conversions, composite products, barcodes and availability; Branch/Central ProductRequest roots are present.
 - Procurement: supplier terms/prices/identifiers, receipt approval decisions, invoice three-way matching/discrepancies/due dates/payments; supplier-return workflow is present.
 - Pricing/promotion: price publication and promotion conditions/rewards are present; coupons, quotas and redemption events remain.
@@ -104,9 +104,9 @@ The following domain areas still require source-backed classification, justified
 
 ## Implementation expansion — same PR #336
 
-The implementation now contains **23 Aggregate Roots** (not only the initial 10 listed above), and **20 focused unit-test files**:
+The implementation now contains **26 Aggregate Roots** (not only the initial 10 listed above), and **23 focused unit-test files**:
 
-- Organization: `Branch`, `Employee`, `Role`, `Permission`.
+- Organization: `Branch`, `Employee`, `Role`, `Permission`, `RegisteredDevice`, `EmployeeSession`, `RuntimePolicy`.
 - Procurement: `Supplier`, `PurchaseOrder`, Branch `PurchaseRequest`, Branch `PurchaseReceipt`, Branch `SupplierInvoice`, Central `SupplierReturn`.
 - Product/Pricing: Branch and Central `ProductRequest`, `PriceVersion`, `Promotion`.
 - Customer/Commerce: `Customer`, `CustomerComplaint`, `LoyaltyAccount`, `OnlineOrder`.
