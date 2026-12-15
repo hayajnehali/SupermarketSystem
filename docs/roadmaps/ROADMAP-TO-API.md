@@ -268,3 +268,10 @@
 - المرحلة 9 و10: **غير مصرح ببدئهما بهذا القرار**.
 
 هذا القرار هو المرجع عند استئناف العمل في محادثة جديدة، ويمنع إعادة مطالبة المالك بتأكيد تجاوز المرحلة السابعة. لا يوسّع نطاق المشروع ولا يضيف كيانات أو جداول أو Findings جديدة.
+
+
+## Phase 8 — Domain Entity Coverage execution record (2026-12-16)
+
+The first repository-backed coverage pass is recorded in `docs/evidence/phase-8-domain-entity-coverage-2026-12-16.md`. It crosswalks all 228 TD-13 inventory entries (including the two excluded/deferred entries) against the current Central/Branch Domain source tree. TD-13/TD-52 identify 226 active physical inventory rows. The crosswalk found 33 name-based matches to existing concrete Domain types; this is navigation evidence only, not semantic completeness. It identifies 137 active business aggregate candidates without a matching type, while separately classifying technical, projection, association and snapshot/value-object rows.
+
+**Phase 8 status: assessment recorded; NOT COMPLETE.** No entities were generated mechanically from table names. The remaining implementation must group missing concepts into justified Aggregate Roots and owned child entities, preserve Central/Branch authority, add invariant-focused Domain tests, and resolve every provisional classification. Existing type-name matches also require semantic review. Any dependence on unverified Phase 7 physical details stays Pending verification. EF Core, DbContexts, Configurations, production DDL and Migrations remain prohibited. The Phase 7 owner bypass remains a sequencing exception only; TD-52 evidence gaps are unchanged.
