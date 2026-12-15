@@ -288,7 +288,7 @@ CI results: Physical Schema 111/111; Architecture 42/42; Central SQL 2/2; Centra
 A repository-wide automated consistency pass was run against all 228 named rows in the TD-13 table-to-source crosswalk and the cited TD-32A..TD-32M documents. The pass checked exact table-name presence in at least one cited physical-source document and resolved every cited TD-32 section number against the actual section headings.
 
 - Found one physical mapping gap: `pricing.BranchPricingSnapshots` was cited to TD-32F §§1/8/13 but had no complete physical column definition in TD-32F. TD-19 §3.3 defined the seven-column contract, while the SQL Server lifecycle test fixture had drifted to `int` version numbers and `char(64)` hash storage and omitted `AppliedAtUtc` and `RowVersion`. TD-32F §15 now records the exact Branch-local mapping: Guid PK, bigint price/promotion versions, datetime2(3) AppliedAtUtc, binary(32) SHA-256 PayloadHash, IsActive and rowversion; no BranchId or Central FK is introduced because each Branch has its own database.
-- The Branch pricing snapshot lifecycle test fixture is being aligned to bigint/binary(32)/datetime2(3)/rowversion. Its BranchId is explicitly a test-harness partition key only and is not part of the production table contract.
+- The Branch pricing snapshot lifecycle test fixture has been aligned to bigint/binary(32)/datetime2(3)/rowversion. Its BranchId is explicitly a test-harness partition key only and is not part of the production table contract.
 - Found one invalid crosswalk section pointer: `payments.PaymentMethods` cited TD-32H §2.3, which does not exist; its source is TD-32H §2.1. The crosswalk now points to the existing section.
 - The crosswalk now cites TD-32F §15 for the complete BranchPricingSnapshots physical mapping.
 
