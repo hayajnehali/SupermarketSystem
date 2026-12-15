@@ -675,3 +675,13 @@ The final Branch snapshot permission result catalogue is declared by TD-32D and 
 - TD-32D L148: `CK_BranchAccessSnapshotPermissions_Effect_Code` — `Effect IN (1,2)`.
 
 TD-34 §21 remains the numeric authority: Granted=1, Denied=2. A missing row in the active snapshot means denied by default.
+
+## 19. Branch pricing snapshot lifecycle CHECK — 2026-12-15
+
+The Branch-local `pricing.BranchPricingSnapshots` table declares one row-local integrity CHECK in TD-32F §15:
+
+| Owning database | Required named CHECK | Exact predicate | Source |
+|---|---|---|---|
+| Each Branch | `CK_BranchPricingSnapshots_VersionNumbers_Positive` | `PriceVersionNumber > 0 AND PromotionVersionNumber > 0` | TD-32F L345 |
+
+This is a positive-version integrity predicate, not a numeric-code allowlist. It is indexed here for source traceability and must not be added to the TD-34 code-family parity scope.
