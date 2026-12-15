@@ -3,7 +3,9 @@ namespace Branch.Domain.Procurement;
 
 public enum PurchaseRequestStatus : byte { Draft = 0, Submitted = 1, UnderReview = 2, Approved = 3, Rejected = 4, ReturnedForCorrection = 5 }
 
-/// <summary>بند طلب شراء تابع لطلب الفرع؛ يحفظ معرف المنتج والوحدة والكمية المطلوبة.</summary>
+/// <summary>
+/// بند طلب شراء تابع لطلب الفرع؛ يحفظ معرف المنتج والوحدة والكمية المطلوبة.
+/// </summary>
 public sealed class PurchaseRequestLine : EntityBase
 {
     private PurchaseRequestLine() { }
@@ -20,7 +22,9 @@ public sealed class PurchaseRequestLine : EntityBase
     }
 }
 
-/// <summary>جذر طلب الشراء في Branch؛ الفرع ينشئ ويرسل الطلب، بينما Central وحده يملك قرار الاعتماد.</summary>
+/// <summary>
+/// جذر طلب الشراء في Branch؛ الفرع ينشئ ويرسل الطلب، بينما Central وحده يملك قرار الاعتماد.
+/// </summary>
 public sealed class PurchaseRequest : AggregateRoot
 {
     private readonly List<PurchaseRequestLine> _lines = [];

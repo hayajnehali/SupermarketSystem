@@ -4,7 +4,9 @@ namespace Central.Domain.Inventory;
 public enum StocktakeType : byte { Full = 1, Partial = 2, Surprise = 3 }
 public enum StocktakeStatus : byte { Draft = 1, Freezing = 2, Counting = 3, Recount = 4, Investigation = 5, AwaitingClosure = 6, Closed = 7, Cancelled = 8 }
 
-/// <summary>سطر نطاق الجرد؛ يحتفظ بالكمية المتوقعة كلقطة بعد تأكيد تجميد الفرع.</summary>
+/// <summary>
+/// سطر نطاق الجرد؛ يحتفظ بالكمية المتوقعة كلقطة بعد تأكيد تجميد الفرع.
+/// </summary>
 public sealed class StocktakeScopeLine : EntityBase
 {
     private StocktakeScopeLine() { }
@@ -27,7 +29,9 @@ public sealed class StocktakeScopeLine : EntityBase
     }
 }
 
-/// <summary>جذر جرد مركزي؛ يدير التجميد والعد والتحقيق والإغلاق، بينما تنفيذ قفل الحركة الفعلي في Branch.</summary>
+/// <summary>
+/// جذر جرد مركزي؛ يدير التجميد والعد والتحقيق والإغلاق، بينما تنفيذ قفل الحركة الفعلي في Branch.
+/// </summary>
 public sealed class Stocktake : AggregateRoot
 {
     private readonly List<StocktakeScopeLine> _scopeLines = [];

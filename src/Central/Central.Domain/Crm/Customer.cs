@@ -3,7 +3,9 @@ namespace Central.Domain.Crm;
 
 public enum CustomerStatus : byte { PendingVerification = 1, Active = 2, Suspended = 3, Merged = 4 }
 
-/// <summary>جذر ملف العميل المركزي؛ يفصل بيانات الملف عن Identity ويفرض التحقق من الهاتف قبل التفعيل.</summary>
+/// <summary>
+/// جذر ملف العميل المركزي؛ يفصل بيانات الملف عن Identity ويفرض التحقق من الهاتف قبل التفعيل.
+/// </summary>
 public sealed class Customer : AggregateRoot
 {
     private Customer() { }

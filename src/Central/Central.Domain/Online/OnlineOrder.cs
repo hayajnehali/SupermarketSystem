@@ -5,7 +5,9 @@ public enum OrderSourceType : byte { OnlineStore = 1, BranchCreatedPaidPickup = 
 public enum OrderFulfillmentType : byte { Delivery = 1, BranchPickup = 2 }
 public enum OrderStatus : byte { PendingPayment = 1, Confirmed = 2, Preparing = 3, Ready = 4, OutForDelivery = 5, Delivered = 6, PickupCompleted = 7, Cancelled = 8, Disputed = 9, Closed = 10 }
 
-/// <summary>لقطة بند طلب إلكتروني؛ تحفظ بيانات المنتج والسعر عند التأكيد ولا تعود إلى الكتالوج لاحقاً.</summary>
+/// <summary>
+/// لقطة بند طلب إلكتروني؛ تحفظ بيانات المنتج والسعر عند التأكيد ولا تعود إلى الكتالوج لاحقاً.
+/// </summary>
 public sealed class OnlineOrderLine : EntityBase
 {
     private OnlineOrderLine() { }
@@ -31,7 +33,9 @@ public sealed class OnlineOrderLine : EntityBase
     private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
 }
 
-/// <summary>سجل انتقال حالة الطلب؛ append-only ويظل منفصلاً عن حالة الدفع.</summary>
+/// <summary>
+/// سجل انتقال حالة الطلب؛ append-only ويظل منفصلاً عن حالة الدفع.
+/// </summary>
 public sealed class OrderStatusHistory : EntityBase
 {
     private OrderStatusHistory() { }
@@ -52,7 +56,9 @@ public sealed class OrderStatusHistory : EntityBase
     }
 }
 
-/// <summary>جذر الطلب المركزي؛ يدير لقطة البنود ومسار التنفيذ ولا يخلط حالة الطلب بحالة الدفع.</summary>
+/// <summary>
+/// جذر الطلب المركزي؛ يدير لقطة البنود ومسار التنفيذ ولا يخلط حالة الطلب بحالة الدفع.
+/// </summary>
 public sealed class OnlineOrder : AggregateRoot
 {
     private readonly List<OnlineOrderLine> _lines = [];

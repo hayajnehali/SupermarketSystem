@@ -1,10 +1,14 @@
 using Supermarket.Domain.Shared.Entities;
 namespace Central.Domain.Organization;
 
-/// <summary>حالة الفرع المركزية؛ الأرقام ثابتة في العقد الفيزيائي.</summary>
+/// <summary>
+/// حالة الفرع المركزية؛ الأرقام ثابتة في العقد الفيزيائي.
+/// </summary>
 public enum BranchStatus : byte { Active = 1, Suspended = 2 }
 
-/// <summary>جذر تجميع الفرع؛ يحفظ بياناته ويوقف العمليات دون حذف التاريخ.</summary>
+/// <summary>
+/// جذر تجميع الفرع؛ يحفظ بياناته ويوقف العمليات دون حذف التاريخ.
+/// </summary>
 public sealed class Branch : AggregateRoot
 {
     private Branch() { }
