@@ -24,7 +24,6 @@ public sealed class BranchPricingSnapshotLifecycleTests
             (
                 BranchPricingSnapshotId uniqueidentifier NOT NULL CONSTRAINT PK_BranchPricingSnapshots PRIMARY KEY,
                 -- Test-harness partition only; the production per-Branch database has no BranchId column.
-                -- Test-harness partition only; the production per-Branch database has no BranchId column.
                 BranchId uniqueidentifier NOT NULL,
                 PriceVersionNumber bigint NOT NULL,
                 PromotionVersionNumber bigint NOT NULL,
