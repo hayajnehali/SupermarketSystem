@@ -95,7 +95,7 @@ TD-14 §2 lists the snapshot header-to-employee and employee-to-permission relat
 - Remaining SQL Server 2025 positive/negative tests for all local CHECKs, unique/filtered indexes and FK combinations in this package.
 - Verification through SQL Server metadata that all remaining constraints are enabled and trusted and that FK delete actions are NO ACTION.
 - **F-41-02 transaction-contract evidence (PR #331):** SQL Server 2025 tests cover publication rollback/concurrency, idempotency/replay, session rebinding/revocation and preservation of absolute/idle deadlines. The production Application service must later prove it uses the same transaction boundary; deployment-specific cryptographic/key-custody tests remain separate.
-- Offline credential-verifier threat model, cryptographic design and key custody remain explicitly unapproved for implementation under TD-32D §5.
+- Offline credential-verifier threat-model baseline is owner-approved (2026-12-15); deployment-specific cryptographic parameters/library, OS keystore/TPM, protected key custody/recovery and required security/runtime tests remain mandatory before implementation or Offline enablement under TD-32D §5.
 - Full Central and Branch package audit and explicit whole-package owner sign-off remain open.
 
 ## 6. Batch disposition
