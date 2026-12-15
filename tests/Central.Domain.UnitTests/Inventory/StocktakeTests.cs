@@ -15,7 +15,7 @@ public sealed class StocktakeTests
         var stocktake = Stocktake.Create(Guid.NewGuid(), "ST-1", StocktakeType.Full, Guid.NewGuid(), now);
         stocktake.AddScopeLine(Guid.NewGuid(), null, Guid.NewGuid());
         stocktake.RequestFreeze(now);
-        Assert.Throws<InvalidOperationException>(() => stocktake.ConfirmBranchFreeze(new Dictionary<Guid, decimal>(), now));
+        Assert.Throws<ArgumentException>(() => stocktake.ConfirmBranchFreeze(new Dictionary<Guid, decimal>(), now));
         var line = Assert.Single(stocktake.ScopeLines);
         stocktake.ConfirmBranchFreeze(new Dictionary<Guid, decimal> { [line.Id] = 12m }, now);
         stocktake.AwaitClosure();

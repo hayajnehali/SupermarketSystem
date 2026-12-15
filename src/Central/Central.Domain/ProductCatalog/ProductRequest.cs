@@ -105,6 +105,7 @@ public sealed class ProductRequest : AggregateRoot
     {
         EnsureAwaitingReview(); Utc(receivedAtUtc, nameof(receivedAtUtc));
         if (receivedAtUtc < SubmittedAtUtc) throw new ArgumentOutOfRangeException(nameof(receivedAtUtc));
+        if (_lines.Count == 0) throw new InvalidOperationException("A product request must contain at least one line before Central receipt is completed.");
         ReceivedAtCentralUtc = receivedAtUtc;
     }
     public void Decide(ProductRequestDecisionType decision, string reason, Guid actorId, DateTime decidedAtUtc)
