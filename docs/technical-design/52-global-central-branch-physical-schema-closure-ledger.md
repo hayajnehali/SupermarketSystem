@@ -293,3 +293,49 @@ A repository-wide automated consistency pass was run against all 228 named rows 
 - The crosswalk now cites TD-32F §15 for the complete BranchPricingSnapshots physical mapping.
 
 **Evidence boundary:** this pass validates source navigation and resolves the identified mapping omission/reference defect. It does not constitute the required field-by-field review of every PK/FK/index/CHECK/type/precision/nullability/default/rowversion/delete/projection rule across all 226 physical tables, does not prove production DDL deployment, and does not issue owner approval. Central and Branch approvals remain pending; EF Core/DbContexts/DDL/Migrations remain blocked.
+
+## 12. Phase 7 checkpoint after PR #333 merge — 2026-12-15
+
+PR #333 was merged to master as commit `17fa00235f42cb0998c33cb38ffe15f8e3861fad` after all four required CI checks passed on head `3ee2a1d38fb84316c98405297021a4cb213db4ba`: .NET 10 build/tests, Architecture tests, SQL Server 2025 physical-schema integration tests, and NuGet license audit.
+
+The merged change closes the previously identified BranchPricingSnapshots source-mapping omission and aligns its SQL Server contract fixture with TD-19 §3.3. It also adds the named positive-version CHECK to TD-36 and TD-37, resolving the Architecture source-registry failure. The crosswalk source-reference scan remains limited to table-name presence and cited-section navigation; it is not the 226-table field-level review.
+
+**Current Phase 7 disposition:**
+- Closed in this pass: the PR #333 CI failure; BranchPricingSnapshots TD-32F mapping/test drift; TD-36/TD-37 source-registry omission.
+- Still required: field-by-field verification for all 226 physical tables (placement, columns/nullability, PK/alternate keys, ordered composite FKs, indexes, CHECK predicates, types/precision/defaults/rowversion, delete actions, source/projection identity and transaction/concurrency invariants); final cross-schema reconciliation of TD-32I/TD-32J/TD-32K and detailed review of TD-32L/TD-32M; deployment-specific cryptographic/platform/key-custody review and security/runtime tests before Offline verifier implementation or enablement; separate explicit Central and Branch physical-schema approvals.
+- The four runtime findings F-46-04, F-47-04, F-48-03 and F-51-04 remain implementation-phase evidence gates under the recorded owner classification; they are not represented as closed by this schema review.
+
+No final Central/Branch approval is inferred. EF Core configurations, DbContexts, production DDL and migrations remain blocked. The next Phase 7 work remains the complete table-by-table reconciliation and preparation of separate approval records; those records must not be signed or fabricated by automation.
+
+
+## 13. TD-13 logical-source pointer reconciliation — 2026-12-15
+
+A follow-up exact-name audit compared the logical-source column of the 228-row crosswalk with the cited TD-15..TD-23 documents. It found 39 rows whose table names were valid in TD-13 and had audit/physical sources, but were not literally present in the older detailed logical document section cited in the crosswalk. These were later inventory entries; the crosswalk's logical-source cell did not explicitly identify TD-13 as the table-name source.
+
+The 39 affected rows now cite their exact TD-13 inventory section first, followed by the original detailed logical section as the related business-area source. This preserves the original thematic source while making the table-name provenance explicit. No table was added, removed, renamed or reclassified. The separately excluded `payments.RefundAttempts` and deferred non-physical `operations.PayrollTrackingRecords` dispositions remain unchanged.
+
+**Validation:** all 228 unique crosswalk table names are present in TD-13 and TD-14; all 39 corrected table names are explicitly traceable to their TD-13 inventory section; the cited TD-32A..TD-32M physical source table names and section references remain valid. This is source-provenance/navigation reconciliation only, not the 226-table field-level approval review.
+
+
+## 14. Reverse physical-name scan and intentional Identity exclusions — 2026-12-15
+
+A reverse-name scan across TD-32A..TD-32M extracted 229 distinct schema-qualified candidate names. Five are explicitly documented as non-physical Identity tables in TD-32A §5: `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, `auth.RoleClaims`, and `auth.Roles`. The first four are intentionally omitted; `auth.Roles` is explicitly not created because `org.Roles` is the single approved role catalogue and is mapped to `IdentityRole<Guid>`. These are not missing TD-13 tables and must not be added to the physical inventory.
+
+The remaining qualified names map to the existing TD-13 crosswalk entries or appear as source/relationship references. This reverse-name scan is a navigation/scope check only; it does not verify the field-level completeness of each table definition. No new table or entity is approved by this scan.
+
+
+The same reverse scan found four crosswalk entries not defined in TD-32A..TD-32M because their authoritative physical design is intentionally maintained in TD-12 §3: `sync.OutboxMessages`, `sync.InboxMessages`, `sync.ProcessedOperations`, and `sync.SyncCheckpoints`. All four names are present in TD-12; this is an intentional source split, not a missing TD-32 definition. The 228-row crosswalk continues to identify their TD-12 source and Central/Branch placement.
+
+
+## 15. Frozen remaining Phase 7 scope — 2026-12-15
+
+The remaining Phase 7 scope is frozen to the four work items below. This section is authoritative together with `docs/roadmaps/ROADMAP-TO-API.md`; no additional tasks, entities, findings, or PRs are to be opened unless concrete evidence demonstrates a material schema contradiction that blocks Central or Branch approval.
+
+1. **226-table field-level review:** reconcile each in-scope physical table against TD-13, TD-14, TD-32A..TD-32M and TD-12 where applicable. Record placement/schema, columns and SQL types, lengths, nullability/defaults/precision/rowversion, PK/alternate keys, ordered composite FKs, indexes/filters, CHECK predicates and TD-36/TD-37 parity, delete actions, ownership/source identity and Central/Branch projection boundaries. Record results in the existing crosswalk/reconciliation artifacts; do not create new tables or entities as a side effect.
+2. **Final cross-schema reconciliation limited to TD-32I/J/K/L/M:** resolve actual contradictions against TD-13/TD-14 and the existing logical design sources. Earlier TD-32A..H decisions and completed source-navigation checks remain closed unless specific contradictory evidence is found.
+3. **Offline Credential Verifier deployment gate:** validate the already owner-approved design against the actual deployment platform, cryptographic library/parameters, OS keystore or TPM, key custody/rotation/recovery/compromise procedures, and required security/runtime tests. This is a deployment-readiness gate, not permission to redesign the approved baseline without evidence.
+4. **Separate Central and Branch approval packages:** prepare one evidence-backed report per database, listing reviewed tables, resolved exceptions and remaining risks. The owner must explicitly approve each package; automation must not manufacture or imply approval.
+
+**Explicitly out of Phase 7 scope:** F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker implementation evidence gates under the owner's recorded classification. The completed 228/228 name/source navigation audit, 39 TD-13 pointer corrections, five intentional Identity exclusions and four TD-12 sync-source mappings are not to be repeated absent contradictory evidence. No scope expansion, new entities, unrelated enhancements, EF Core configurations, DbContexts, production DDL or migrations are authorized in this phase. EF Core/DbContexts/DDL/Migrations remain blocked until the Central and Branch approvals and the subsequent Phase 8 Entity Coverage gate.
+
+**Closure rule:** Phase 7 closes only when the 226-table review is recorded, TD-32I..M reconciliation is resolved, the required Offline deployment/security gate is evidenced, both separate approval packages are prepared, and the owner explicitly approves Central and Branch. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.

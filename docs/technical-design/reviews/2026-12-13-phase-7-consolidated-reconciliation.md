@@ -116,3 +116,24 @@ Until both package approvals are explicitly recorded:
 - The TD-13 crosswalk's 228 unique named rows are not 228 physical tables: 227 are active inventory entries, consisting of 226 in-scope physical tables plus one deferred non-physical `operations.PayrollTrackingRecords` placeholder; the remaining row is the excluded `payments.RefundAttempts` proposal. The 226-table row-by-row approval gate remains open.
 
 These updates do not grant Central or Branch approval and do not authorize EF Core, DbContexts, DDL or migrations.
+
+## 6. Post-merge Phase 7 status — PR #333 — 2026-12-15
+
+PR #333 merged as `17fa00235f42cb0998c33cb38ffe15f8e3861fad` after all four required CI checks passed. It completes the BranchPricingSnapshots TD-32F mapping/test alignment and adds its positive-version CHECK to TD-36/TD-37, correcting the Architecture source-registry failure.
+
+This is a targeted physical-source correction, not the complete 226-table review. The remaining Phase 7 acceptance work is: full field-level review of all 226 physical tables; final cross-schema reconciliation of TD-32I/J/K and detailed review of TD-32L/M; deployment-specific security/platform/key-custody review and security/runtime tests before Offline verifier implementation/enablement; and separate explicit owner approvals for Central and Branch. EF Core/DbContexts/DDL/Migrations remain blocked until those approvals are recorded.
+
+
+## 7. TD-13 logical-source pointer reconciliation — 2026-12-15
+
+The Phase 7 crosswalk audit found 39 later-added inventory entries whose exact names were present in TD-13 and their corresponding audit/physical documents, but not literally present in the older TD-17/TD-18/TD-20/TD-21/TD-22/TD-23 detailed logical source section cited by the crosswalk. The 39 logical-source cells now explicitly cite the corresponding TD-13 §3.x inventory entry before retaining the original detailed logical section as thematic context. This fixes provenance clarity without inventing a missing entity or changing schema design.
+
+Validation after correction: 228/228 crosswalk names occur in TD-13 and TD-14; all cited TD-32 source table names and section references remain resolvable. Field-level review of all 226 physical tables and separate Central/Branch approval remain open.
+
+
+## 8. Reverse physical-name scan — 2026-12-15
+
+The reverse scan of schema-qualified names in TD-32A..TD-32M identified five apparent `auth.*` names outside the TD-13 inventory. TD-32A §5 explicitly marks them as intentionally omitted from the first release: `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, `auth.RoleClaims`, and `auth.Roles`. The last is excluded because `org.Roles` is the single approved role catalogue. They are exclusions, not missing physical tables. The scan is not a field-level approval of the 226-table schema.
+
+
+The four sync tables not found in TD-32A..TD-32M are intentionally defined in TD-12: `sync.OutboxMessages`, `sync.InboxMessages`, `sync.ProcessedOperations`, and `sync.SyncCheckpoints`. Their TD-12 source presence was verified; they are not missing physical definitions.
