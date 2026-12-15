@@ -350,7 +350,7 @@ public sealed class ProcurementRemainingRowCheckContractTests
         // SQL Server integration fixtures execute each CREATE TABLE as its own batch.
         // This keeps DDL batch boundaries explicit and avoids parser state leaking
         // between consecutive CREATE TABLE statements in a single command.
-        foreach (var statement in Regex.Split(sql, @"(?=CREATE TABLE\\s)", RegexOptions.IgnoreCase)
+        foreach (var statement in Regex.Split(sql, @"(?=CREATE TABLE\s)", RegexOptions.IgnoreCase)
                      .Where(statement => !string.IsNullOrWhiteSpace(statement)))
         {
             await database.ExecuteAsync(statement);
