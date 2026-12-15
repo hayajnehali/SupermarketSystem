@@ -1,0 +1,58 @@
+using Supermarket.Domain.Shared.Entities;
+namespace Central.Domain.Crm;
+
+public enum CustomerStatus : byte { PendingVerification = 1, Active = 2, Suspended = 3, Merged = 4 }
+
+/// <summary>
+/// جذر ملف العميل المركزي؛ يفصل بيانات الملف عن Identity ويفرض التحقق من الهاتف قبل التفعيل.
+/// </summary>
+public sealed class Customer : AggregateRoot
+{
+    private Customer() { }
+    public Guid UserId { get; private set; }
+    public string CustomerNumber { get; private set; } = string.Empty;
+    public string FullName { get; private set; } = string.Empty;
+    public string NormalizedPhone { get; private set; } = string.Empty;
+    public DateTime? PhoneVerifiedAtUtc { get; private set; }
+    public string? Email { get; private set; }
+    public CustomerStatus Status { get; private set; } = CustomerStatus.PendingVerification;
+    public DateTime CreatedAtUtc { get; private set; }
+
+    public static Customer Create(Guid userId, string customerNumber, string fullName, string normalizedPhone, DateTime createdAtUtc, string? email = null)
+    {
+        Identity(userId, nameof(userId)); Required(customerNumber, 40, nameof(customerNumber)); Required(fullName, 200, nameof(fullName));
+        Required(normalizedPhone, 32, nameof(normalizedPhone)); Optional(email, 254, nameof(email)); Utc(createdAtUtc, nameof(createdAtUtc));
+        return new Customer { UserId = userId, CustomerNumber = customerNumber, FullName = fullName,
+            NormalizedPhone = normalizedPhone, Email = email, CreatedAtUtc = createdAtUtc };
+    }
+    public void UpdateProfile(string fullName, string? email)
+    {
+        if (Status is CustomerStatus.Merged) throw new InvalidOperationException("A merged customer profile cannot be modified.");
+        Required(fullName, 200, nameof(fullName)); Optional(email, 254, nameof(email)); FullName = fullName; Email = email;
+    }
+    public void VerifyPhone(string verifiedPhone, DateTime verifiedAtUtc)
+    {
+        if (Status != CustomerStatus.PendingVerification) throw new InvalidOperationException("Only a pending customer can verify a phone.");
+        if (!string.Equals(NormalizedPhone, verifiedPhone, StringComparison.Ordinal)) throw new InvalidOperationException("Verification must match the customer's normalized phone.");
+        Utc(verifiedAtUtc, nameof(verifiedAtUtc)); PhoneVerifiedAtUtc = verifiedAtUtc; Status = CustomerStatus.Active;
+    }
+    public void Suspend()
+    {
+        if (Status != CustomerStatus.Active) throw new InvalidOperationException("Only an active customer can be suspended.");
+        Status = CustomerStatus.Suspended;
+    }
+    public void Reactivate()
+    {
+        if (Status != CustomerStatus.Suspended || PhoneVerifiedAtUtc is null) throw new InvalidOperationException("Only a verified suspended customer can be reactivated.");
+        Status = CustomerStatus.Active;
+    }
+    public void MarkMerged()
+    {
+        if (Status == CustomerStatus.Merged) throw new InvalidOperationException("Customer is already merged.");
+        Status = CustomerStatus.Merged;
+    }
+    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+}
