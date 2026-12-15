@@ -24,6 +24,7 @@ public sealed class BranchPricingSnapshotLifecycleTests
             (
                 BranchPricingSnapshotId uniqueidentifier NOT NULL CONSTRAINT PK_BranchPricingSnapshots PRIMARY KEY,
                 -- Test-harness partition only; the production per-Branch database has no BranchId column.
+                -- Test-harness partition only; the production per-Branch database has no BranchId column.
                 BranchId uniqueidentifier NOT NULL,
                 PriceVersionNumber bigint NOT NULL,
                 PromotionVersionNumber bigint NOT NULL,
@@ -48,11 +49,11 @@ public sealed class BranchPricingSnapshotLifecycleTests
         await database.ExecuteAsync($"""
             INSERT INTO pricing.BranchPublicationLocks VALUES ('{branchId}');
             INSERT INTO pricing.BranchPricingSnapshots
-                (BranchPricingSnapshotId, BranchId, PriceVersionNumber, PromotionVersionNumber, PayloadHash, IsActive)
+                (BranchPricingSnapshotId, BranchId, PriceVersionNumber, PromotionVersionNumber, AppliedAtUtc, PayloadHash, IsActive)
             VALUES
-                ('{first}', '{branchId}', 1, 1, REPLICATE('A',64), 0),
-                ('{second}', '{branchId}', 2, 2, REPLICATE('B',64), 0),
-                ('{third}', '{branchId}', 3, 3, REPLICATE('C',64), 0);
+                ('{first}', '{branchId}', 1, 1, SYSUTCDATETIME(), HASHBYTES('SHA2_256', 'A'), 0),
+                ('{second}', '{branchId}', 2, 2, SYSUTCDATETIME(), HASHBYTES('SHA2_256', 'B'), 0),
+                ('{third}', '{branchId}', 3, 3, SYSUTCDATETIME(), HASHBYTES('SHA2_256', 'C'), 0);
             """);
 
         Assert.Equal(0, await ActiveCountAsync(database, branchId)); // Bootstrap is the only permitted zero-active state.
