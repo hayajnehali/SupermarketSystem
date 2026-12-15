@@ -134,3 +134,6 @@ Validation after correction: 228/228 crosswalk names occur in TD-13 and TD-14; a
 ## 8. Reverse physical-name scan — 2026-12-15
 
 The reverse scan of schema-qualified names in TD-32A..TD-32M identified five apparent `auth.*` names outside the TD-13 inventory. TD-32A §5 explicitly marks them as intentionally omitted from the first release: `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, `auth.RoleClaims`, and `auth.Roles`. The last is excluded because `org.Roles` is the single approved role catalogue. They are exclusions, not missing physical tables. The scan is not a field-level approval of the 226-table schema.
+
+
+The four sync tables not found in TD-32A..TD-32M are intentionally defined in TD-12: `sync.OutboxMessages`, `sync.InboxMessages`, `sync.ProcessedOperations`, and `sync.SyncCheckpoints`. Their TD-12 source presence was verified; they are not missing physical definitions.
