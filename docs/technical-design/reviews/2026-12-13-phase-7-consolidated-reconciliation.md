@@ -116,3 +116,9 @@ Until both package approvals are explicitly recorded:
 - The TD-13 crosswalk's 228 unique named rows are not 228 physical tables: 227 are active inventory entries, consisting of 226 in-scope physical tables plus one deferred non-physical `operations.PayrollTrackingRecords` placeholder; the remaining row is the excluded `payments.RefundAttempts` proposal. The 226-table row-by-row approval gate remains open.
 
 These updates do not grant Central or Branch approval and do not authorize EF Core, DbContexts, DDL or migrations.
+
+## 6. Post-merge Phase 7 status — PR #333 — 2026-12-15
+
+PR #333 merged as `17fa00235f42cb0998c33cb38ffe15f8e3861fad` after all four required CI checks passed. It completes the BranchPricingSnapshots TD-32F mapping/test alignment and adds its positive-version CHECK to TD-36/TD-37, correcting the Architecture source-registry failure.
+
+This is a targeted physical-source correction, not the complete 226-table review. The remaining Phase 7 acceptance work is: full field-level review of all 226 physical tables; final cross-schema reconciliation of TD-32I/J/K and detailed review of TD-32L/M; deployment-specific security/platform/key-custody review and security/runtime tests before Offline verifier implementation/enablement; and separate explicit owner approvals for Central and Branch. EF Core/DbContexts/DDL/Migrations remain blocked until those approvals are recorded.
