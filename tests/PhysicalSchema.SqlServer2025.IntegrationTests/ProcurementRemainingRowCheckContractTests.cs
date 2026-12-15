@@ -172,6 +172,9 @@ public sealed class ProcurementRemainingRowCheckContractTests
                 await AssertCheckViolationAsync(database, $"""
                     INSERT INTO [{schema}].SupplierInvoices VALUES ('a4610000-0000-0000-0000-000000000032', 1, 0, 1, 'a4610000-0000-0000-0000-000000000033', NULL);
                     """);
+                await AssertCheckViolationAsync(database, $"""
+                    INSERT INTO [{schema}].SupplierInvoices VALUES ('a4610000-0000-0000-0000-000000000034', 1, -0.001, 1, NULL, NULL);
+                    """);
             }
         }
 
@@ -217,7 +220,7 @@ public sealed class ProcurementRemainingRowCheckContractTests
             );
             """);
         Assert.Equal(expected.OrderBy(x => x, StringComparer.Ordinal),
-            metadata.Select(row => Assert.IsType<string>(row["name"])).OrderBy(x => x, StringComparer.Ordinal));
+            metadata.Select(row => Assert.IsType<string>(row["name"])).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal));
         Assert.All(metadata, row =>
         {
             Assert.Equal(false, row["is_disabled"]);
