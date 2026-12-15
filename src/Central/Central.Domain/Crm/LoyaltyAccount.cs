@@ -40,6 +40,12 @@ public sealed class LoyaltyPointLot : EntityBase
         if (atUtc < ExpiresAtUtc || points != RemainingPoints || points <= 0) throw new InvalidOperationException("Only the remaining points of an expired lot can be expired.");
         RemainingPoints = 0; LotStatus = LoyaltyPointLotStatus.Expired;
     }
+    internal void Reverse(decimal points)
+    {
+        if (points <= 0 || points > RemainingPoints) throw new ArgumentOutOfRangeException(nameof(points));
+        RemainingPoints -= points;
+        LotStatus = RemainingPoints == 0 ? LoyaltyPointLotStatus.Reversed : LoyaltyPointLotStatus.PartiallyConsumed;
+    }
     internal void Restore(decimal points)
     {
         if (points <= 0 || RemainingPoints + points > EarnedPoints || LotStatus is LoyaltyPointLotStatus.Expired or LoyaltyPointLotStatus.Reversed)
@@ -193,7 +199,7 @@ public sealed class LoyaltyAccount : AggregateRoot
             LoyaltySourceType.SalesReturn, sourceReturnId, ruleVersion, reversedAtUtc, operationId, reason);
         var records = selected.Select(x => LoyaltyPointLotAllocation.Create(transaction.Id, x.Lot.Id, Id,
             LoyaltyAllocationType.Reverse, x.Points, reversedAtUtc, operationId)).ToArray();
-        foreach (var item in selected) item.Lot.Allocate(item.Points);
+        foreach (var item in selected) item.Lot.Reverse(item.Points);
         _transactions.Add(transaction); _allocations.AddRange(records);
     }
     public void RestoreRedeemedPoints(decimal points, Guid sourceReturnId, long ruleVersion, string reason,
