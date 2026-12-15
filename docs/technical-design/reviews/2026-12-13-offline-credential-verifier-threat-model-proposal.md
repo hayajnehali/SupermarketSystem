@@ -2,10 +2,14 @@
 
 **Date:** 2026-12-13  
 **Scope:** TD-32D Branch offline employee authentication; Central-to-Branch verifier publication; local key custody and recovery.  
-**Status:** Security proposal for owner review — NOT approved for implementation.  
+**Status:** Owner-approved security design baseline (2026-12-15); implementation remains blocked pending deployment-specific security review and required tests.  
 **Authority:** TD-32D §5; TD-15; TD-29; TD-32A; ROADMAP-TO-API Phase 7.
 
-## 1. Decision requested
+## 1. Owner decision — approved 2026-12-15
+
+The project owner approved this proposal as the security design baseline. The approval covers the threat model, independently derived Argon2id verifier direction, signed and Branch/device-bound encrypted artifact, per-Branch/device protected key custody, rotation/restore/compromise controls, strict expiry and fail-closed behavior. Exact Argon2id parameters, any justified FIPS alternative, public-key algorithm/key sizes, cryptographic library, OS keystore/TPM integration and recovery ceremony remain subject to deployment-specific security review. This approval does not authorize implementation, Offline enablement, schema changes or credential columns/tables. Required security/runtime tests and platform capability evidence remain mandatory.
+
+## 1. Decision scope
 
 Approve or amend the security contract below before any offline credential-verifier code is written. This proposal intentionally does not add relational columns or tables. If an opaque artifact reference/version is ultimately needed, its exact persistence shape must be separately reconciled with TD-32D and TD-13/TD-14.
 
@@ -84,11 +88,11 @@ The exact public-key algorithm, key sizes, platform APIs and approved cryptograp
 
 | Decision | Status |
 |---|---|
-| Threat model and assets | Proposed; owner review pending |
-| Argon2id verifier profile | Recommended; exact parameters/library pending implementation security review |
-| Signed, Branch/device-bound encrypted artifact | Recommended; algorithms/platform APIs pending deployment review |
-| Protected private-key custody and recovery | Mandatory; platform capability and recovery ceremony pending |
-| Offline enablement | Blocked until explicit approval and required tests |
+| Threat model and assets | **Owner-approved design baseline — 2026-12-15** |
+| Argon2id verifier profile | **Approved as the default design direction**; exact parameters/library pending implementation security review |
+| Signed, Branch/device-bound encrypted artifact | **Approved as the design direction**; algorithms/platform APIs pending deployment review |
+| Protected private-key custody and recovery | **Mandatory and owner-approved**; platform capability and recovery ceremony pending |
+| Offline enablement | **Still blocked** until platform review and required security/runtime tests pass |
 | EF Core / DbContexts / DDL / migrations | Not authorized by this proposal |
 
-**Conclusion:** This proposal makes the previously unspecified security boundary reviewable. It does not close the TD-32D security gate or authorize credential-verifier implementation. The owner must explicitly approve or amend the security contract, and the implementation team must later produce the required runtime/security evidence.
+**Conclusion:** The owner has approved this proposal as the security design baseline. This closes the owner-decision ambiguity only; it does not close the TD-32D implementation/security evidence gate or authorize credential-verifier implementation. The implementation team must complete deployment-specific platform/cryptographic review and produce the required runtime/security evidence before Offline enablement.

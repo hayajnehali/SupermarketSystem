@@ -1,7 +1,7 @@
 # TD-32D — Branch Access, Offline Sessions and Policy Snapshot Physical Schema
 
 **Version:** 0.1  
-**Status:** Delegated design approval — approved for physical mapping; credential verifier security design remains blocked.  
+**Status:** Delegated physical mapping approved; Offline credential-verifier security baseline owner-approved on 2026-12-15; implementation/enablement remains blocked pending deployment review and required tests.  
 **Date:** 2026-11-28  
 **Depends on:** TD-15, TD-26, TD-29, TD-30, TD-31 and TD-32.
 
@@ -112,13 +112,13 @@ Retain TD-15 `org.BranchRuntimePolicies`: BranchRuntimePolicyId, PolicyCode, Pol
 - Branch cannot create, edit, extend or publish Central policies.
 - An expired policy is not locally extended. Where a policy is mandatory for operation, expiry blocks the affected capability.
 
-## 5. Security implementation gate — proposal recorded; owner approval still pending
+## 5. Security implementation gate — owner-approved design baseline; implementation evidence pending
 
 The cryptographic Offline credential verifier remains deliberately outside the approved relational schema and is not approved for implementation. A deployment-aware threat model and concrete security decision proposal is recorded in `docs/technical-design/reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md`.
 
 The proposal recommends a separately derived Argon2id verifier (not a copy or transformation of Central Identity PasswordHash), a signed and Branch/device-bound encrypted artifact, unique salts and credential versions, protected per-Branch/device private-key custody, explicit rotation/restore/compromise procedures, strict 24-hour expiry and fail-closed clock rollback behavior. Exact cryptographic parameters, algorithms, library and platform keystore remain subject to deployment-specific security review.
 
-**Approval boundary:** the proposal is not an owner decision. Offline credential verification remains disabled/not approved for implementation until the owner explicitly approves or amends the proposal and the required security/runtime tests are designed. Do not copy Identity PasswordHash, SecurityStamp, password reset tokens, refresh tokens or bearer credentials into Branch. No credential columns or tables are introduced by this proposal. If a reviewed design ultimately needs an opaque artifact reference/version, reconcile that shape separately before schema approval.
+**Approval boundary (updated 2026-12-15):** the owner has approved the proposal as the security design baseline. This resolves the design-decision approval only. Offline credential verification remains disabled and is not approved for implementation until deployment-specific cryptographic/library/keystore/key-custody review is complete and the required security/runtime tests pass. Do not copy Identity PasswordHash, SecurityStamp, password reset tokens, refresh tokens or bearer credentials into Branch. No credential columns or tables are introduced by this proposal. If a reviewed design ultimately needs an opaque artifact reference/version, reconcile that shape separately before schema approval.
 
 
 
@@ -136,7 +136,7 @@ The proposal recommends a separately derived Argon2id verifier (not a copy or tr
 
 ## 7. Approval record
 
-The owner delegated detailed design decisions on 2026-11-28. The Branch snapshot/session schema above is approved for physical mapping. Offline credential-verifier cryptography and key custody remain a mandatory security gate and are not approved for implementation by this document.
+The owner delegated detailed design decisions on 2026-11-28. The Branch snapshot/session schema above is approved for physical mapping. On 2026-12-15, the owner approved the linked Offline credential-verifier threat model as the security design baseline. Deployment-specific cryptographic/platform review, protected-key custody/recovery evidence and required security/runtime tests remain mandatory before implementation or Offline enablement.
 
 
 ## 8. Branch device snapshot code constraints
