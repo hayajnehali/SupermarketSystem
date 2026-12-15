@@ -132,6 +132,7 @@ public sealed class SupplierReturn : AggregateRoot
     {
         if (Status != SupplierReturnStatus.UnderReview) throw new InvalidOperationException("Only a return under review can be approved.");
         Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
+        if (atUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         if (supplierAgreementReference?.Length > 200) throw new ArgumentOutOfRangeException(nameof(supplierAgreementReference));
         ApprovedByUserId = actorUserId; ApprovedAtUtc = atUtc; CentralSupplierAgreementReference = supplierAgreementReference;
         Status = SupplierReturnStatus.Approved;
@@ -140,6 +141,7 @@ public sealed class SupplierReturn : AggregateRoot
     {
         if (Status != SupplierReturnStatus.UnderReview) throw new InvalidOperationException("Only a return under review can be rejected.");
         Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
+        if (atUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = SupplierReturnStatus.Rejected;
     }
     public void RecordBranchEvent(SupplierReturnEventType type, Guid actorEmployeeId, DateTime atUtc, string? notes = null, string? documentReference = null)
@@ -151,6 +153,7 @@ public sealed class SupplierReturn : AggregateRoot
         if (type == SupplierReturnEventType.Prepared)
         {
             if (Status != SupplierReturnStatus.Approved) throw new InvalidOperationException("Physical preparation requires prior Central approval.");
+            if (!ApprovedAtUtc.HasValue || atUtc < ApprovedAtUtc.Value) throw new ArgumentOutOfRangeException(nameof(atUtc));
             nextStatus = SupplierReturnStatus.Prepared;
         }
         else if (type == SupplierReturnEventType.HandedOver)
@@ -164,7 +167,8 @@ public sealed class SupplierReturn : AggregateRoot
         }
         else if (type == SupplierReturnEventType.Completed)
         {
-            if (Status != SupplierReturnStatus.Settled) throw new InvalidOperationException("Supplier-return completion requires confirmed settlement.");
+            if (Status != SupplierReturnStatus.Settled || !Settlement.HasValue) throw new InvalidOperationException("Supplier-return completion requires confirmed settlement.");
+            if (atUtc < Settlement.SettledAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         }
         Status = nextStatus;
         _events.Add(record);
