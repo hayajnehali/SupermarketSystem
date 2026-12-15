@@ -70,12 +70,11 @@ public sealed class Stocktake : AggregateRoot
         if (Status != StocktakeStatus.Freezing) throw new InvalidOperationException("Stocktake is not waiting for Branch freeze acknowledgement.");
         ArgumentNullException.ThrowIfNull(expectedQuantities); Utc(startedAtUtc, nameof(startedAtUtc));
         if (startedAtUtc < FreezeRequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(startedAtUtc));
-        foreach (var line in _scopeLines)
-        {
-            if (!expectedQuantities.TryGetValue(line.Id, out var quantity)) throw new InvalidOperationException("Freeze evidence is missing a scope line.");
-            line.CaptureExpectedQuantity(quantity);
-        }
-        if (expectedQuantities.Count != _scopeLines.Count) throw new ArgumentException("Freeze evidence contains unknown scope lines.", nameof(expectedQuantities));
+        if (expectedQuantities.Count != _scopeLines.Count || _scopeLines.Any(line => !expectedQuantities.ContainsKey(line.Id)))
+            throw new ArgumentException("Freeze evidence must contain exactly one quantity for every scope line.", nameof(expectedQuantities));
+        if (expectedQuantities.Values.Any(quantity => quantity < 0))
+            throw new ArgumentOutOfRangeException(nameof(expectedQuantities), "Expected quantities cannot be negative.");
+        foreach (var line in _scopeLines) line.CaptureExpectedQuantity(expectedQuantities[line.Id]);
         StartedAtUtc = startedAtUtc; Status = StocktakeStatus.Counting;
     }
     public void BeginRecount() { if (Status != StocktakeStatus.Counting) throw new InvalidOperationException("Only a counting stocktake can enter recount."); Status = StocktakeStatus.Recount; }
