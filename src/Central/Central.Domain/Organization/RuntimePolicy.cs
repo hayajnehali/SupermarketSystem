@@ -27,7 +27,6 @@ public sealed class RuntimePolicy : AggregateRoot
             if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("PolicyValue must be a JSON object.", nameof(policyValue));
         if (publishedByUserId == Guid.Empty) throw new ArgumentException("Publishing actor identity cannot be empty.", nameof(publishedByUserId));
         Utc(effectiveFromUtc, nameof(effectiveFromUtc)); Utc(publishedAtUtc, nameof(publishedAtUtc));
-        if (publishedAtUtc < effectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(publishedAtUtc));
         return new RuntimePolicy { PolicyCode = policyCode, PolicyVersion = version, PolicyValue = policyValue,
             EffectiveFromUtc = effectiveFromUtc, PublishedAtUtc = publishedAtUtc, PublishedByUserId = publishedByUserId, IsActive = true };
     }

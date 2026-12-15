@@ -14,7 +14,8 @@ public sealed class EmployeeSessionTests
         var issued = DateTime.UtcNow;
         var session = EmployeeSession.Issue(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(),
             issued, issued, issued.AddDays(2));
-        session.RecordAuthenticatedActivity(issued.AddMinutes(10));
+        for (var minute = 20; minute <= 23 * 60 + 40; minute += 20)
+            session.RecordAuthenticatedActivity(issued.AddMinutes(minute));
         Assert.Throws<InvalidOperationException>(() => session.EnsureValidAt(issued.AddHours(24)));
     }
     [Fact]
