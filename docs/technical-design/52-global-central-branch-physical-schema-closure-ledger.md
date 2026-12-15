@@ -315,3 +315,10 @@ A follow-up exact-name audit compared the logical-source column of the 228-row c
 The 39 affected rows now cite their exact TD-13 inventory section first, followed by the original detailed logical section as the related business-area source. This preserves the original thematic source while making the table-name provenance explicit. No table was added, removed, renamed or reclassified. The separately excluded `payments.RefundAttempts` and deferred non-physical `operations.PayrollTrackingRecords` dispositions remain unchanged.
 
 **Validation:** all 228 unique crosswalk table names are present in TD-13 and TD-14; all 39 corrected table names are explicitly traceable to their TD-13 inventory section; the cited TD-32A..TD-32M physical source table names and section references remain valid. This is source-provenance/navigation reconciliation only, not the 226-table field-level approval review.
+
+
+## 14. Reverse physical-name scan and intentional Identity exclusions — 2026-12-15
+
+A reverse-name scan across TD-32A..TD-32M extracted 229 distinct schema-qualified candidate names. Five are explicitly documented as non-physical Identity tables in TD-32A §5: `auth.UserClaims`, `auth.UserLogins`, `auth.UserTokens`, `auth.RoleClaims`, and `auth.Roles`. The first four are intentionally omitted; `auth.Roles` is explicitly not created because `org.Roles` is the single approved role catalogue and is mapped to `IdentityRole<Guid>`. These are not missing TD-13 tables and must not be added to the physical inventory.
+
+The remaining qualified names map to the existing TD-13 crosswalk entries or appear as source/relationship references. This reverse-name scan is a navigation/scope check only; it does not verify the field-level completeness of each table definition. No new table or entity is approved by this scan.
