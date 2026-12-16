@@ -24,7 +24,7 @@ Limitations recorded for this continuation: strict `supplier-product-terms/v1` p
 
 No EF Core, DbContexts, Infrastructure mappings, production DDL, migrations, packages, or new application architecture patterns were added. Phase 7 remains owner-skipped and technically incomplete; phases 9 and 10 remain blocked.
 
-`Product` now owns Central-governed `ProductBranchAvailability` periods. The Domain rejects invalid UTC intervals and overlapping periods for the same branch (TD-16 §3.4; TD-32B §§11.1, 14). The Central Domain Release build succeeded after this change (0 warnings, 0 errors). The focused `ProductTests.BranchAvailability` test compiled, but local VSTest aborted because the testhost did not connect within 90 seconds; execution of this added test is pending CI.
+`Product` now owns Central-governed `ProductBranchAvailability` periods. The Domain rejects invalid UTC intervals and overlapping periods for the same branch (TD-16 §3.4; TD-32B §§11.1, 14). The Central Domain Release build succeeded after this change (0 warnings, 0 errors). The focused test compiled, but local VSTest aborted because the testhost did not connect within 90 seconds. GitHub Actions on commit `b33dd6e` completed successfully: solution build and all test projects, SQL Server 2025 physical-schema tests, Architecture tests, and the NuGet direct/transitive license audit passed.
 
 ## Implemented Aggregate Roots
 
