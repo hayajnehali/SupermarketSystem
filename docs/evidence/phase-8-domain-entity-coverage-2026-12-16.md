@@ -35,7 +35,7 @@ Several TD-13 business areas still need required Domain behavior or deeper seman
 
 ## 4. Complete TD-13 table crosswalk
 
-This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 83 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
+This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 82 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
 
 | Table | Placement | Classification | Existing Domain type | Disposition |
 |---|---|---|---|---|
@@ -152,7 +152,7 @@ This matrix includes every TD-13 inventory row. Rows mapped to existing Domain t
 | `sales.CashDrawerTransactions` | B authoritative; C synchronized history | Domain Entity / Aggregate candidate | `CashDrawerTransaction` | Present: CashDrawerTransaction |
 | `sales.SalesInvoices` | B authoritative; C immutable synchronized history | Domain Entity / Aggregate candidate | `SalesInvoice` | Present: SalesInvoice |
 | `sales.SalesInvoiceLines` | B authoritative; C immutable synchronized history | Child Entity / Owned record (provisional) | `SalesInvoiceLine` | Present: SalesInvoiceLine |
-| `sales.SalesInvoiceLineAttributeSnapshots` | B authoritative; C immutable synchronized history | Value Object / Snapshot representation (provisional) | — | Current SalesInvoiceLine lacks this attribute snapshot; Pending implementation after TD-20 payload confirmation |
+| `sales.SalesInvoiceLineAttributeSnapshots` | B authoritative; C immutable synchronized history | Child Entity / Immutable snapshot | `SalesInvoiceLineAttributeSnapshot` under `SalesInvoiceLine` | Created only at invoice completion from exact line-keyed catalogue inputs; validates one typed value group and preserves historical text (TD-20 §5.4; §10.2) |
 | `sales.SalesInvoiceDiscounts` | B authoritative; C immutable synchronized history | Domain Entity / Aggregate candidate | `SalesInvoiceDiscount` | Present: SalesInvoiceDiscount |
 | `sales.SalesInvoiceDiscountLineAllocations` | B authoritative; C immutable synchronized history | Child Entity / Owned record (provisional) | `SalesInvoiceDiscountLineAllocation` | Present: SalesInvoiceDiscountLineAllocation |
 | `sales.InvoiceCancellationRequests` | B request origin; C approval authority for paid invoice cancellation | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |

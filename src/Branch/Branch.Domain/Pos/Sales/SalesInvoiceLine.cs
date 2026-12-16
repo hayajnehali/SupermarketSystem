@@ -8,6 +8,7 @@ namespace Branch.Domain.Pos.Sales;
 /// </summary>
 public sealed class SalesInvoiceLine : EntityBase
 {
+    private readonly List<SalesInvoiceLineAttributeSnapshot> _attributeSnapshots = [];
     private SalesInvoiceLine()
     {
     }
@@ -30,6 +31,10 @@ public sealed class SalesInvoiceLine : EntityBase
     public decimal NetLineAmount { get; private set; }
     public byte? WeightSource { get; private set; }
     public Guid? ManualWeightEnteredByEmployeeId { get; private set; }
+    public IReadOnlyCollection<SalesInvoiceLineAttributeSnapshot> GetAttributeSnapshots() => _attributeSnapshots.AsReadOnly();
+
+    internal void AttachCompletionAttributeSnapshots(IEnumerable<SalesInvoiceLineAttributeSnapshot> snapshots)
+        => _attributeSnapshots.AddRange(snapshots);
 
     /// <summary>
     /// ينشئ لقطة سطر بيع بعد التحقق من الهويات والقيم الموجبة والعلاقات الحسابية؛ لا يطبق تقريباً على الكميات أو الأموال.

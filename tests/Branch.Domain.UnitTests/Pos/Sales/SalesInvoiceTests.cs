@@ -359,6 +359,56 @@ public sealed class SalesInvoiceTests
     }
 
     [Fact]
+    public void CompleteWithAttributeSnapshots_RequiresExactLinesAndPreservesTypedFalseZeroAndTextValues()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+        var line = Assert.Single(invoice.Lines);
+        var payment = CreateConfirmedPayment(invoice, 20m);
+        invoice.AddConfirmedPaymentAllocation(payment, 20m, Now.AddMinutes(2), Guid.NewGuid());
+
+        var inputs = new SalesInvoiceLineAttributeSnapshotInput[]
+        {
+            new("COLOR", "اللون", "Color", SalesInvoiceAttributeValueType.Text,
+                " أزرق ", " Blue ", null, null, null, 0),
+            new("WEIGHT", "الوزن", "Weight", SalesInvoiceAttributeValueType.Number,
+                null, null, 0m, null, null, 1),
+            new("SEALED", "مختوم", "Sealed", SalesInvoiceAttributeValueType.Boolean,
+                null, null, null, false, null, 2)
+        };
+        var byLine = new Dictionary<Guid, IReadOnlyCollection<SalesInvoiceLineAttributeSnapshotInput>>
+        {
+            [line.Id] = inputs
+        };
+
+        invoice.CompleteWithAttributeSnapshots("BR01-2026-000020", 2026, 20, Now.AddMinutes(3), byLine);
+
+        Assert.Equal(SalesInvoiceStatus.Completed, invoice.Status);
+        Assert.Equal(3, line.GetAttributeSnapshots().Count);
+        Assert.Equal(" أزرق ", line.GetAttributeSnapshots().First().TextValueAr);
+        Assert.Equal(0m, line.GetAttributeSnapshots().ElementAt(1).NumberValue);
+        Assert.False(line.GetAttributeSnapshots().ElementAt(2).BooleanValue);
+    }
+
+    [Fact]
+    public void CompleteWithAttributeSnapshots_RejectsHalfLocalizedValuesWithoutMutatingInvoice()
+    {
+        var invoice = CreateDraft();
+        AddLine(invoice);
+        var line = Assert.Single(invoice.Lines);
+        var payment = CreateConfirmedPayment(invoice, 20m);
+        invoice.AddConfirmedPaymentAllocation(payment, 20m, Now.AddMinutes(2), Guid.NewGuid());
+        var invalid = new SalesInvoiceLineAttributeSnapshotInput("COLOR", "اللون", "Color",
+            SalesInvoiceAttributeValueType.Text, "أزرق", null, null, null, null, 0);
+
+        Assert.Throws<ArgumentException>(() => invoice.CompleteWithAttributeSnapshots("BR01-2026-000021", 2026, 21,
+            Now.AddMinutes(3), new Dictionary<Guid, IReadOnlyCollection<SalesInvoiceLineAttributeSnapshotInput>>
+            { [line.Id] = new[] { invalid } }));
+        Assert.Equal(SalesInvoiceStatus.Draft, invoice.Status);
+        Assert.Empty(line.GetAttributeSnapshots());
+    }
+
+    [Fact]
     public void AddConfirmedPaymentAllocation_ShouldRejectOverAllocationAndDuplicates()
     {
         var invoice = CreateDraft();

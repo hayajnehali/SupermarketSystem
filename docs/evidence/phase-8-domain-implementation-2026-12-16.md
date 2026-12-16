@@ -32,6 +32,8 @@ The same batch also adds Customer-owned phone verification history and the Centr
 
 The batch adds the TD-22 §3.1 Cart aggregate and its owned CartLine, with active-cart editing, selected-branch changes, positive quantities, and a terminal order-conversion state. The coverage matrix now has 83 unresolved rows.
 
+It also adds invoice-line attribute snapshots under Branch `SalesInvoiceLine`. Inputs are keyed by exact invoice-line identity, prepared and validated before invoice completion mutates state, and then attached only during completion (TD-20 §5.4 and §10.2). The matrix now has 82 unresolved rows.
+
 ## Implemented Aggregate Roots
 
 The consolidated PR currently adds **26 Aggregate Roots** across Central and Branch, with **23 focused unit-test files**.
@@ -68,6 +70,7 @@ The consolidated PR currently adds **26 Aggregate Roots** across Central and Bra
 - `CustomerPhoneVerification`: Customer-owned OTP hash verification history with expiry, attempt count, and terminal states; activating a Customer requires completing a verification for its current normalized phone (TD-22 §2.2).
 - `CustomerDuplicateResolution`: Central aggregate for proposing, approving/rejecting, and completing a duplicate-to-canonical customer link without deletion (TD-22 §2.3).
 - `Cart` and `CartLine`: Central customer's editable pre-checkout cart, locked after conversion to an order (TD-22 §3.1).
+- `SalesInvoiceLineAttributeSnapshot`: immutable sale-time attribute values attached to an exact invoice line only during invoice completion (TD-20 §5.4 and §10.2).
 - `EmployeeBranchAssignment`: employee's effective-dated branch assignment; supports multiple branches as TD-15 requires.
 - `SupplierContact`: supplier contact; owned by Supplier.
 - `PurchaseOrderLine`: product/unit/quantity/price snapshot; owned by PurchaseOrder.

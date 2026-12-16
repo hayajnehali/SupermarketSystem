@@ -6,14 +6,14 @@ namespace Central.Domain.Inventory;
 public enum StocktakeAssignmentStatus : byte { Active = 1, Completed = 2, Revoked = 3 }
 /// <summary>أسباب فرق الكمية التي تعتمدها معالجة الجرد.</summary>
 public enum StocktakeVarianceReasonCode : byte { Damage = 1, Expiry = 2, TheftOrLoss = 3, ReceivingError = 4, SaleError = 5, TransferError = 6, Other = 7 }
-/// <summary>حالات مراجعة حالة فرق الجرد.</summary>
+/// <summary>حالات مراجعة فرق الجرد.</summary>
 public enum StocktakeVarianceCaseStatus : byte { Open = 1, UnderInvestigation = 2, AwaitingDecision = 3, Resolved = 4 }
 /// <summary>أنواع القرار المركزي لمعالجة فرق الجرد.</summary>
 public enum StocktakeVarianceDecisionType : byte { ApproveAdjustment = 1, RejectAdjustment = 2 }
-/// <summary>حالة الدفعة كما حُفظت وقت تجميد الجرد.</summary>
+/// <summary>حالة الدفعة كما حفظت وقت تجميد الجرد.</summary>
 public enum StocktakeBatchStatusSnapshot : byte { Active = 1, Quarantined = 2, Expired = 3, Depleted = 4, Closed = 5 }
 
-/// <summary>لقطة غير قابلة للتعديل لرصيد دفعة وموقع عند تجميد نطاق الجرد.</summary>
+/// <summary>لقطة ثابتة لرصيد دفعة وموقع عند تجميد نطاق الجرد.</summary>
 public sealed class StocktakeScopeLineBatchSnapshot : EntityBase
 {
     private byte[] _sourceBalanceVersion = [];
@@ -76,7 +76,7 @@ public sealed class StocktakeAssignment : EntityBase
     internal static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
-/// <summary>سجل العد الأول الأعمى، بوحدة الإدخال ولقطة التحويل والكمية بوحدة المخزون الأساسية.</summary>
+/// <summary>سطر عد لجلسة جرد مع دعم العد الأول وإعادة العد.</summary>
 public sealed class StocktakeLine : EntityBase
 {
     private StocktakeLine() { }
@@ -128,7 +128,7 @@ public sealed class StocktakeLine : EntityBase
     private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
 }
 
-/// <summary>محاولة إعادة عد تحفظ تاريخ المحاولة ولقطة تحويل الوحدة كما أدخلها الموظف.</summary>
+/// <summary>إعادة عد موثقة لسطر جرد قبل اعتماد القرار.</summary>
 public sealed class StocktakeRecount : EntityBase
 {
     private StocktakeRecount() { }
@@ -161,7 +161,7 @@ public sealed class StocktakeRecount : EntityBase
     }
 }
 
-/// <summary>حالة فرق واحدة لسطر الجرد، تحفظ سبب الفرق وقرارات المعالجة المتتابعة.</summary>
+/// <summary>حالة فرق مخزون تخضع للمراجعة والتحقيق والقرار المركزي.</summary>
 public sealed class StocktakeVarianceCase : EntityBase
 {
     private readonly List<StocktakeVarianceDecision> _decisions = [];
@@ -221,7 +221,7 @@ public sealed class StocktakeVarianceCase : EntityBase
     }
 }
 
-/// <summary>قرار مركزي غير قابل للاستبدال لسماح تسوية فرق الجرد أو رفضها.</summary>
+/// <summary>قرار مركزي موثق لمعالجة فرق مخزون محدد.</summary>
 public sealed class StocktakeVarianceDecision : EntityBase
 {
     private StocktakeVarianceDecision() { }

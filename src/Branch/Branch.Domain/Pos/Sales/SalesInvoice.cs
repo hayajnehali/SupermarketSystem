@@ -328,6 +328,32 @@ public sealed class SalesInvoice : AggregateRoot
     }
 
     /// <summary>
+    /// يكمل البيع مع لقطات صفات الكتالوج التي حُلّت عند الإكمال؛ يجب إدخال مفتاح لكل بند ولو كانت قائمة صفاته فارغة.
+    /// </summary>
+    public void CompleteWithAttributeSnapshots(string invoiceNumber, int sequenceYear, long sequenceNumber,
+        DateTime completedAtUtc,
+        IReadOnlyDictionary<Guid, IReadOnlyCollection<SalesInvoiceLineAttributeSnapshotInput>> snapshotsByInvoiceLine)
+    {
+        EnsureDraft();
+        ArgumentNullException.ThrowIfNull(snapshotsByInvoiceLine);
+        if (snapshotsByInvoiceLine.Count != _lines.Count || _lines.Any(line => !snapshotsByInvoiceLine.ContainsKey(line.Id)))
+            throw new ArgumentException("Completion snapshots must include every exact invoice line identity.", nameof(snapshotsByInvoiceLine));
+
+        var prepared = new Dictionary<SalesInvoiceLine, List<SalesInvoiceLineAttributeSnapshot>>();
+        foreach (var line in _lines)
+        {
+            var inputs = snapshotsByInvoiceLine[line.Id] ?? throw new ArgumentException("Attribute snapshot list cannot be null.", nameof(snapshotsByInvoiceLine));
+            var snapshots = inputs.Select(SalesInvoiceLineAttributeSnapshot.Create).ToList();
+            if (snapshots.Select(x => x.AttributeCode).Distinct(StringComparer.Ordinal).Count() != snapshots.Count)
+                throw new InvalidOperationException("An invoice line can snapshot a product attribute only once.");
+            prepared.Add(line, snapshots);
+        }
+
+        Complete(invoiceNumber, sequenceYear, sequenceNumber, completedAtUtc);
+        foreach (var item in prepared) item.Key.AttachCompletionAttributeSnapshots(item.Value);
+    }
+
+    /// <summary>
     /// يسجل إلغاء فاتورة مسودة فقط؛ الفاتورة المكتملة تتطلب مسار الإلغاء المعتمد والتعويضات المالية والمخزنية خارج هذا السلوك.
     /// </summary>
     public void CancelDraft(Guid cancelledByEmployeeId, DateTime cancelledAtUtc, string reason)
