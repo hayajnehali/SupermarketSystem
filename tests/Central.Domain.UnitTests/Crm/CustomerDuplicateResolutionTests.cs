@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Crm;
 
-/// <summary>اختبارات دورة اعتماد ربط ملف العميل المكرر دون حذف السجلات التاريخية.</summary>
+/// <summary>
+/// اختبارات دورة اعتماد ربط ملف العميل المكرر دون حذف السجلات التاريخية.
+/// </summary>
 public sealed class CustomerDuplicateResolutionTests
 {
     [Fact]

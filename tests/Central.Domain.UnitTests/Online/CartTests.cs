@@ -3,7 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Online;
 
-/// <summary>اختبارات دورة عربة التسوق وتعديلها قبل تحويلها إلى طلب.</summary>
+/// <summary>
+/// اختبارات دورة عربة التسوق وتعديلها قبل تحويلها إلى طلب.
+/// </summary>
 public sealed class CartTests
 {
     [Fact]

@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Crm;
 
-/// <summary>مراحل قرار ربط ملف العميل المكرر بالملف المرجعي.</summary>
+/// <summary>
+/// مراحل قرار ربط ملف العميل المكرر بالملف المرجعي.
+/// </summary>
 public enum CustomerDuplicateResolutionStatus : byte { Proposed = 1, Approved = 2, Rejected = 3, Completed = 4 }
 
-/// <summary>جذر إجراء مركزي لربط ملف عميل مكرر بملف مرجعي دون حذف السجل التاريخي.</summary>
+/// <summary>
+/// جذر إجراء مركزي لربط ملف عميل مكرر بملف مرجعي دون حذف السجل التاريخي.
+/// </summary>
 public sealed class CustomerDuplicateResolution : AggregateRoot
 {
     private CustomerDuplicateResolution() { }

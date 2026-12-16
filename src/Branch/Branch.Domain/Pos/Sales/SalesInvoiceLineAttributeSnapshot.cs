@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Pos.Sales;
 
-/// <summary>نوع القيمة المنسوخة لصفة المنتج في بند الفاتورة وقت إكمال البيع.</summary>
+/// <summary>
+/// نوع القيمة المنسوخة لصفة المنتج في بند الفاتورة وقت إكمال البيع.
+/// </summary>
 public enum SalesInvoiceAttributeValueType : byte { Text = 1, Number = 2, Boolean = 3, Date = 4 }
 
-/// <summary>لقطة تاريخية غير مرتبطة بتعريف الصفة الحالي في الكتالوج.</summary>
+/// <summary>
+/// لقطة تاريخية غير مرتبطة بتعريف الصفة الحالي في الكتالوج.
+/// </summary>
 public sealed class SalesInvoiceLineAttributeSnapshot : EntityBase
 {
     private SalesInvoiceLineAttributeSnapshot() { }
@@ -51,7 +55,9 @@ public sealed class SalesInvoiceLineAttributeSnapshot : EntityBase
     }
 }
 
-/// <summary>مدخل لقطة الصفة الذي يقدمه Application من إسقاط الكتالوج عند إكمال الفاتورة.</summary>
+/// <summary>
+/// مدخل لقطة الصفة الذي يقدمه Application من إسقاط الكتالوج عند إكمال الفاتورة.
+/// </summary>
 public sealed record SalesInvoiceLineAttributeSnapshotInput(string AttributeCode, string AttributeNameAr,
     string AttributeNameEn, SalesInvoiceAttributeValueType ValueType, string? TextValueAr, string? TextValueEn,
     decimal? NumberValue, bool? BooleanValue, DateOnly? DateValue, int DisplayOrder);

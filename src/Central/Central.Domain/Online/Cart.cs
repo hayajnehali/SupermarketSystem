@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Online;
 
-/// <summary>حالة عربة التسوق قبل التحويل إلى طلب أو التخلي عنها.</summary>
+/// <summary>
+/// حالة عربة التسوق قبل التحويل إلى طلب أو التخلي عنها.
+/// </summary>
 public enum CartStatus : byte { Active = 1, ConvertedToOrder = 2, Abandoned = 3 }
 
-/// <summary>سطر عربة تسوق قابل للتعديل قبل تأكيد الطلب.</summary>
+/// <summary>
+/// سطر عربة تسوق قابل للتعديل قبل تأكيد الطلب.
+/// </summary>
 public sealed class CartLine : EntityBase
 {
     private CartLine() { }
@@ -27,7 +31,9 @@ public sealed class CartLine : EntityBase
     }
 }
 
-/// <summary>جذر عربة العميل المركزية؛ يسمح بتعديل العناصر والفرع قبل التحويل إلى طلب.</summary>
+/// <summary>
+/// جذر عربة العميل المركزية؛ يسمح بتعديل العناصر والفرع قبل التحويل إلى طلب.
+/// </summary>
 public sealed class Cart : AggregateRoot
 {
     private readonly List<CartLine> _lines = [];

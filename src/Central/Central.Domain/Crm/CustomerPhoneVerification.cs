@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Crm;
 
-/// <summary>الحالات الممكنة لسجل التحقق من هاتف العميل.</summary>
+/// <summary>
+/// الحالات الممكنة لسجل التحقق من هاتف العميل.
+/// </summary>
 public enum CustomerPhoneVerificationStatus : byte { Pending = 1, Verified = 2, Expired = 3, Failed = 4, Locked = 5 }
 
-/// <summary>سجل تحقق هاتف العميل؛ يحفظ بصمة OTP فقط دون الرمز الصريح.</summary>
+/// <summary>
+/// سجل تحقق هاتف العميل؛ يحفظ بصمة OTP فقط دون الرمز الصريح.
+/// </summary>
 public sealed class CustomerPhoneVerification : EntityBase
 {
     private byte[] _otpHash = [];
