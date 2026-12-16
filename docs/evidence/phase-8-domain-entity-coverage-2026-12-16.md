@@ -35,7 +35,7 @@ Several TD-13 business areas still need required Domain behavior or deeper seman
 
 ## 4. Complete TD-13 table crosswalk
 
-This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 93 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
+This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 83 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
 
 | Table | Placement | Classification | Existing Domain type | Disposition |
 |---|---|---|---|---|
@@ -109,14 +109,14 @@ This matrix includes every TD-13 inventory row. Rows mapped to existing Domain t
 | `inventory.StockReservationAllocations` | B | Child Entity / Owned record (provisional) | `StockReservationAllocation` | Present: StockReservationAllocation |
 | `inventory.Stocktakes` | C | Domain Entity / Aggregate Root | `Central.Domain.Inventory.Stocktake` | Central workflow requires complete Branch freeze acknowledgement before counting (TD-18; PR #336) |
 | `inventory.StocktakeScopeLines` | C | Child Entity / Owned record | `StocktakeScopeLine` | Immutable expected-quantity scope snapshot owned by Stocktake (TD-18; PR #336) |
-| `inventory.StocktakeScopeLineBatchSnapshots` | C | Value Object / Snapshot representation (provisional) | — | Per-batch scope snapshot is not represented by current Product/location scope line; Pending implementation after TD-18 field mapping |
+| `inventory.StocktakeScopeLineBatchSnapshots` | C | Child Entity / Immutable snapshot | `StocktakeScopeLineBatchSnapshot` under `StocktakeScopeLine` | Captures each batch/location bucket, unit cost, status, expiry and source rowversion; exact on-hand sum must match the Branch freeze quantity (TD-18 §7.6; TD-32M §3.2) |
 | `inventory.StocktakeFreezeAcknowledgements` | C record of B acknowledgement | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StocktakeLocks` | B | Domain Entity / Aggregate candidate | `StocktakeLock` | Present: StocktakeLock |
-| `inventory.StocktakeAssignments` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeRecounts` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeVarianceCases` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeVarianceDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `inventory.StocktakeAssignments` | C | Child Entity / Owned record | `StocktakeAssignment` | Stocktake-owned employee assignment with active/completed/revoked lifecycle (TD-18 §7.3; TD-32L §4.6) |
+| `inventory.StocktakeLines` | C | Child Entity / Owned record | `StocktakeLine` | First blind count per scope line; preserves entered quantity, base-unit conversion snapshot, counter and idempotency identity (TD-18 §7.3; TD-32M §3.1) |
+| `inventory.StocktakeRecounts` | C | Child Entity / Owned record | `StocktakeRecount` | Subsequent blind attempts under the Stocktake; sequence starts at 2 and later attempts require a reason (TD-18 §7.4; TD-32M §3.1) |
+| `inventory.StocktakeVarianceCases` | C | Child Entity / Owned record | `StocktakeVarianceCase` | One Stocktake-owned case per scope line; stores final-vs-system difference and investigation status (TD-18 §7.4; TD-32L §4.7) |
+| `inventory.StocktakeVarianceDecisions` | C | Child Entity / Owned record | `StocktakeVarianceDecision` | Append-only ordered decisions owned by the variance case; approved quantity cannot exceed absolute variance (TD-18 §7.4; TD-32L §4.7) |
 | `inventory.StocktakeVarianceDecisionAllocations` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StocktakeSessionEvents` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StockTransfers` | C | Domain Entity / Aggregate Root | `Central.Domain.Inventory.StockTransfer` | Central controls approval, dispatch authorization and destination receipt installments (TD-18; PR #336) |
@@ -185,8 +185,8 @@ This matrix includes every TD-13 inventory row. Rows mapped to existing Domain t
 | `payments.RefundMethodExceptionDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `payments.PaymentReconciliations` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `payments.PaymentReconciliationLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `online.Carts` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `online.CartLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `online.Carts` | C | Domain Entity / Aggregate Root | `Central.Domain.Online.Cart` | Customer-owned active cart allows selected-branch/item edits until conversion to an order (TD-22 §3.1; TD-32I §17) |
+| `online.CartLines` | C | Child Entity / Owned record | `CartLine` | Cart-owned product/unit quantity; must be positive and changes are locked after order conversion (TD-22 §3.1; TD-32I §17) |
 | `online.Orders` | C authoritative; assigned B operational projection | Domain Entity / Aggregate Root | `Central.Domain.Online.OnlineOrder` | Central owns order lifecycle; payment remains a separate workflow (TD-22; PR #336) |
 | `online.OrderLines` | C authoritative; assigned B projection | Child Entity / Owned record | `OnlineOrderLine` | Order owns immutable product/unit/price snapshots (TD-22; PR #336) |
 | `online.OrderStatusHistory` | C | Child Entity / Owned record | `OrderStatusHistory` | Append-only status transitions owned by OnlineOrder (TD-22; PR #336) |
@@ -222,8 +222,8 @@ This matrix includes every TD-13 inventory row. Rows mapped to existing Domain t
 | `fulfillment.DeliveryDisputes` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.DeliveryDisputeDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `crm.Customers` | C authoritative; B restricted local projection | Domain Entity / Aggregate Root | `Central.Domain.Crm.Customer` | Central customer profile is separate from Identity; activation verifies the same normalized phone (TD-22; PR #336) |
-| `crm.CustomerPhoneVerifications` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.CustomerDuplicateResolutions` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `crm.CustomerPhoneVerifications` | C | Child Entity / Owned record | `CustomerPhoneVerification` under `Customer` | Stores only OTP hash, normalized target phone, expiry, attempts and verification lifecycle; Customer activates only through its matching verification (TD-22 §2.2; TD-32I §16) |
+| `crm.CustomerDuplicateResolutions` | C | Domain Entity / Aggregate Root | `CustomerDuplicateResolution` | Central proposal, approval/rejection and completion preserve both customer identities and historical records (TD-22 §2.3; TD-32I §16) |
 | `crm.LoyaltyProgramRules` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `crm.LoyaltyAccounts` | C authoritative; B restricted balance/eligibility projection | Domain Entity / Aggregate Root | `Central.Domain.Crm.LoyaltyAccount` | Central account balance is derived from signed point transactions and lot allocations (TD-22; PR #336) |
 | `crm.LoyaltyPointTransactions` | C authoritative; B local event/projection only as required for Offline sales | Child Entity / Owned record | `LoyaltyPointTransaction` | Append-only earn/redeem/expiry/reversal ledger owned by LoyaltyAccount (TD-22; PR #336) |

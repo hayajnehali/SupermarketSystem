@@ -26,6 +26,12 @@ No EF Core, DbContexts, Infrastructure mappings, production DDL, migrations, pac
 
 `Product` now owns Central-governed `ProductBranchAvailability` periods. The Domain rejects invalid UTC intervals and overlapping periods for the same branch (TD-16 §3.4; TD-32B §§11.1, 14). The Central Domain Release build succeeded after this change (0 warnings, 0 errors). The focused test compiled, but local VSTest aborted because the testhost did not connect within 90 seconds. GitHub Actions on commit `b33dd6e` completed successfully: solution build and all test projects, SQL Server 2025 physical-schema tests, Architecture tests, and the NuGet direct/transitive license audit passed.
 
+This continuation also fills six existing stocktake crosswalk rows under the approved Central `Stocktake` root: batch/location freeze snapshots, assignments, first counts, recounts, variance cases and append-only variance decisions. It records source balance versions, exact frozen on-hand reconciliation, conversion snapshots, counter-assignment validation, sequence/reason rules, and adjustment quantity limits from TD-18/TD-32L/TD-32M. The focused project build succeeds; full CI is pending for this later stocktake change.
+
+The same batch also adds Customer-owned phone verification history and the Central `CustomerDuplicateResolution` aggregate, following TD-22 §2.2–2.3. Verification stores a copied OTP hash only; duplicate records retain both customer identities and require approval before completion.
+
+The batch adds the TD-22 §3.1 Cart aggregate and its owned CartLine, with active-cart editing, selected-branch changes, positive quantities, and a terminal order-conversion state. The coverage matrix now has 83 unresolved rows.
+
 ## Implemented Aggregate Roots
 
 The consolidated PR currently adds **26 Aggregate Roots** across Central and Branch, with **23 focused unit-test files**.
@@ -57,6 +63,11 @@ The consolidated PR currently adds **26 Aggregate Roots** across Central and Bra
 ## Owned types added
 
 - `ProductBranchAvailability`: Product-owned, Central-governed branch availability period; overlapping periods for the same product/branch are rejected. The status codes match the approved `ProductBranchAvailabilityStatus` family (TD-16 §3.4; TD-32B §11.1).
+- `StocktakeAssignment`, `StocktakeLine`, `StocktakeRecount`, `StocktakeVarianceCase`, and `StocktakeVarianceDecision`: Central Stocktake-owned records for assigned blind counts, conversion snapshots, recount sequence and reason, variance investigation, and append-only adjustment decisions (TD-18 §§7.3–7.4; TD-32L; TD-32M).
+- `StocktakeScopeLineBatchSnapshot`: immutable freeze snapshot of the batch/location balance buckets, cost, status, expiry and eight-byte source balance version; aggregate freeze confirmation checks its on-hand total against the Branch quantity (TD-18 §7.6; TD-32M §3.2).
+- `CustomerPhoneVerification`: Customer-owned OTP hash verification history with expiry, attempt count, and terminal states; activating a Customer requires completing a verification for its current normalized phone (TD-22 §2.2).
+- `CustomerDuplicateResolution`: Central aggregate for proposing, approving/rejecting, and completing a duplicate-to-canonical customer link without deletion (TD-22 §2.3).
+- `Cart` and `CartLine`: Central customer's editable pre-checkout cart, locked after conversion to an order (TD-22 §3.1).
 - `EmployeeBranchAssignment`: employee's effective-dated branch assignment; supports multiple branches as TD-15 requires.
 - `SupplierContact`: supplier contact; owned by Supplier.
 - `PurchaseOrderLine`: product/unit/quantity/price snapshot; owned by PurchaseOrder.
