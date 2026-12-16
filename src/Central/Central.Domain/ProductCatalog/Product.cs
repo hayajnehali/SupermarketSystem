@@ -14,6 +14,7 @@ public sealed class Product : AggregateRoot
     private readonly List<CompositeProductComponent> _components = [];
     private readonly List<ProductAttribute> _attributes = [];
     private readonly List<ProductMedia> _media = [];
+    private readonly List<ProductBranchAvailability> _branchAvailability = [];
 
     private Product() { }
 
@@ -31,6 +32,7 @@ public sealed class Product : AggregateRoot
     public IReadOnlyCollection<CompositeProductComponent> GetComponents() => _components.AsReadOnly();
     public IReadOnlyCollection<ProductAttribute> GetAttributes() => _attributes.AsReadOnly();
     public IReadOnlyCollection<ProductMedia> GetMedia() => _media.AsReadOnly();
+    public IReadOnlyCollection<ProductBranchAvailability> GetBranchAvailability() => _branchAvailability.AsReadOnly();
 
     public static Product Create(
         string sku,
@@ -196,6 +198,19 @@ public sealed class Product : AggregateRoot
         if (isPrimary)
             foreach (var item in _media.Where(x => x.IsActive && x.IsPrimary)) item.ClearPrimary();
         _media.Add(media);
+    }
+
+    /// <summary>
+    /// يضيف فترة إتاحة مركزية للمنتج والفرع، ويرفض أي تداخل زمني مع فتراته السابقة.
+    /// </summary>
+    public void ScheduleBranchAvailability(Guid branchId, ProductBranchAvailabilityStatus status,
+        DateTime effectiveFromUtc, DateTime? effectiveToUtc, DateTime updatedAtUtc, Guid updatedByUserId)
+    {
+        var availability = ProductBranchAvailability.Create(branchId, status, effectiveFromUtc, effectiveToUtc,
+            updatedAtUtc, updatedByUserId);
+        if (_branchAvailability.Any(existing => existing.BranchId == branchId && existing.Overlaps(availability)))
+            throw new InvalidOperationException("Availability periods for the same product and branch cannot overlap.");
+        _branchAvailability.Add(availability);
     }
 
     public void DeactivateMedia(Guid mediaId, DateTime deactivatedAtUtc)

@@ -24,6 +24,8 @@ Limitations recorded for this continuation: strict `supplier-product-terms/v1` p
 
 No EF Core, DbContexts, Infrastructure mappings, production DDL, migrations, packages, or new application architecture patterns were added. Phase 7 remains owner-skipped and technically incomplete; phases 9 and 10 remain blocked.
 
+`Product` now owns Central-governed `ProductBranchAvailability` periods. The Domain rejects invalid UTC intervals and overlapping periods for the same branch (TD-16 §3.4; TD-32B §§11.1, 14). The Central Domain Release build succeeded after this change (0 warnings, 0 errors). The focused `ProductTests.BranchAvailability` test compiled, but local VSTest aborted because the testhost did not connect within 90 seconds; execution of this added test is pending CI.
+
 ## Implemented Aggregate Roots
 
 The consolidated PR currently adds **26 Aggregate Roots** across Central and Branch, with **23 focused unit-test files**.
@@ -54,6 +56,7 @@ The consolidated PR currently adds **26 Aggregate Roots** across Central and Bra
 
 ## Owned types added
 
+- `ProductBranchAvailability`: Product-owned, Central-governed branch availability period; overlapping periods for the same product/branch are rejected. The status codes match the approved `ProductBranchAvailabilityStatus` family (TD-16 §3.4; TD-32B §11.1).
 - `EmployeeBranchAssignment`: employee's effective-dated branch assignment; supports multiple branches as TD-15 requires.
 - `SupplierContact`: supplier contact; owned by Supplier.
 - `PurchaseOrderLine`: product/unit/quantity/price snapshot; owned by PurchaseOrder.

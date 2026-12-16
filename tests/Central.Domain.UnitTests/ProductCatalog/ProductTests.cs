@@ -9,6 +9,26 @@ namespace Central.Domain.UnitTests.ProductCatalog;
 /// </summary>
 public sealed class ProductTests
 {
+    [Fact]
+    public void BranchAvailability_IsOwnedByProductAndRejectsOverlappingPeriods()
+    {
+        var product = Product.Create("SKU-001", new LocalizedString("منتج", "Product"), Guid.NewGuid());
+        var branchId = Guid.NewGuid();
+        var actorId = Guid.NewGuid();
+        var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        product.ScheduleBranchAvailability(branchId, ProductBranchAvailabilityStatus.Permitted,
+            start, start.AddDays(10), start, actorId);
+        product.ScheduleBranchAvailability(branchId, ProductBranchAvailabilityStatus.NotPermitted,
+            start.AddDays(10), null, start.AddDays(10), actorId);
+
+        Assert.Equal(2, product.GetBranchAvailability().Count);
+        Assert.Throws<InvalidOperationException>(() => product.ScheduleBranchAvailability(branchId,
+            ProductBranchAvailabilityStatus.Permitted, start.AddDays(9), start.AddDays(11), start.AddDays(9), actorId));
+        Assert.Throws<ArgumentOutOfRangeException>(() => product.ScheduleBranchAvailability(Guid.NewGuid(),
+            ProductBranchAvailabilityStatus.Permitted, start, start, start, actorId));
+    }
+
     private static LocalizedString L(string ar = "منتج", string en = "Product") => new(ar, en);
 
     [Fact]

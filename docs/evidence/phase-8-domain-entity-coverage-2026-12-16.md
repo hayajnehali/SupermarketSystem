@@ -35,7 +35,7 @@ Several TD-13 business areas still need required Domain behavior or deeper seman
 
 ## 4. Complete TD-13 table crosswalk
 
-This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 94 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
+This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 93 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
 
 | Table | Placement | Classification | Existing Domain type | Disposition |
 |---|---|---|---|---|
@@ -58,7 +58,7 @@ This matrix includes every TD-13 inventory row. Rows mapped to existing Domain t
 | `org.RuntimePolicies` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.RuntimePolicy` | Implemented as immutable versioned JSON policy (TD-15 §7; Phase 8 PR #336) |
 | `org.BranchRuntimePolicies` | B projection of C | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `catalog.ProductCategories` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.ProductCategory` | Central owns category hierarchy and lifecycle; Branch copy is projection (TD-16 §2, §3.1) |
-| `catalog.ProductBranchAvailability` | C authoritative; B read-only projection | Domain Entity / Aggregate candidate | — | Centrally governed effective periods; aggregate ownership/lifecycle remains open (TD-16 §2, §3.4; Pending implementation) |
+| `catalog.ProductBranchAvailability` | C authoritative; B read-only projection | Child Entity / Owned record | `ProductBranchAvailability` under `Product` | Central records non-overlapping, exclusive-end effective periods for each product/branch; Branch consumes the approved projection (TD-16 §3.4; TD-32B §§11.1, 14) |
 | `catalog.Brands` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.Brand` | Central-owned master; Branch copy is projection (TD-16 §2, §3.2) |
 | `catalog.Countries` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.Country` | Central-owned reference; Branch copy is projection (TD-16 §2, §3.2) |
 | `catalog.ProductRequests` | B request origin; C approval authority | Domain Entity / Aggregate Root | `Branch.Domain.ProductCatalog.ProductRequest`; `Central.Domain.ProductCatalog.ProductRequest` | Separate Branch-origin request and Central review copy preserve authority boundary (TD-16 §2, §3.11; Phase 8 PR #336) |
