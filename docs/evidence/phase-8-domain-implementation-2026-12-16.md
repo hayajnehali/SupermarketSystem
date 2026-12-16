@@ -2,9 +2,27 @@
 
 **Date:** 2026-12-16  
 **Repository:** `hayajnehali/SupermarketSystem`  
-**Branch:** `phase-8-domain-implementation-batch-2026-12-16`  
+**Branch:** `codex/phase-8-domain-coverage-completion`
 **Pull request:** [#336](https://github.com/hayajnehali/SupermarketSystem/pull/336)  
-**Status:** Implementation batch submitted for CI/review; Phase 8 remains open.
+**Status:** PR #336 is merged. This continuation is ready for PR on the named branch; Phase 8 remains open pending remaining domain gaps and reconciliation.
+
+## Current continuation — 2026-12-16
+
+This continuation adds three Aggregate Roots and two focused test files, extending the implemented root inventory from 26 to 29 and the focused test-file inventory from 23 to 25:
+
+- Branch `BranchAccessSnapshot`: verifies exact snapshot bytes by SHA-256, bounds Offline validity, owns employee/permission/device snapshot records, and defaults missing permissions to denial.
+- Branch `BranchEmployeeSession`: enforces snapshot membership, idle expiry and an absolute deadline; rebinding a snapshot preserves both deadlines.
+- Central `ProductAttributeDefinition`: owns reusable attribute definition lifecycle. `Product` owns typed attribute values, media metadata, barcodes, unit conversions, and composite components.
+- Central `Employee` owns effective-dated permission grant/revoke history. `Supplier` owns product terms/prices/identifiers and versioned return terms, following the owner's aggregate-boundary clarifications in TD-52 §22.
+- Branch `InventoryBalance` remains an operational Aggregate Root for balance consistency; `InventoryMovements` remains the historical source of truth, following TD-52 §22.
+
+New Domain types and enums are documented in Arabic XML comments. New Product child records are exposed through read-only aggregate methods so the current pre-Phase-9 EF model does not discover unmapped navigation properties by convention; no EF configuration or attribute was added.
+
+Final verification on the current working tree passed: Physical Schema SQL Server 2025 111/111, Central SQL integration 2/2, Central Domain 123/123, Branch Domain 200/200, and Architecture 43/43. The tests used the local Docker SQL Server documented in [Phase 6 SQL Server evidence](phase-6-sqlserver-2025-evidence.md): container `sqlserver2025-f47`, SQL Server 2025 image, port `14333`. The harness creates a uniquely named database per test and drops it afterward. The connection password is read from the container at runtime and is not stored in project documentation or printed. The full solution Release build also succeeded with analyzer warnings and no errors.
+
+Limitations recorded for this continuation: strict `supplier-product-terms/v1` payload property validation, non-GTIN symbology-specific parsing, uploaded media signature/storage validation, product-graph cycle detection, and cross-aggregate uniqueness/transactional checks remain at the owning Application or persistence boundary as specified by the designs. Other rows in the coverage matrix still require implementation or a source-backed non-Domain disposition; this continuation does not close Phase 8.
+
+No EF Core, DbContexts, Infrastructure mappings, production DDL, migrations, packages, or new application architecture patterns were added. Phase 7 remains owner-skipped and technically incomplete; phases 9 and 10 remain blocked.
 
 ## Implemented Aggregate Roots
 
@@ -102,7 +120,7 @@ The following domain areas still require source-backed classification, justified
 - Phases 9 and 10 remain blocked until their separate schema approval gate is satisfied or the owner issues a separate explicit waiver after risk review.
 
 
-## Implementation expansion — same PR #336
+## Historical implementation expansion — PR #336
 
 The implementation now contains **26 Aggregate Roots** (not only the initial 10 listed above), and **23 focused unit-test files**:
 

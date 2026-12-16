@@ -1,28 +1,28 @@
 # Phase 8 — Domain Entity Coverage Report
 
 **Repository:** `hayajnehali/SupermarketSystem`  
-**Branch:** `phase-7-final-physical-closure-2026-12-15`  
+**Branch:** `codex/phase-8-domain-coverage-completion`
 **Date:** 2026-12-16  
-**Status:** **Assessment completed; implementation/closure blocked by unmapped domain candidates and unresolved Phase 7 physical evidence.**  
-**Authority:** TD-13, TD-14, TD-27, TD-28/solution blueprint, module design documents TD-15–TD-23, AGENTS.md, and owner-directed Phase 7 bypass recorded in ROADMAP-TO-API.md and TD-52 §20.
+**Status:** **Semantic reconciliation and this implementation continuation are in progress; Phase 8 remains open.**
+**Authority:** TD-13, TD-14, TD-27, TD-28/solution blueprint, module design documents TD-15–TD-23, AGENTS.md, owner-directed Phase 7 bypass in TD-52 §20, and owner aggregate clarifications in TD-52 §22.
 
 ## 1. Executive result
 
-The TD-13 inventory contains **228 logical table entries**. TD-52 §18 defines **226 active physical tables**; two inventory entries are excluded/deferred in the first-release physical count and are retained below as explicit exclusions. The source tree currently contains **49 Central/Branch Domain source files including project files and enums**. A name-based crosswalk finds **33 active table-name matches** to existing concrete Domain types. This is a navigation aid, not proof that the matching type implements the table's complete invariants or that every matching type is an aggregate root.
+The TD-13 inventory contains **228 logical table entries**. TD-52 §18 defines **226 active physical tables**; two inventory entries are excluded/deferred in the first-release physical count and are retained below as explicit exclusions. PR #336 is merged into `master` and added 26 Aggregate Roots and 23 focused unit-test files. This continuation adds three roots (`BranchAccessSnapshot`, `BranchEmployeeSession`, `ProductAttributeDefinition`) and two focused test files. Thus the current implementation inventory is 29 roots and 25 focused test files, before counting types already present outside PR #336. The baseline counts below were taken before that implementation and are historical only.
 
 - Active inventory rows: **226**
-- Active rows with an existing matching Domain type by name: **33**
-- Business aggregate candidates without a matching Domain type: **137**
-- Classification totals: Persistence / Technical / Audit: 14; Domain Entity / Aggregate candidate: 88; Child Entity / Owned record (provisional): 74; Association / Join: 2; Value Object / Snapshot representation (provisional): 8; Projection / Read Model: 40.
+- Active rows with an existing matching Domain type by name: **33 at baseline, before PR #336**
+- Business aggregate candidates without a matching Domain type: **137 at baseline, before PR #336**
+- Historical pre-PR #336 classification totals (not current counts): Persistence / Technical / Audit: 14; Domain Entity / Aggregate candidate: 88; Child Entity / Owned record (provisional): 74; Association / Join: 2; Value Object / Snapshot representation (provisional): 8; Projection / Read Model: 40.
 - No entity was generated from a table name alone. This avoids introducing anemic entities, false aggregate roots, duplicated Central/Branch authority, or unsupported properties while the owner has explicitly bypassed (not approved) Phase 7.
 
 ## 2. Existing Domain implementation observed
 
-**Central Domain** currently contains the Product Catalog types: Brand, Country, Product, ProductCategory, ProductUnit and related enums.
+**Central Domain** contains Product Catalog, Organization/Access, Procurement, Pricing, CRM, Online and Central inventory governance models. This continuation extends Product/Employee/Supplier aggregates and adds reusable product-attribute definitions and supplier contract records.
 
-**Branch Domain** currently contains Inventory/POS types: Warehouse, WarehouseLocation, InventoryBalance, InventoryBatch, InventoryMovement/Line, StockReservation/Allocation, StocktakeLock, StockTransferReceiptLine, InventoryQuarantine, InventoryDisposalRequest/Line, InventoryDisposal/Line, CashierShift, CashDrawerReconciliation, CashDrawerTransaction, SuspendedSale/Line, SalesInvoice/Line/Discount/DiscountLineAllocation, SalesReturn/Line, SalePaymentAllocation and PaymentTransaction, plus related enums.
+**Branch Domain** contains Organization/Access snapshot and local-session models, branch-originated ProductRequest and Procurement workflows, plus the established Inventory/POS/Fulfillment aggregates and records. Central-owned synchronized Branch facts remain separate projections and do not become second authorities.
 
-The source tree does not currently expose Domain types for several major business areas in TD-13, including Organization/Access, Product request/attributes/media, Procurement/Supplier lifecycle, Pricing/Promotions, Stocktake/Transfer governance, POS auxiliary workflows, Payments/Refunds, Online/CRM/Loyalty, Fulfillment, Operations/Expenses/Cash deposits, Maintenance, Alerts and business audit workflows. Some of these records are projections, child entities, association rows or technical records and must not become independent aggregates automatically.
+Several TD-13 business areas still need required Domain behavior or deeper semantic verification, including Central invoice matching/payment, coupons/redemptions, stocktake counts/variance decisions, online cancellation/payment/fulfillment workflows, CRM verification/duplicate resolution/loyalty governance, operations/maintenance/alerts, and semantic review of existing inventory/POS aggregates. Some rows in these areas are projections, owned children or technical records; they must not become independent aggregates automatically. The crosswalk is a worklist, not a closure certification.
 
 ## 3. DDD classification policy
 
@@ -35,7 +35,7 @@ The source tree does not currently expose Domain types for several major busines
 
 ## 4. Complete TD-13 table crosswalk
 
-This matrix includes every TD-13 inventory row and records a conservative first-pass classification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
+This matrix includes every TD-13 inventory row. Rows mapped to existing Domain types were reconciled where implementation evidence and module designs were available; 94 rows still carry an unmapped or pending disposition and require implementation, authoritative classification, or explicit physical-detail verification. "Provisional" classifications require confirmation against the relevant module's aggregate/lifecycle sections. A missing type is a candidate gap, not automatic authorization to invent its fields or invariants. A matching name is not a completeness certification.
 
 | Table | Placement | Classification | Existing Domain type | Disposition |
 |---|---|---|---|---|
@@ -43,73 +43,73 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `auth.UserRoles` | C | Persistence / Technical / Audit | — | No business Domain entity expected; technical/persistence model |
 | `auth.LoginAttempts` | C | Persistence / Technical / Audit | — | No business Domain entity expected; technical/persistence model |
 | `auth.CustomerSessions` | C | Persistence / Technical / Audit | — | No business Domain entity expected; technical/persistence model |
-| `org.Branches` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.Employees` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.EmployeeBranchAssignments` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.Roles` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.Permissions` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.RolePermissions` | C | Association / Join | — | Model through owning aggregate; independent type only if invariant/lifecycle requires it |
-| `org.EmployeePermissionGrants` | C | Association / Join | — | Model through owning aggregate; independent type only if invariant/lifecycle requires it |
-| `org.RegisteredDevices` | C authoritative; B approved snapshot via `org.BranchAccessSnapshotDevices` | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.EmployeeSessions` | C authoritative; B local state via `org.BranchEmployeeSessions` | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.BranchAccessSnapshots` | B | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `org.BranchAccessSnapshotEmployees` | B | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `org.BranchAccessSnapshotPermissions` | B | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `org.RuntimePolicies` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `org.Branches` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.Branch` | Implemented; Central owns branch lifecycle (TD-15 §3.1; Phase 8 PR #336) |
+| `org.Employees` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.Employee` | Implemented; employee profile is separate from Identity (TD-15 §3.2; Phase 8 PR #336) |
+| `org.EmployeeBranchAssignments` | C | Child Entity / Owned record | `EmployeeBranchAssignment` | Implemented through Employee; effective-dated multi-branch assignments (TD-15 §3.3; Phase 8 PR #336) |
+| `org.Roles` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.Role` | Implemented; role owns permission identity grants (TD-15 §3.4; Phase 8 PR #336) |
+| `org.Permissions` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.Permission` | Implemented as the central permission catalogue (TD-15 §3.5; Phase 8 PR #336) |
+| `org.RolePermissions` | C | Association / Join | `Role.PermissionIds` | Implemented as identity membership through Role; no independent lifecycle (TD-15 §3.6; Phase 8 PR #336) |
+| `org.EmployeePermissionGrants` | C | Child Entity / Owned record | `EmployeePermissionGrant` | Employee owns append-only grant/revoke decisions with reason, actor and effective period; final authorization composition remains Application policy (TD-15 §3.6; Domain implemented) |
+| `org.RegisteredDevices` | C authoritative; B approved snapshot via `org.BranchAccessSnapshotDevices` | Domain Entity / Aggregate Root | `Central.Domain.Organization.RegisteredDevice` | Implemented in Central; Branch holds a separate read-only snapshot child (TD-15 §4; Phase 8 PR #336) |
+| `org.EmployeeSessions` | C authoritative; B local state via `org.BranchEmployeeSessions` | Domain Entity / Aggregate Root | `Central.Domain.Organization.EmployeeSession` | Central session implemented; Branch session lifecycle implemented in this Phase 8 continuation (TD-15 §5; TD-32D §3) |
+| `org.BranchAccessSnapshots` | B | Domain Entity / Aggregate Root | `Branch.Domain.Organization.BranchAccessSnapshot` | Implemented as immutable versioned snapshot; activation/session transaction and version ordering remain Application/persistence gates (TD-32D §2; TD-41 §3) |
+| `org.BranchAccessSnapshotEmployees` | B | Child Entity / Owned record | `BranchAccessSnapshotEmployee` | Implemented under BranchAccessSnapshot; contains only approved profile fields (TD-15 §6; TD-32D §2.2) |
+| `org.BranchAccessSnapshotPermissions` | B | Child Entity / Owned record | `BranchAccessSnapshotPermission` | Implemented under BranchAccessSnapshot; missing permission denies by default (TD-41 §3.1; TD-32D §2.3) |
+| `org.RuntimePolicies` | C | Domain Entity / Aggregate Root | `Central.Domain.Organization.RuntimePolicy` | Implemented as immutable versioned JSON policy (TD-15 §7; Phase 8 PR #336) |
 | `org.BranchRuntimePolicies` | B projection of C | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductCategories` | C; B read-only projection | Projection / Read Model | `ProductCategory` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductBranchAvailability` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.Brands` | C; B read-only projection | Projection / Read Model | `Brand` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.Countries` | C; B read-only projection | Projection / Read Model | `Country` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductRequests` | B request origin; C approval authority | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `catalog.ProductRequestLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `catalog.ProductRequestDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `catalog.Products` | C; B read-only projection | Projection / Read Model | `Product` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductBarcodes` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductUnits` | C; B read-only projection | Projection / Read Model | `ProductUnit` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductUnitConversions` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.CompositeProductComponents` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductAttributeDefinitions` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductAttributes` | C; B read-only projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `catalog.ProductMedia` | C; B read-only projection or media reference | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `procurement.Suppliers` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierContacts` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierProductTerms` | C | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `procurement.SupplierReturnTerms` | C | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `procurement.SupplierProductPrices` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierProductIdentifiers` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseRequests` | C authoritative workflow; B request origin/projection | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseRequestLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseRequestDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseRequestDecisionLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseOrders` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseOrderLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseReceipts` | B execution record; C synchronized projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `procurement.PurchaseReceiptLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseReceiptDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.PurchaseReceiptDecisionLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierInvoices` | B registration; C approval authority | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierInvoiceLines` | B registration; C approval copy | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `catalog.ProductCategories` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.ProductCategory` | Central owns category hierarchy and lifecycle; Branch copy is projection (TD-16 §2, §3.1) |
+| `catalog.ProductBranchAvailability` | C authoritative; B read-only projection | Domain Entity / Aggregate candidate | — | Centrally governed effective periods; aggregate ownership/lifecycle remains open (TD-16 §2, §3.4; Pending implementation) |
+| `catalog.Brands` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.Brand` | Central-owned master; Branch copy is projection (TD-16 §2, §3.2) |
+| `catalog.Countries` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.Country` | Central-owned reference; Branch copy is projection (TD-16 §2, §3.2) |
+| `catalog.ProductRequests` | B request origin; C approval authority | Domain Entity / Aggregate Root | `Branch.Domain.ProductCatalog.ProductRequest`; `Central.Domain.ProductCatalog.ProductRequest` | Separate Branch-origin request and Central review copy preserve authority boundary (TD-16 §2, §3.11; Phase 8 PR #336) |
+| `catalog.ProductRequestLines` | Same as parent | Child Entity / Owned record | `ProductRequestLine` in each host | Owned by host-specific ProductRequest (TD-16 §3.11; Phase 8 PR #336) |
+| `catalog.ProductRequestDecisions` | C | Child Entity / Owned record | `ProductRequestDecision` | Append-only Central decisions owned by Central ProductRequest (TD-16 §3.11; Phase 8 PR #336) |
+| `catalog.Products` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `Central.Domain.ProductCatalog.Product` | Central-owned product; Branch copy is read-only projection (TD-16 §2, §3.3) |
+| `catalog.ProductBarcodes` | C authoritative; B read-only projection | Child Entity / Owned record | `ProductBarcode` | Product owns barcode identities, primary selection, deactivation, surrounding-space trim and applicable GTIN check digits; global uniqueness remains a persistence constraint (TD-16 §2, §3.5) |
+| `catalog.ProductUnits` | C authoritative; B read-only projection | Child Entity / Owned record | `Central.Domain.ProductCatalog.ProductUnit` | Implemented under Product; exactly one base unit is required for activation (TD-16 §2, §3.6) |
+| `catalog.ProductUnitConversions` | C authoritative; B read-only projection | Child Entity / Owned record | `ProductUnitConversion` | Product-owned directed conversion history; overlap checked in aggregate and remains subject to transactional persistence enforcement (TD-16 §2, §3.7) |
+| `catalog.CompositeProductComponents` | C authoritative; B read-only projection | Child Entity / Owned record | `CompositeProductComponent` | Product-owned composition history; direct self-reference checked in Domain, graph cycle check belongs at Application boundary (TD-16 §2, §3.8) |
+| `catalog.ProductAttributeDefinitions` | C authoritative; B read-only projection | Domain Entity / Aggregate Root | `ProductAttributeDefinition` | Central owns reusable definitions; product values reference definition identity (TD-16 §3.9; Domain implemented) |
+| `catalog.ProductAttributes` | C authoritative; B read-only projection | Child Entity / Owned record | `ProductAttribute` / `ProductAttributeValue` | Product owns immutable typed values; definition compatibility is checked at Product aggregate boundary (TD-16 §3.9) |
+| `catalog.ProductMedia` | C authoritative; B read-only projection or media reference | Child Entity / Owned record | `ProductMedia` | Product owns metadata and content hash; upload signature/storage validation remains Application responsibility (TD-16 §3.10) |
+| `procurement.Suppliers` | C | Domain Entity / Aggregate Root | `Central.Domain.Procurement.Supplier` | Central lifecycle and product-specific terms/prices/identifiers (TD-17 §3.1, §3.3; Phase 8 PR #336 and owner clarification TD-52 §22) |
+| `procurement.SupplierContacts` | C | Child Entity / Owned record | `SupplierContact` | Supplier-owned contacts; one active primary contact (TD-17 §3.2; Phase 8 PR #336) |
+| `procurement.SupplierProductTerms` | C | Child Entity / Owned record | `SupplierProductTerms` | Supplier owns effective-dated product conditions; strict schema details beyond the version-1 envelope remain Application validation (TD-17 §3.3; owner clarification TD-52 §22) |
+| `procurement.SupplierReturnTerms` | C | Child Entity / Owned record | `SupplierReturnTerms` | Supplier-owned immutable versions; missing terms do not block a return request (TD-17 §3.4) |
+| `procurement.SupplierProductPrices` | C | Child Entity / Owned record | `SupplierProductPrice` | Supplier-owned quoted price periods; actual inventory batch cost remains separate (TD-17 §3.3; owner clarification TD-52 §22) |
+| `procurement.SupplierProductIdentifiers` | C | Child Entity / Owned record | `SupplierProductIdentifier` | Supplier-owned submitted product codes/barcodes; stored text is not normalized (TD-17 §3.3; owner clarification TD-52 §22) |
+| `procurement.PurchaseRequests` | B request origin; C review/decision authority | Domain Entity / Aggregate Root | `Branch.Domain.Procurement.PurchaseRequest` | Branch originates need; Central decision is a received status in this Domain slice (TD-17 §4.1; Phase 8 PR #336) |
+| `procurement.PurchaseRequestLines` | Same as parent | Child Entity / Owned record | `PurchaseRequestLine` | Branch-owned request details (TD-17 §4.1; Phase 8 PR #336) |
+| `procurement.PurchaseRequestDecisions` | C | Child Entity / Owned record | — | Central decision history remains unimplemented; no separate Branch decision authority (TD-17 §4.2; Pending implementation) |
+| `procurement.PurchaseRequestDecisionLines` | C | Child Entity / Owned record | — | Central decision quantities/lines remain unimplemented (TD-17 §4.2; Pending implementation) |
+| `procurement.PurchaseOrders` | C | Domain Entity / Aggregate Root | `Central.Domain.Procurement.PurchaseOrder` | Central order lifecycle and owned order lines (TD-17 §5.1; Phase 8 PR #336) |
+| `procurement.PurchaseOrderLines` | C | Child Entity / Owned record | `PurchaseOrderLine` | Product/unit and price snapshots owned by PurchaseOrder (TD-17 §5.2; Phase 8 PR #336) |
+| `procurement.PurchaseReceipts` | B authoritative execution; C synchronized projection | Domain Entity / Aggregate Root in Branch | `Branch.Domain.Procurement.PurchaseReceipt` | Branch records physical receipt; Central projection does not create a second authority (TD-17 §6.1; Phase 8 PR #336) |
+| `procurement.PurchaseReceiptLines` | Same as parent | Child Entity / Owned record | `PurchaseReceiptLine` | Branch-owned receipt lines and physical acceptance details (TD-17 §6.2; Phase 8 PR #336) |
+| `procurement.PurchaseReceiptDecisions` | C | Child Entity / Owned record | — | Central receipt approval decisions remain unimplemented (TD-17 §6.3; Pending implementation) |
+| `procurement.PurchaseReceiptDecisionLines` | C | Child Entity / Owned record | — | Central receipt approval quantities remain unimplemented (TD-17 §6.3; Pending implementation) |
+| `procurement.SupplierInvoices` | B registration; C approval authority/copy | Domain Entity / Aggregate Root in Branch | `Branch.Domain.Procurement.SupplierInvoice` | Branch preserves submitted invoice reference and immutable lines; Central matching/approval copy remains unimplemented (TD-17 §7.1; Phase 8 PR #336) |
+| `procurement.SupplierInvoiceLines` | B registration; C approval copy | Child Entity / Owned record | `SupplierInvoiceLine` | Branch-owned submitted product/unit/quantity/price lines (TD-17 §7.1; Phase 8 PR #336) |
 | `procurement.SupplierInvoiceMatchLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `procurement.SupplierInvoiceDiscrepancies` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `procurement.SupplierInvoiceDueDates` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `procurement.SupplierPayments` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `procurement.PurchaseOrderRevisions` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `procurement.SupplierReturnLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `procurement.SupplierReturnEvents` | B execution facts; C synchronized history | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `procurement.SupplierReturnSettlements` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.Warehouses` | B; C synchronized reference/projection | Projection / Read Model | `Warehouse` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `inventory.WarehouseLocations` | B; C required synchronized reference projection | Projection / Read Model | `WarehouseLocation` | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `procurement.SupplierReturns` | C approval workflow; B execution record/projection | Domain Entity / Aggregate Root | `Central.Domain.Procurement.SupplierReturn` | Central approves and settles; Branch physical events are recorded as source evidence (TD-17 §8; PR #336) |
+| `procurement.SupplierReturnLines` | Same as parent | Child Entity / Owned record | `SupplierReturnLine` | Central return owns product, quantity and reason details (TD-17 §8) |
+| `procurement.SupplierReturnEvents` | B execution facts; C synchronized history | Child Entity / Owned record | `SupplierReturnEvent` | Append-only preparation, handover and supplier-response history owned by SupplierReturn (TD-17 §8) |
+| `procurement.SupplierReturnSettlements` | C | Child Entity / Owned record | `SupplierReturnSettlement` | Settlement evidence owned by SupplierReturn and allowed only after handover (TD-17 §8) |
+| `inventory.Warehouses` | B authoritative; C synchronized reference/projection | Domain Entity / Aggregate Root | `Branch.Domain.Inventory.Warehouses.Warehouse` | Branch owns warehouse lifecycle and child locations; Central copy is a projection (TD-18 §2) |
+| `inventory.WarehouseLocations` | B authoritative; C synchronized reference projection | Child Entity / Owned record | `WarehouseLocation` | Location hierarchy and lifecycle are managed through Warehouse (TD-18 §2) |
 | `inventory.InventoryBatches` | B authoritative; C projection | Domain Entity / Aggregate candidate | `InventoryBatch` | Present: InventoryBatch |
-| `inventory.InventoryBalances` | B authoritative; C read-only projection | Domain Entity / Aggregate candidate | `InventoryBalance` | Present: InventoryBalance |
+| `inventory.InventoryBalances` | B authoritative operational projection; C reporting projection | Domain Entity / Aggregate Root (operational projection) | `Branch.Domain.Inventory.Stock.InventoryBalance` | Owner confirms operational aggregate boundary; InventoryMovements remains historical source of truth (TD-18 §4.2; TD-52 §22) |
 | `inventory.InventoryMovements` | B authoritative; C immutable synchronized history | Domain Entity / Aggregate candidate | `InventoryMovement` | Present: InventoryMovement |
 | `inventory.InventoryMovementLines` | Same as parent | Child Entity / Owned record (provisional) | `InventoryMovementLine` | Present: InventoryMovementLine |
 | `inventory.StockReservations` | B authoritative for physical reservation; C coordination record/projection | Domain Entity / Aggregate candidate | `StockReservation` | Present: StockReservation |
 | `inventory.StockReservationAllocations` | B | Child Entity / Owned record (provisional) | `StockReservationAllocation` | Present: StockReservationAllocation |
-| `inventory.Stocktakes` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeScopeLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StocktakeScopeLineBatchSnapshots` | C | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
+| `inventory.Stocktakes` | C | Domain Entity / Aggregate Root | `Central.Domain.Inventory.Stocktake` | Central workflow requires complete Branch freeze acknowledgement before counting (TD-18; PR #336) |
+| `inventory.StocktakeScopeLines` | C | Child Entity / Owned record | `StocktakeScopeLine` | Immutable expected-quantity scope snapshot owned by Stocktake (TD-18; PR #336) |
+| `inventory.StocktakeScopeLineBatchSnapshots` | C | Value Object / Snapshot representation (provisional) | — | Per-batch scope snapshot is not represented by current Product/location scope line; Pending implementation after TD-18 field mapping |
 | `inventory.StocktakeFreezeAcknowledgements` | C record of B acknowledgement | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StocktakeLocks` | B | Domain Entity / Aggregate candidate | `StocktakeLock` | Present: StocktakeLock |
 | `inventory.StocktakeAssignments` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -119,11 +119,11 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `inventory.StocktakeVarianceDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StocktakeVarianceDecisionAllocations` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StocktakeSessionEvents` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StockTransfers` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StockTransferLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StockTransferReceiptLines` | B authoritative; C synchronized projection | Child Entity / Owned record (provisional) | `StockTransferReceiptLine` | Present: StockTransferReceiptLine |
+| `inventory.StockTransfers` | C | Domain Entity / Aggregate Root | `Central.Domain.Inventory.StockTransfer` | Central controls approval, dispatch authorization and destination receipt installments (TD-18; PR #336) |
+| `inventory.StockTransferLines` | C | Child Entity / Owned record | `StockTransferLine` | Immutable transfer quantities and product/unit identity are owned by StockTransfer (TD-18; PR #336) |
+| `inventory.StockTransferReceiptLines` | B receipt authority; C transfer receipt detail | Child Entity / Owned record in Central; Branch receipt aggregate | `Central.Domain.Inventory.StockTransferReceiptLine`; `Branch.Domain.Inventory.Transfers.StockTransferReceiptLine` | Central records authorized installment lines; Branch records applied physical receipt evidence (TD-18; PR #336) |
 | `inventory.StockTransferBranchEvents` | B source/destination event facts; C synchronized | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `inventory.StockTransferEvents` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `inventory.StockTransferEvents` | C | Child Entity / Owned record | `StockTransferEvent` | Append-only Central authorization and lifecycle facts owned by StockTransfer (TD-18; PR #336) |
 | `inventory.InventoryQuarantines` | B authoritative; C projection | Domain Entity / Aggregate candidate | `InventoryQuarantine` | Present: InventoryQuarantine |
 | `inventory.InventoryDisposalRequests` | B request origin; C approval authority | Domain Entity / Aggregate candidate | `InventoryDisposalRequest` | Present: InventoryDisposalRequest |
 | `inventory.InventoryDisposalRequestLines` | Same as parent | Child Entity / Owned record (provisional) | `InventoryDisposalRequestLine` | Present: InventoryDisposalRequestLine |
@@ -135,13 +135,13 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `inventory.ExpiryAlertPolicies` | C policy; B approved local projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `inventory.StockIncreaseRequests` | B request origin; C review/decision authority | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `inventory.StockIncreaseRequestDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `pricing.PriceVersions` | C; B approved version projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `pricing.PriceVersions` | C authoritative; B approved version projection | Domain Entity / Aggregate Root | `Central.Domain.Pricing.PriceVersion` | Central publishes immutable product-price versions (TD-19; PR #336) |
 | `pricing.BranchPricingSnapshots` | B | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
-| `pricing.ProductPrices` | C; B approved price projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `pricing.ProductPrices` | C; B approved price projection | Child Entity / Owned record | `ProductPrice` | Product/unit/branch price snapshots are immutable children of PriceVersion (TD-19; PR #336) |
 | `pricing.PromotionVersions` | C; B approved version projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `pricing.Promotions` | C; B approved promotion projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `pricing.PromotionConditions` | C; B projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `pricing.PromotionRewards` | C; B projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `pricing.Promotions` | C authoritative; B approved promotion projection | Domain Entity / Aggregate Root | `Central.Domain.Pricing.Promotion` | Central approval, scheduling, activation and expiry lifecycle (TD-19; PR #336) |
+| `pricing.PromotionConditions` | C; B projection | Child Entity / Owned record | `PromotionCondition` | Typed conditions are owned by Promotion and immutable after approval (TD-19; PR #336) |
+| `pricing.PromotionRewards` | C; B projection | Child Entity / Owned record | `PromotionReward` | Typed rewards are owned by Promotion and immutable after approval (TD-19; PR #336) |
 | `pricing.Coupons` | C; B projection only if required for local validation | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `pricing.CouponRedemptions` | C authoritative; B durable local event only when Offline redemption is permitted | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `pricing.PromotionRedemptions` | C authoritative; B durable local event/projection | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -152,7 +152,7 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `sales.CashDrawerTransactions` | B authoritative; C synchronized history | Domain Entity / Aggregate candidate | `CashDrawerTransaction` | Present: CashDrawerTransaction |
 | `sales.SalesInvoices` | B authoritative; C immutable synchronized history | Domain Entity / Aggregate candidate | `SalesInvoice` | Present: SalesInvoice |
 | `sales.SalesInvoiceLines` | B authoritative; C immutable synchronized history | Child Entity / Owned record (provisional) | `SalesInvoiceLine` | Present: SalesInvoiceLine |
-| `sales.SalesInvoiceLineAttributeSnapshots` | B authoritative; C immutable synchronized history | Value Object / Snapshot representation (provisional) | — | Value object/snapshot owned by aggregate; physical row does not imply standalone root |
+| `sales.SalesInvoiceLineAttributeSnapshots` | B authoritative; C immutable synchronized history | Value Object / Snapshot representation (provisional) | — | Current SalesInvoiceLine lacks this attribute snapshot; Pending implementation after TD-20 payload confirmation |
 | `sales.SalesInvoiceDiscounts` | B authoritative; C immutable synchronized history | Domain Entity / Aggregate candidate | `SalesInvoiceDiscount` | Present: SalesInvoiceDiscount |
 | `sales.SalesInvoiceDiscountLineAllocations` | B authoritative; C immutable synchronized history | Child Entity / Owned record (provisional) | `SalesInvoiceDiscountLineAllocation` | Present: SalesInvoiceDiscountLineAllocation |
 | `sales.InvoiceCancellationRequests` | B request origin; C approval authority for paid invoice cancellation | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -176,10 +176,10 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `payments.PaymentTransactions` | B for POS tender; C for online payment | Domain Entity / Aggregate candidate | `PaymentTransaction` | Present: PaymentTransaction |
 | `payments.PaymentAttempts` | C for online provider attempts | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `payments.PaymentProviderEvents` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | Domain Entity / Aggregate Root in Branch for POS | `Branch.Domain.Pos.Payments.Refund` | POS refund lines and tender allocations are owned by Branch Refund; Online refund workflow remains pending (TD-21; PR #336) |
 | `payments.RefundExecutions` | B | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `payments.RefundLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `payments.RefundTenderAllocations` | Same authority as Refunds | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `payments.RefundLines` | Same as parent | Child Entity / Owned record in Branch POS Refund | `RefundLine` | Refund-owned product, quantity and sale-line reference (TD-21; PR #336) |
+| `payments.RefundTenderAllocations` | Same authority as Refunds | Child Entity / Owned record in Branch POS Refund | `RefundTenderAllocation` | Refund-owned original-tender allocation; cumulative multi-refund caps remain an atomic Application/transaction invariant (TD-21; PR #336) |
 | `payments.RefundAttempts` | Excluded from first release; reserved proposal only | Child Entity / Owned record (provisional) | — | Excluded / deferred by approved inventory note |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `payments.RefundMethodExceptionDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -187,9 +187,9 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `payments.PaymentReconciliationLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `online.Carts` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `online.CartLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `online.Orders` | C authoritative; assigned B operational projection | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `online.OrderLines` | C authoritative; assigned B projection | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `online.OrderStatusHistory` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `online.Orders` | C authoritative; assigned B operational projection | Domain Entity / Aggregate Root | `Central.Domain.Online.OnlineOrder` | Central owns order lifecycle; payment remains a separate workflow (TD-22; PR #336) |
+| `online.OrderLines` | C authoritative; assigned B projection | Child Entity / Owned record | `OnlineOrderLine` | Order owns immutable product/unit/price snapshots (TD-22; PR #336) |
+| `online.OrderStatusHistory` | C | Child Entity / Owned record | `OrderStatusHistory` | Append-only status transitions owned by OnlineOrder (TD-22; PR #336) |
 | `online.OrderReservations` | C coordination; linked to B authoritative `inventory.StockReservations` | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `online.OrderDeliveryDetails` | C; assigned B minimal projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `online.DeliveryCities` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -206,12 +206,12 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `fulfillment.FulfillmentExceptions` | B execution fact; C decision authority | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.FulfillmentExceptionDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.FulfillmentExceptionDecisionLines` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `fulfillment.PickingSessions` | B | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `fulfillment.PickingLines` | B | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `fulfillment.PickingLineScans` | B | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `fulfillment.PickingSessions` | B | Domain Entity / Aggregate Root | `Branch.Domain.Pos.Fulfillment.PickingSession` | Branch records picking progress and validates scans against the ordered product (TD-22; PR #336) |
+| `fulfillment.PickingLines` | B | Child Entity / Owned record | `PickingLine` | Session-owned ordered/picked quantities (TD-22; PR #336) |
+| `fulfillment.PickingLineScans` | B | Child Entity / Owned record | `PickingLineScan` | Append-only scan attempts; mismatches never substitute products or alter picked quantity (TD-22; PR #336) |
 | `fulfillment.DeliveryShiftCoordinators` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.DeliveryAssignments` | C assignment authority; B assigned-task projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `fulfillment.DeliveryAttempts` | B execution fact; C synchronized record | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
+| `fulfillment.DeliveryAttempts` | B execution fact; C synchronized record | Domain Entity / Aggregate Root in Branch | `Branch.Domain.Pos.Fulfillment.DeliveryAttempt` | First-release single attempt requires a failure reason when delivery fails (TD-22; PR #336) |
 | `fulfillment.FailedDeliveryReturns` | B execution fact; C synchronized record | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `fulfillment.FailedDeliveryReturnLines` | Same as parent | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.DeliveryReturnInspections` | B execution fact; C synchronized | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
@@ -221,17 +221,17 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `fulfillment.PickupNonCollectionDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.DeliveryDisputes` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `fulfillment.DeliveryDisputeDecisions` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.Customers` | C authoritative; B restricted local projection | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `crm.Customers` | C authoritative; B restricted local projection | Domain Entity / Aggregate Root | `Central.Domain.Crm.Customer` | Central customer profile is separate from Identity; activation verifies the same normalized phone (TD-22; PR #336) |
 | `crm.CustomerPhoneVerifications` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `crm.CustomerDuplicateResolutions` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `crm.LoyaltyProgramRules` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.LoyaltyAccounts` | C authoritative; B restricted balance/eligibility projection | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.LoyaltyPointTransactions` | C authoritative; B local event/projection only as required for Offline sales | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.LoyaltyPointLots` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.LoyaltyPointLotAllocations` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.CustomerComplaints` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.ComplaintActions` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `crm.ComplaintAssignments` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `crm.LoyaltyAccounts` | C authoritative; B restricted balance/eligibility projection | Domain Entity / Aggregate Root | `Central.Domain.Crm.LoyaltyAccount` | Central account balance is derived from signed point transactions and lot allocations (TD-22; PR #336) |
+| `crm.LoyaltyPointTransactions` | C authoritative; B local event/projection only as required for Offline sales | Child Entity / Owned record | `LoyaltyPointTransaction` | Append-only earn/redeem/expiry/reversal ledger owned by LoyaltyAccount (TD-22; PR #336) |
+| `crm.LoyaltyPointLots` | C | Child Entity / Owned record | `LoyaltyPointLot` | Account-owned expiring point lots and remaining balances (TD-22; PR #336) |
+| `crm.LoyaltyPointLotAllocations` | C | Child Entity / Owned record | `LoyaltyPointLotAllocation` | Account-owned earn/redeem lot allocations (TD-22; PR #336) |
+| `crm.CustomerComplaints` | C | Domain Entity / Aggregate Root | `Central.Domain.Crm.CustomerComplaint` | Central status, assignment history and append-only complaint actions (TD-22; PR #336) |
+| `crm.ComplaintActions` | C | Child Entity / Owned record | `ComplaintAction` | Append-only actions owned by CustomerComplaint (TD-22; PR #336) |
+| `crm.ComplaintAssignments` | C | Child Entity / Owned record | `ComplaintAssignment` | Effective assignment history owned by CustomerComplaint (TD-22; PR #336) |
 | `operations.ExpenseCategories` | C | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `operations.ExpenseRequests` | B request origin; C approval authority | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
 | `operations.ExpenseRequestDocuments` | B source metadata; C synchronized reference projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
@@ -263,8 +263,8 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 | `sync.BranchCommands` | C only | Persistence / Technical / Audit | — | No business Domain entity expected; technical/persistence model |
 | `sync.SyncCheckpoints` | C+B | Persistence / Technical / Audit | — | No business Domain entity expected; technical/persistence model |
 | `procurement.SupplierPaymentAllocations` | C | Child Entity / Owned record (provisional) | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
-| `org.BranchAccessSnapshotDevices` | B | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
-| `org.BranchEmployeeSessions` | B | Domain Entity / Aggregate candidate | — | Unmapped candidate — requires explicit aggregate/child decision and implementation |
+| `org.BranchAccessSnapshotDevices` | B | Child Entity / Owned record | `BranchAccessSnapshotDevice` | Branch-local approved device projection owned by snapshot; contains public fingerprint only (TD-32D §2.4; TD-41 §3) |
+| `org.BranchEmployeeSessions` | B | Domain Entity / Aggregate Root | `Branch.Domain.Organization.BranchEmployeeSession` | Local session belongs to Branch; snapshot rebind preserves identity/deadlines (TD-32D §3; TD-41 §3.4) |
 | `pricing.PromotionUsageQuotas` | C authority; B finite quota projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 | `pricing.CouponUsageQuotas` | C authority; B finite quota projection | Projection / Read Model | — | No independent aggregate; projection contract only unless local invariant requires a domain wrapper |
 
@@ -278,7 +278,7 @@ This matrix includes every TD-13 inventory row and records a conservative first-
 
 ## 6. Closure decision
 
-**Phase 8 is not closed.** The assessment and inventory crosswalk are recorded, but the uncovered business aggregate candidates have not yet been implemented and tested. It would be inaccurate to call the phase complete or move to EF Core.
+**Phase 8 is not closed.** This crosswalk is being reconciled against current Domain code and TD-15–TD-23. Baseline totals above remain historical; rows updated in this continuation include Branch access snapshots/sessions, Product catalog extensions, Supplier-owned product terms/prices/identifiers, and the operational InventoryBalance boundary. Remaining candidates and physical-detail dependencies stay explicitly Pending. No EF Core work is authorized.
 
 The next implementation batch must be organized by bounded aggregates in the existing Central/Branch module structure, with exact source sections, invariants, factories/state transitions, child ownership, and Domain unit tests. Only after every active inventory row has an explained disposition and every required aggregate is implemented/tested can Phase 8 be marked complete.
 
