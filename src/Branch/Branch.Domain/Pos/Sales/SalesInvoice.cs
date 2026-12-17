@@ -14,6 +14,9 @@ public sealed class SalesInvoice : AggregateRoot
     private readonly List<SalePaymentAllocation> _paymentAllocations = [];
     private readonly List<SalesInvoiceDiscount> _discounts = [];
     private readonly List<SalesInvoiceDiscountLineAllocation> _discountLineAllocations = [];
+    private readonly List<SalesInvoiceBatchIssue> _batchIssues = [];
+    private readonly List<CompositeSaleComponentIssue> _componentIssues = [];
+    private readonly List<InvoicePrintRecord> _printRecords = [];
 
     private SalesInvoice()
     {
@@ -41,6 +44,9 @@ public sealed class SalesInvoice : AggregateRoot
     public IReadOnlyCollection<SalePaymentAllocation> PaymentAllocations => new ReadOnlyCollection<SalePaymentAllocation>(_paymentAllocations);
     public IReadOnlyCollection<SalesInvoiceDiscount> Discounts => new ReadOnlyCollection<SalesInvoiceDiscount>(_discounts);
     public IReadOnlyCollection<SalesInvoiceDiscountLineAllocation> DiscountLineAllocations => new ReadOnlyCollection<SalesInvoiceDiscountLineAllocation>(_discountLineAllocations);
+    public IReadOnlyCollection<SalesInvoiceBatchIssue> BatchIssues => _batchIssues.AsReadOnly();
+    public IReadOnlyCollection<CompositeSaleComponentIssue> ComponentIssues => _componentIssues.AsReadOnly();
+    public IReadOnlyCollection<InvoicePrintRecord> PrintRecords => _printRecords.AsReadOnly();
 
     /// <summary>
     /// ينشئ مسودة فاتورة مرتبطة بالوردية والكاشير والجهاز؛ لا يستهلك رقم فاتورة قبل إتمام البيع.
@@ -351,6 +357,30 @@ public sealed class SalesInvoice : AggregateRoot
 
         Complete(invoiceNumber, sequenceYear, sequenceNumber, completedAtUtc);
         foreach (var item in prepared) item.Key.AttachCompletionAttributeSnapshots(item.Value);
+    }
+
+    public void RecordBatchIssue(Guid invoiceLineId, Guid batchId, decimal quantity, decimal unitCost)
+    {
+        if (Status != SalesInvoiceStatus.Completed) throw new InvalidOperationException("Batch issues can be recorded only for a completed invoice.");
+        var line = _lines.SingleOrDefault(x => x.Id == invoiceLineId) ?? throw new ArgumentException("Invoice line does not belong to this invoice.", nameof(invoiceLineId));
+        if (_batchIssues.Any(x => x.SalesInvoiceLineId == invoiceLineId && x.InventoryBatchId == batchId)) throw new InvalidOperationException("A batch can be allocated once per invoice line.");
+        if (_batchIssues.Where(x => x.SalesInvoiceLineId == invoiceLineId).Sum(x => x.QuantityIssued) + quantity > line.BaseQuantity) throw new ArgumentOutOfRangeException(nameof(quantity), "Batch issue quantity cannot exceed line base quantity.");
+        _batchIssues.Add(SalesInvoiceBatchIssue.Create(invoiceLineId, line.ProductId, line.ProductUnitId, batchId, quantity, unitCost));
+    }
+
+    public void RecordCompositeComponentIssue(Guid invoiceLineId, Guid componentProductId, Guid componentUnitId, Guid batchId, decimal quantity, decimal unitCost)
+    {
+        if (Status != SalesInvoiceStatus.Completed) throw new InvalidOperationException("Component issues can be recorded only for a completed invoice.");
+        if (!_lines.Any(x => x.Id == invoiceLineId)) throw new ArgumentException("Invoice line does not belong to this invoice.", nameof(invoiceLineId));
+        if (_componentIssues.Any(x => x.SalesInvoiceLineId == invoiceLineId && x.InventoryBatchId == batchId && x.ComponentProductId == componentProductId)) throw new InvalidOperationException("A component batch is allocated once per invoice line.");
+        _componentIssues.Add(CompositeSaleComponentIssue.Create(invoiceLineId, componentProductId, componentUnitId, batchId, quantity, unitCost));
+    }
+
+    public InvoicePrintRecord RecordPrint(Guid employeeId, DateTime atUtc, InvoicePrintType type, Guid? deviceId = null)
+    {
+        if (Status != SalesInvoiceStatus.Completed) throw new InvalidOperationException("Only completed invoices can be printed.");
+        if (type == InvoicePrintType.Original && _printRecords.Any(x => x.Type == InvoicePrintType.Original)) throw new InvalidOperationException("Original invoice can be printed only once.");
+        var record = InvoicePrintRecord.Create(Id, employeeId, atUtc, type, _printRecords.Count + 1, deviceId); _printRecords.Add(record); return record;
     }
 
     /// <summary>

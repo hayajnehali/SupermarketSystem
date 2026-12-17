@@ -50,6 +50,8 @@ public sealed class Stocktake : AggregateRoot
     private readonly List<StocktakeRecount> _recounts = [];
     private readonly List<StocktakeVarianceCase> _varianceCases = [];
     private readonly List<StocktakeScopeLineBatchSnapshot> _batchSnapshots = [];
+    private readonly List<StocktakeFreezeAcknowledgement> _freezeAcknowledgements = [];
+    private readonly List<StocktakeSessionEvent> _sessionEvents = [];
     private Stocktake() { }
     public Guid BranchId { get; private set; }
     public string StocktakeCode { get; private set; } = string.Empty;
@@ -68,6 +70,8 @@ public sealed class Stocktake : AggregateRoot
     public IReadOnlyCollection<StocktakeRecount> GetRecounts() => _recounts.AsReadOnly();
     public IReadOnlyCollection<StocktakeVarianceCase> GetVarianceCases() => _varianceCases.AsReadOnly();
     public IReadOnlyCollection<StocktakeScopeLineBatchSnapshot> GetBatchSnapshots() => _batchSnapshots.AsReadOnly();
+    public IReadOnlyCollection<StocktakeFreezeAcknowledgement> GetFreezeAcknowledgements() => _freezeAcknowledgements.AsReadOnly();
+    public IReadOnlyCollection<StocktakeSessionEvent> GetSessionEvents() => _sessionEvents.AsReadOnly();
 
     public static Stocktake Create(Guid branchId, string code, StocktakeType type, Guid actorId, DateTime createdAtUtc)
     {
@@ -88,6 +92,33 @@ public sealed class Stocktake : AggregateRoot
         EnsureDraft(); if (_scopeLines.Count == 0) throw new InvalidOperationException("A stocktake requires at least one scope line.");
         Utc(atUtc, nameof(atUtc)); if (atUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         FreezeRequestedAtUtc = atUtc; Status = StocktakeStatus.Freezing;
+    }
+    public StocktakeFreezeAcknowledgement AddFreezeAcknowledgement(Guid branchId, Guid operationId)
+    {
+        if (Status != StocktakeStatus.Freezing) throw new InvalidOperationException("Freeze acknowledgements are accepted only while a freeze is pending.");
+        if (_freezeAcknowledgements.Any(x => x.BranchId == branchId || x.BranchOperationId == operationId)) throw new InvalidOperationException("Branch freeze acknowledgement must be unique.");
+        var acknowledgement = StocktakeFreezeAcknowledgement.Create(branchId, operationId); _freezeAcknowledgements.Add(acknowledgement); return acknowledgement;
+    }
+    public void RecordBranchFrozen(Guid acknowledgementId, DateTime atUtc, string snapshotHash)
+    {
+        var acknowledgement = _freezeAcknowledgements.SingleOrDefault(x => x.Id == acknowledgementId) ?? throw new ArgumentException("Freeze acknowledgement does not belong to this stocktake.", nameof(acknowledgementId));
+        acknowledgement.RecordFrozen(atUtc, snapshotHash);
+    }
+    public void RecordBranchFreezeFailure(Guid acknowledgementId, DateTime atUtc, string rejectionCode)
+    {
+        var acknowledgement = _freezeAcknowledgements.SingleOrDefault(x => x.Id == acknowledgementId) ?? throw new ArgumentException("Freeze acknowledgement does not belong to this stocktake.", nameof(acknowledgementId));
+        acknowledgement.RecordFailure(atUtc, rejectionCode);
+    }
+    public void RecordBranchLockReleased(Guid acknowledgementId, DateTime atUtc)
+    {
+        var acknowledgement = _freezeAcknowledgements.SingleOrDefault(x => x.Id == acknowledgementId) ?? throw new ArgumentException("Freeze acknowledgement does not belong to this stocktake.", nameof(acknowledgementId));
+        acknowledgement.RecordReleased(atUtc);
+    }
+    public StocktakeSessionEvent RecordSessionEvent(StocktakeSessionEventType type, Guid actor, Guid operationId, DateTime atUtc, string? reason = null)
+    {
+        if (_sessionEvents.Any(x => x.OperationId == operationId)) throw new InvalidOperationException("Session operation has already been recorded.");
+        if (_sessionEvents.Count > 0 && atUtc < _sessionEvents[^1].OccurredAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        var record = StocktakeSessionEvent.Create(type, actor, operationId, atUtc, reason); _sessionEvents.Add(record); return record;
     }
     public StocktakeScopeLineBatchSnapshot AddBatchSnapshot(Guid scopeLineId, Guid batchId, Guid locationId,
         decimal onHand, decimal reserved, decimal quarantined, decimal otherUnavailable, decimal unitCost,
@@ -195,6 +226,14 @@ public sealed class Stocktake : AggregateRoot
         var decisionRecord = varianceCase.Decide(decision, approvedQuantity, reason, actorId, decidedAtUtc, operationId);
         if (_varianceCases.All(x => x.Status == StocktakeVarianceCaseStatus.Resolved)) Status = StocktakeStatus.Counting;
         return decisionRecord;
+    }
+    public StocktakeVarianceDecisionAllocation AllocateVarianceDecision(Guid varianceCaseId, Guid decisionId,
+        Guid batchId, Guid branchId, decimal quantity, decimal unitCost, bool createsBatch)
+    {
+        if (Status is StocktakeStatus.Closed or StocktakeStatus.Cancelled) throw new InvalidOperationException("A closed stocktake cannot allocate variance adjustments.");
+        var varianceCase = _varianceCases.SingleOrDefault(x => x.Id == varianceCaseId)
+            ?? throw new InvalidOperationException("Variance case does not belong to this stocktake.");
+        return varianceCase.AddDecisionAllocation(decisionId, batchId, branchId, quantity, unitCost, createsBatch);
     }
     public void BeginInvestigation() { if (Status is not (StocktakeStatus.Counting or StocktakeStatus.Recount)) throw new InvalidOperationException("Stocktake cannot enter investigation from its current state."); Status = StocktakeStatus.Investigation; }
     public void AwaitClosure()

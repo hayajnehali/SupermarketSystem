@@ -10,19 +10,29 @@ namespace Branch.Domain.Pos.Sales;
 public sealed class SalesReturn : AggregateRoot
 {
     private readonly List<SalesReturnLine> _lines = [];
+    private readonly List<SalesReturnInspection> _inspections = [];
+    private readonly List<SalesReturnDisposition> _dispositions = [];
+    private readonly List<SalesReturnBatchAllocation> _batchAllocations = [];
+    private readonly List<ExchangeLink> _exchangeLinks = [];
 
     private SalesReturn()
     {
     }
 
     public string ReturnReference { get; private set; } = null!;
-    public Guid OriginalSalesInvoiceId { get; private set; }
+    public Guid? OriginalSalesInvoiceId { get; private set; }
     public Guid? CustomerId { get; private set; }
     public SalesReturnStatus Status { get; private set; }
     public Guid RecordedByEmployeeId { get; private set; }
     public DateTime RecordedAtUtc { get; private set; }
     public string Reason { get; private set; } = null!;
     public IReadOnlyCollection<SalesReturnLine> Lines => new ReadOnlyCollection<SalesReturnLine>(_lines);
+    public IReadOnlyCollection<SalesReturnInspection> Inspections => _inspections.AsReadOnly();
+    public IReadOnlyCollection<SalesReturnDisposition> Dispositions => _dispositions.AsReadOnly();
+    public IReadOnlyCollection<SalesReturnBatchAllocation> BatchAllocations => _batchAllocations.AsReadOnly();
+    public IReadOnlyCollection<ExchangeLink> ExchangeLinks => _exchangeLinks.AsReadOnly();
+    public Guid? CentralExceptionDecisionId { get; private set; }
+    public bool? IsExceptionApproved { get; private set; }
 
     /// <summary>
     /// ينشئ سجل مرتجع عادياً لفاتورة مكتملة؛ لا ينشئ فاتورة جديدة ولا يخصص رقماً من InvoiceSequences.
@@ -57,6 +67,14 @@ public sealed class SalesReturn : AggregateRoot
             RecordedAtUtc = recordedAtUtc,
             Reason = reason.Trim()
         };
+    }
+
+    public static SalesReturn CreateException(string returnReference, Guid customerId, Guid recordedByEmployeeId, DateTime recordedAtUtc, string reason)
+    {
+        if (string.IsNullOrWhiteSpace(returnReference) || returnReference.Trim().Length > 50) throw new ArgumentException("Return reference is required and cannot exceed 50 characters.", nameof(returnReference));
+        if (customerId == Guid.Empty) throw new ArgumentException("Optional customer identity cannot be empty.", nameof(customerId)); EnsureIdentity(recordedByEmployeeId, nameof(recordedByEmployeeId)); EnsureUtc(recordedAtUtc, nameof(recordedAtUtc));
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 1000) throw new ArgumentException("Exception return reason is required and bounded.", nameof(reason));
+        return new SalesReturn { ReturnReference = returnReference.Trim(), CustomerId = customerId, Status = SalesReturnStatus.Requested, RecordedByEmployeeId = recordedByEmployeeId, RecordedAtUtc = recordedAtUtc, Reason = reason.Trim() };
     }
 
     /// <summary>
@@ -106,6 +124,58 @@ public sealed class SalesReturn : AggregateRoot
         if (_lines.Count == 0)
             throw new InvalidOperationException("A return must contain at least one line before inspection.");
         Status = SalesReturnStatus.PendingInspection;
+    }
+
+    public SalesReturnInspection InspectLine(Guid lineId, decimal quantity, SalesReturnInspectionOutcome outcome, string? notes, Guid employeeId, DateTime atUtc)
+    {
+        if (Status != SalesReturnStatus.PendingInspection) throw new InvalidOperationException("Return is not pending inspection.");
+        var line = _lines.SingleOrDefault(x => x.Id == lineId) ?? throw new ArgumentException("Return line does not belong to this return.", nameof(lineId));
+        if (_inspections.Where(x => x.SalesReturnLineId == lineId).Sum(x => x.InspectedQuantity) + quantity > line.ReturnedQuantity) throw new ArgumentOutOfRangeException(nameof(quantity));
+        var inspection = SalesReturnInspection.Create(lineId, quantity, outcome, notes, employeeId, atUtc); _inspections.Add(inspection);
+        if (_lines.All(x => _inspections.Where(i => i.SalesReturnLineId == x.Id).Sum(i => i.InspectedQuantity) == x.ReturnedQuantity)) Status = SalesReturnStatus.Inspected;
+        return inspection;
+    }
+
+    public void AllocateOriginalBatch(Guid returnLineId, SalesInvoiceBatchIssue issue, decimal quantity)
+    {
+        var line = _lines.SingleOrDefault(x => x.Id == returnLineId) ?? throw new ArgumentException("Return line does not belong to this return.", nameof(returnLineId));
+        if (_batchAllocations.Any(x => x.SalesInvoiceBatchIssueId == issue.Id && x.SalesReturnLineId == returnLineId)) throw new InvalidOperationException("An original issue may be allocated once per return line.");
+        if (_batchAllocations.Where(x => x.SalesReturnLineId == returnLineId).Sum(x => x.ReturnedQuantity) + quantity > line.ReturnedQuantity) throw new ArgumentOutOfRangeException(nameof(quantity));
+        _batchAllocations.Add(SalesReturnBatchAllocation.Create(line, issue, quantity));
+    }
+
+    public SalesReturnDisposition RecordDisposition(Guid inspectionId, SalesReturnDispositionType type, decimal quantity, Guid employeeId, DateTime atUtc, Guid? movementId = null, Guid? quarantineId = null, Guid? disposalRequestId = null)
+    {
+        if (Status is not (SalesReturnStatus.Inspected or SalesReturnStatus.DispositionPending)) throw new InvalidOperationException("Return is not ready for disposition.");
+        var inspection = _inspections.SingleOrDefault(x => x.Id == inspectionId) ?? throw new ArgumentException("Inspection does not belong to this return.", nameof(inspectionId));
+        if (_dispositions.Where(x => x.SalesReturnLineId == inspection.SalesReturnLineId && x.InspectionId == inspectionId).Sum(x => x.Quantity) + quantity > inspection.InspectedQuantity) throw new ArgumentOutOfRangeException(nameof(quantity));
+        var item = SalesReturnDisposition.Create(inspection, type, quantity, employeeId, atUtc, movementId, quarantineId, disposalRequestId); _dispositions.Add(item); Status = SalesReturnStatus.DispositionPending; return item;
+    }
+
+    public void ApplyCentralExceptionDecision(bool approved, Guid decisionId)
+    {
+        if (OriginalSalesInvoiceId.HasValue) throw new InvalidOperationException("Only returns without an original invoice require exception decisions.");
+        if (CentralExceptionDecisionId.HasValue) throw new InvalidOperationException("Exception return already has a final decision.");
+        if (decisionId == Guid.Empty) throw new ArgumentException("Central decision identity is required.", nameof(decisionId));
+        CentralExceptionDecisionId = decisionId; IsExceptionApproved = approved; if (!approved) Status = SalesReturnStatus.Rejected;
+    }
+
+    public void CompleteAfterDisposition()
+    {
+        if (Status != SalesReturnStatus.DispositionPending) throw new InvalidOperationException("Return has no pending inspection dispositions.");
+        if (_lines.Any(line => _inspections.Where(x => x.SalesReturnLineId == line.Id).Sum(x => x.InspectedQuantity) != line.ReturnedQuantity))
+            throw new InvalidOperationException("Every returned quantity must be inspected before completion.");
+        if (_inspections.Any(inspection => _dispositions.Where(x => x.InspectionId == inspection.Id).Sum(x => x.Quantity) != inspection.InspectedQuantity))
+            throw new InvalidOperationException("Every inspected quantity must have one final disposition before completion.");
+        Status = SalesReturnStatus.Completed;
+    }
+
+    public ExchangeLink LinkExchange(SalesInvoice replacement, Guid employeeId, DateTime atUtc, decimal priceDifference)
+    {
+        ArgumentNullException.ThrowIfNull(replacement); if (replacement.Status != SalesInvoiceStatus.Completed) throw new InvalidOperationException("Replacement invoice must be completed independently.");
+        if (Status != SalesReturnStatus.Completed) throw new InvalidOperationException("Return must be completed before linking an exchange.");
+        if (_exchangeLinks.Count > 0) throw new InvalidOperationException("Return can link one replacement invoice.");
+        var link = ExchangeLink.Create(Id, replacement.Id, atUtc, employeeId, priceDifference); _exchangeLinks.Add(link); return link;
     }
 
     private void EnsureRequested()

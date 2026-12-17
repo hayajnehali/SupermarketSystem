@@ -239,6 +239,15 @@ public sealed class StocktakeVarianceCase : EntityBase
         Status = StocktakeVarianceCaseStatus.Resolved;
         return record;
     }
+
+    internal StocktakeVarianceDecisionAllocation AddDecisionAllocation(Guid decisionId, Guid batchId, Guid branchId,
+        decimal quantity, decimal unitCost, bool createsBatch)
+    {
+        var decision = _decisions.SingleOrDefault(x => x.Id == decisionId)
+            ?? throw new ArgumentException("Decision does not belong to this variance case.", nameof(decisionId));
+        decision.AddAllocation(batchId, branchId, quantity, unitCost, createsBatch);
+        return decision.Allocations.Last();
+    }
 }
 
 /// <summary>
@@ -246,6 +255,7 @@ public sealed class StocktakeVarianceCase : EntityBase
 /// </summary>
 public sealed class StocktakeVarianceDecision : EntityBase
 {
+    private readonly List<StocktakeVarianceDecisionAllocation> _allocations = [];
     private StocktakeVarianceDecision() { }
     public int DecisionSequence { get; private set; }
     public StocktakeVarianceDecisionType Decision { get; private set; }
@@ -254,6 +264,18 @@ public sealed class StocktakeVarianceDecision : EntityBase
     public Guid DecidedByUserId { get; private set; }
     public DateTime DecidedAtUtc { get; private set; }
     public Guid OperationId { get; private set; }
+    public IReadOnlyCollection<StocktakeVarianceDecisionAllocation> Allocations => _allocations.AsReadOnly();
+
+    internal void AddAllocation(Guid batchId, Guid branchId, decimal quantity, decimal unitCost, bool createsBatch)
+    {
+        if (Decision != StocktakeVarianceDecisionType.ApproveAdjustment || !ApprovedAdjustmentQuantity.HasValue)
+            throw new InvalidOperationException("Only an approved adjustment can have stock allocations.");
+        if (_allocations.Any(x => x.CentralInventoryBatchId == batchId && x.BranchId == branchId))
+            throw new InvalidOperationException("A batch/location allocation can occur once per decision.");
+        if (_allocations.Sum(x => x.AllocatedQuantity) + quantity > ApprovedAdjustmentQuantity.Value)
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Allocated quantity cannot exceed the approved adjustment.");
+        _allocations.Add(StocktakeVarianceDecisionAllocation.Create(batchId, branchId, quantity, unitCost, createsBatch));
+    }
 
     internal static StocktakeVarianceDecision Create(int sequence, StocktakeVarianceDecisionType decision,
         decimal? approvedQuantity, decimal absoluteVariance, string reason, Guid actorId, DateTime atUtc, Guid operationId)

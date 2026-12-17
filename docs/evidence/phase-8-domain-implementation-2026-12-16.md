@@ -4,7 +4,7 @@
 **Repository:** `hayajnehali/SupermarketSystem`  
 **Branch:** `codex/phase-8-domain-coverage-completion`
 **Pull request:** [#336](https://github.com/hayajnehali/SupermarketSystem/pull/336)  
-**Status:** PR #336 is merged. This continuation is ready for PR on the named branch; Phase 8 remains open pending remaining domain gaps and reconciliation.
+**Status:** PR #336 is merged. The Phase 8 continuation is on PR #337; final verification is pending before closure. No merge has been performed.
 
 ## Current continuation — 2026-12-16
 
@@ -114,21 +114,13 @@ The initial report's name-based crosswalk is not sufficient and contains classif
 
 The corrections above are examples identified from TD-16/TD-18. They must be propagated to every applicable row and cited to exact source sections. No blanket classification is inferred from table names.
 
-## Remaining work — Phase 8 is not closed
+## Phase 8 continuation — PR #337
 
-The following domain areas still require source-backed classification, justified aggregate boundaries, implementation where required, and invariant tests:
+The continuation maps the 82 previously pending TD-13 rows to implemented Domain aggregates/owned records or documented source-backed dispositions. It covers procurement reviews and supplier payments; inventory stock requests, disposal and stocktake evidence; sales cancellation, invoice operations and return inspections; online payment/provider/reconciliation and refund exception review; order reservation and fulfillment cases; promotion redemption; loyalty rules; expenses, deposits, maintenance and alerts. Aggregate ownership follows the approved boundaries, including Product children under Product and supplier-product records under Supplier.
 
-- Organization/access beyond Branch, Employee, Role, Permission, RegisteredDevice, EmployeeSession and RuntimePolicy: Branch access snapshots, snapshot employees/permissions/devices, Branch-local employee sessions and Branch runtime-policy projections.
-- Product catalog extensions: attributes, media, unit conversions, composite products, barcodes and availability; Branch/Central ProductRequest roots are present.
-- Procurement: supplier terms/prices/identifiers, receipt approval decisions, invoice three-way matching/discrepancies/due dates/payments; supplier-return workflow is present.
-- Pricing/promotion: price publication and promotion conditions/rewards are present; coupons, quotas and redemption events remain.
-- Inventory: stock transfer and stocktake header are present; stocktake assignments/counts/recounts/variance decisions, quarantine, disposal and reorder/expiry policies remain.
-- POS/Payments: POS refund and tender-allocation model is present; online refund/cancellation workflow, refund execution, payment reconciliation and remaining cash workflows remain.
-- CRM/Loyalty: customer, complaint and loyalty-account ledger/lot model are present; phone-verification history, duplicate resolution, carts, loyalty rule governance and Offline pending-event reconciliation remain.
-- Fulfillment: picking and single delivery-attempt models are present; delivery assignments/shift coordination, pickup handover, failed-delivery returns and disputes remain.
-- Operations/Maintenance/Alerts/Audit: expense requests/approvals/execution, assets/maintenance lifecycle, alert actions and domain-owned audit behavior.
-- Semantic review of all existing Domain types, not only name matches.
-- Complete corrected 228-entry coverage matrix with evidence and explicit Pending verification where Phase 7 physical detail is unaudited.
+The coverage matrix now has 228 rows and zero `Pending` classifications. Domain changes include invariant tests for procurement, operational alerts, sales return disposition and invoice operations. Implementation does not authorize persistence/schema work; cross-use-case concurrency constraints remain at the Application/database boundary as stated in the design documents.
+
+**Verification status:** Full Release build and relevant tests must be recorded from the current working tree/PR checks before Phase 8 can be closed. The prior local focused test invocation stalled before reporting a result; it is not counted as passing. SQL Server integration verification is likewise pending the isolated test service/check result.
 
 ## Explicit boundaries
 
