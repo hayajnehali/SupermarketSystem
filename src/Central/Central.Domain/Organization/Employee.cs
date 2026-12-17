@@ -2,6 +2,46 @@ using Supermarket.Domain.Shared.Entities;
 namespace Central.Domain.Organization;
 
 public enum EmployeeStatus : byte { Active = 1, Suspended = 2, Ended = 3 }
+/// <summary>
+/// أثر قرار منح الصلاحية أو سحبها.
+/// </summary>
+public enum EmployeePermissionGrantEffect : byte { Grant = 1, Revoke = 2 }
+
+/// <summary>
+/// قرار منح أو سحب صلاحية مملوك لسجل الموظف.
+/// </summary>
+public sealed class EmployeePermissionGrant : EntityBase
+{
+    private EmployeePermissionGrant() { }
+    public Guid PermissionId { get; private set; }
+    public EmployeePermissionGrantEffect Effect { get; private set; }
+    public DateTime EffectiveFromUtc { get; private set; }
+    public DateTime? EffectiveToUtc { get; private set; }
+    public string Reason { get; private set; } = string.Empty;
+    public Guid GrantedByUserId { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+
+    internal static EmployeePermissionGrant Create(Guid permissionId, EmployeePermissionGrantEffect effect,
+        DateTime effectiveFromUtc, string reason, Guid actorId, DateTime createdAtUtc)
+    {
+        if (permissionId == Guid.Empty || actorId == Guid.Empty) throw new ArgumentException("Permission and actor identities are required.");
+        if (!Enum.IsDefined(effect)) throw new ArgumentOutOfRangeException(nameof(effect));
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
+        Utc(effectiveFromUtc, nameof(effectiveFromUtc)); Utc(createdAtUtc, nameof(createdAtUtc));
+        return new() { PermissionId = permissionId, Effect = effect, EffectiveFromUtc = effectiveFromUtc,
+            Reason = reason, GrantedByUserId = actorId, CreatedAtUtc = createdAtUtc };
+    }
+
+    internal void End(DateTime effectiveToUtc)
+    {
+        Utc(effectiveToUtc, nameof(effectiveToUtc));
+        if (EffectiveToUtc.HasValue) throw new InvalidOperationException("Permission grant history row is already ended.");
+        if (effectiveToUtc <= EffectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(effectiveToUtc));
+        EffectiveToUtc = effectiveToUtc;
+    }
+
+    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+}
 
 /// <summary>
 /// تعيين فرع مؤرخ تابع للموظف؛ يسمح بالتعيين المتزامن في عدة فروع.
@@ -35,6 +75,7 @@ public sealed class EmployeeBranchAssignment : EntityBase
 public sealed class Employee : AggregateRoot
 {
     private readonly List<EmployeeBranchAssignment> _assignments = [];
+    private readonly List<EmployeePermissionGrant> _permissionGrants = [];
     private Employee() { }
     public Guid UserId { get; private set; }
     public string EmployeeNumber { get; private set; } = string.Empty;
@@ -45,6 +86,7 @@ public sealed class Employee : AggregateRoot
     public DateOnly? HireDate { get; private set; }
     public DateOnly? EndDate { get; private set; }
     public IReadOnlyCollection<EmployeeBranchAssignment> Assignments => _assignments.AsReadOnly();
+    public IReadOnlyCollection<EmployeePermissionGrant> PermissionGrants => _permissionGrants.AsReadOnly();
 
     public static Employee Create(Guid userId, string employeeNumber, string fullName, DateOnly? hireDate = null, string? phone = null, string? email = null)
     {
@@ -67,6 +109,17 @@ public sealed class Employee : AggregateRoot
     {
         EnsureNotEnded(); if (assignmentId == Guid.Empty) throw new ArgumentException("Assignment identity cannot be empty.", nameof(assignmentId));
         (_assignments.SingleOrDefault(x => x.Id == assignmentId) ?? throw new InvalidOperationException("Assignment does not belong to this employee.")).End(toUtc);
+    }
+    public void RecordPermissionGrant(Guid permissionId, EmployeePermissionGrantEffect effect, DateTime effectiveFromUtc,
+        string reason, Guid actorId, DateTime createdAtUtc)
+    {
+        EnsureNotEnded();
+        _permissionGrants.Add(EmployeePermissionGrant.Create(permissionId, effect, effectiveFromUtc, reason, actorId, createdAtUtc));
+    }
+    public void EndPermissionGrant(Guid grantId, DateTime effectiveToUtc)
+    {
+        EnsureNotEnded(); if (grantId == Guid.Empty) throw new ArgumentException("Grant identity cannot be empty.", nameof(grantId));
+        (_permissionGrants.SingleOrDefault(x => x.Id == grantId) ?? throw new InvalidOperationException("Permission decision does not belong to this employee.")).End(effectiveToUtc);
     }
     public void Suspend() { EnsureActive(); Status = EmployeeStatus.Suspended; }
     public void Reactivate() { if (Status != EmployeeStatus.Suspended) throw new InvalidOperationException("Only a suspended employee can be reactivated."); Status = EmployeeStatus.Active; }

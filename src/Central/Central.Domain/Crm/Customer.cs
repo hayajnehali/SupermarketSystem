@@ -8,6 +8,7 @@ public enum CustomerStatus : byte { PendingVerification = 1, Active = 2, Suspend
 /// </summary>
 public sealed class Customer : AggregateRoot
 {
+    private readonly List<CustomerPhoneVerification> _phoneVerifications = [];
     private Customer() { }
     public Guid UserId { get; private set; }
     public string CustomerNumber { get; private set; } = string.Empty;
@@ -17,6 +18,7 @@ public sealed class Customer : AggregateRoot
     public string? Email { get; private set; }
     public CustomerStatus Status { get; private set; } = CustomerStatus.PendingVerification;
     public DateTime CreatedAtUtc { get; private set; }
+    public IReadOnlyCollection<CustomerPhoneVerification> GetPhoneVerifications() => _phoneVerifications.AsReadOnly();
 
     public static Customer Create(Guid userId, string customerNumber, string fullName, string normalizedPhone, DateTime createdAtUtc, string? email = null)
     {
@@ -30,11 +32,29 @@ public sealed class Customer : AggregateRoot
         if (Status is CustomerStatus.Merged) throw new InvalidOperationException("A merged customer profile cannot be modified.");
         Required(fullName, 200, nameof(fullName)); Optional(email, 254, nameof(email)); FullName = fullName; Email = email;
     }
-    public void VerifyPhone(string verifiedPhone, DateTime verifiedAtUtc)
+    public CustomerPhoneVerification IssuePhoneVerification(string phoneNumber, ReadOnlySpan<byte> otpHash,
+        string? providerReference, DateTime issuedAtUtc, DateTime expiresAtUtc)
     {
-        if (Status != CustomerStatus.PendingVerification) throw new InvalidOperationException("Only a pending customer can verify a phone.");
-        if (!string.Equals(NormalizedPhone, verifiedPhone, StringComparison.Ordinal)) throw new InvalidOperationException("Verification must match the customer's normalized phone.");
-        Utc(verifiedAtUtc, nameof(verifiedAtUtc)); PhoneVerifiedAtUtc = verifiedAtUtc; Status = CustomerStatus.Active;
+        if (Status != CustomerStatus.PendingVerification) throw new InvalidOperationException("Phone verification can be issued only for a pending customer.");
+        if (!string.Equals(NormalizedPhone, phoneNumber, StringComparison.Ordinal))
+            throw new InvalidOperationException("Verification phone must match the customer's normalized phone.");
+        var verification = CustomerPhoneVerification.Create(phoneNumber, otpHash, providerReference, issuedAtUtc, expiresAtUtc);
+        _phoneVerifications.Add(verification);
+        return verification;
+    }
+    public void RecordPhoneVerificationFailure(Guid verificationId) => FindPendingVerification(verificationId).RecordFailedAttempt();
+    public void FailPhoneVerification(Guid verificationId) => FindPendingVerification(verificationId).MarkFailed();
+    public void LockPhoneVerification(Guid verificationId) => FindPendingVerification(verificationId).Lock();
+    public void ExpirePhoneVerification(Guid verificationId, DateTime expiredAtUtc) => FindPendingVerification(verificationId).MarkExpired(expiredAtUtc);
+    public void CompletePhoneVerification(Guid verificationId, DateTime verifiedAtUtc)
+    {
+        if (Status != CustomerStatus.PendingVerification) throw new InvalidOperationException("Only a pending customer can complete phone verification.");
+        var verification = FindPendingVerification(verificationId);
+        if (!string.Equals(verification.PhoneNumber, NormalizedPhone, StringComparison.Ordinal))
+            throw new InvalidOperationException("Verification must target the customer's current normalized phone.");
+        verification.MarkVerified(verifiedAtUtc);
+        PhoneVerifiedAtUtc = verifiedAtUtc;
+        Status = CustomerStatus.Active;
     }
     public void Suspend()
     {
@@ -51,6 +71,10 @@ public sealed class Customer : AggregateRoot
         if (Status == CustomerStatus.Merged) throw new InvalidOperationException("Customer is already merged.");
         Status = CustomerStatus.Merged;
     }
+    private CustomerPhoneVerification FindPendingVerification(Guid id) => id == Guid.Empty
+        ? throw new ArgumentException("Verification identity cannot be empty.", nameof(id))
+        : _phoneVerifications.SingleOrDefault(x => x.Id == id && x.Status == CustomerPhoneVerificationStatus.Pending)
+          ?? throw new InvalidOperationException("Pending verification does not belong to this customer.");
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
     private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }

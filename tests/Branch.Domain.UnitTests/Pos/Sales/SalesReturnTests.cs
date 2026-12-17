@@ -33,6 +33,30 @@ public sealed class SalesReturnTests
         => SalesReturn.Create("RET-BR01-000001", invoice, Guid.NewGuid(), Now.AddMinutes(4), "Customer changed mind");
 
     [Fact]
+    public void Inspection_and_disposition_must_cover_every_returned_quantity_before_completion()
+    {
+        var invoice = CreateCompletedInvoice(); var returnRecord = CreateReturn(invoice); var invoiceLine = Assert.Single(invoice.Lines);
+        var returnLine = returnRecord.AddLine(invoice, invoiceLine.Id, 1m, 0m); returnRecord.SubmitForInspection();
+        var inspection = returnRecord.InspectLine(returnLine.Id, 1m, SalesReturnInspectionOutcome.Sellable, null, Guid.NewGuid(), Now.AddMinutes(5));
+        Assert.Throws<InvalidOperationException>(returnRecord.CompleteAfterDisposition);
+        returnRecord.RecordDisposition(inspection.Id, SalesReturnDispositionType.ReturnToSellableStock, 1m, Guid.NewGuid(), Now.AddMinutes(6), movementId: Guid.NewGuid());
+        returnRecord.CompleteAfterDisposition();
+        Assert.Equal(SalesReturnStatus.Completed, returnRecord.Status);
+    }
+
+    [Fact]
+    public void Invoice_sequence_is_monotonic_and_invoice_issue_cost_is_bounded_by_sold_base_quantity()
+    {
+        var sequence = InvoiceSequence.Create(2026, Now);
+        Assert.Equal(1L, sequence.Allocate(Now.AddSeconds(1)));
+        Assert.Equal(2L, sequence.Allocate(Now.AddSeconds(2)));
+        var invoice = CreateCompletedInvoice(); var line = Assert.Single(invoice.Lines); var batch = Guid.NewGuid();
+        invoice.RecordBatchIssue(line.Id, batch, line.BaseQuantity, 2m);
+        Assert.Throws<ArgumentOutOfRangeException>(() => invoice.RecordBatchIssue(line.Id, Guid.NewGuid(), 0.1m, 2m));
+        Assert.Equal(line.BaseQuantity * 2m, Assert.Single(invoice.BatchIssues).CostAmount);
+    }
+
+    [Fact]
     public void Create_ShouldInitializeReturnAgainstCompletedInvoiceWithoutChangingInvoice()
     {
         var invoice = CreateCompletedInvoice();

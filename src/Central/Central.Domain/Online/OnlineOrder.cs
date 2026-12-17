@@ -63,6 +63,7 @@ public sealed class OnlineOrder : AggregateRoot
 {
     private readonly List<OnlineOrderLine> _lines = [];
     private readonly List<OrderStatusHistory> _history = [];
+    private readonly List<OrderNotification> _notifications = [];
     private OnlineOrder() { }
     public string OrderNumber { get; private set; } = string.Empty;
     public Guid CustomerId { get; private set; }
@@ -80,6 +81,8 @@ public sealed class OnlineOrder : AggregateRoot
     public DateTime? ConfirmedAtUtc { get; private set; }
     public IReadOnlyCollection<OnlineOrderLine> Lines => _lines.AsReadOnly();
     public IReadOnlyCollection<OrderStatusHistory> History => _history.AsReadOnly();
+    public IReadOnlyCollection<OrderNotification> Notifications => _notifications.AsReadOnly();
+    public OrderReservation? Reservation { get; private set; }
 
     public static OnlineOrder Create(string orderNumber, Guid customerId, Guid branchId, OrderSourceType source, OrderFulfillmentType fulfillment, DateTime createdAtUtc)
     {
@@ -100,6 +103,18 @@ public sealed class OnlineOrder : AggregateRoot
     {
         EnsurePending(); if (deliveryFee < 0 || loyaltyRedemption < 0) throw new ArgumentOutOfRangeException(nameof(deliveryFee));
         DeliveryFeeAmount = deliveryFee; LoyaltyRedemptionAmount = loyaltyRedemption; Recalculate();
+    }
+    public OrderReservation AddReservation(DateTime requestedAtUtc, Guid operationId)
+    {
+        if (Reservation is not null) throw new InvalidOperationException("An order can have one reservation only.");
+        Reservation = OrderReservation.Create(Id, SourceType, requestedAtUtc, operationId); return Reservation;
+    }
+
+    public OrderNotification AddNotification(OrderNotificationType type, OrderNotificationChannel channel, string? subject, string messageReference, DateTime createdAtUtc)
+    {
+        if (Status == OrderStatus.PendingPayment && type != OrderNotificationType.Cancelled) throw new InvalidOperationException("Unconfirmed orders cannot send fulfillment notifications.");
+        if (_notifications.Any(x => x.Type == type && x.Channel == channel)) throw new InvalidOperationException("A notification type/channel pair can be created once per order.");
+        var notification = OrderNotification.Create(Id, CustomerId, type, channel, subject, messageReference, createdAtUtc); _notifications.Add(notification); return notification;
     }
     public void Confirm(DateTime confirmedAtUtc, bool customerIsActive)
     {

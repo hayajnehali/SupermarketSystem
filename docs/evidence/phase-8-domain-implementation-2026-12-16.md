@@ -2,9 +2,37 @@
 
 **Date:** 2026-12-16  
 **Repository:** `hayajnehali/SupermarketSystem`  
-**Branch:** `phase-8-domain-implementation-batch-2026-12-16`  
+**Branch:** `codex/phase-8-domain-coverage-completion`
 **Pull request:** [#336](https://github.com/hayajnehali/SupermarketSystem/pull/336)  
-**Status:** Implementation batch submitted for CI/review; Phase 8 remains open.
+**Status:** PR #336 is merged. The Phase 8 continuation is on PR #337; final verification is pending before closure. No merge has been performed.
+
+## Current continuation — 2026-12-16
+
+This continuation adds three Aggregate Roots and two focused test files, extending the implemented root inventory from 26 to 29 and the focused test-file inventory from 23 to 25:
+
+- Branch `BranchAccessSnapshot`: verifies exact snapshot bytes by SHA-256, bounds Offline validity, owns employee/permission/device snapshot records, and defaults missing permissions to denial.
+- Branch `BranchEmployeeSession`: enforces snapshot membership, idle expiry and an absolute deadline; rebinding a snapshot preserves both deadlines.
+- Central `ProductAttributeDefinition`: owns reusable attribute definition lifecycle. `Product` owns typed attribute values, media metadata, barcodes, unit conversions, and composite components.
+- Central `Employee` owns effective-dated permission grant/revoke history. `Supplier` owns product terms/prices/identifiers and versioned return terms, following the owner's aggregate-boundary clarifications in TD-52 §22.
+- Branch `InventoryBalance` remains an operational Aggregate Root for balance consistency; `InventoryMovements` remains the historical source of truth, following TD-52 §22.
+
+New Domain types and enums are documented in Arabic XML comments. New Product child records are exposed through read-only aggregate methods so the current pre-Phase-9 EF model does not discover unmapped navigation properties by convention; no EF configuration or attribute was added.
+
+Final verification on the current working tree passed: Physical Schema SQL Server 2025 111/111, Central SQL integration 2/2, Central Domain 123/123, Branch Domain 200/200, and Architecture 43/43. The tests used the local Docker SQL Server documented in [Phase 6 SQL Server evidence](phase-6-sqlserver-2025-evidence.md): container `sqlserver2025-f47`, SQL Server 2025 image, port `14333`. The harness creates a uniquely named database per test and drops it afterward. The connection password is read from the container at runtime and is not stored in project documentation or printed. The full solution Release build also succeeded with analyzer warnings and no errors.
+
+Limitations recorded for this continuation: strict `supplier-product-terms/v1` payload property validation, non-GTIN symbology-specific parsing, uploaded media signature/storage validation, product-graph cycle detection, and cross-aggregate uniqueness/transactional checks remain at the owning Application or persistence boundary as specified by the designs. Other rows in the coverage matrix still require implementation or a source-backed non-Domain disposition; this continuation does not close Phase 8.
+
+No EF Core, DbContexts, Infrastructure mappings, production DDL, migrations, packages, or new application architecture patterns were added. Phase 7 remains owner-skipped and technically incomplete; phases 9 and 10 remain blocked.
+
+`Product` now owns Central-governed `ProductBranchAvailability` periods. The Domain rejects invalid UTC intervals and overlapping periods for the same branch (TD-16 §3.4; TD-32B §§11.1, 14). The Central Domain Release build succeeded after this change (0 warnings, 0 errors). The focused test compiled, but local VSTest aborted because the testhost did not connect within 90 seconds. GitHub Actions on commit `b33dd6e` completed successfully: solution build and all test projects, SQL Server 2025 physical-schema tests, Architecture tests, and the NuGet direct/transitive license audit passed.
+
+This continuation also fills six existing stocktake crosswalk rows under the approved Central `Stocktake` root: batch/location freeze snapshots, assignments, first counts, recounts, variance cases and append-only variance decisions. It records source balance versions, exact frozen on-hand reconciliation, conversion snapshots, counter-assignment validation, sequence/reason rules, and adjustment quantity limits from TD-18/TD-32L/TD-32M. The focused project build succeeds; full CI is pending for this later stocktake change.
+
+The same batch also adds Customer-owned phone verification history and the Central `CustomerDuplicateResolution` aggregate, following TD-22 §2.2–2.3. Verification stores a copied OTP hash only; duplicate records retain both customer identities and require approval before completion.
+
+The batch adds the TD-22 §3.1 Cart aggregate and its owned CartLine, with active-cart editing, selected-branch changes, positive quantities, and a terminal order-conversion state. The coverage matrix now has 83 unresolved rows.
+
+It also adds invoice-line attribute snapshots under Branch `SalesInvoiceLine`. Inputs are keyed by exact invoice-line identity, prepared and validated before invoice completion mutates state, and then attached only during completion (TD-20 §5.4 and §10.2). The matrix now has 82 unresolved rows.
 
 ## Implemented Aggregate Roots
 
@@ -36,6 +64,13 @@ The consolidated PR currently adds **26 Aggregate Roots** across Central and Bra
 
 ## Owned types added
 
+- `ProductBranchAvailability`: Product-owned, Central-governed branch availability period; overlapping periods for the same product/branch are rejected. The status codes match the approved `ProductBranchAvailabilityStatus` family (TD-16 §3.4; TD-32B §11.1).
+- `StocktakeAssignment`, `StocktakeLine`, `StocktakeRecount`, `StocktakeVarianceCase`, and `StocktakeVarianceDecision`: Central Stocktake-owned records for assigned blind counts, conversion snapshots, recount sequence and reason, variance investigation, and append-only adjustment decisions (TD-18 §§7.3–7.4; TD-32L; TD-32M).
+- `StocktakeScopeLineBatchSnapshot`: immutable freeze snapshot of the batch/location balance buckets, cost, status, expiry and eight-byte source balance version; aggregate freeze confirmation checks its on-hand total against the Branch quantity (TD-18 §7.6; TD-32M §3.2).
+- `CustomerPhoneVerification`: Customer-owned OTP hash verification history with expiry, attempt count, and terminal states; activating a Customer requires completing a verification for its current normalized phone (TD-22 §2.2).
+- `CustomerDuplicateResolution`: Central aggregate for proposing, approving/rejecting, and completing a duplicate-to-canonical customer link without deletion (TD-22 §2.3).
+- `Cart` and `CartLine`: Central customer's editable pre-checkout cart, locked after conversion to an order (TD-22 §3.1).
+- `SalesInvoiceLineAttributeSnapshot`: immutable sale-time attribute values attached to an exact invoice line only during invoice completion (TD-20 §5.4 and §10.2).
 - `EmployeeBranchAssignment`: employee's effective-dated branch assignment; supports multiple branches as TD-15 requires.
 - `SupplierContact`: supplier contact; owned by Supplier.
 - `PurchaseOrderLine`: product/unit/quantity/price snapshot; owned by PurchaseOrder.
@@ -79,21 +114,13 @@ The initial report's name-based crosswalk is not sufficient and contains classif
 
 The corrections above are examples identified from TD-16/TD-18. They must be propagated to every applicable row and cited to exact source sections. No blanket classification is inferred from table names.
 
-## Remaining work — Phase 8 is not closed
+## Phase 8 continuation — PR #337
 
-The following domain areas still require source-backed classification, justified aggregate boundaries, implementation where required, and invariant tests:
+The continuation maps the 82 previously pending TD-13 rows to implemented Domain aggregates/owned records or documented source-backed dispositions. It covers procurement reviews and supplier payments; inventory stock requests, disposal and stocktake evidence; sales cancellation, invoice operations and return inspections; online payment/provider/reconciliation and refund exception review; order reservation and fulfillment cases; promotion redemption; loyalty rules; expenses, deposits, maintenance and alerts. Aggregate ownership follows the approved boundaries, including Product children under Product and supplier-product records under Supplier.
 
-- Organization/access beyond Branch, Employee, Role, Permission, RegisteredDevice, EmployeeSession and RuntimePolicy: Branch access snapshots, snapshot employees/permissions/devices, Branch-local employee sessions and Branch runtime-policy projections.
-- Product catalog extensions: attributes, media, unit conversions, composite products, barcodes and availability; Branch/Central ProductRequest roots are present.
-- Procurement: supplier terms/prices/identifiers, receipt approval decisions, invoice three-way matching/discrepancies/due dates/payments; supplier-return workflow is present.
-- Pricing/promotion: price publication and promotion conditions/rewards are present; coupons, quotas and redemption events remain.
-- Inventory: stock transfer and stocktake header are present; stocktake assignments/counts/recounts/variance decisions, quarantine, disposal and reorder/expiry policies remain.
-- POS/Payments: POS refund and tender-allocation model is present; online refund/cancellation workflow, refund execution, payment reconciliation and remaining cash workflows remain.
-- CRM/Loyalty: customer, complaint and loyalty-account ledger/lot model are present; phone-verification history, duplicate resolution, carts, loyalty rule governance and Offline pending-event reconciliation remain.
-- Fulfillment: picking and single delivery-attempt models are present; delivery assignments/shift coordination, pickup handover, failed-delivery returns and disputes remain.
-- Operations/Maintenance/Alerts/Audit: expense requests/approvals/execution, assets/maintenance lifecycle, alert actions and domain-owned audit behavior.
-- Semantic review of all existing Domain types, not only name matches.
-- Complete corrected 228-entry coverage matrix with evidence and explicit Pending verification where Phase 7 physical detail is unaudited.
+The coverage matrix now has 228 rows and zero `Pending` classifications. Domain changes include invariant tests for procurement, operational alerts, sales return disposition and invoice operations. Implementation does not authorize persistence/schema work; cross-use-case concurrency constraints remain at the Application/database boundary as stated in the design documents.
+
+**Verification status:** Full Release build and relevant tests must be recorded from the current working tree/PR checks before Phase 8 can be closed. The prior local focused test invocation stalled before reporting a result; it is not counted as passing. SQL Server integration verification is likewise pending the isolated test service/check result.
 
 ## Explicit boundaries
 
@@ -102,7 +129,7 @@ The following domain areas still require source-backed classification, justified
 - Phases 9 and 10 remain blocked until their separate schema approval gate is satisfied or the owner issues a separate explicit waiver after risk review.
 
 
-## Implementation expansion — same PR #336
+## Historical implementation expansion — PR #336
 
 The implementation now contains **26 Aggregate Roots** (not only the initial 10 listed above), and **23 focused unit-test files**:
 

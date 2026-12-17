@@ -138,6 +138,8 @@
 - Balance updates occur in the same Branch transaction as the corresponding movement/reservation/quarantine effect.
 - Reconciliation can rebuild this projection from the ledger; it cannot silently change the immutable movement history.
 
+**Owner clarification — Domain boundary (2026-12-16):** Branch `InventoryBalance` remains a Domain `AggregateRoot` so its batch/location quantity buckets and availability invariants are changed through one operational consistency boundary. It remains a controlled current-state projection, not the historical ledger. `InventoryMovements` is still the source of historical truth, and each balance mutation must be staged atomically with its corresponding movement or reservation/quarantine effect. See TD-52 §22.
+
 ## 5. Stock movement ledger
 
 ### 5.1 `inventory.InventoryMovements` — Branch authoritative; Central synchronized history

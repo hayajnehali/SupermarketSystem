@@ -414,3 +414,13 @@ This entry records an execution-order exception only. It does not close, waive, 
 Repository-backed baseline: `docs/evidence/phase-8-domain-entity-coverage-2026-12-16.md` records the complete TD-13 crosswalk (228 inventory entries; 226 active physical rows and two excluded/deferred entries) against the current Central/Branch Domain source tree. 33 active rows have a name-based match to a concrete Domain type; 137 active business aggregate candidates have no matching type. These counts are conservative navigation indicators, not semantic coverage certification. Technical/persistence, projection, association, child-entity and value-object/snapshot rows are classified separately; provisional decisions remain explicitly provisional.
 
 Phase 8 is **assessment recorded / implementation incomplete**. Missing business concepts must be modeled by justified aggregates and owned child entities with invariant-focused tests; do not generate one class per table. Existing matches require semantic review. Any mapping depending on Phase 7 physical details remains Pending verification. This section does not alter Phase 7's Owner-skipped / Technically incomplete disposition and does not authorize EF Core, DbContexts, Configurations, production DDL or Migrations.
+
+## 22. Phase 8 Domain boundary clarifications — 2026-12-16
+
+The owner clarified two Domain ownership choices during Phase 8 completion:
+
+- Central `Product` owns `ProductBarcodes`, `ProductUnitConversions` and `CompositeProductComponents` as child entities. Composite graph cycle validation remains an Application boundary check as specified by TD-16 §3.8.
+- Central `Supplier` owns supplier/product terms, supplier product prices and supplier product identifiers as child records. Supplier quotations remain distinct from actual Branch inventory batch cost.
+- Branch `InventoryBalance` remains an operational `AggregateRoot` to enforce batch/location quantity bucket invariants. It remains a derived current-state projection, not the historical ledger; Branch `InventoryMovements` remains the source of historical truth, and their writes are atomic as specified in TD-18 §4.2.
+
+These clarifications record aggregate boundaries and do not approve the unaudited physical schema or authorize EF Core, DbContexts, production DDL or migrations.
