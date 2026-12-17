@@ -2,7 +2,9 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Operations.Expenses;
 
-/// <summary>جذر فئة مصروف مركزية قابلة للإيقاف دون حذف تاريخها.</summary>
+/// <summary>
+/// جذر فئة مصروف مركزية قابلة للإيقاف دون حذف تاريخها.
+/// </summary>
 public sealed class ExpenseCategory : AggregateRoot
 {
     private ExpenseCategory() { }

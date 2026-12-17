@@ -2,14 +2,22 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Operations;
 
-/// <summary>مراحل تنفيذ طلب المصروف من الفرع إلى مراجعة Central.</summary>
+/// <summary>
+/// مراحل تنفيذ طلب المصروف من الفرع إلى مراجعة Central.
+/// </summary>
 public enum ExpenseRequestStatus : byte { Submitted = 1, UnderReview = 2, ReturnedForCorrection = 3, Approved = 4, Rejected = 5, Executed = 6, Reviewed = 7 }
-/// <summary>مراحل المستندات المؤيدة لطلب المصروف أو تنفيذه.</summary>
+/// <summary>
+/// مراحل المستندات المؤيدة لطلب المصروف أو تنفيذه.
+/// </summary>
 public enum ExpenseDocumentStage : byte { Quotation = 1, ProForma = 2, FinalInvoice = 3, PaymentProof = 4, OtherApproved = 5 }
-/// <summary>حالات إرسال وتنفيذ المصروف بعد موافقة Central.</summary>
+/// <summary>
+/// حالات إرسال وتنفيذ المصروف بعد موافقة Central.
+/// </summary>
 public enum ExpenseExecutionStatus : byte { SubmittedForReview = 1, Reviewed = 2, ReturnedForCorrection = 3 }
 
-/// <summary>بيانات وصفية لملف مؤيد محفوظ خارج قاعدة البيانات.</summary>
+/// <summary>
+/// بيانات وصفية لملف مؤيد محفوظ خارج قاعدة البيانات.
+/// </summary>
 public sealed class ExpenseRequestDocument : EntityBase
 {
     private ExpenseRequestDocument() { }
@@ -26,7 +34,9 @@ public sealed class ExpenseRequestDocument : EntityBase
     private static void Required(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
 }
 
-/// <summary>جذر طلب مصروف فرعي قابل للمراجعة على نسخ متعاقبة من التقدير.</summary>
+/// <summary>
+/// جذر طلب مصروف فرعي قابل للمراجعة على نسخ متعاقبة من التقدير.
+/// </summary>
 public sealed class ExpenseRequest : AggregateRoot
 {
     private readonly List<ExpenseRequestDocument> _documents = [];
@@ -53,7 +63,9 @@ public sealed class ExpenseRequest : AggregateRoot
     private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }
 
-/// <summary>سجل تنفيذ مصروف فعلي واحد مرتبط بقرار الموافقة والعملية الفرعية.</summary>
+/// <summary>
+/// سجل تنفيذ مصروف فعلي واحد مرتبط بقرار الموافقة والعملية الفرعية.
+/// </summary>
 public sealed class ExpenseExecution : AggregateRoot
 {
     private ExpenseExecution() { }

@@ -1,19 +1,31 @@
-﻿using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Operations.Alerts;
 
-/// <summary>مستويات أهمية التنبيه المركزي.</summary>
+/// <summary>
+/// مستويات أهمية التنبيه المركزي.
+/// </summary>
 public enum AlertImportance : byte { Info = 1, Low = 2, Medium = 3, High = 4, Critical = 5 }
-/// <summary>قنوات تسليم التنبيه المسموح بها.</summary>
+/// <summary>
+/// قنوات تسليم التنبيه المسموح بها.
+/// </summary>
 public enum AlertDeliveryChannel : byte { InApp = 1, Email = 2, MobilePush = 3 }
-/// <summary>حالات واقعة التنبيه.</summary>
+/// <summary>
+/// حالات واقعة التنبيه.
+/// </summary>
 public enum AlertEventStatus : byte { New = 1, Assigned = 2, Acknowledged = 3, Resolved = 4, Closed = 5 }
-/// <summary>نتائج محاولة تسليم التنبيه.</summary>
+/// <summary>
+/// نتائج محاولة تسليم التنبيه.
+/// </summary>
 public enum AlertDeliveryStatus : byte { Sent = 1, Failed = 2 }
-/// <summary>أنواع إجراء المتابعة على تنبيه مستلم.</summary>
+/// <summary>
+/// أنواع إجراء المتابعة على تنبيه مستلم.
+/// </summary>
 public enum AlertActionType : byte { Note = 1, FollowUp = 2, Escalated = 3, Resolved = 4 }
 
-/// <summary>محاولة إرسال نهائية محفوظة ضمن مستلم واقعة التنبيه.</summary>
+/// <summary>
+/// محاولة إرسال نهائية محفوظة ضمن مستلم واقعة التنبيه.
+/// </summary>
 public sealed class AlertDelivery : EntityBase
 {
     private AlertDelivery() { }
@@ -37,7 +49,9 @@ public sealed class AlertDelivery : EntityBase
     private static void Utc(DateTime v) { if (v.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(v)); }
 }
 
-/// <summary>إجراء لاحق موثق بعد إقرار مستلم التنبيه به.</summary>
+/// <summary>
+/// إجراء لاحق موثق بعد إقرار مستلم التنبيه به.
+/// </summary>
 public sealed class AlertAction : EntityBase
 {
     private AlertAction() { }
@@ -49,7 +63,9 @@ public sealed class AlertAction : EntityBase
     { if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); ArgumentException.ThrowIfNullOrWhiteSpace(description); if (description.Length > 1500) throw new ArgumentOutOfRangeException(nameof(description)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc)); return new() { Type = type, Description = description.Trim(), RecordedByUserId = actor, RecordedAtUtc = atUtc }; }
 }
 
-/// <summary>إقرار واحد من مستلم حول واقعة تنبيه مع سجل الإجراءات.</summary>
+/// <summary>
+/// إقرار واحد من مستلم حول واقعة تنبيه مع سجل الإجراءات.
+/// </summary>
 public sealed class AlertAcknowledgement : EntityBase
 {
     private readonly List<AlertAction> _actions = [];
@@ -64,7 +80,9 @@ public sealed class AlertAcknowledgement : EntityBase
     { if (atUtc < AcknowledgedAtUtc || (_actions.Count > 0 && atUtc < _actions[^1].RecordedAtUtc)) throw new ArgumentOutOfRangeException(nameof(atUtc)); _actions.Add(AlertAction.Create(type, description, actor, atUtc)); }
 }
 
-/// <summary>مستلم محدد لواقعة التنبيه مع محاولات التسليم والإقرار.</summary>
+/// <summary>
+/// مستلم محدد لواقعة التنبيه مع محاولات التسليم والإقرار.
+/// </summary>
 public sealed class AlertRecipient : EntityBase
 {
     private readonly List<AlertDelivery> _deliveries = [];
@@ -84,7 +102,9 @@ public sealed class AlertRecipient : EntityBase
     internal void AddAction(AlertActionType type, string description, Guid actor, DateTime atUtc) { if (Acknowledgement is null) throw new InvalidOperationException("Recipient must acknowledge before recording an action."); Acknowledgement.AddAction(type, description, actor, atUtc); if (type == AlertActionType.Resolved) IsResolved = true; }
 }
 
-/// <summary>واقعة تنبيه ثابتة بمصدرها ولقطة أهميتها وقائمة المستلمين.</summary>
+/// <summary>
+/// واقعة تنبيه ثابتة بمصدرها ولقطة أهميتها وقائمة المستلمين.
+/// </summary>
 public sealed class AlertEvent : EntityBase
 {
     private readonly List<AlertRecipient> _recipients = [];
@@ -108,7 +128,9 @@ public sealed class AlertEvent : EntityBase
     internal void Close() { if (Status != AlertEventStatus.Resolved) throw new InvalidOperationException("Only a resolved alert can be closed."); Status = AlertEventStatus.Closed; }
 }
 
-/// <summary>جذر تعريف تنبيه مركزي يملك الوقائع ومتابعة مستلميها دون تخزين شيفرة تنفيذية.</summary>
+/// <summary>
+/// جذر تعريف تنبيه مركزي يملك الوقائع ومتابعة مستلميها دون تخزين شيفرة تنفيذية.
+/// </summary>
 public sealed class AlertDefinition : AggregateRoot
 {
     private readonly List<AlertEvent> _events = [];

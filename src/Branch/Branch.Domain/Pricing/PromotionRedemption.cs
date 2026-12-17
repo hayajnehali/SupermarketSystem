@@ -2,14 +2,22 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Pricing;
 
-/// <summary>نوع مصدر صرف ترويجي من قاموسه المستقل.</summary>
+/// <summary>
+/// نوع مصدر صرف ترويجي من قاموسه المستقل.
+/// </summary>
 public enum PromotionRedemptionTransactionType : byte { PosInvoice = 1, OnlineOrder = 2 }
-/// <summary>نوع مصدر استخدام كوبون من قاموسه المستقل.</summary>
+/// <summary>
+/// نوع مصدر استخدام كوبون من قاموسه المستقل.
+/// </summary>
 public enum CouponRedemptionTransactionType : byte { PosInvoice = 1, OnlineOrder = 2 }
-/// <summary>النتيجة المحلية لصرف قسيمة ترويج أو عكسها.</summary>
+/// <summary>
+/// النتيجة المحلية لصرف قسيمة ترويج أو عكسها.
+/// </summary>
 public enum RedemptionStatus : byte { Applied = 1, Reversed = 2, Rejected = 3 }
 
-/// <summary>جذر حدث صرف عرض يحتفظ بمرجع العملية وخصمها دون احتسابها مجدداً بعد المزامنة.</summary>
+/// <summary>
+/// جذر حدث صرف عرض يحتفظ بمرجع العملية وخصمها دون احتسابها مجدداً بعد المزامنة.
+/// </summary>
 public sealed class PromotionRedemption : AggregateRoot
 {
     private PromotionRedemption() { }
@@ -30,7 +38,9 @@ public sealed class PromotionRedemption : AggregateRoot
     private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }
 
-/// <summary>جذر استخدام كوبون مرتبط بصرف العرض نفسه وعلى الطلب والعميل نفسيهما.</summary>
+/// <summary>
+/// جذر استخدام كوبون مرتبط بصرف العرض نفسه وعلى الطلب والعميل نفسيهما.
+/// </summary>
 public sealed class CouponRedemption : AggregateRoot
 {
     private CouponRedemption() { }

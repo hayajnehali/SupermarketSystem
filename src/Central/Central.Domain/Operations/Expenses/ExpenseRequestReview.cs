@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Operations.Expenses;
 
-/// <summary>أنواع قرارات المراجعة المركزية لطلب المصروف.</summary>
+/// <summary>
+/// أنواع قرارات المراجعة المركزية لطلب المصروف.
+/// </summary>
 public enum ExpenseDecision : byte { Approve = 1, Reject = 2, ReturnForCorrection = 3 }
 
-/// <summary>قرار ثابت يذكر نسخة الطلب والمبلغ الذي جرى اعتماده.</summary>
+/// <summary>
+/// قرار ثابت يذكر نسخة الطلب والمبلغ الذي جرى اعتماده.
+/// </summary>
 public sealed class ExpenseApproval : EntityBase
 {
     private ExpenseApproval() { }
@@ -20,7 +24,9 @@ public sealed class ExpenseApproval : EntityBase
     private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }
 
-/// <summary>جذر نسخة المراجعة المركزية لسجل طلب مصروف فرعي مع تاريخ القرارات.</summary>
+/// <summary>
+/// جذر نسخة المراجعة المركزية لسجل طلب مصروف فرعي مع تاريخ القرارات.
+/// </summary>
 public sealed class ExpenseRequestReview : AggregateRoot
 {
     private readonly List<ExpenseApproval> _approvals = [];

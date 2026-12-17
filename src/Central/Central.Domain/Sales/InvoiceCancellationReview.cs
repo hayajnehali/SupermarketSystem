@@ -2,7 +2,9 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Sales;
 
-/// <summary>قرار نهائي مركزي بالموافقة أو الرفض لطلب إلغاء فاتورة مدفوعة.</summary>
+/// <summary>
+/// قرار نهائي مركزي بالموافقة أو الرفض لطلب إلغاء فاتورة مدفوعة.
+/// </summary>
 public sealed class InvoiceCancellationDecision : EntityBase
 {
     private InvoiceCancellationDecision() { }
@@ -14,7 +16,9 @@ public sealed class InvoiceCancellationDecision : EntityBase
     { ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 1000) throw new ArgumentOutOfRangeException(nameof(reason)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc)); return new() { IsApproved = approved, Reason = reason.Trim(), DecidedByUserId = actor, DecidedAtUtc = atUtc }; }
 }
 
-/// <summary>جذر نسخة مراجعة مركزية لطلب إلغاء فاتورة؛ لكل طلب قرار نهائي واحد.</summary>
+/// <summary>
+/// جذر نسخة مراجعة مركزية لطلب إلغاء فاتورة؛ لكل طلب قرار نهائي واحد.
+/// </summary>
 public sealed class InvoiceCancellationReview : AggregateRoot
 {
     private InvoiceCancellationReview() { }

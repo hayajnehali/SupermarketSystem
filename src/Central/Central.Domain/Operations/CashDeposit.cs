@@ -2,10 +2,14 @@ using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Operations;
 
-/// <summary>حالات استلام وإيداع ومراجعة نقد فروع المتاجر.</summary>
+/// <summary>
+/// حالات استلام وإيداع ومراجعة نقد فروع المتاجر.
+/// </summary>
 public enum CashDepositStatus : byte { Expected = 1, Received = 2, Difference = 3, Banked = 4, Reviewed = 5, Closed = 6 }
 
-/// <summary>سطر ربط مبلغ الإيداع بتسوية درج ووردية واحدة من الفرع نفسه.</summary>
+/// <summary>
+/// سطر ربط مبلغ الإيداع بتسوية درج ووردية واحدة من الفرع نفسه.
+/// </summary>
 public sealed class CashDepositLine : EntityBase
 {
     private CashDepositLine() { }
@@ -18,7 +22,9 @@ public sealed class CashDepositLine : EntityBase
     { if (shiftId == Guid.Empty || reconciliationId == Guid.Empty || operationId == Guid.Empty) throw new ArgumentException("Shift, reconciliation and operation identities are required."); if (source < 0 || included <= 0 || included > source) throw new ArgumentOutOfRangeException(nameof(included)); return new() { CashierShiftId = shiftId, CashDrawerReconciliationId = reconciliationId, SourceCashAmount = source, IncludedAmount = included, SourceBranchOperationId = operationId }; }
 }
 
-/// <summary>جذر إيداع نقد مركزي يربط مبالغ الفروع بسجلات التسويات ويضبط فروق الاستلام.</summary>
+/// <summary>
+/// يدير إيداع نقد الفرع واستلامه ومراجعته وإغلاقه مع ربطه بمصادر التسوية.
+/// </summary>
 public sealed class CashDeposit : AggregateRoot
 {
     private readonly List<CashDepositLine> _lines = [];

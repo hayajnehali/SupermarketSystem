@@ -1,23 +1,39 @@
-﻿using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Entities;
 
 namespace Central.Domain.Operations.Maintenance;
 
-/// <summary>أنواع الأصول القابلة للصيانة في الفروع.</summary>
+/// <summary>
+/// أنواع الأصول القابلة للصيانة في الفروع.
+/// </summary>
 public enum MaintainableAssetType : byte { PosDevice = 1, Printer = 2, Scale = 3, NetworkDevice = 4, Refrigerator = 5, Other = 6 }
-/// <summary>حالات الأصل المسجل للصيانة.</summary>
+/// <summary>
+/// حالات الأصل المسجل للصيانة.
+/// </summary>
 public enum MaintainableAssetStatus : byte { Active = 1, OutOfService = 2, Retired = 3 }
-/// <summary>درجة استعجال طلب الصيانة.</summary>
+/// <summary>
+/// درجة استعجال طلب الصيانة.
+/// </summary>
 public enum MaintenanceUrgency : byte { Low = 1, Normal = 2, High = 3, Critical = 4 }
-/// <summary>حالات معالجة طلب الصيانة المركزي.</summary>
+/// <summary>
+/// حالات معالجة طلب الصيانة المركزي.
+/// </summary>
 public enum MaintenanceRequestStatus : byte { Submitted = 1, UnderReview = 2, Assigned = 3, InProgress = 4, AwaitingBranchConfirmation = 5, AwaitingCentralReview = 6, Closed = 7, Rejected = 8 }
-/// <summary>حالات إسناد فني الصيانة.</summary>
+/// <summary>
+/// حالات إسناد فني الصيانة.
+/// </summary>
 public enum MaintenanceAssignmentStatus : byte { Assigned = 1, Reassigned = 2, Completed = 3, Cancelled = 4 }
-/// <summary>أنواع مستندات طلب الصيانة.</summary>
+/// <summary>
+/// أنواع مستندات طلب الصيانة.
+/// </summary>
 public enum MaintenanceDocumentType : byte { FaultPhoto = 1, FaultVideo = 2, TechnicianReport = 3, Invoice = 4, Other = 5 }
-/// <summary>الأحداث المسجلة في تاريخ طلب الصيانة.</summary>
+/// <summary>
+/// الأحداث المسجلة في تاريخ طلب الصيانة.
+/// </summary>
 public enum MaintenanceRequestEventType : byte { Submitted = 1, Reviewed = 2, Assigned = 3, Reassigned = 4, WorkReported = 5, BranchConfirmed = 6, CentralClosed = 7, Rejected = 8 }
 
-/// <summary>جذر سجل أصل صيانة مركزي مع حالة تفعيله وموقعه في الفرع.</summary>
+/// <summary>
+/// جذر سجل أصل صيانة مركزي مع حالة تفعيله وموقعه في الفرع.
+/// </summary>
 public sealed class MaintainableAsset : AggregateRoot
 {
     private MaintainableAsset() { }
@@ -36,7 +52,9 @@ public sealed class MaintainableAsset : AggregateRoot
     private static void Utc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
 }
 
-/// <summary>إسناد تاريخي لنطاق عمل فني أو مزود صيانة لطلب محدد.</summary>
+/// <summary>
+/// إسناد تاريخي لنطاق عمل فني أو مزود صيانة لطلب محدد.
+/// </summary>
 public sealed class MaintenanceAssignment : EntityBase
 {
     private MaintenanceAssignment() { }
@@ -56,7 +74,9 @@ public sealed class MaintenanceAssignment : EntityBase
     private static void Utc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
 }
 
-/// <summary>تقرير فني يحفظ العمل والتكلفة ثم ينتظر تأكيد تشغيل الفرع.</summary>
+/// <summary>
+/// تقرير فني يحفظ العمل والتكلفة ثم ينتظر تأكيد تشغيل الفرع.
+/// </summary>
 public sealed class MaintenanceWorkLog : EntityBase
 {
     private MaintenanceWorkLog() { }
@@ -76,7 +96,9 @@ public sealed class MaintenanceWorkLog : EntityBase
     private static void Utc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
 }
 
-/// <summary>بيانات وصفية لمستند محفوظ خارج قاعدة البيانات ضمن طلب الصيانة.</summary>
+/// <summary>
+/// بيانات وصفية لمستند محفوظ خارج قاعدة البيانات ضمن طلب الصيانة.
+/// </summary>
 public sealed class MaintenanceDocument : EntityBase
 {
     private MaintenanceDocument() { }
@@ -92,7 +114,9 @@ public sealed class MaintenanceDocument : EntityBase
     private static void Required(string s, int max, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > max) throw new ArgumentOutOfRangeException(n); }
 }
 
-/// <summary>حدث غير قابل للتعديل في سجل طلب الصيانة.</summary>
+/// <summary>
+/// حدث غير قابل للتعديل في سجل طلب الصيانة.
+/// </summary>
 public sealed class MaintenanceRequestEvent : EntityBase
 {
     private MaintenanceRequestEvent() { }
@@ -103,7 +127,9 @@ public sealed class MaintenanceRequestEvent : EntityBase
     internal static MaintenanceRequestEvent Create(MaintenanceRequestEventType type, Guid actor, DateTime atUtc, string? notes) { if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc)); if (notes?.Length > 1000) throw new ArgumentOutOfRangeException(nameof(notes)); return new() { Type = type, ActorUserId = actor, OccurredAtUtc = atUtc, Notes = notes }; }
 }
 
-/// <summary>جذر طلب صيانة مصدره الفرع؛ يملك الإسنادات والتقارير والمستندات والأحداث.</summary>
+/// <summary>
+/// جذر طلب صيانة مصدره الفرع؛ يملك الإسنادات والتقارير والمستندات والأحداث.
+/// </summary>
 public sealed class MaintenanceRequest : AggregateRoot
 {
     private readonly List<MaintenanceAssignment> _assignments = [];

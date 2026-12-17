@@ -3,6 +3,9 @@ using Xunit;
 
 namespace Central.Domain.UnitTests.Procurement;
 
+/// <summary>
+/// يختبر ثوابت مراجعة طلبات الشراء واستلامها وفواتير الموردين والمدفوعات وتعديلات أوامر الشراء.
+/// </summary>
 public sealed class PhaseEightProcurementCoverageTests
 {
     [Fact]
