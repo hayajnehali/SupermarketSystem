@@ -3,7 +3,7 @@
 **Repository:** `hayajnehali/SupermarketSystem`  
 **Branch:** `codex/phase-8-domain-coverage-completion`
 **Date:** 2026-12-16  
-**Status:** **All 228 TD-13 rows now have an implemented or source-backed Domain disposition in the current working tree; final tests and CI are pending before Phase 8 closure.**
+**Status (updated 2026-12-17): Phase 8 Domain coverage is complete.** All 228 TD-13 rows have an implemented or source-backed Domain disposition, including zero pending classifications. The final Release build and all four required PR checks passed on PR #337 before merge.
 **Authority:** TD-13, TD-14, TD-27, TD-28/solution blueprint, module design documents TD-15–TD-23, AGENTS.md, owner-directed Phase 7 bypass in TD-52 §20, and owner aggregate clarifications in TD-52 §22.
 
 ## 1. Executive result
@@ -270,20 +270,20 @@ This matrix includes every TD-13 inventory row. The 82 previously pending rows a
 
 ## 5. Phase 8 findings and implementation gate
 
-1. **Coverage gap is material.** The current code does not yet represent the breadth of approved business modules. The missing candidates must be grouped by aggregate and module, not implemented as one class per table.
+1. **Coverage disposition is complete.** The matrix has 228 rows and zero Pending classifications. Domain concepts are grouped by aggregate/module; technical and projection rows have source-backed dispositions rather than automatically becoming entities.
 2. **Central/Branch ownership must remain split.** Central-owned aggregates and Branch operational aggregates must be separate concrete models even where they share GUID correlations or similarly named projections. Cross-database references are not Domain navigations or SQL FKs.
-3. **Existing entities must be reviewed for aggregate correctness.** Current child classes must remain controlled by aggregate roots; repositories are only for Aggregate Roots; collections remain read-only; invariants and state transitions belong in Domain. No CQRS/MediatR, universal repositories, or shared business aggregates.
+3. **Aggregate boundaries are explicit.** Child classes remain controlled by aggregate roots; repositories are only for Aggregate Roots; collections remain read-only; invariants and state transitions belong in Domain. No CQRS/MediatR, universal repositories, or shared business aggregates were introduced.
 4. **Phase 7 exception remains visible.** Where a model depends on unaudited physical columns, constraints, or relation details, record Pending verification. Do not claim schema approval, Offline readiness, or complete physical parity.
-5. **No EF Core work.** This report does not authorize EF Core configurations, DbContexts, production DDL or migrations. Phase 9 and 10 remain blocked.
+5. **Schema approval remains separate.** Closing Phase 8 does not authorize EF Core configurations, DbContexts, production DDL or migrations while the Phase 7 physical-schema approval gate remains open.
 
 ## 6. Closure decision
 
-**Phase 8 closure is pending final verification.** All 228 rows now map to existing or newly implemented Domain types and the approved ownership boundaries; this does not close Phase 7, authorize Phase 9 EF Core work, or approve schema/migrations. The final Release test run and current-head CI must pass before closure.
+**Phase 8 is complete as of 2026-12-17.** The matrix has 228/228 source-backed dispositions and zero pending rows. The Release solution build and all four PR #337 checks passed; GitHub merged PR #337 into `master` as merge commit `08fa96cf63178445933201740532bbdba98212dd`. This closes Domain coverage only. It does not close Phase 7 or approve the physical schema.
 
-The next implementation batch must be organized by bounded aggregates in the existing Central/Branch module structure, with exact source sections, invariants, factories/state transitions, child ownership, and Domain unit tests. Only after every active inventory row has an explained disposition and every required aggregate is implemented/tested can Phase 8 be marked complete.
+The next roadmap stage is Phase 9 (EF Core configurations and DbContexts), but implementation is blocked until the separate Phase 7 Central/Branch physical-schema approval gate is explicitly closed. No Phase 9 code, DDL, or migrations were started by this closure record.
 
 ## 7. Evidence limitations
 
 - This crosswalk uses TD-13 table names/placement/purpose and the current repository source tree. It does not certify the 226-table physical field audit, exact FK/index/check contracts, or Central/Branch owner approval.
 - Name matching is deliberately not treated as semantic equivalence.
-- Provisional child/association/value-object/projection classifications must be finalized against TD-14 and TD-15–TD-23 module-specific contracts during implementation.
+- Domain dispositions are based on TD-13/TD-14 and TD-15–TD-23 module contracts; physical field, constraint, and schema approval evidence remains outside Phase 8 and is still open under Phase 7.
