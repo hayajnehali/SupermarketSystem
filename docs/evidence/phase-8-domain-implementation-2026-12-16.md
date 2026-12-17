@@ -4,7 +4,7 @@
 **Repository:** `hayajnehali/SupermarketSystem`  
 **Branch:** `codex/phase-8-domain-coverage-completion`
 **Pull request:** [#336](https://github.com/hayajnehali/SupermarketSystem/pull/336)  
-**Status:** PR #336 is merged. The Phase 8 continuation is on PR #337; final verification is pending before closure. No merge has been performed.
+**Status (updated 2026-12-17):** PR #337 is merged and Phase 8 Domain coverage is complete. Entries below preserve the historical state observed when written.
 
 ## Current continuation — 2026-12-16
 
@@ -154,3 +154,9 @@ The additional lifecycle invariants include:
 - DeliveryAttempt enforces the first-release single-attempt rule and requires a reason on failure.
 
 **Current-head verification:** code commit `5c9aee2` passed Release build and all tests (Central Domain 93, Branch Domain 189, Central SQL integration 2), Architecture tests, and NuGet license audit. The separate SQL Server 2025 physical-schema integration job remains in progress at the time of this update. The evidence correction itself will create a documentation-only commit and retrigger CI; merge remains blocked until every required check on the final PR head is green.
+
+## Final Phase 8 closure — 2026-12-17
+
+The continuation completed the 82 formerly pending dispositions; the coverage matrix has 228/228 rows and zero Pending classifications. PR #337 passed its four GitHub checks (solution build/tests, SQL Server 2025 physical-schema integration, architecture tests, and NuGet license audit), then merged into `master` as `08fa96cf63178445933201740532bbdba98212dd`.
+
+Phase 8 is closed for Domain coverage. Phase 7 remains technically incomplete and its physical-schema approval gate remains open. Phase 9 is the next roadmap stage, but EF Core work remains blocked until that gate is explicitly closed. This record authorizes no schema changes or migrations.
