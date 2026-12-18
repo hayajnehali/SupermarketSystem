@@ -12,7 +12,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable("Products", "catalog", table =>
-            table.HasCheckConstraint("CK_Products_ProductStatus", "[ProductStatus] IN (1, 2, 3)"));
+            table.HasCheckConstraint("CK_Products_ProductStatus_Code", "[ProductStatus] IN (1, 2, 3)"));
 
         builder.HasKey(x => x.Id).HasName("PK_Products");
         builder.Property(x => x.Id).HasColumnName("ProductId").ValueGeneratedNever();
@@ -42,15 +42,15 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property<Guid?>("DeactivatedByUserId");
 
         builder.Property(x => x.CategoryId).HasColumnName("ProductCategoryId").IsRequired();
-        builder.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
         builder.Property(x => x.BrandId);
-        builder.HasOne<Brand>().WithMany().HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Brand>().WithMany().HasForeignKey(x => x.BrandId).OnDelete(DeleteBehavior.NoAction);
         builder.Property(x => x.CountryOfOriginId);
-        builder.HasOne<Country>().WithMany().HasForeignKey(x => x.CountryOfOriginId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Country>().WithMany().HasForeignKey(x => x.CountryOfOriginId).OnDelete(DeleteBehavior.NoAction);
         builder.Property(x => x.RequiresExpiryTracking).IsRequired();
         builder.Property(x => x.Status).HasColumnName("ProductStatus").HasConversion<byte>().IsRequired();
         builder.Property<byte[]>("RowVersion").IsRowVersion();
-        builder.HasMany(x => x.Units).WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.Restrict);
+        builder.HasMany(x => x.Units).WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.NoAction);
         builder.Navigation(x => x.Units).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
@@ -63,7 +63,7 @@ public sealed class ProductUnitConfiguration : IEntityTypeConfiguration<ProductU
     public void Configure(EntityTypeBuilder<ProductUnit> builder)
     {
         builder.ToTable("ProductUnits", "catalog", table =>
-            table.HasCheckConstraint("CK_ProductUnits_QuantityPrecision", "[QuantityPrecision] BETWEEN 0 AND 3"));
+            table.HasCheckConstraint("CK_ProductUnits_QuantityPrecision_Valid", "[QuantityPrecision] BETWEEN 0 AND 3"));
         builder.HasKey(x => x.Id).HasName("PK_ProductUnits");
         builder.Property(x => x.Id).HasColumnName("ProductUnitId").ValueGeneratedNever();
         builder.Property<Guid>("ProductId").IsRequired();

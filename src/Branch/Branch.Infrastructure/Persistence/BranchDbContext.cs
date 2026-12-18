@@ -1,0 +1,40 @@
+using Branch.Domain.Inventory.Warehouses;
+using Microsoft.EntityFrameworkCore;
+using Supermarket.BuildingBlocks.Time;
+
+namespace Branch.Infrastructure.Persistence;
+
+/// <summary>
+/// Persistence boundary for the branch database. Aggregate mappings are applied from this assembly.
+/// </summary>
+public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, IClock clock) : DbContext(options)
+{
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(BranchDbContext).Assembly);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ApplyCreatedAt();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ApplyCreatedAt();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ApplyCreatedAt()
+    {
+        var now = clock.UtcNow.UtcDateTime;
+        foreach (var entry in ChangeTracker.Entries<Warehouse>().Where(x => x.State == EntityState.Added))
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+    }
+}

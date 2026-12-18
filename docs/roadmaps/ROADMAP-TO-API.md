@@ -127,10 +127,11 @@
 ### المرحلة 10 — إنشاء Migrations وقاعدتي البيانات
 - إنشاء Migrations مستقلة لـ Central وBranch.
 - مراجعة SQL الناتج قبل التنفيذ.
-- إنشاء قاعدتي البيانات من خلال Migrations.
+- إنشاء قاعدتي بيانات محليتين معزولتين من خلال Migrations بعد إغلاق بوابة اعتماد المخطط.
 - التحقق من الجداول والعلاقات والقيود والفهارس الناتجة.
 - اختبار تطبيق Migration على قاعدة فارغة.
 - توثيق آلية التحديث والإصدار.
+- لا يشمل ذلك تطبيق Migrations أو DDL على الإنتاج؛ تجهيز الإنتاج مؤجل إلى طلب المالك.
 
 **شرط الإغلاق:** إنشاء القاعدتين بنجاح وتطابقهما مع المخطط الفيزيائي المعتمد.
 
@@ -138,7 +139,9 @@
 - البدء بـ Central.Api وBranch.Api وفق حدود Clean Architecture.
 - إعداد Dependency Injection وOperationContext والـ Clock abstractions.
 - بناء Repositories وUnit of Work وفق العقود المعتمدة.
-- تنفيذ أول Vertical Slice متكامل بعد تحديد نطاقه.
+- تنفيذ Application Service للـ use case الأول بعد تجهيز عقود Repository وUnit of Work؛ ينسق الخدمة ولا ينقل قواعد المجال من Domain.
+- تنفيذ Controller رفيع يربط HTTP بالـ Application Service، بعد استقرار عقد الخدمة.
+- تنفيذ أول Vertical Slice محلي متكامل من Controller إلى قاعدة البيانات واختباراته.
 - إضافة Validation وAuthorization ومعالجة الأخطاء والاختبارات.
 - عدم بناء جميع الوحدات دفعة واحدة؛ التنفيذ تدريجيًا عبر PRs صغيرة قابلة للمراجعة.
 
@@ -317,6 +320,12 @@ The current working branch `codex/phase-8-domain-coverage-completion` extends th
 
 ## Phase 8 closure and Phase 9 status — 2026-12-17
 
-**Phase 8: complete.** The final coverage matrix records dispositions for all 228 TD-13 rows with zero Pending classifications. The Release build and four required checks on PR #337 passed; PR #337 was merged into `master` as `08fa96cf63178445933201740532bbdba98212dd`. See the [coverage report](../evidence/phase-8-domain-entity-coverage-2026-12-16.md) and [implementation evidence](../evidence/phase-8-domain-implementation-2026-12-16.md).
+**Phase 8: complete.** The final coverage matrix records dispositions for all 228 TD-13 rows with zero Pending classifications. The Release build and four required checks on PR #337 passed; PR #337 was merged into `master` as `08fa96cf63178445933201740532bbdba98212dd`. See the [coverage report](../evidence/phase-8-domain-entity-coverage-2026-12-16.md) and [implementation evidence](../evidence/phase-8-domain-implementation-2026-12-16.md). This supersedes earlier interim Phase 8 status entries in this roadmap and TD-52 §21.
 
-**Next: Phase 9 — EF Core Configurations and DbContexts. Status: blocked.** The Phase 7 physical-schema approval gate is still open; the recorded Phase 7 bypass was a sequencing exception, not schema approval. Per the existing gate, no EF Core mappings/DbContexts, production DDL, or migrations may begin until Central and Branch schema approval is explicitly recorded. No Phase 9 implementation is started by this transition note.
+**Next: Phase 9 — EF Core Configurations and DbContexts. Status: blocked pending the Central/Branch Schema Approval Gate.** The TD-32I..TD-32M document-level reconciliation is complete (TD-52 §17). The remaining schema gate requires the 226-table field audit, separate Central and Branch schema packages, and the owner's explicit approval of both. Once closed, Phase 9 and Phase 10 may run locally with isolated SQL Server 2025 databases. Phase 7 remains Owner-skipped / Technically incomplete until the separate Production Security Readiness Gate is evidenced; Windows Server 2025/TPM and Offline verifier security are not prerequisites for local Phase 9/10 work. Offline verification remains disabled, and production DDL/deployment stays deferred until the owner requests production preparation.
+
+**2026-12-18 schema-audit closure:** the 226-table field audit is complete at approved-definition/source level; column field registers cover all 226 tables and record the single resolved SupplierCode collation refinement. Separate Central and Branch packages cover 210 and 125 placements (109 shared), and the owner approved both for local Phase 9. See TD-52 §27 and the package registers under `docs/technical-design/approval-packages/`. **Phase 9 is now in progress locally.** Phase 10 migrations remain gated until Phase 9 verification and separate authorization; production deployment and Offline verifier work remain deferred.
+
+**Phase 9 implementation update — 2026-12-18:** the existing Central Product Catalog mappings were aligned with the approved constraint names and `NO ACTION` delete behavior. The first Branch persistence slice now has `BranchDbContext` plus Warehouse and child WarehouseLocation mappings, including UUID v4 identity mapping, keys, indexes, rowversion, location type check, and UTC creation timestamp handling. This is a starting implementation slice, not Phase 9 completion: configurations and model-to-schema verification remain for the other implemented aggregates. No migrations or production DDL were created. `dotnet msbuild SupermarketSystem.sln -t:Build -p:Configuration=Release -nodeReuse:false -maxCpuCount:1 -v:minimal` succeeded; tests were not run in this update.
+
+**Services and Controllers:** Phase 11, after local Phases 9 and 10 pass. Build the repository and Unit of Work infrastructure, then the feature Application Service that coordinates the use case, then a thin API Controller that exposes the service over HTTP. Keep business invariants in Domain. The first slice is local and end-to-end tested.

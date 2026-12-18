@@ -50,32 +50,32 @@ L155: | `catalog.ProductRequestDecisions.Decision` | `CK_ProductRequestDecisions
 ### TD-32C — `docs/technical-design/32c-central-procurement-physical-schema.md`
 
 ```text
-L208: - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
-L209: L210: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
-L212: `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 14 for the added nullable line detail field and exact expression.
-L221: | Central | `procurement.Suppliers.SupplierStatus` | SupplierStatus | `CK_Suppliers_SupplierStatus_Code` | `SupplierStatus IN (1,2,3)` |
-L222: | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | SupplierReturnTransportCostResponsibility | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `TransportCostResponsibility IS NULL OR TransportCostResponsibility IN (1,2,3)` |
-L223: | Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | SupplierReturnCompensationMethod | `CK_SupplierReturnTerms_CompensationMethod_Code` | `CompensationMethod IS NULL OR CompensationMethod IN (1,2,3,4)` |
-L224: | Branch and Central copy | `procurement.PurchaseRequests.RequestStatus` | PurchaseRequestStatus | `CK_PurchaseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
-L225: | Central | `procurement.PurchaseRequestDecisions.Decision` | PurchaseRequestDecision | `CK_PurchaseRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
-L226: | Central | `procurement.PurchaseRequestDecisionLines.LineDecision` | PurchaseRequestLineDecision | `CK_PurchaseRequestDecisionLines_LineDecision_Code` | `LineDecision IN (1,2,3)` |
-L227: | Central | `procurement.PurchaseOrders.PurchaseOrderStatus` | PurchaseOrderStatus | `CK_PurchaseOrders_PurchaseOrderStatus_Code` | `PurchaseOrderStatus IN (1,2,3,4,5)` |
-L228: | Branch and Central copy | `procurement.PurchaseReceipts.ReceiptStatus` | PurchaseReceiptStatus | `CK_PurchaseReceipts_ReceiptStatus_Code` | `ReceiptStatus IN (1,2,3,4,5)` |
-L229: | Central | `procurement.PurchaseReceiptDecisions.Decision` | PurchaseReceiptDecision | `CK_PurchaseReceiptDecisions_Decision_Code` | `Decision IN (1,2,3)` |
-L230: | Central | `procurement.PurchaseReceiptDecisions.DecisionType` | PurchaseReceiptDecisionType | `CK_PurchaseReceiptDecisions_DecisionType_Code` | `DecisionType IN (1,2,3)` |
-L231: | Central | `procurement.PurchaseReceiptDecisionLines.Decision` | PurchaseReceiptDecisionLine | `CK_PurchaseReceiptDecisionLines_Decision_Code` | `Decision IN (1,2)` |
-L232: | Branch and Central copy | `procurement.SupplierInvoices.InvoiceStatus` | SupplierInvoiceStatus | `CK_SupplierInvoices_InvoiceStatus_Code` | `InvoiceStatus IN (1,2,3,4,5)` |
-L233: | Central | `procurement.SupplierInvoiceMatchLines.MatchStatus` | SupplierInvoiceMatchStatus | `CK_SupplierInvoiceMatchLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4)` |
-L234: | Central | `procurement.SupplierInvoiceDiscrepancies.DiscrepancyType` | SupplierInvoiceDiscrepancyType | `CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code` | `DiscrepancyType IN (1,2,3,4)` |
-L235: | Central | `procurement.SupplierInvoiceDiscrepancies.ResolutionStatus` | SupplierInvoiceDiscrepancyResolutionStatus | `CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
-L236: | Central | `procurement.SupplierPayments.PaymentMethod` | SupplierPaymentMethod | `CK_SupplierPayments_PaymentMethod_Code` | `PaymentMethod IN (1,2,3,4,5)` |
-L237: | Central | `procurement.SupplierPayments.PaymentStatus` | SupplierPaymentStatus | `CK_SupplierPayments_PaymentStatus_Code` | `PaymentStatus IN (1,2,3,4,5)` |
-L238: | Branch and Central copy | `procurement.SupplierReturns.ReturnStatus` | SupplierReturnStatus | `CK_SupplierReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5,6,7,8)` |
-L239: | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | SupplierReturnReason | `CK_SupplierReturnLines_ReturnReason_Code` | `ReturnReason IN (1,2,3,4,5,6,7)` |
-L240: | Branch and Central history copy | `procurement.SupplierReturnEvents.EventType` | SupplierReturnEventType | `CK_SupplierReturnEvents_EventType_Code` | `EventType IN (1,2,3,4)` |
-L241: | Central | `procurement.SupplierReturnSettlements.CompensationMethod` | SupplierReturnCompensationMethod | `CK_SupplierReturnSettlements_CompensationMethod_Code` | `CompensationMethod IN (1,2,3,4)` |
-L242: | Central | `procurement.SupplierReturnSettlements.SettlementStatus` | SupplierReturnSettlementStatus | `CK_SupplierReturnSettlements_SettlementStatus_Code` | `SettlementStatus IN (1,2,3)` |
-L246: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
+L211: - `CK_SupplierPayments_PaymentMethod_Code`: `PaymentMethod IN (1,2,3,4,5)`.
+L87: L210: - `CK_SupplierPayments_PaymentStatus_Code`: `PaymentStatus IN (1,2,3,4,5)`.
+L215: `procurement.SupplierReturnLines` exists as a Branch-originated line with a synchronized Central copy. Both copies enforce `CK_SupplierReturnLines_ReturnReason_Code` (`ReturnReason IN (1,2,3,4,5,6,7)`) and `CK_SupplierReturnLines_ReturnReasonDetails_RequiredForOther` (Other=7 requires `ReturnReasonDetails` to remain non-empty after removing ordinary space, tab, line-feed, carriage-return and non-breaking-space characters; all other reasons require it to be NULL). The Application Layer rejects other Unicode whitespace-only values. The two databases use the same constraint names and definitions independently; no cross-database FK is introduced. See TD-17 Section 14 for the added nullable line detail field and exact expression.
+L224: | Central | `procurement.Suppliers.SupplierStatus` | SupplierStatus | `CK_Suppliers_SupplierStatus_Code` | `SupplierStatus IN (1,2,3)` |
+L225: | Central | `procurement.SupplierReturnTerms.TransportCostResponsibility` (nullable) | SupplierReturnTransportCostResponsibility | `CK_SupplierReturnTerms_TransportCostResponsibility_Code` | `TransportCostResponsibility IS NULL OR TransportCostResponsibility IN (1,2,3)` |
+L226: | Central | `procurement.SupplierReturnTerms.CompensationMethod` (nullable) | SupplierReturnCompensationMethod | `CK_SupplierReturnTerms_CompensationMethod_Code` | `CompensationMethod IS NULL OR CompensationMethod IN (1,2,3,4)` |
+L227: | Branch and Central copy | `procurement.PurchaseRequests.RequestStatus` | PurchaseRequestStatus | `CK_PurchaseRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+L228: | Central | `procurement.PurchaseRequestDecisions.Decision` | PurchaseRequestDecision | `CK_PurchaseRequestDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+L229: | Central | `procurement.PurchaseRequestDecisionLines.LineDecision` | PurchaseRequestLineDecision | `CK_PurchaseRequestDecisionLines_LineDecision_Code` | `LineDecision IN (1,2,3)` |
+L230: | Central | `procurement.PurchaseOrders.PurchaseOrderStatus` | PurchaseOrderStatus | `CK_PurchaseOrders_PurchaseOrderStatus_Code` | `PurchaseOrderStatus IN (1,2,3,4,5)` |
+L231: | Branch and Central copy | `procurement.PurchaseReceipts.ReceiptStatus` | PurchaseReceiptStatus | `CK_PurchaseReceipts_ReceiptStatus_Code` | `ReceiptStatus IN (1,2,3,4,5)` |
+L232: | Central | `procurement.PurchaseReceiptDecisions.Decision` | PurchaseReceiptDecision | `CK_PurchaseReceiptDecisions_Decision_Code` | `Decision IN (1,2,3)` |
+L233: | Central | `procurement.PurchaseReceiptDecisions.DecisionType` | PurchaseReceiptDecisionType | `CK_PurchaseReceiptDecisions_DecisionType_Code` | `DecisionType IN (1,2,3)` |
+L234: | Central | `procurement.PurchaseReceiptDecisionLines.Decision` | PurchaseReceiptDecisionLine | `CK_PurchaseReceiptDecisionLines_Decision_Code` | `Decision IN (1,2)` |
+L235: | Branch and Central copy | `procurement.SupplierInvoices.InvoiceStatus` | SupplierInvoiceStatus | `CK_SupplierInvoices_InvoiceStatus_Code` | `InvoiceStatus IN (1,2,3,4,5)` |
+L236: | Central | `procurement.SupplierInvoiceMatchLines.MatchStatus` | SupplierInvoiceMatchStatus | `CK_SupplierInvoiceMatchLines_MatchStatus_Code` | `MatchStatus IN (1,2,3,4)` |
+L237: | Central | `procurement.SupplierInvoiceDiscrepancies.DiscrepancyType` | SupplierInvoiceDiscrepancyType | `CK_SupplierInvoiceDiscrepancies_DiscrepancyType_Code` | `DiscrepancyType IN (1,2,3,4)` |
+L238: | Central | `procurement.SupplierInvoiceDiscrepancies.ResolutionStatus` | SupplierInvoiceDiscrepancyResolutionStatus | `CK_SupplierInvoiceDiscrepancies_ResolutionStatus_Code` | `ResolutionStatus IN (1,2,3,4)` |
+L211: | Central | `procurement.SupplierPayments.PaymentMethod` | SupplierPaymentMethod | `CK_SupplierPayments_PaymentMethod_Code` | `PaymentMethod IN (1,2,3,4,5)` |
+L87: | Central | `procurement.SupplierPayments.PaymentStatus` | SupplierPaymentStatus | `CK_SupplierPayments_PaymentStatus_Code` | `PaymentStatus IN (1,2,3,4,5)` |
+L241: | Branch and Central copy | `procurement.SupplierReturns.ReturnStatus` | SupplierReturnStatus | `CK_SupplierReturns_ReturnStatus_Code` | `ReturnStatus IN (1,2,3,4,5,6,7,8)` |
+L215: | Branch and Central copy | `procurement.SupplierReturnLines.ReturnReason` | SupplierReturnReason | `CK_SupplierReturnLines_ReturnReason_Code` | `ReturnReason IN (1,2,3,4,5,6,7)` |
+L243: | Branch and Central history copy | `procurement.SupplierReturnEvents.EventType` | SupplierReturnEventType | `CK_SupplierReturnEvents_EventType_Code` | `EventType IN (1,2,3,4)` |
+L244: | Central | `procurement.SupplierReturnSettlements.CompensationMethod` | SupplierReturnCompensationMethod | `CK_SupplierReturnSettlements_CompensationMethod_Code` | `CompensationMethod IN (1,2,3,4)` |
+L245: | Central | `procurement.SupplierReturnSettlements.SettlementStatus` | SupplierReturnSettlementStatus | `CK_SupplierReturnSettlements_SettlementStatus_Code` | `SettlementStatus IN (1,2,3)` |
+L212: Add `CK_SupplierPayments_OtherApproved_ExternalReference_Required`:
 ```
 
 ### TD-32D — `docs/technical-design/32d-branch-access-offline-physical-schema.md`
@@ -140,23 +140,23 @@ L324: | Central + Branch | `pricing.CouponUsageQuotas` | `CK_CouponUsageQuotas_V
 ### TD-32G — `docs/technical-design/32g-branch-pos-sales-returns-physical-schema.md`
 
 ```text
-L231: - `sales.CashierShifts.ShiftStatus`: `CK_CashierShifts_ShiftStatus_Code`, predicate `ShiftStatus IN (1,2,3)`.
-L232: - `sales.CashDrawerTransactions.TransactionType`: `CK_CashDrawerTransactions_TransactionType_Code`, predicate `TransactionType IN (1,2,3,4,5,6)`.
-L233: - `sales.SuspendedSales.SuspendedStatus`: `CK_SuspendedSales_SuspendedStatus_Code`, predicate `SuspendedStatus IN (1,2,3)`.
-L234: - `sales.SalesInvoices.InvoiceStatus`: `CK_SalesInvoices_InvoiceStatus_Code`, predicate `InvoiceStatus IN (1,2,3)`.
-L235: - `sales.SalesReturns.ReturnStatus`: `CK_SalesReturns_ReturnStatus_Code`, predicate `ReturnStatus IN (1,2,3,4,5,6)`.
-L245: | Branch and Central `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `ValueType IN (1,2,3,4)` |
-L246: | Branch `sales.SalesInvoiceLines.WeightSource` | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` |
-L247: | Branch `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` |
-L249: Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: Manual (WeightSource=2) requires `ManualWeightEnteredByEmployeeId IS NOT NULL`; NULL or Scale (WeightSource IS NULL OR WeightSource=1) requires `ManualWeightEnteredByEmployeeId IS NULL`. This is not part of the WeightSource allowlist itself.
-L260: | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | DiscountSourceType | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` |
-L261: | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | SalePaymentAllocationStatus | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` |
-L262: | Branch | `sales.InvoicePrintRecords.PrintType` | InvoicePrintType | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` |
-L263: | Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
-L264: | Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancellationDecision | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
-L265: | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
-L266: | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |
-L267: | Central | `sales.SalesReturnExceptionDecisions.Decision` | SalesReturnExceptionDecision | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
+L234: - `sales.CashierShifts.ShiftStatus`: `CK_CashierShifts_ShiftStatus_Code`, predicate `ShiftStatus IN (1,2,3)`.
+L235: - `sales.CashDrawerTransactions.TransactionType`: `CK_CashDrawerTransactions_TransactionType_Code`, predicate `TransactionType IN (1,2,3,4,5,6)`.
+L236: - `sales.SuspendedSales.SuspendedStatus`: `CK_SuspendedSales_SuspendedStatus_Code`, predicate `SuspendedStatus IN (1,2,3)`.
+L237: - `sales.SalesInvoices.InvoiceStatus`: `CK_SalesInvoices_InvoiceStatus_Code`, predicate `InvoiceStatus IN (1,2,3)`.
+L238: - `sales.SalesReturns.ReturnStatus`: `CK_SalesReturns_ReturnStatus_Code`, predicate `ReturnStatus IN (1,2,3,4,5,6)`.
+L248: | Branch and Central `sales.SalesInvoiceLineAttributeSnapshots.ValueType` | `CK_SalesInvoiceLineAttributeSnapshots_ValueType_Code` | `ValueType IN (1,2,3,4)` |
+L249: | Branch `sales.SalesInvoiceLines.WeightSource` | `CK_SalesInvoiceLines_WeightSource_Code` | `WeightSource IS NULL OR WeightSource IN (1,2)` |
+L250: | Branch `payments.RefundExecutions.SourceType` | `CK_RefundExecutions_SourceType_Code` | `SourceType IN (1,2)` |
+L252: Add the separate conditional constraint `CK_SalesInvoiceLines_ManualWeightActor_Consistency`: Manual (WeightSource=2) requires `ManualWeightEnteredByEmployeeId IS NOT NULL`; NULL or Scale (WeightSource IS NULL OR WeightSource=1) requires `ManualWeightEnteredByEmployeeId IS NULL`. This is not part of the WeightSource allowlist itself.
+L263: | Branch and Central history copy | `sales.SalesInvoiceDiscounts.DiscountSourceType` | DiscountSourceType | `CK_SalesInvoiceDiscounts_DiscountSourceType_Code` | `DiscountSourceType IN (1,2,3)` |
+L264: | Branch and Central financial history | `sales.SalePaymentAllocations.AllocationStatus` | SalePaymentAllocationStatus | `CK_SalePaymentAllocations_AllocationStatus_Code` | `AllocationStatus IN (1,2,3,4)` |
+L265: | Branch | `sales.InvoicePrintRecords.PrintType` | InvoicePrintType | `CK_InvoicePrintRecords_PrintType_Code` | `PrintType IN (1,2)` |
+L126: | Branch and Central review copy | `sales.InvoiceCancellationRequests.RequestStatus` | InvoiceCancellationRequestStatus | `CK_InvoiceCancellationRequests_RequestStatus_Code` | `RequestStatus IN (1,2,3,4,5)` |
+L267: | Central | `sales.InvoiceCancellationDecisions.Decision` | InvoiceCancellationDecision | `CK_InvoiceCancellationDecisions_Decision_Code` | `Decision IN (1,2)` |
+L268: | Branch and Central synchronized history | `sales.SalesReturnInspections.InspectionOutcome` | SalesReturnInspectionOutcome | `CK_SalesReturnInspections_InspectionOutcome_Code` | `InspectionOutcome IN (1,2,3)` |
+L269: | Branch and Central synchronized history | `sales.SalesReturnDispositions.DispositionType` | SalesReturnDispositionType | `CK_SalesReturnDispositions_DispositionType_Code` | `DispositionType IN (1,2,3)` |
+L270: | Central | `sales.SalesReturnExceptionDecisions.Decision` | SalesReturnExceptionDecision | `CK_SalesReturnExceptionDecisions_Decision_Code` | `Decision IN (1,2)` |
 L466: | Branch | `payments.RefundExecutions` | `CK_RefundExecutions_RefundAmount_Positive` | `RefundAmount > 0` |
 L467: | Branch | `payments.RefundExecutions` | `CK_RefundExecutions_CentralCommandId_Representation` | `((SourceType = 2 AND CentralCommandId IS NOT NULL) OR SourceType = 1)` |
 ```
@@ -164,21 +164,21 @@ L467: | Branch | `payments.RefundExecutions` | `CK_RefundExecutions_CentralComma
 ### TD-32H — `docs/technical-design/32h-payments-refunds-physical-schema.md`
 
 ```text
-L147: - Both databases enforce `CK_PaymentTransactions_TransactionStatus_Code` with `TransactionStatus IN (1,2,3,4,5)`.
-L148: - Branch POS enforces `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1)`. These are the exact Branch.Domain subsets `PosInvoice=1` and `CashierRecorded=1`.
-L149: - Central online-payment storage enforces the Central catalogues: `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1,2)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1,2)`. Central values are POSInvoice=1 / OnlineOrder=2 and CashierRecorded=1 / CentralProviderVerified=2.
-L160: | Central | `payments.PaymentProviders.ProviderStatus` | PaymentProviderStatus | `CK_PaymentProviders_ProviderStatus_Code` | `ProviderStatus IN (1,2,3)` |
-L161: | Central and Branch projection | `payments.PaymentMethods.MethodType` | PaymentMethodType | `CK_PaymentMethods_MethodType_Code` | `MethodType IN (1,2)` |
-L162: | Central and Branch projection | `payments.PaymentMethods.IntegrationMode` | PaymentIntegrationMode | `CK_PaymentMethods_IntegrationMode_Code` | `IntegrationMode IN (1,2)` |
-L163: | Central | `payments.PaymentProviderConfigurations.Environment` | ProviderEnvironment | `CK_PaymentProviderConfigurations_Environment_Code` | `Environment IN (1,2)` |
-L164: | Central | `payments.PaymentProviderAccounts.Environment` | ProviderEnvironment | `CK_PaymentProviderAccounts_Environment_Code` | `Environment IN (1,2)` |
-L165: | Central online | `payments.PaymentTransactions.SourceType` | PaymentTransactionSourceType | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1,2)` |
-L166: | Branch POS | `payments.PaymentTransactions.SourceType` | Branch PaymentSourceType subset | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1)` |
-L167: | Central online | `payments.PaymentTransactions.ConfirmationSource` | PaymentConfirmationSource | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1,2)` |
-L168: | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | Branch PaymentConfirmationSource subset | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1)` |
-L169: | Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
-L170: | Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
-L171: | Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
+L149: - Both databases enforce `CK_PaymentTransactions_TransactionStatus_Code` with `TransactionStatus IN (1,2,3,4,5)`.
+L150: - Branch POS enforces `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1)`. These are the exact Branch.Domain subsets `PosInvoice=1` and `CashierRecorded=1`.
+L151: - Central online-payment storage enforces the Central catalogues: `CK_PaymentTransactions_SourceType_Code` with `SourceType IN (1,2)` and `CK_PaymentTransactions_ConfirmationSource_Code` with `ConfirmationSource IN (1,2)`. Central values are POSInvoice=1 / OnlineOrder=2 and CashierRecorded=1 / CentralProviderVerified=2.
+L162: | Central | `payments.PaymentProviders.ProviderStatus` | PaymentProviderStatus | `CK_PaymentProviders_ProviderStatus_Code` | `ProviderStatus IN (1,2,3)` |
+L163: | Central and Branch projection | `payments.PaymentMethods.MethodType` | PaymentMethodType | `CK_PaymentMethods_MethodType_Code` | `MethodType IN (1,2)` |
+L164: | Central and Branch projection | `payments.PaymentMethods.IntegrationMode` | PaymentIntegrationMode | `CK_PaymentMethods_IntegrationMode_Code` | `IntegrationMode IN (1,2)` |
+L165: | Central | `payments.PaymentProviderConfigurations.Environment` | ProviderEnvironment | `CK_PaymentProviderConfigurations_Environment_Code` | `Environment IN (1,2)` |
+L166: | Central | `payments.PaymentProviderAccounts.Environment` | ProviderEnvironment | `CK_PaymentProviderAccounts_Environment_Code` | `Environment IN (1,2)` |
+L151: | Central online | `payments.PaymentTransactions.SourceType` | PaymentTransactionSourceType | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1,2)` |
+L150: | Branch POS | `payments.PaymentTransactions.SourceType` | Branch PaymentSourceType subset | `CK_PaymentTransactions_SourceType_Code` | `SourceType IN (1)` |
+L151: | Central online | `payments.PaymentTransactions.ConfirmationSource` | PaymentConfirmationSource | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1,2)` |
+L150: | Branch POS | `payments.PaymentTransactions.ConfirmationSource` | Branch PaymentConfirmationSource subset | `CK_PaymentTransactions_ConfirmationSource_Code` | `ConfirmationSource IN (1)` |
+L149: | Branch POS and Central online | `payments.PaymentTransactions.TransactionStatus` | PaymentTransactionStatus | `CK_PaymentTransactions_TransactionStatus_Code` | `TransactionStatus IN (1,2,3,4,5)` |
+L172: | Central | `payments.PaymentAttempts.AttemptStatus` | PaymentAttemptStatus | `CK_PaymentAttempts_AttemptStatus_Code` | `AttemptStatus IN (1,2,3,4,5)` |
+L173: | Central | `payments.PaymentProviderEvents.ProcessingStatus` | PaymentProviderEventProcessingStatus | `CK_PaymentProviderEvents_ProcessingStatus_Code` | `ProcessingStatus IN (1,2,3,4,5)` |
 L174: | Central | `payments.Refunds.SourceType` | PaymentRefundSourceType | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3,4)` |
 L175: | Branch | `payments.Refunds.SourceType` | PaymentRefundSourceType POS subset | `CK_Refunds_SourceType_Code` | `SourceType IN (1,3)` |
 L176: | Central and Branch | `payments.Refunds.RefundStatus` | PaymentRefundStatus | `CK_Refunds_RefundStatus_Code` | `RefundStatus IN (1,2,3,4,5,6,7)` |
@@ -297,7 +297,7 @@ L204: | `operations.ExpenseRequests` | `CK_ExpenseRequests_RequestRevisionNumber
 L205: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_RequestRevisionNumber_Positive` | `RequestRevisionNumber > 0` |
 L206: | `operations.ExpenseApprovals` | `CK_ExpenseApprovals_ApprovedAmount_ByDecision` | Approve requires `(Decision = 1 AND ApprovedAmount > 0) OR (Decision IN (2,3) AND ApprovedAmount IS NULL)` |
 L207: | `operations.ExpenseRequestDocuments` | `CK_ExpenseRequestDocuments_SizeBytes_Positive` | `SizeBytes > 0` |
-L208: | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | When `BranchOperationalConfirmation IS NOT NULL`, `ConfirmedByEmployeeId`, `ConfirmedAtUtc` and `ConfirmationOperationId` are all NOT NULL |
+L208: | `maintenance.MaintenanceWorkLogs` | `CK_MaintenanceWorkLogs_BranchConfirmation_Complete` | (`BranchOperationalConfirmation IS NULL AND ConfirmedByEmployeeId IS NULL AND ConfirmedAtUtc IS NULL AND ConfirmationOperationId IS NULL`) OR (`BranchOperationalConfirmation IS NOT NULL AND ConfirmedByEmployeeId IS NOT NULL AND ConfirmedAtUtc IS NOT NULL AND ConfirmationOperationId IS NOT NULL`) |
 L209: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_AttemptNumber_Positive` | `AttemptNumber > 0` |
 L210: | `alerts.AlertDeliveries` | `CK_AlertDeliveries_TerminalFailure_Outcome` | `IsTerminalFailure = 0 OR DeliveryStatus = 3` |
 L211: | `reporting.ReportRunRecords` | `CK_ReportRunRecords_ReportVersion_Positive` | `ReportVersion > 0` |
@@ -341,10 +341,10 @@ L423: | Central | `inventory.StockIncreaseRequestDecisions.Decision` | StockIncr
 ### TD-32M — `docs/technical-design/32m-branch-inventory-reconciliation-and-physical-closure.md`
 
 ```text
-L260: Central `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` preserves the source Branch `InventoryBatchStatus` at the stocktake freeze boundary. Enforce named CHECK `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` with `BatchStatusSnapshot IN (1,2,3,4,5)`. The snapshot must preserve the original code and must not recompute status from current batch state. This constraint is separate from the current-state `CK_InventoryBatches_BatchStatus_Code` allowlist.
-L269: | `inventory.StocktakeVarianceDecisionAllocations.AllocationType` | AllocationType | `CK_StocktakeVarianceDecisionAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
-L270: | `inventory.StocktakeVarianceDecisionAllocations.CostBasisCode` (nullable) | CostBasisCode | `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code` | `CostBasisCode IS NULL OR CostBasisCode IN (1,2,3)` |
-L272: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_RequiredForNewAdjustmentBatch` with predicate `AllocationType <> 3 OR CostBasisCode IS NOT NULL`. The code allowlist and the AllocationType-dependent requirement are separate invariants.
+L266: Central `inventory.StocktakeScopeLineBatchSnapshots.BatchStatusSnapshot` preserves the source Branch `InventoryBatchStatus` at the stocktake freeze boundary. Enforce named CHECK `CK_StocktakeScopeLineBatchSnapshots_BatchStatusSnapshot_Code` with `BatchStatusSnapshot IN (1,2,3,4,5)`. The snapshot must preserve the original code and must not recompute status from current batch state. This constraint is separate from the current-state `CK_InventoryBatches_BatchStatus_Code` allowlist.
+L275: | `inventory.StocktakeVarianceDecisionAllocations.AllocationType` | AllocationType | `CK_StocktakeVarianceDecisionAllocations_AllocationType_Code` | `AllocationType IN (1,2,3)` |
+L276: | `inventory.StocktakeVarianceDecisionAllocations.CostBasisCode` (nullable) | CostBasisCode | `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_Code` | `CostBasisCode IS NULL OR CostBasisCode IN (1,2,3)` |
+L278: Add the separate conditional constraint `CK_StocktakeVarianceDecisionAllocations_CostBasisCode_RequiredForNewAdjustmentBatch` with predicate `AllocationType <> 3 OR CostBasisCode IS NOT NULL`. The code allowlist and the AllocationType-dependent requirement are separate invariants.
 ```
 
 ## 3. Required next verification
@@ -507,19 +507,19 @@ The following 29 source declarations are row-local integrity checks. Branch and 
 - TD-32E L237: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — RequestedQuantity > 0.
 - TD-32E L238: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — DisposedQuantity > 0.
 - TD-32E L239: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
-- TD-32L L502: `CK_InventoryBatches_OriginalQuantity_Positive` — OriginalQuantity > 0.
-- TD-32L L503: `CK_InventoryBatches_UnitCost_NonNegative` — UnitCost >= 0.
-- TD-32L L504: `CK_InventoryBalances_QuantityBuckets_NonNegative` — OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0.
-- TD-32L L505: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity.
-- TD-32L L506: `CK_InventoryMovementLines_Quantity_Positive` — Quantity > 0.
-- TD-32L L507: `CK_StockReservations_RequestedQuantity_Positive` — RequestedQuantity > 0.
-- TD-32L L508: `CK_StockReservations_Quantity_Positive` — Quantity > 0.
-- TD-32L L509: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — BaseUnitConversionFactorSnapshot > 0.
-- TD-32L L510: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3).
-- TD-32L L511: `CK_InventoryQuarantines_Quantity_Positive` — Quantity > 0.
-- TD-32L L512: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — RequestedQuantity > 0.
-- TD-32L L513: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — DisposedQuantity > 0.
-- TD-32L L514: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L503: `CK_InventoryBatches_OriginalQuantity_Positive` — OriginalQuantity > 0.
+- TD-32L L504: `CK_InventoryBatches_UnitCost_NonNegative` — UnitCost >= 0.
+- TD-32L L505: `CK_InventoryBalances_QuantityBuckets_NonNegative` — OnHandQuantity >= 0 AND ReservedQuantity >= 0 AND QuarantinedQuantity >= 0 AND OtherUnavailableQuantity >= 0.
+- TD-32L L506: `CK_InventoryBalances_UnavailableBuckets_WithinOnHand` — ReservedQuantity + QuarantinedQuantity + OtherUnavailableQuantity <= OnHandQuantity.
+- TD-32L L507: `CK_InventoryMovementLines_Quantity_Positive` — Quantity > 0.
+- TD-32L L508: `CK_StockReservations_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L509: `CK_StockReservations_Quantity_Positive` — Quantity > 0.
+- TD-32L L510: `CK_StockReservations_BaseUnitConversionFactorSnapshot_Positive` — BaseUnitConversionFactorSnapshot > 0.
+- TD-32L L511: `CK_StockReservations_BaseQuantity_Conversion_Consistent` — Quantity = ROUND(RequestedQuantity * BaseUnitConversionFactorSnapshot, 3).
+- TD-32L L512: `CK_InventoryQuarantines_Quantity_Positive` — Quantity > 0.
+- TD-32L L513: `CK_InventoryDisposalRequestLines_RequestedQuantity_Positive` — RequestedQuantity > 0.
+- TD-32L L514: `CK_InventoryDisposalLines_DisposedQuantity_Positive` — DisposedQuantity > 0.
+- TD-32L L515: `CK_StockIncreaseRequests_RequestedQuantity_Positive` — RequestedQuantity > 0.
 - TD-32M L304: `CK_StocktakeScopeLineBatchSnapshots_QuantityBuckets_NonNegative` — OnHandQuantitySnapshot >= 0 AND ReservedQuantitySnapshot >= 0 AND QuarantinedQuantitySnapshot >= 0 AND OtherUnavailableQuantitySnapshot >= 0.
 - TD-32M L305: `CK_StocktakeScopeLineBatchSnapshots_UnitCostSnapshot_NonNegative` — UnitCostSnapshot >= 0.
 

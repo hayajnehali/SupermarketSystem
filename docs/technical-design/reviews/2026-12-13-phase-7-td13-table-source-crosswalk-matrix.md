@@ -1,4 +1,4 @@
-# Phase 7 — TD-13 Table-to-Source Crosswalk Matrix
+﻿# Phase 7 — TD-13 Table-to-Source Crosswalk Matrix
 
 **Baseline:** TD-13 and TD-41–TD-51 at master during Phase 7 review (2026-12-13).
 **Purpose:** Exact inventory-to-source navigation matrix, with each table's original batch-level logical/physical source reference. This is not a field-level approval or a claim that every physical property has passed final sign-off.
@@ -30,7 +30,7 @@
 | `catalog.Brands` | C; B read-only projection | TD-16 §3.2 | TD-32K §3 | TD42 | Physical table — row-level final approval pending |
 | `catalog.Countries` | C; B read-only projection | TD-16 §3.2 | TD-32K §3 | TD42 | Physical table — row-level final approval pending |
 | `catalog.ProductRequests` | B request origin; C approval authority | TD-16 §3.11 | TD-32B §2.6 and §14; TD-32K §3 | TD42 | Physical table — row-level final approval pending |
-| `catalog.ProductRequestLines` | Same as parent | TD-16 §3.11 | TD-32B §14; TD-32K §3 | TD42 | Physical table — row-level final approval pending |
+| `catalog.ProductRequestLines` | B request origin; C approval authority (same as ProductRequests) | TD-16 §3.11 | TD-32B §14; TD-32K §3 | TD42 | Physical table — row-level final approval pending |
 | `catalog.ProductRequestDecisions` | C | TD-16 §3.11 | TD-32B §§11.1, 14 | TD42 | Physical table — row-level final approval pending |
 | `catalog.Products` | C; B read-only projection | TD-16 §3.3 | TD-32B §§2.1, 14; TD-32K §3 | TD42 | Physical table — row-level final approval pending |
 | `catalog.ProductBarcodes` | C; B read-only projection | TD-16 §3.5 | TD-32B §§2.2, 11.1, 14 | TD42 | Physical table — row-level final approval pending |
@@ -47,13 +47,13 @@
 | `procurement.SupplierProductPrices` | C | TD-13 §3.3 (inventory entry); TD-17 §3.3 | TD-32C §15.2 | TD43 | Physical table — row-level final approval pending |
 | `procurement.SupplierProductIdentifiers` | C | TD-13 §3.3 (inventory entry); TD-17 §3.3 | TD-32C §15.1 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseRequests` | C authoritative workflow; B request origin/projection | TD-17 §4.1 | TD-32C §18.1 | TD43 | Physical table — row-level final approval pending |
-| `procurement.PurchaseRequestLines` | Same as parent | TD-13 §3.3 (inventory entry); TD-17 §4.1 | TD-32C §15.3 | TD43 | Physical table — row-level final approval pending |
+| `procurement.PurchaseRequestLines` | C authoritative workflow; B request origin/projection (same as PurchaseRequests) | TD-13 §3.3 (inventory entry); TD-17 §4.1 | TD-32C §15.3 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseRequestDecisions` | C | TD-17 §4.2 | TD-32C §18.2 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseRequestDecisionLines` | C | TD-13 §3.3 (inventory entry); TD-17 §4.2 | TD-32C §18.3 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseOrders` | C | TD-17 §5.1 | TD-32C §18.4 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseOrderLines` | C | TD-17 §5.2 | TD-32C §15.8 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseReceipts` | B execution record; C synchronized projection | TD-17 §6.1 | TD-32C §18.5 | TD43 | Physical table — row-level final approval pending |
-| `procurement.PurchaseReceiptLines` | Same as parent | TD-17 §6.2 | TD-32C §18.6 | TD43 | Physical table — row-level final approval pending |
+| `procurement.PurchaseReceiptLines` | B execution record; C synchronized projection (same as PurchaseReceipts) | TD-17 §6.2 | TD-32C §18.6 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseReceiptDecisions` | C | TD-17 §6.3 | TD-32C §18.7 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseReceiptDecisionLines` | C | TD-13 §3.3 (inventory entry); TD-17 §6.3 | TD-32C §18.8 | TD43 | Physical table — row-level final approval pending |
 | `procurement.SupplierInvoices` | B registration; C approval authority | TD-17 §7.1 | TD-32C §19.1 | TD43 | Physical table — row-level final approval pending |
@@ -64,7 +64,7 @@
 | `procurement.SupplierPayments` | C | TD-13 §3.3 (inventory entry); TD-17 §7.4 | TD-32C §6.1 | TD43 | Physical table — row-level final approval pending |
 | `procurement.PurchaseOrderRevisions` | C | TD-13 §3.3 inventory addition | TD-32C §10.3 | TD43 | Physical table — row-level final approval pending |
 | `procurement.SupplierReturns` | C approval workflow; B execution record/projection | TD-17 §8.1 | TD-32C §20.1 | TD43 | Physical table — row-level final approval pending |
-| `procurement.SupplierReturnLines` | Same as parent | TD-13 §3.3 (inventory entry); TD-17 §8.1 | TD-32C §20.2 | TD43 | Physical table — row-level final approval pending |
+| `procurement.SupplierReturnLines` | C approval workflow; B execution record/projection (same as SupplierReturns) | TD-13 §3.3 (inventory entry); TD-17 §8.1 | TD-32C §20.2 | TD43 | Physical table — row-level final approval pending |
 | `procurement.SupplierReturnEvents` | B execution facts; C synchronized history | TD-17 §8.2 | TD-32C §20.3 | TD43 | Physical table — row-level final approval pending |
 | `procurement.SupplierReturnSettlements` | C | TD-17 §8.3 | TD-32C §20.4 | TD43 | Physical table — row-level final approval pending |
 | `inventory.Warehouses` | B; C synchronized reference/projection | TD-18 §3.1 | TD-32L §3.5 | TD44 | Physical table — row-level final approval pending |
@@ -72,7 +72,7 @@
 | `inventory.InventoryBatches` | B authoritative; C projection | TD-18 §4.1 | TD-32E §§2, 7, 13; TD-32L §§3.1, 10.5, 19, 20 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryBalances` | B authoritative; C read-only projection | TD-18 §4.2 | TD-32E §3; TD-32L §3.3 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryMovements` | B authoritative; C immutable synchronized history | TD-18 §5.1 | TD-32E §3; TD-32L §3.2 | TD44 | Physical table — row-level final approval pending |
-| `inventory.InventoryMovementLines` | Same as parent | TD-18 §5.2 | TD-32E §3; TD-32L §3.2 | TD44 | Physical table — row-level final approval pending |
+| `inventory.InventoryMovementLines` | B authoritative; C synchronized history (same as InventoryMovements) | TD-18 §5.2 | TD-32E §3; TD-32L §3.2 | TD44 | Physical table — row-level final approval pending |
 | `inventory.StockReservations` | B authoritative for physical reservation; C coordination record/projection | TD-18 §6.1 | TD-32E §4; TD-32M §§2, 2.1; TD-32L §3.4 | TD44 | Physical table — row-level final approval pending |
 | `inventory.StockReservationAllocations` | B | TD-18 §6.2 | TD-32E §4 | TD44 | Physical table — row-level final approval pending |
 | `inventory.Stocktakes` | C | TD-18 §7.1 | TD-32L §4.1 | TD44 | Physical table — row-level final approval pending |
@@ -94,11 +94,11 @@
 | `inventory.StockTransferEvents` | C | TD-13 §3.4 (inventory entry); TD-18 §8.1 | TD-32L §5.3 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryQuarantines` | B authoritative; C projection | TD-18 §9.1 | TD-32E §6; TD-32L §§3.4, 18 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryDisposalRequests` | B request origin; C approval authority | TD-18 §9.2 | TD-32L §§3.4, 18 | TD44 | Physical table — row-level final approval pending |
-| `inventory.InventoryDisposalRequestLines` | Same as parent | TD-13 §3.4 (inventory entry); TD-18 §9.2 | TD-32L §3.4 | TD44 | Physical table — row-level final approval pending |
+| `inventory.InventoryDisposalRequestLines` | B request origin; C approval authority (same as InventoryDisposalRequests) | TD-13 §3.4 (inventory entry); TD-18 §9.2 | TD-32L §3.4 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryDisposalDecisions` | C | TD-18 §9.3 | TD-32L §§3.4, 18 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryDisposalDecisionLines` | C | TD-13 §3.4 (inventory entry); TD-18 §9.3 | TD-32L §§3.4, 13 | TD44 | Physical table — row-level final approval pending |
 | `inventory.InventoryDisposals` | B execution fact; C synchronized record | TD-18 §9.4 | TD-32E §6; TD-32L §§3.4, 13 | TD44 | Physical table — row-level final approval pending |
-| `inventory.InventoryDisposalLines` | Same as parent | TD-13 §3.4 (inventory entry); TD-18 §9.4 | TD-32L §§3.4, 13 | TD44 | Physical table — row-level final approval pending |
+| `inventory.InventoryDisposalLines` | B execution fact; C synchronized record (same as InventoryDisposals) | TD-13 §3.4 (inventory entry); TD-18 §9.4 | TD-32L §§3.4, 13 | TD44 | Physical table — row-level final approval pending |
 | `inventory.ReorderPolicies` | C policy; B approved local projection | TD-18 §9.5 | TD-32L §§6.1, 13 | TD44 | Physical table — row-level final approval pending |
 | `inventory.ExpiryAlertPolicies` | C policy; B approved local projection | TD-13 §3.4 (inventory entry); TD-18 §9.5 | TD-32L §§6.2, 13, 18 | TD44 | Physical table — row-level final approval pending |
 | `inventory.StockIncreaseRequests` | B request origin; C review/decision authority | TD-18 §9.6 | TD-32L §§6.3, 13, 18 | TD44 | Physical table — row-level final approval pending |
@@ -128,7 +128,7 @@
 | `sales.SalesInvoiceBatchIssues` | B authoritative; C synchronized history | TD-20 §5.6 | TD-32G §§8, 18 | TD46 | Physical table — row-level final approval pending |
 | `sales.CompositeSaleComponentIssues` | B authoritative; C synchronized history | TD-13 §3.6 (inventory entry); TD-20 §5.6 | TD-32G §§8, 18 | TD46 | Physical table — row-level final approval pending |
 | `sales.SalesReturns` | B authoritative; C synchronized history | TD-20 §7.1 | TD-32G §§6, 15, 18 | TD46 | Physical table — row-level final approval pending |
-| `sales.SalesReturnLines` | Same as parent | TD-20 §7.1 | TD-32G §§6, 15, 18 | TD46 | Physical table — row-level final approval pending |
+| `sales.SalesReturnLines` | B authoritative; C synchronized history (same as SalesReturns) | TD-20 §7.1 | TD-32G §§6, 15, 18 | TD46 | Physical table — row-level final approval pending |
 | `sales.SalesReturnBatchAllocations` | B authoritative; C synchronized history | TD-20 §7.2 | TD-32G §§6, 18 | TD46 | Physical table — row-level final approval pending |
 | `sales.SalesReturnExceptionDecisions` | C | TD-20 §7.5 | TD-32G §§6, 15, 18 | TD46 | Physical table — row-level final approval pending |
 | `sales.SalesReturnInspections` | B execution fact; C synchronized | TD-20 §7.3 | TD-32G §§6.2, 15, 18 | TD46 | Physical table — row-level final approval pending |
@@ -146,8 +146,8 @@
 | `payments.PaymentProviderEvents` | C | TD-21 §4.3 | TD-32H §§2.1, 3, 11, 13, 16 | TD47 | Physical table — row-level final approval pending |
 | `payments.Refunds` | C authority for Online; B authority for POS with read-only Central synchronized copy | TD-21 §5.1 | TD-32H §§5, 6, 13, 16 | TD47 | Physical table — row-level final approval pending |
 | `payments.RefundExecutions` | B | TD-21 §5.5 | TD-32H §§10, 13, 16; TD-32G §18 | TD47 | Physical table — row-level final approval pending |
-| `payments.RefundLines` | Same as parent | TD-21 §5.2 | TD-32H §§8, 15.1, 16 | TD47 | Physical table — row-level final approval pending |
-| `payments.RefundTenderAllocations` | Same authority as Refunds | TD-21 §5.2A | TD-32H §17.3; Central composite and Branch local FK mappings specified | TD47 | Physical table — row-level final approval pending |
+| `payments.RefundLines` | C authority for Online; B authority for POS with read-only Central synchronized copy (same as Refunds) | TD-21 §5.2 | TD-32H §§8, 15.1, 16 | TD47 | Physical table — row-level final approval pending |
+| `payments.RefundTenderAllocations` | C authority for Online; B authority for POS with read-only Central synchronized copy (same as Refunds) | TD-21 §5.2A | TD-32H §17.3; Central composite and Branch local FK mappings specified | TD47 | Physical table — row-level final approval pending |
 | `payments.RefundAttempts` | Excluded from first release; reserved proposal only | TD-21 §5.3 proposal | TD-32H §15.2 — explicitly excluded from first-release physical schema | TD47 | Excluded first-release proposal — do not create without new decision |
 | `payments.RefundMethodExceptionRequests` | B request origin; C review copy | TD-21 §5.4 | TD-32H §§9, 13, 16; physical method-column adjustment pending | TD47 | Physical table — row-level final approval pending |
 | `payments.RefundMethodExceptionDecisions` | C | TD-13 §3.7 (inventory entry); TD-21 §5.4 | TD-32H §§9, 13, 16 | TD47 | Physical table — row-level final approval pending |
@@ -181,7 +181,7 @@
 | `fulfillment.DeliveryAssignments` | C assignment authority; B assigned-task projection | TD-22 §10.2 | TD-32I §§2.4, 8.2 | TD48 | Physical table — row-level final approval pending |
 | `fulfillment.DeliveryAttempts` | B execution fact; C synchronized record | TD-22 §10.3 | TD-32I §§3.2, 8.4 | TD48 | Physical table — row-level final approval pending |
 | `fulfillment.FailedDeliveryReturns` | B execution fact; C synchronized record | TD-22 §11.2 | TD-32I §§3.2, 8.4 | TD48 | Physical table — row-level final approval pending |
-| `fulfillment.FailedDeliveryReturnLines` | Same as parent | TD-13 §3.9 (inventory entry); TD-22 §11.2 | TD-32I §§3.2, 8.4 | TD48 | Physical table — row-level final approval pending |
+| `fulfillment.FailedDeliveryReturnLines` | B execution fact; C synchronized record (same as FailedDeliveryReturns) | TD-13 §3.9 (inventory entry); TD-22 §11.2 | TD-32I §§3.2, 8.4 | TD48 | Physical table — row-level final approval pending |
 | `fulfillment.DeliveryReturnInspections` | B execution fact; C synchronized | TD-13 §3.9 (inventory entry); TD-22 §11.2 | TD-32I §§3.2, 8.4, 8.5 | TD48 | Physical table — row-level final approval pending |
 | `fulfillment.PickupHandovers` | B execution fact; C synchronized record | TD-22 §11.1 | TD-32I §§3.2, 8.4 | TD48 | Physical table — row-level final approval pending |
 | `fulfillment.PickupRetentionPolicies` | C | TD-22 §12.1 | TD-32I §§2.4, 8.3 | TD48 | Physical table — row-level final approval pending |

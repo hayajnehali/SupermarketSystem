@@ -92,7 +92,7 @@ TD-10 §10 and TD-12 §8 explicitly defer exact retention duration. TD-12 §2 re
 
 **Severity:** Governance gate.
 
-TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical schema baseline. TD-10 still states “Proposed for owner review” and that the overall model remains proposed pending complete owner review, even though the BranchCommands acknowledgement semantics and SyncCheckpoints direction values are already recorded as owner-approved.
+TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical schema baseline. TD-10 was also owner-approved in full on 2026-12-09, as recorded in §4 below. The earlier status inconsistency described in the original finding has been reconciled; no TD-10 approval remains pending.
 
 **Required reconciliation:** obtain explicit owner approval of the complete TD-10 logical model or list the exact remaining unapproved clauses and their decision owners. Keep already approved semantics unchanged: BranchCommands business rejection is OutcomeCode on Acknowledged delivery, code 3 is reserved, and SyncCheckpoints Direction 1=C2B/2=B2C. Do not silently change TD-10's status or numeric contracts.
 
@@ -107,7 +107,7 @@ TD-11 is owner-approved and TD-12 is owner-approved as the SQL Server physical s
 - Aggregate ordering tests proving a later sequence cannot pass an unresolved earlier sequence.
 - Checkpoint compare-and-update tests proving no sequence gaps or advancement past failed prerequisites.
 - Retention/purge tests proving no duplicate side effect can occur after an idempotency record is eligible for archival.
-- Full owner approval of TD-10 and whole-package Central/Branch physical sign-off.
+- Whole-package Central/Branch physical sign-off.
 
 ## 6. Batch disposition
 
