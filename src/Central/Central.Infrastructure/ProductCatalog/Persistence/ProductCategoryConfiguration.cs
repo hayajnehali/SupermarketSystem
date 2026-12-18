@@ -13,8 +13,8 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
     {
         builder.ToTable("ProductCategories", "catalog", table =>
         {
-            table.HasCheckConstraint("CK_ProductCategories_DisplayOrder", "[DisplayOrder] >= 0");
-            table.HasCheckConstraint("CK_ProductCategories_NotOwnParent",
+            table.HasCheckConstraint("CK_ProductCategories_DisplayOrder_NonNegative", "[DisplayOrder] >= 0");
+            table.HasCheckConstraint("CK_ProductCategories_DifferentParent",
                 "[ParentCategoryId] IS NULL OR [ParentCategoryId] <> [ProductCategoryId]");
         });
         builder.HasKey(x => x.Id).HasName("PK_ProductCategories");
@@ -45,6 +45,6 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
         builder.Property<Guid?>("UpdatedByUserId");
         builder.Property<byte[]>("RowVersion").IsRowVersion();
         builder.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.ParentCategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

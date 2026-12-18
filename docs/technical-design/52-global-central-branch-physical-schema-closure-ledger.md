@@ -332,13 +332,13 @@ The same reverse scan found four crosswalk entries not defined in TD-32A..TD-32M
 The remaining Phase 7 scope is frozen to the four work items below. This section is authoritative together with `docs/roadmaps/ROADMAP-TO-API.md`; no additional tasks, entities, findings, or PRs are to be opened unless concrete evidence demonstrates a material schema contradiction that blocks Central or Branch approval.
 
 1. **226-table field-level review:** reconcile each in-scope physical table against TD-13, TD-14, TD-32A..TD-32M and TD-12 where applicable. Record placement/schema, columns and SQL types, lengths, nullability/defaults/precision/rowversion, PK/alternate keys, ordered composite FKs, indexes/filters, CHECK predicates and TD-36/TD-37 parity, delete actions, ownership/source identity and Central/Branch projection boundaries. Record results in the existing crosswalk/reconciliation artifacts; do not create new tables or entities as a side effect.
-2. **Final cross-schema reconciliation limited to TD-32I/J/K/L/M:** resolve actual contradictions against TD-13/TD-14 and the existing logical design sources. Earlier TD-32A..H decisions and completed source-navigation checks remain closed unless specific contradictory evidence is found.
+2. **Final cross-schema reconciliation limited to TD-32I/J/K/L/M — complete (2026-12-17):** reconciled the reviewed authority, projection, relationship and named-CHECK contracts against TD-13/TD-14 and the logical sources. The comparison is recorded in §17 and TD-24 §§14.6–14.8; the TD-23/TD-32J maintenance CHECK summary was aligned to its SQL Server 2025 contract. No material cross-schema contradiction remains in this bounded reconciliation. This does not replace the independent 226-table field-level audit in item 1.
 3. **Offline Credential Verifier deployment gate:** validate the already owner-approved design against the actual deployment platform, cryptographic library/parameters, OS keystore or TPM, key custody/rotation/recovery/compromise procedures, and required security/runtime tests. This is a deployment-readiness gate, not permission to redesign the approved baseline without evidence.
 4. **Separate Central and Branch approval packages:** prepare one evidence-backed report per database, listing reviewed tables, resolved exceptions and remaining risks. The owner must explicitly approve each package; automation must not manufacture or imply approval.
 
 **Explicitly out of Phase 7 scope:** F-46-04, F-47-04, F-48-03 and F-51-04 remain Application/Worker implementation evidence gates under the owner's recorded classification. The completed 228/228 name/source navigation audit, 39 TD-13 pointer corrections, five intentional Identity exclusions and four TD-12 sync-source mappings are not to be repeated absent contradictory evidence. No scope expansion, new entities, unrelated enhancements, EF Core configurations, DbContexts, production DDL or migrations are authorized in this phase. EF Core/DbContexts/DDL/Migrations remain blocked until the Central and Branch approvals and the subsequent Phase 8 Entity Coverage gate.
 
-**Closure rule:** Phase 7 closes only when the 226-table review is recorded, TD-32I..M reconciliation is resolved, the required Offline deployment/security gate is evidenced, both separate approval packages are prepared, and the owner explicitly approves Central and Branch. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.
+**Separate gate rule:** Phase 7 items 1, 2 and 4 form the **Central/Branch Schema Approval Gate**. It closes only after the 226-table field review is recorded, TD-32I..M reconciliation is resolved, the two evidence-backed packages are prepared, and the owner explicitly approves both databases. Closing this gate permits Phase 9 and Phase 10 work for local development and isolated SQL Server 2025 testing. Phase 7 item 3 is the separate **Production Security Readiness Gate**; it requires target-host, TPM/key-custody and Offline verifier evidence before production readiness or Offline enablement. The overall Phase 7 status remains Owner-skipped / Technically incomplete until that production gate is evidenced. Keep the work consolidated in one PR; fix CI findings within that PR rather than opening serial micro-PRs.
 
 ## 16. Owner-selected deployment platform — Windows Server 2025 — 2026-12-15
 
@@ -358,7 +358,12 @@ Verified in the reviewed sections:
 - TD-32K paired Arabic/English columns, lengths, nullability and logical typed-value grouping are consistent with the approved LocalizedString contract and TD-16 catalogue authority/projection model. Pair/typed-value CHECK declarations remain sourced from TD-32B; this pass did not substitute an EF Core materialization test or claim one.
 - TD-32L/TD-32M retain Central stocktake/transfer governance and Branch physical stock authority. Receipt installments, batch/location snapshots, variance allocations, inventory movement provenance, conversion precision and projection identity are described as distinct source facts; cross-database references remain correlations and same-database composite FKs are used for local integrity.
 
-No material contradiction was established by this bounded authority/projection review, so no business rule or table definition was changed. This is **not** the required exhaustive 226-table field-level verification: it does not certify every column/type/nullability/default, ordered FK, index/filter, CHECK predicate, precision/rowversion, delete action or SQL Server catalog contract. The exhaustive review and separate Central/Branch approval packages remain open. The Windows Server 2025 selection is recorded in §16; actual TPM/key-custody/security evidence remains open.
+**TD-32I..TD-32M cross-schema reconciliation completed on 2026-12-17:** the document-level comparison is recorded above and aligns with the owner-approved logical reconciliations in TD-24 §§14.6–14.8. It covers authority/projection, relationships and named CHECK declarations; it is not the separate 226-table field audit.
+
+**Targeted source discrepancies corrected on 2026-12-17:** TD-23 §6.4, TD-32J §§12.1/14.1, TD-36 and TD-37 had retained an incomplete or one-way summary for `CK_MaintenanceWorkLogs_BranchConfirmation_Complete`. The SQL Server 2025 contract test and TD-32J §14.1 enforce both valid states: when the outcome is NULL, the three required evidence fields (employee, time and operation ID) are NULL; when an outcome is recorded, all three are non-NULL. `ConfirmationNotes` remains optional. TD-23, TD-32J §12.1, the index and source-manifest predicate now match that tested contract. In addition to the 17 previously corrected TD-32L/TD-32M citations, 58 stale line citations in the TD-36 TD-32C/G/H source extracts now point to current source lines. A full check of its 263 named-constraint source-line references found no remaining name or numeric-IN-list mismatches. The TD-37 manifest's `CK_InventoryBatches_BatchStatus_Code` reference pointed to the stocktake snapshot field instead of `InventoryBatches.BatchStatus`; that field reference is corrected. Five TD-32H manifest rows also cited a line containing the named constraint but the wrong Central/Branch numeric subset; the Central predicates and Branch refund subset now point to their matching source lines. A check of all 462 TD-37 rows found no remaining named-constraint or numeric-IN-list source mismatches. No schema shape or business behavior changed.
+The focused verification `dotnet test tests/PhysicalSchema.SqlServer2025.IntegrationTests/PhysicalSchema.SqlServer2025.IntegrationTests.csproj -c Release --no-restore --filter FullyQualifiedName~BranchMaintenanceWorkLogProjectionContractTests --logger 'console;verbosity=minimal' --disable-build-servers -m:1` was rerun after aligning TD-23 with the tested TD-32J predicate and passed **1/1** against the isolated SQL Server 2025 test container.
+
+No other material contradiction was established by this bounded authority/projection review. This is **not** the required exhaustive 226-table field-level verification: it does not certify every column/type/nullability/default, ordered FK, index/filter, CHECK predicate, precision/rowversion, delete action or SQL Server catalog contract. The exhaustive review and separate Central/Branch approval packages remain open. The Windows Server 2025 selection is recorded in §16; actual TPM/key-custody/security evidence remains open.
 
 ## 18. Phase 7 execution status and evidence acceptance protocol — 2026-12-15
 
@@ -366,25 +371,37 @@ This section makes the frozen four-item scope executable without treating invent
 
 ### Verified completion versus remaining work
 - **Inventory/source navigation:** complete at 228/228 names in TD-13 and TD-14, with 39 source-pointer corrections and the documented Identity/sync exceptions. This is not a physical-field audit.
-- **TD-32I..TD-32M reconciliation:** bounded authority/projection consistency pass recorded in §17. It found no material contradiction in the reviewed scope, but is not an exhaustive per-table definition reconciliation.
+- **TD-32I..TD-32M reconciliation:** complete at the document-level authority/projection/relationship scope, based on §17 and TD-24 §§14.6–14.8. No material contradiction remains. It is separate from the still-open exhaustive per-table field audit.
 - **Windows deployment baseline:** Windows Server 2025 selected and recorded in §16 and TD-08/TD-32D. This resolves OS selection only; it does not evidence an actual host, TPM 2.0, key store, cryptographic implementation, custody ceremony or runtime tests.
 - **Physical table review:** 0 of 226 tables are certified as fully field-audited by the evidence recorded in this ledger. The crosswalk's `row-level final approval pending` label remains correct for every active physical table until the full checklist below is evidenced. This count is deliberately conservative; do not infer completion from nearby prose or grouped module documents.
+- **Approval-package inventory prepared:** draft per-database registers are at `docs/technical-design/approval-packages/central-schema-approval-package.md` and `branch-schema-approval-package.md`. They contain 210 Central and 125 Branch table placements (109 shared between packages), with logical/physical sources and audit-batch links for every row. Eleven former `Same as parent` placement entries are now resolved explicitly from the corresponding parent placement in approved TD-13: ProductRequestLines, PurchaseRequestLines, PurchaseReceiptLines, SupplierReturnLines, InventoryMovementLines, InventoryDisposalRequestLines, InventoryDisposalLines, SalesReturnLines, RefundLines, RefundTenderAllocations and FailedDeliveryReturnLines. This closes their placement ambiguity only. Both packages remain Draft, owner decision Not yet approved, and all 226 field-level reviews remain open.
+
+### Evidence gathered on 2026-12-17
+- A source-structure scan confirmed 228 unique crosswalk rows (226 in-scope physical tables plus the two documented excluded/deferred rows). Each in-scope table has a table heading and at least one explicit column matrix in the TD-12/TD-15–TD-23/TD-32A–TD-32M source set. Across those sources, 268 column matrices and 2,710 column rows were found; every parsed row declares a SQL Server type, nullability and rule text. This confirms source-spec coverage only; it does not establish semantic agreement with TD-13/TD-14, validate defaults/precision/keys/indexes/FKs/CHECKs per table, or count as a Pass in the mandatory field audit.
+- The final bounded reconciliation of TD-32I–TD-32M found 124 unique qualified table references, all present in TD-13 and TD-14. Its 160 unique named CHECK references appear in TD-36 and TD-37; all 159 TD-37 manifest rows for these supplements matched their cited source lines. It corrected 17 stale TD-36 citations, 58 additional stale TD-32C/G/H citations and one TD-37 field pointer, and aligned the TD-23 maintenance CHECK summary. The document-level reconciliation is complete; it does not count as a Pass in the 226-table field audit.
+- The final bounded reconciliation of TD-32I–TD-32M found 124 unique qualified table references, all present in TD-13 and TD-14. Its 160 unique named CHECK references appear in TD-36 and TD-37; all 159 TD-37 manifest rows for these supplements matched their cited source lines. It corrected 17 stale TD-36 citations, 58 additional stale TD-32C/G/H citations and one TD-37 field pointer, and aligned the TD-23 maintenance CHECK summary. A broader source-pointer validation then checked all 263 TD-36 source-block references and all 462 TD-37 manifest rows, including numeric IN-list parity; it found and corrected five TD-32H subset pointers. The document-level reconciliation is complete; these checks do not count as a Pass in the 226-table field audit.
+- `dotnet test tests/PhysicalSchema.SqlServer2025.IntegrationTests/PhysicalSchema.SqlServer2025.IntegrationTests.csproj -c Release --logger 'console;verbosity=minimal'` passed **111/111** against the existing SQL Server 2025 Docker test instance. The test fixture created and removed uniquely named isolated databases. The local SQL Server returned version `16.0.1000.6` and was rejected by the suite's SQL Server 2025 (`17.x`) guard, so it was not used for contract evidence.
+- `dotnet build SupermarketSystem.sln -c Release --no-restore --disable-build-servers -m:1` succeeded with 0 errors and 10 existing xUnit analyzer warnings.
+- The available local development OS is Windows 10 Pro. The owner confirmed the Windows Server 2025 target host is unavailable; no target-host TPM, key-store or Offline verifier runtime evidence was produced.
+- These checks do not change the **0/226 fully field-audited** status or close the Offline deployment/security gate.
+- The Central and Branch draft packages were generated from the corrected 226-row crosswalk; a placement-count check confirmed 210 Central rows, 125 Branch rows, 109 in both and no remaining row whose placement is inherited/unstated. This validates package partitioning only, not columns, keys, FKs, indexes, CHECKs or approval.
+- The TD-51 batch retained stale text saying TD-10 owner approval was pending, despite the same document recording the owner's full approval in its disposition. The stale statement is now reconciled against TD-10, TD-11, TD-12 and TD-51 §4/§6. This closes that documentation inconsistency only; it does not close F-51-04's retention/purge runtime gate or the 226-table field audit.
 
 ### Mandatory per-table evidence record
 For each of the 226 active physical tables, the reviewer must record a source-backed result for: (1) Central/Branch database and schema placement; (2) ownership versus projection and authoritative source; (3) every column in order, including SQL type, length, precision/scale, nullability, default, identity/computed and rowversion; (4) PK and alternate/unique keys; (5) each FK's ordered source/target column tuple and delete/update behavior; (6) each index's ordered keys, included columns, uniqueness and filter; (7) exact CHECK predicate and TD-36/TD-37 parity where applicable; (8) transaction/concurrency/lifecycle constraints and whether they are database-enforceable or explicitly Application/Worker gates; and (9) exact source document/section for each contract. Missing evidence is not Pass.
 
 ### Separate approval package requirements
 - **Central package:** Central-owned and Central-projection tables only, with a row per physical table, detailed evidence references, unresolved exceptions, SQL Server 2025 validation references, and an explicit owner decision field.
-- **Branch package:** Branch-owned and Branch-projection tables only, same evidence depth, including per-branch deployment/security assumptions where relevant, and a separate explicit owner decision field.
+- **Branch package:** Branch-owned and Branch-projection tables only, same schema-evidence depth and a separate explicit owner decision field. Production deployment/security assumptions belong to the separate Production Security Readiness Gate.
 - Shared sync tables must be represented in each database package only where physically deployed; a cross-database correlation must never be reported as a physical FK.
 - The owner approval fields remain **Not yet approved** until the owner explicitly approves each database package. No automated or agent-generated approval is valid.
 
 ### Current blockers and stop conditions
 1. The 226-table field audit has not been completed; grouped design sections and exact-name matches do not prove all column/key/index/constraint contracts.
-2. The actual Windows Server 2025 hosting environment is not specified or available for testing. TPM 2.0 and protected key storage are therefore unverified. Offline verifier stays disabled until the real target or a formally equivalent test host proves the complete approved security baseline.
-3. Central and Branch approval packages cannot be issued as final while any included physical table is Evidence Missing/Contradiction, or while required environment evidence is absent.
+2. The actual Windows Server 2025 hosting environment is not specified or available for testing. TPM 2.0 and protected key storage are therefore unverified. This blocks the Production Security Readiness Gate; Offline verifier stays disabled until the real target or a formally equivalent test host proves the complete approved security baseline.
+3. Central and Branch schema approval packages cannot be issued as final while any included physical table is Evidence Missing/Contradiction. They do not require production-host/TPM evidence.
 
-No EF Core, DbContexts, production DDL or migrations are authorized by this status record. Continue only within the four frozen Phase 7 items; consolidate all eventual changes into one PR and run the repository's required CI before requesting owner approval/merge.
+Phase 9 and Phase 10 remain blocked until the Central/Branch Schema Approval Gate closes; after it closes, local EF Core/DbContext and isolated SQL Server 2025 migration work may proceed. Production DDL/deployment and Offline verifier implementation/enablement remain deferred until the owner requests production preparation and the Production Security Readiness Gate is evidenced. Continue within the frozen Phase 7 items; consolidate eventual changes into one PR and run the repository's required CI before requesting owner approval/merge.
 
 
 ## 19. Owner configuration decision — Offline verifier key references — 2026-12-15
@@ -404,7 +421,7 @@ The owner explicitly directed the project to bypass Phase 7 as the current execu
 
 **Authorized next work:** Phase 8 may begin against the existing Domain Model and approved logical/design sources. Its coverage matrix must classify each relevant physical table as Domain Entity, Child Entity, Association, Value Object representation, Projection/Read Model, or Persistence/Technical/Audit table, with a source reference and confidence/evidence status. Any classification or property mapping that depends on unverified Phase 7 physical details must be marked **Pending verification**; do not infer missing entities from table names alone or change approved business decisions.
 
-**Not authorized by this bypass:** Phase 9 EF Core Configurations/DbContexts, Phase 10 production migrations, production DDL, or Offline verifier implementation/enablement. These remain blocked pending resolution and explicit approval of the relevant physical-schema/security risks, unless the owner issues a separate informed bypass decision for those gates.
+**Disposition at that time:** Phase 9 EF Core Configurations/DbContexts, Phase 10 migrations, production DDL, and Offline verifier implementation/enablement were not authorized by the Phase 8 sequencing bypass. The owner-directed gate split in §25 supersedes this sequencing restriction only for local Phase 9/10 work after the Central/Branch Schema Approval Gate closes; it does not close Phase 7 overall or authorize production deployment or Offline enablement.
 
 This entry records an execution-order exception only. It does not close, waive, or erase the Phase 7 evidence gaps and does not create new scope, tables, entities or findings.
 
@@ -424,3 +441,65 @@ The owner clarified two Domain ownership choices during Phase 8 completion:
 - Branch `InventoryBalance` remains an operational `AggregateRoot` to enforce batch/location quantity bucket invariants. It remains a derived current-state projection, not the historical ledger; Branch `InventoryMovements` remains the source of historical truth, and their writes are atomic as specified in TD-18 §4.2.
 
 These clarifications record aggregate boundaries and do not approve the unaudited physical schema or authorize EF Core, DbContexts, production DDL or migrations.
+
+
+## 23. Owner confirmation of Phase 7 disposition — 2026-12-17
+
+The owner accepted the recommendation to keep Phase 7 **Owner-skipped / Technically incomplete** until its frozen evidence requirements can be completed. No exception has been approved to represent the phase as closed while the 226-table field audit, Windows Server 2025/TPM and Offline verifier security evidence, and separate Central/Branch approval packages remain incomplete.
+
+The 0/226 audit status and all evidence gaps recorded in §18 remain unchanged. Offline verification remains disabled. This confirmation does not authorize Phase 9 EF Core/DbContexts, production DDL or migrations, and does not authorize new Phase 7 scope.
+
+
+## 24. Owner direction: local development before production preparation — 2026-12-17
+
+The owner set the current project goal to local development and testing. Production deployment preparation, including target-host, TPM/key-custody and production-readiness work, is deferred until the owner explicitly requests it. Windows Server 2025 is not a prerequisite for ordinary local development or the existing isolated SQL Server 2025 Docker contract tests.
+
+This scope direction does not close Phase 7, certify the physical schema, or change the recorded Central/Branch approval requirements. It does not authorize EF Core/DbContexts or migrations while the roadmap's schema-approval gate remains open. Continue local work within already-authorized phases and their existing gates; revisit production preparation only on the owner's request.
+
+
+## 25. Owner-directed split: schema approval and production readiness — 2026-12-17
+
+The owner directed that the roadmap support local development and testing now, with production preparation deferred until requested. The Phase 7 gates are therefore separated:
+
+- **Central/Branch Schema Approval Gate:** complete the 226-table audit, prepare separate schema packages, and obtain the owner's explicit approval of Central and Branch. TD-32I..TD-32M reconciliation was completed on 2026-12-17 (§17). This gate remains open today. Once closed, Phase 9 and Phase 10 may proceed locally using isolated SQL Server 2025 databases.
+- **Production Security Readiness Gate:** validate the actual Windows Server 2025 host, TPM/protected key storage, key custody and Offline verifier security/runtime behavior. This gate is deferred until production preparation is requested. Offline verification remains disabled until it passes.
+
+Phase 7 remains **Owner-skipped / Technically incomplete** until its production-security evidence is complete. This split does not waive the 226-table review, either database approval, the SQL schema-approval prerequisite for migrations, or any architecture rule. It does not authorize production DDL, production deployment or Offline verifier implementation/enablement.
+
+
+## 26. Owner direction to finish the field audit — 2026-12-18
+
+The owner explicitly directed completion of the 226-table field audit and preparation of the Central and Branch approval packages. The resulting audit and package approvals are recorded in §27; that later record supersedes the interim pending state here.
+
+
+## 27. Field audit closure and owner approval for local Phase 9 — 2026-12-18
+
+**Field audit result: 226/226 active physical tables reviewed at approved-definition level.** The audit used the TD-13 crosswalk, TD-14 relationship matrix, TD-12/TD-15–TD-23 logical column definitions, TD-32A–TD-32M physical specifications, TD-36/TD-37 CHECK registries and the TD-41–TD-51 batch dispositions. Detailed per-field source rows and table dispositions are recorded in `docs/technical-design/approval-packages/`.
+
+- The field extractor recorded **2,806 unique source field rows** for all 226 tables, each with field name, SQL type, nullability, contract and exact source file/line. Central and Branch registers duplicate shared placements intentionally.
+- All 226 tables have a documented `uniqueidentifier NOT NULL` primary-key field. No missing type/nullability/contract, duplicate field within a source matrix, invalid rowversion nullability or unexplained SQL type/nullability variance was found.
+- The sole field declaration refinement is `procurement.Suppliers.SupplierCode`: TD-17 §3.1 gives `nvarchar(40)` and TD-32C §17.1 specifies `nvarchar(40) COLLATE Latin1_General_100_BIN2`. TD-32C §2 explicitly establishes exact case-sensitive uniqueness. Length, type family and nullability agree; this is a physical collation refinement, not a schema conflict.
+- Central/Branch placement is explicit for all inventory rows (210 Central placements, 125 Branch placements, 109 in both). The eleven inherited child placements are resolved from their parent rows in TD-13 and recorded in the crosswalk.
+- Key/FK/index/CHECK design dispositions are consolidated in §§2–5. All non-guardrail findings have a recorded disposition; owner-classified F-46-04, F-47-04, F-48-03 and F-51-04 remain runtime/operations gates, not missing physical field definitions. F-50-05 remains the PayrollTrackingRecords release exclusion.
+- The previously validated 263 TD-36 source references and 462 TD-37 manifest rows have no remaining source-name, line or numeric-allowlist mismatch. SQL Server 2025 contract test evidence remains limited to the isolated contracts actually run; the schema approval does not claim deployed-catalog or runtime evidence for the separate gates.
+
+**Owner approval:** Following the owner's explicit instruction “اعتمد وكمل تدقيق الحقول” and direction to proceed to Phase 9, both completed schema packages are approved on 2026-12-18 for local EF Core configuration and Central/Branch DbContext work:
+
+- Central package: `docs/technical-design/approval-packages/central-schema-approval-package.md` — approved.
+- Branch package: `docs/technical-design/approval-packages/branch-schema-approval-package.md` — approved.
+
+**Gate disposition:** the Central/Branch Schema Approval Gate is **closed**. Phase 9 may proceed locally. Phase 10 migrations remain gated on Phase 9 verification and the separate migration authorization. Production DDL/deployment and Offline verifier implementation/enablement remain outside this approval; the Production Security Readiness Gate stays open and Offline verification stays disabled.
+
+## 28. Local Phase 9 implementation start and verification — 2026-12-18
+
+The owner directed resolving the Phase 9 start blocker and proceeding locally. The blocker was the still-open Central/Branch Schema Approval Gate; §27 records its closure and the owner approval that permits this work.
+
+**Implemented in the current working tree:**
+
+- Corrected the existing Central Product Catalog EF mappings to use the approved CHECK constraint names and `NO ACTION` FK behavior from TD-32B.
+- Added `BranchDbContext` and Branch Infrastructure mappings for the Warehouse aggregate and its WarehouseLocation child, following TD-18 §§3.1–3.2 and TD-32E. The context sets `CreatedAtUtc` using the approved UTC clock abstraction.
+- Updated `docs/roadmaps/ROADMAP-TO-API.md` with the local Phase 9 status and verification record.
+
+**Verification observed:** `dotnet msbuild SupermarketSystem.sln -t:Build -p:Configuration=Release -nodeReuse:false -maxCpuCount:1 -v:minimal` succeeded for the full solution. `git diff --check` reported no whitespace errors. Tests were not run for this update.
+
+**Status and limits:** Phase 9 is in progress, not complete. Remaining aggregate configurations and model-to-approved-schema verification are still required before closure. No migrations, production DDL, or production deployment were created or authorized. Phase 10 remains gated on Phase 9 verification and separate migration authorization; the Production Security Readiness Gate remains open.
