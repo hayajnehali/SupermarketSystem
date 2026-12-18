@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Branch.Infrastructure.Inventory.Warehouses.Persistence;
 
+/// <summary>
+/// يضبط تخزين مجمّع المستودع وفهرس المستودع الافتراضي النشط وعلاقته بمواقعه.
+/// </summary>
 public sealed class WarehouseConfiguration : IEntityTypeConfiguration<Warehouse>
 {
     public void Configure(EntityTypeBuilder<Warehouse> builder)

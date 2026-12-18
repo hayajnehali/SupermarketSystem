@@ -5,7 +5,7 @@ using Supermarket.BuildingBlocks.Time;
 namespace Branch.Infrastructure.Persistence;
 
 /// <summary>
-/// Persistence boundary for the branch database. Aggregate mappings are applied from this assembly.
+/// يمثّل حدّ الوصول إلى قاعدة بيانات الفرع، ويطبّق إعدادات تخزين مجاميع الفرع من طبقة البنية التحتية.
 /// </summary>
 public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, IClock clock) : DbContext(options)
 {

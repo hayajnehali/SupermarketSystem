@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Branch.Infrastructure.Inventory.Warehouses.Persistence;
 
+/// <summary>
+/// يضبط تخزين موقع المستودع وقيوده وعلاقته الهرمية الاختيارية.
+/// </summary>
 public sealed class WarehouseLocationConfiguration : IEntityTypeConfiguration<WarehouseLocation>
 {
     public void Configure(EntityTypeBuilder<WarehouseLocation> builder)

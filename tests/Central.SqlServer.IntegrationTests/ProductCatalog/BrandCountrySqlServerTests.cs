@@ -63,8 +63,8 @@ public sealed class BrandCountrySqlServerTests
                 .Single(x => x.Properties.Any(p => p.Name == nameof(Product.BrandId)));
             var countryForeignKey = db.Model.FindEntityType(typeof(Product))!.GetForeignKeys()
                 .Single(x => x.Properties.Any(p => p.Name == nameof(Product.CountryOfOriginId)));
-            Assert.Equal(DeleteBehavior.Restrict, brandForeignKey.DeleteBehavior);
-            Assert.Equal(DeleteBehavior.Restrict, countryForeignKey.DeleteBehavior);
+            Assert.Equal(DeleteBehavior.NoAction, brandForeignKey.DeleteBehavior);
+            Assert.Equal(DeleteBehavior.NoAction, countryForeignKey.DeleteBehavior);
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }
