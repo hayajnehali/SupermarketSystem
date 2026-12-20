@@ -19,7 +19,7 @@ public sealed class WarehouseConfiguration : IEntityTypeConfiguration<Warehouse>
         builder.Property(x => x.IsDefault).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
         builder.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2(3)").IsRequired();
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => x.Code).IsUnique().HasDatabaseName("UX_Warehouses_WarehouseCode");
         builder.HasIndex(x => x.IsDefault).IsUnique()

@@ -503,3 +503,72 @@ The owner directed resolving the Phase 9 start blocker and proceeding locally. T
 **Verification observed:** `dotnet msbuild SupermarketSystem.sln -t:Build -p:Configuration=Release -nodeReuse:false -maxCpuCount:1 -v:minimal` succeeded for the full solution. `git diff --check` reported no whitespace errors. Tests were not run for this update.
 
 **Status and limits:** Phase 9 is in progress, not complete. Remaining aggregate configurations and model-to-approved-schema verification are still required before closure. No migrations, production DDL, or production deployment were created or authorized. Phase 10 remains gated on Phase 9 verification and separate migration authorization; the Production Security Readiness Gate remains open.
+
+## 29. Phase 9 initial persistence slice merged — 2026-12-18
+
+PR [#339](https://github.com/hayajnehali/SupermarketSystem/pull/339) was merged to `master` at `fce437bb22fc99d953f8169f4eec0c559c7c8270` after the owner requested the merge.
+
+**Final-head GitHub checks:** Build and test (.NET 10), Physical Schema SQL Server 2025 integration tests, Architecture tests, and NuGet direct/transitive license audit all completed successfully on head `a2976f03ad71bbc0599d1be99d8f5c75297d5657`. The local full Release suite passed 502/502 tests: Central Domain 142, Branch Domain 204, Architecture 43, Central SQL integration 2, and Physical Schema SQL Server 2025 integration 111. The local full Release solution build and `git diff --check` also succeeded.
+
+This merge records **Phase 9 started**, not completed. It adds Branch `BranchDbContext` and Warehouse/WarehouseLocation mappings and aligns the existing Central Product Catalog mappings with TD-32B. Remaining EF configurations and approved-schema model verification are still required. The next Phase 9 work continues from the merged `master`; Phase 10 migrations and production DDL remain outside scope and require separate approval.
+
+## 30. Phase 9 Branch persistence continuation — 2026-12-18
+
+The local Phase 9 continuation adds Branch catalog projection mappings, InventoryBalance/InventoryBatch/InventoryMovement mappings, and PurchaseReceipt/PurchaseReceiptLine mappings. Receipt line persistence preserves the approved `(PurchaseReceiptLineId, ProductId, ProductUnitId)` alternate key and the local composite FK from InventoryBatch, including NO ACTION delete behavior. The Branch context exposes the operational aggregates and commits through the Branch Unit of Work contract; no repository commit boundary or aggregate ownership changed. No Domain classes or packages were added.
+
+The Branch SQL Server 2025 physical-model test now asserts the receipt checks and verifies the three-column Batch-to-receipt-line FK in addition to the existing warehouse/inventory checks. The approved Brand description columns were missing from the Central Domain aggregate despite being present in the approved field register, so the aggregate now carries an optional localized description with its approved 500-character limit and active-state update rule; the EF mapping stores both columns. The new Domain behavior is covered by tests; no new Domain type was added.
+
+Observed verification: full solution Release build succeeded; the targeted Branch persistence test passed 1/1; all 112 Physical Schema SQL Server 2025 tests passed on a subsequent isolated-suite run; the full solution test invocation observed Central Domain 145/145, Branch Domain 204/204, Architecture 43/43, and Central SQL integration 2/2 passing. That invocation had one SQL fixture cleanup timeout in Physical Schema; the affected 9-test class then passed 9/9 alone and the full physical suite passed 112/112. Existing xUnit2031/xUnit2029 analyzer warnings remain in tests. The first build attempt exposed and fixed an invalid EF `ToTable` check-constraint callback in the newly added catalog projection mapping.
+
+Phase 9 remains in progress. This continuation covers only the persistence slices implemented so far; configurations for the remaining approved Central and Branch entities and full model-to-schema comparison are still pending. No migrations or production DDL were generated or applied.
+
+## 31. Phase 9 mapped-field comparison — 2026-12-20
+
+`PersistenceModelFieldParityTests` compares the columns, SQL types and nullability of the currently mapped Central and Branch tables against their approved field registers. It distinguishes the Branch authoritative inventory tables in TD-18 from their Central projections in TD-32L. The comparison identified nullable EF rowversion properties; the mappings now explicitly require them. The test passed locally. It checks mapped tables only: it does not establish coverage of all approved tables, keys, indexes or CHECK constraints. Phase 9 remains open pending the remaining mappings and full comparison.
+
+## 32. Phase 9 catalog continuation — 2026-12-20
+
+Central now maps product barcodes, unit conversions, composite components and attribute definitions. Branch maps the corresponding read-only catalog projections. The mappings preserve local foreign keys, approved checks, precision and filtered uniqueness. A SQL Server roundtrip test covers barcode and unit-conversion persistence.
+
+Product media remains unmapped. The Domain `ProductMedia` records `DeactivatedAtUtc`, while TD-16 §3.10 and the approved field registers do not define that column. Persisting it would require a schema decision, and ignoring it would lose the recorded timestamp on reload. The owner must resolve this discrepancy before completing that mapping. Other approved entities and full model comparison also remain outstanding. Phase 9 stays open.
+
+## 33. Product media timestamp decision — 2026-12-20
+
+The owner approved retaining the physical schema and using the business audit history for media deactivation time where supported. TD-23 §§8.1–8.2 and TD-32J define an append-only AuditEntries record with EntityType, EntityId, ActionCode, OccurredAtUtc, actor and correlation, and optional AuditChangeDetails for changed fields. This supports recording the media identity and UTC deactivation time without a ProductMedia column.
+
+Central and Branch media mappings now use the approved columns. `ProductMedia.DeactivatedAtUtc` is excluded from the media table. The application workflow that deactivates media must append the corresponding audit entry in the same unit of work using the domain timestamp and actor context. That workflow and audit persistence are not implemented in this Phase 9 change. The timestamp is not restored by loading the media row alone. The Phase 9 scope and other outstanding mappings remain open.
+
+## 34. Phase 9 execution plan and typed attributes — 2026-12-20
+
+The [execution plan](../roadmaps/PHASE-9-EXECUTION.md) records the approved placement baseline and ordered business mapping and verification work. The catalog now maps ProductAttributes in Central and its Branch projection. The Central value object remains immutable to callers and is materialized by EF; the attribute type is derived from the value. SQL Server roundtrip coverage includes text, number, boolean and date values. The remaining placements and complete key, index and constraint comparison remain open.
+
+## 35. Phase 9 supplier and catalog mappings — 2026-12-20
+
+Central now maps Supplier and its contacts, product terms, prices, identifiers and return terms. The supplier aggregate remains responsible for its children. The existing Central unit of work commits the staged changes. Product availability is mapped in Central and as a Branch projection. Central product requests, lines and decisions are also mapped.
+
+The explicit table configurations cover 21 of 210 Central placements and 20 of 125 Branch placements. The remaining 294 placements are unconfigured. These counts do not establish full relational parity. The mapped-field test handles the documented SupplierCode collation refinement separately from the SQL store type.
+
+The full Release build and full local suite passed with 510 tests: Branch Domain 204, Central Domain 145, Architecture 43, Central SQL 5 and Physical Schema SQL 113. Supplier roundtrip coverage includes all five child collections. No migration was created. Full key, index, constraint and relationship comparison remains pending.
+
+The Branch request Domain records a draft creation timestamp, while the approved physical columns describe submitted requests without that timestamp. Persisting drafts without losing this value requires an approved disposition. The Central and Branch request correlation workflow also remains to be verified against the shared request and line identity requirement.
+
+## 36. Phase 9 expense, cash and stock request mappings — 2026-12-20
+
+Central now maps ExpenseCategory and CashDeposit with its lines. Branch maps ExpenseRequest and its documents, ExpenseExecution and StockIncreaseRequest. The existing unit of work remains the commit boundary. Currency is set to the approved JOD value for new Branch expense records. Cash deposit lines use the composite deposit/source-branch key.
+
+The full Release build succeeded and `dotnet test SupermarketSystem.sln -c Release --no-restore` passed 512 tests. The SQL Server roundtrips cover Central expense categories and cash deposits, and Branch expense requests, documents and executions. The mapped-field comparison passed. Stock increase request relational references are covered by model construction and field comparison, with a dedicated SQL roundtrip still pending.
+
+Explicit mappings cover 24 of 210 Central placements and 24 of 125 Branch placements. The remaining 287 placements and full relational comparison remain open. Central expense and stock projections, referenced cash-source projections, and reviewer metadata workflows remain pending. No migration or package was added.
+
+## 37. Phase 9 Branch inventory quarantine and reservation mappings — 2026-12-21
+
+Branch now maps `inventory.InventoryQuarantines`, `InventoryDisposalRequests`, `InventoryDisposalRequestLines`, `StockReservations` and `StockReservationAllocations` under `Inventory/Quarantines/Persistence` and `Inventory/Reservations/Persistence`. The configurations follow TD-18 §6.1/§6.2/§9.1/§9.2, TD-32E §7/§12/Appendix A/Appendix C and TD-32L §18: UUID v4 keys mapped without database generation, `tinyint` code columns with the approved `HasConversion`, `decimal(18,3)`/`decimal(18,6)` precision, `datetime2(3)` UTC timestamps, `rowversion` concurrency tokens, the approved `AK_StockReservations_Reservation_Product_Unit` alternate key, the two approved unique order-line/idempotency indexes, the exact allocation helper-tuple composite foreign keys, and explicit `DeleteBehavior.NoAction` on every enumerated relationship. The unit of work and the Domain aggregates are unchanged; no Domain type was added or modified in this batch.
+
+Verification executed locally on the SQL Server 2025 container documented in `docs/evidence/phase-6-sqlserver-2025-evidence.md`:
+
+- `dotnet build SupermarketSystem.sln -c Release` — succeeded, 0 errors.
+- `dotnet test -c Release SupermarketSystem.sln --no-build` — 514/514 passed: Central Domain 145, Branch Domain 204, Architecture 43, Central SQL integration 6, Physical Schema SQL Server 2025 116 (114 pre-existing + 2 new).
+- `BranchInventoryQuarantineAndReservationSqlServerTests` creates the five tables, finds exactly the twelve approved CHECK names, confirms `AK_StockReservations_Reservation_Product_Unit` and exactly thirteen local foreign keys all on `ON DELETE NO ACTION`, and proves SQL error 547 for an out-of-range quarantine status, a zero quarantine quantity, a zero disposal-request quantity, an inconsistent base-unit conversion and deleting a batch referenced by a quarantine. It roundtrips a quarantine with its disposal-request line and an accepted reservation with one exact batch allocation, asserting the stored helper `ProductId`/`ProductUnitId` allocation tuple, and proves SQL error 2601 for a duplicate `(OnlineOrderReservationId, OnlineOrderLineId)` reservation.
+- `PersistenceModelFieldParityTests` passed with the five tables included, so their mapped columns, SQL store types and nullability match the approved Branch register.
+
+Explicit mappings now cover 24 of 210 Central placements and 29 of 125 Branch placements; 282 placements remain unconfigured. Within Branch inventory, `InventoryDisposals`, `InventoryDisposalLines`, `StocktakeLocks`, `StocktakeFreezeAcknowledgements`, `StockTransferReceiptLines`, `StockTransferBranchEvents`, `ReorderPolicies` and `ExpiryAlertPolicies` are still unmapped; the disposal execution pair needs an approved disposition because the Branch Domain `InventoryDisposalLine` does not yet carry the required `InventoryDisposalRequestLineId` and `InventoryDisposalDecisionLineId` references. Full key, index, CHECK and relationship comparison against both registers, and all remaining modules, stay open. No migration, production DDL, package or architecture change was introduced.

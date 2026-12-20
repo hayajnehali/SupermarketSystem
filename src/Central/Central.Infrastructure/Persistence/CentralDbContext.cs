@@ -1,5 +1,6 @@
 using Central.Application.Abstractions;
 using Central.Domain.ProductCatalog;
+using Central.Domain.Procurement;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
@@ -20,6 +21,7 @@ public sealed class CentralDbContext(
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Country> Countries => Set<Country>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -99,6 +101,37 @@ public sealed class CentralDbContext(
         {
             entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
         }
+
+        foreach (var entry in ChangeTracker.Entries<ProductBarcode>()
+                     .Where(x => x.State == EntityState.Added))
+        {
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+            entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<ProductMedia>()
+                     .Where(x => x.State == EntityState.Added))
+        {
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+            entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Supplier>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+                entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property<DateTime?>("UpdatedAtUtc").CurrentValue = now;
+                entry.Property<Guid?>("UpdatedByUserId").CurrentValue = RequireAuthenticatedActor();
+            }
+        }
+        foreach (var entry in ChangeTracker.Entries<SupplierContact>().Where(x => x.State == EntityState.Added))
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+
     }
 
     private Guid RequireAuthenticatedActor()

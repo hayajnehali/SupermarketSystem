@@ -25,7 +25,7 @@ public sealed class WarehouseLocationConfiguration : IEntityTypeConfiguration<Wa
         builder.Property(x => x.Type).HasColumnName("LocationType").HasConversion<byte>().IsRequired();
         builder.Property(x => x.IsSellableLocation).IsRequired();
         builder.Property(x => x.IsActive).IsRequired();
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
 
         builder.HasIndex(x => new { x.WarehouseId, x.Code }).IsUnique()
             .HasDatabaseName("UX_WarehouseLocations_WarehouseId_LocationCode");

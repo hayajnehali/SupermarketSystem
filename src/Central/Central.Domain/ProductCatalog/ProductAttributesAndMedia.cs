@@ -17,14 +17,15 @@ public enum ProductMediaType : byte { Image = 1 }
 /// </summary>
 public sealed record ProductAttributeValue
 {
+    private ProductAttributeValue() { }
     private ProductAttributeValue(ProductAttributeValueType type, LocalizedString? text, decimal? number, bool? boolean, DateOnly? date)
         => (Type, Text, Number, Boolean, Date) = (type, text, number, boolean, date);
 
-    public ProductAttributeValueType Type { get; }
-    public LocalizedString? Text { get; }
-    public decimal? Number { get; }
-    public bool? Boolean { get; }
-    public DateOnly? Date { get; }
+    public ProductAttributeValueType Type { get; private init; }
+    public LocalizedString? Text { get; private init; }
+    public decimal? Number { get; private init; }
+    public bool? Boolean { get; private init; }
+    public DateOnly? Date { get; private init; }
 
     public static ProductAttributeValue FromText(LocalizedString value)
     {
@@ -94,7 +95,7 @@ public sealed class ProductAttribute : EntityBase
 {
     private ProductAttribute() { }
     public Guid ProductAttributeDefinitionId { get; private set; }
-    public ProductAttributeValueType ValueType { get; private set; }
+    public ProductAttributeValueType ValueType => Value.Type;
     public ProductAttributeValue Value { get; private set; } = null!;
     public int DisplayOrder { get; private set; }
 
@@ -103,7 +104,7 @@ public sealed class ProductAttribute : EntityBase
         if (definitionId == Guid.Empty) throw new ArgumentException("Definition identity cannot be empty.", nameof(definitionId));
         ArgumentNullException.ThrowIfNull(value);
         if (displayOrder < 0) throw new ArgumentOutOfRangeException(nameof(displayOrder));
-        return new() { ProductAttributeDefinitionId = definitionId, ValueType = value.Type, Value = value, DisplayOrder = displayOrder };
+        return new() { ProductAttributeDefinitionId = definitionId, Value = value, DisplayOrder = displayOrder };
     }
     internal void Update(ProductAttributeValue value, int displayOrder)
     {
