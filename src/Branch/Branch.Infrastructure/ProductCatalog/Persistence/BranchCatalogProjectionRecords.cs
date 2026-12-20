@@ -1,6 +1,22 @@
 namespace Branch.Infrastructure.ProductCatalog.Persistence;
 
 /// <summary>
+/// يحفظ نسخة فترة إتاحة المنتج الواردة من الكتالوج المركزي.
+/// </summary>
+public sealed class BranchProductAvailabilityProjection
+{
+    private BranchProductAvailabilityProjection() { }
+    public Guid ProductBranchAvailabilityId { get; private set; }
+    public Guid ProductId { get; private set; }
+    public Guid BranchId { get; private set; }
+    public byte AvailabilityStatus { get; private set; }
+    public DateTime EffectiveFromUtc { get; private set; }
+    public DateTime? EffectiveToUtc { get; private set; }
+    public DateTime UpdatedAtUtc { get; private set; }
+    public Guid UpdatedByUserId { get; private set; }
+}
+
+/// <summary>
 /// يحفظ نسخة قيمة خاصية المنتج المركزية في الفرع.
 /// </summary>
 public sealed class BranchProductAttributeProjection

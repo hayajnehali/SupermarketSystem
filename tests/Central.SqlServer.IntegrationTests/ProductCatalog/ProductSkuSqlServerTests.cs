@@ -15,6 +15,42 @@ namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 public sealed class ProductSkuSqlServerTests
 {
     [Fact]
+    public async Task Product_Availability_And_Request_Should_Roundtrip()
+    {
+        var connection = Environment.GetEnvironmentVariable("SUPERMARKET_SQLSERVER_TEST_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(connection));
+        var isolated = new SqlConnectionStringBuilder(connection) { InitialCatalog = $"SupermarketRequestTests_{Guid.NewGuid():N}" }.ConnectionString;
+        var actor = new TestCurrentActor(Guid.NewGuid());
+        var options = new DbContextOptionsBuilder<CentralDbContext>().UseSqlServer(isolated).Options;
+        await using var db = new CentralDbContext(options, actor, new TestClock());
+        try
+        {
+            await db.Database.EnsureCreatedAsync();
+            var category = ProductCategory.Create(null, "REQ-CAT", L("تصنيف", "Category"), null, 0);
+            var product = Product.Create("REQ-SKU", L("منتج", "Product"), category.Id);
+            var now = DateTime.UtcNow;
+            var branch = Guid.NewGuid();
+            product.ScheduleBranchAvailability(branch, ProductBranchAvailabilityStatus.Permitted, now, null, now, actor.UserId!.Value);
+            var request = ProductRequest.Receive(branch, Guid.NewGuid(), now);
+            request.AddReceivedLine("PROPOSED", "منتج", "Product", categoryId: category.Id);
+            request.MarkReceivedAtCentral(now);
+            request.Decide(ProductRequestDecisionType.Approve, "Accepted", actor.UserId.Value, now);
+            db.ProductCategories.Add(category);
+            db.Products.Add(product);
+            db.Set<ProductRequest>().Add(request);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            var storedProduct = await db.Products.Include("_branchAvailability").SingleAsync(x => x.Id == product.Id);
+            Assert.Equal(branch, Assert.Single(storedProduct.GetBranchAvailability()).BranchId);
+            var storedRequest = await db.Set<ProductRequest>().Include(x => x.Lines).Include(x => x.Decisions).SingleAsync(x => x.Id == request.Id);
+            Assert.Equal(ProductRequestStatus.Approved, storedRequest.Status);
+            Assert.Equal("PROPOSED", Assert.Single(storedRequest.Lines).ProposedSku);
+            Assert.Equal(ProductRequestDecisionType.Approve, Assert.Single(storedRequest.Decisions).Decision);
+        }
+        finally { await db.Database.EnsureDeletedAsync(); }
+    }
+
+    [Fact]
     public async Task Product_Composition_And_Media_Should_Roundtrip()
     {
         var configuredConnectionString = Environment.GetEnvironmentVariable("SUPERMARKET_SQLSERVER_TEST_CONNECTION");

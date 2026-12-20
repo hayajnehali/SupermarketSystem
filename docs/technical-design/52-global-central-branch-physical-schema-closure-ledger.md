@@ -541,3 +541,13 @@ Central and Branch media mappings now use the approved columns. `ProductMedia.De
 ## 34. Phase 9 execution plan and typed attributes — 2026-12-20
 
 The [execution plan](../roadmaps/PHASE-9-EXECUTION.md) records the approved placement baseline and ordered business mapping and verification work. The catalog now maps ProductAttributes in Central and its Branch projection. The Central value object remains immutable to callers and is materialized by EF; the attribute type is derived from the value. SQL Server roundtrip coverage includes text, number, boolean and date values. The remaining placements and complete key, index and constraint comparison remain open.
+
+## 35. Phase 9 supplier and catalog mappings — 2026-12-20
+
+Central now maps Supplier and its contacts, product terms, prices, identifiers and return terms. The supplier aggregate remains responsible for its children. The existing Central unit of work commits the staged changes. Product availability is mapped in Central and as a Branch projection. Central product requests, lines and decisions are also mapped.
+
+The explicit table configurations cover 21 of 210 Central placements and 20 of 125 Branch placements. The remaining 294 placements are unconfigured. These counts do not establish full relational parity. The mapped-field test handles the documented SupplierCode collation refinement separately from the SQL store type.
+
+The full Release build and full local suite passed with 510 tests: Branch Domain 204, Central Domain 145, Architecture 43, Central SQL 5 and Physical Schema SQL 113. Supplier roundtrip coverage includes all five child collections. No migration was created. Full key, index, constraint and relationship comparison remains pending.
+
+The Branch request Domain records a draft creation timestamp, while the approved physical columns describe submitted requests without that timestamp. Persisting drafts without losing this value requires an approved disposition. The Central and Branch request correlation workflow also remains to be verified against the shared request and line identity requirement.

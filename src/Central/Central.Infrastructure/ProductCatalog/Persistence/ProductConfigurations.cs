@@ -61,6 +61,8 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasMany<CompositeProductComponent>("_components").WithOne().HasForeignKey("CompositeProductId").OnDelete(DeleteBehavior.NoAction);
         builder.HasMany<ProductMedia>("_media").WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.NoAction);
         builder.HasMany<ProductAttribute>("_attributes").WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.NoAction);
+        builder.HasMany<ProductBranchAvailability>("_branchAvailability").WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.NoAction);
+        builder.Navigation("_branchAvailability").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation("_barcodes").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation("_unitConversions").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Navigation("_components").UsePropertyAccessMode(PropertyAccessMode.Field);

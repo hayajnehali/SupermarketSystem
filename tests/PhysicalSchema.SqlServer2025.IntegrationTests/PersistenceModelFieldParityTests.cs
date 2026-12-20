@@ -51,7 +51,9 @@ public sealed class PersistenceModelFieldParityTests
                     && row[0] is "inventory.InventoryBatches" or "inventory.InventoryBalances") continue;
                 if (!fields.TryGetValue(row[0], out var table))
                     fields[row[0]] = table = new(StringComparer.OrdinalIgnoreCase);
-                var definition = (row[3], row[4].Equals("Yes", StringComparison.OrdinalIgnoreCase));
+                // Physical collation is configured separately from the SQL store type in EF.
+                var storeType = row[3].Split(" COLLATE ", StringSplitOptions.TrimEntries)[0];
+                var definition = (storeType, row[4].Equals("Yes", StringComparison.OrdinalIgnoreCase));
                 if (table.TryGetValue(row[2], out var previous) && previous != definition)
                     throw new InvalidDataException($"Conflicting approved definitions for {row[0]}.{row[2]}.");
                 table[row[2]] = definition;
