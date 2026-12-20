@@ -525,3 +525,9 @@ Phase 9 remains in progress. This continuation covers only the persistence slice
 ## 31. Phase 9 mapped-field comparison — 2026-12-20
 
 `PersistenceModelFieldParityTests` compares the columns, SQL types and nullability of the currently mapped Central and Branch tables against their approved field registers. It distinguishes the Branch authoritative inventory tables in TD-18 from their Central projections in TD-32L. The comparison identified nullable EF rowversion properties; the mappings now explicitly require them. The test passed locally. It checks mapped tables only: it does not establish coverage of all approved tables, keys, indexes or CHECK constraints. Phase 9 remains open pending the remaining mappings and full comparison.
+
+## 32. Phase 9 catalog continuation — 2026-12-20
+
+Central now maps product barcodes, unit conversions, composite components and attribute definitions. Branch maps the corresponding read-only catalog projections. The mappings preserve local foreign keys, approved checks, precision and filtered uniqueness. A SQL Server roundtrip test covers barcode and unit-conversion persistence.
+
+Product media remains unmapped. The Domain `ProductMedia` records `DeactivatedAtUtc`, while TD-16 §3.10 and the approved field registers do not define that column. Persisting it would require a schema decision, and ignoring it would lose the recorded timestamp on reload. The owner must resolve this discrepancy before completing that mapping. Other approved entities and full model comparison also remain outstanding. Phase 9 stays open.

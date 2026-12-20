@@ -1,6 +1,75 @@
 namespace Branch.Infrastructure.ProductCatalog.Persistence;
 
 /// <summary>
+/// يحفظ نسخة تعريف خاصية المنتج المركزي في قاعدة الفرع.
+/// </summary>
+public sealed class BranchProductAttributeDefinitionProjection
+{
+    private BranchProductAttributeDefinitionProjection() { }
+    public Guid ProductAttributeDefinitionId { get; private set; }
+    public string AttributeCode { get; private set; } = string.Empty;
+    public string NameAr { get; private set; } = string.Empty;
+    public string NameEn { get; private set; } = string.Empty;
+    public string? DescriptionAr { get; private set; }
+    public string? DescriptionEn { get; private set; }
+    public byte ValueType { get; private set; }
+    public string? UnitLabelAr { get; private set; }
+    public string? UnitLabelEn { get; private set; }
+    public Guid? ProductCategoryId { get; private set; }
+    public bool IsSearchable { get; private set; }
+    public bool IsVisibleOnStore { get; private set; }
+    public int DisplayOrder { get; private set; }
+    public bool IsActive { get; private set; }
+}
+
+/// <summary>
+/// يحفظ نسخة باركود المنتج الواردة من الكتالوج المركزي.
+/// </summary>
+public sealed class BranchProductBarcodeProjection
+{
+    private BranchProductBarcodeProjection() { }
+    public Guid ProductBarcodeId { get; private set; }
+    public Guid ProductId { get; private set; }
+    public Guid? ProductUnitId { get; private set; }
+    public string BarcodeValue { get; private set; } = string.Empty;
+    public byte BarcodeType { get; private set; }
+    public bool IsPrimary { get; private set; }
+    public bool IsActive { get; private set; }
+}
+
+/// <summary>
+/// يحفظ نسخة تحويل وحدتي المنتج المؤرخة.
+/// </summary>
+public sealed class BranchProductUnitConversionProjection
+{
+    private BranchProductUnitConversionProjection() { }
+    public Guid ProductUnitConversionId { get; private set; }
+    public Guid ProductId { get; private set; }
+    public Guid FromProductUnitId { get; private set; }
+    public Guid ToProductUnitId { get; private set; }
+    public decimal ConversionFactor { get; private set; }
+    public DateTime EffectiveFromUtc { get; private set; }
+    public DateTime? EffectiveToUtc { get; private set; }
+    public bool IsActive { get; private set; }
+}
+
+/// <summary>
+/// يحفظ نسخة مكوّن المنتج المركب في قاعدة الفرع.
+/// </summary>
+public sealed class BranchCompositeProductComponentProjection
+{
+    private BranchCompositeProductComponentProjection() { }
+    public Guid CompositeProductComponentId { get; private set; }
+    public Guid CompositeProductId { get; private set; }
+    public Guid ComponentProductId { get; private set; }
+    public Guid ComponentProductUnitId { get; private set; }
+    public decimal ComponentQuantity { get; private set; }
+    public DateTime EffectiveFromUtc { get; private set; }
+    public DateTime? EffectiveToUtc { get; private set; }
+    public bool IsActive { get; private set; }
+}
+
+/// <summary>
 /// سجل بنية تحتية لنسخة المنتج المركزية للقراءة فقط داخل قاعدة الفرع.
 /// </summary>
 public sealed class BranchProductProjection

@@ -99,6 +99,14 @@ public sealed class CentralDbContext(
         {
             entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
         }
+
+        foreach (var entry in ChangeTracker.Entries<ProductBarcode>()
+                     .Where(x => x.State == EntityState.Added))
+        {
+            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
+            entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
+        }
+
     }
 
     private Guid RequireAuthenticatedActor()

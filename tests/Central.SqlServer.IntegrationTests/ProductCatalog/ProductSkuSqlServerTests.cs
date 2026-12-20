@@ -15,6 +15,37 @@ namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 public sealed class ProductSkuSqlServerTests
 {
     [Fact]
+    public async Task Product_Composition_Should_Roundtrip()
+    {
+        var configuredConnectionString = Environment.GetEnvironmentVariable("SUPERMARKET_SQLSERVER_TEST_CONNECTION");
+        Assert.False(string.IsNullOrWhiteSpace(configuredConnectionString));
+        var databaseName = $"SupermarketCatalogTests_{Guid.NewGuid():N}";
+        var connectionString = new SqlConnectionStringBuilder(configuredConnectionString) { InitialCatalog = databaseName }.ConnectionString;
+        var options = new DbContextOptionsBuilder<CentralDbContext>().UseSqlServer(connectionString).Options;
+        await using var db = new CentralDbContext(options, new TestCurrentActor(Guid.NewGuid()), new TestClock());
+        try
+        {
+            await db.Database.EnsureCreatedAsync();
+            var category = ProductCategory.Create(null, "CAT-ROUNDTRIP", L("تصنيف", "Category"), null, 0);
+            var product = Product.Create("ROUNDTRIP", L("منتج", "Product"), category.Id);
+            product.AddUnit("EA", L("قطعة", "Piece"), ProductUnitKind.Piece, true, true, false, false, 0);
+            product.AddUnit("BOX", L("صندوق", "Box"), ProductUnitKind.Package, false, true, false, false, 0);
+            var units = product.Units.ToArray();
+            product.AddBarcode("ABC-001", ProductBarcodeType.Code128, units[0].Id, true);
+            product.AddUnitConversion(units[1].Id, units[0].Id, 12m, DateTime.UtcNow.AddDays(-1));
+            db.ProductCategories.Add(category);
+            db.Products.Add(product);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            var stored = await db.Products.Include(x => x.Units).Include("_barcodes").Include("_unitConversions")
+                .SingleAsync(x => x.Id == product.Id);
+            Assert.Equal("ABC-001", Assert.Single(stored.GetBarcodes()).Value);
+            Assert.Equal(12m, Assert.Single(stored.GetUnitConversions()).ConversionFactor);
+        }
+        finally { await db.Database.EnsureDeletedAsync(); }
+    }
+
+    [Fact]
     public async Task Sku_Should_Preserve_Original_Casing_And_Enforce_Case_Insensitive_Uniqueness()
     {
         var configuredConnectionString = Environment.GetEnvironmentVariable("SUPERMARKET_SQLSERVER_TEST_CONNECTION");
