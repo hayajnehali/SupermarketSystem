@@ -339,3 +339,5 @@ The current working branch `codex/phase-8-domain-coverage-completion` extends th
 **Phase 9 catalog continuation — 2026-12-20.** Barcode, unit conversion, composite component and attribute-definition mappings now exist in Central and Branch. The SQL roundtrip test passed for barcode and conversion records. Product media requires an owner decision on the Domain deactivation timestamp absent from the approved physical schema. See TD-52 §32. Other mappings and full comparison remain pending.
 
 **Product media decision — 2026-12-20.** The owner approved keeping the schema and using the business audit history for deactivation time. The audit schema supports the target and UTC time. Media mappings use the approved columns, and the later application workflow must append the audit entry with the change in one unit of work. Audit writing remains to be implemented. See TD-52 §33. Phase 9 remains open.
+
+**Phase 9 execution plan.** See [the execution plan](PHASE-9-EXECUTION.md) for the counted baseline, work order and closure checks. Product attribute values are now mapped and tested through SQL Server roundtrip for all four types.

@@ -35,15 +35,28 @@ public sealed class ProductSkuSqlServerTests
             product.AddUnitConversion(units[1].Id, units[0].Id, 12m, DateTime.UtcNow.AddDays(-1));
             var hash = Enumerable.Range(0, 32).Select(x => (byte)x).ToArray();
             product.AddMedia("catalog/product/image", ProductMediaType.Image, "image/png", 100, hash, null, L("صورة", "Image"), 0, true);
+            var definitions = Enum.GetValues<ProductAttributeValueType>().Select(type =>
+                ProductAttributeDefinition.Create(type.ToString(), L("خاصية", "Attribute"), type)).ToArray();
+            var values = new[]
+            {
+                ProductAttributeValue.FromText(L("نص", "Text")),
+                ProductAttributeValue.FromNumber(12.345678m),
+                ProductAttributeValue.FromBoolean(true),
+                ProductAttributeValue.FromDate(new DateOnly(2026, 12, 20))
+            };
+            for (var i = 0; i < definitions.Length; i++)
+                product.SetAttribute(definitions[i].Id, definitions[i].ValueType, null, new HashSet<Guid>(), values[i], i);
+            db.Set<ProductAttributeDefinition>().AddRange(definitions);
             db.ProductCategories.Add(category);
             db.Products.Add(product);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
             var stored = await db.Products.Include(x => x.Units).Include("_barcodes").Include("_unitConversions")
-                .Include("_media").SingleAsync(x => x.Id == product.Id);
+                .Include("_media").Include("_attributes").SingleAsync(x => x.Id == product.Id);
             Assert.Equal("ABC-001", Assert.Single(stored.GetBarcodes()).Value);
             Assert.Equal(12m, Assert.Single(stored.GetUnitConversions()).ConversionFactor);
             Assert.Equal(hash, Assert.Single(stored.GetMedia()).Sha256Hash.ToArray());
+            Assert.Equal(values, stored.GetAttributes().OrderBy(x => x.DisplayOrder).Select(x => x.Value));
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }
