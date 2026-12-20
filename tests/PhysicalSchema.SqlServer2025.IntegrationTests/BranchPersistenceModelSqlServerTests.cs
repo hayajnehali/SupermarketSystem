@@ -1,4 +1,5 @@
 using Branch.Domain.Inventory.Warehouses;
+using Branch.Domain.Operations;
 using Branch.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Time;
@@ -12,6 +13,29 @@ namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 /// </summary>
 public sealed class BranchPersistenceModelSqlServerTests
 {
+    [Fact]
+    public async Task Expense_Request_Document_And_Execution_Should_Roundtrip()
+    {
+        await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchExpenseModel");
+        var now = new DateTimeOffset(2026, 12, 20, 9, 30, 0, TimeSpan.Zero);
+        var options = new DbContextOptionsBuilder<BranchDbContext>().UseSqlServer(database.ConnectionString).Options;
+        await using var context = new BranchDbContext(options, new FixedClock(now));
+        await context.Database.EnsureCreatedAsync();
+        var request = ExpenseRequest.Submit(Guid.NewGuid(), "EXP-001", 1, Guid.NewGuid(), Guid.NewGuid(), 15m, "Supplies", Guid.NewGuid(), now.UtcDateTime);
+        var hash = new byte[32];
+        request.AddDocument(ExpenseDocumentStage.Quotation, "expenses/quote", "quote.pdf", "application/pdf", Guid.NewGuid(), now.UtcDateTime, hash, 42);
+        request.ApplyCentralDecision(true);
+        var execution = request.Execute(Guid.NewGuid(), 15m, 15m, "JOD", Guid.NewGuid(), now.UtcDateTime, Guid.NewGuid());
+        context.ExpenseRequests.Add(request);
+        context.ExpenseExecutions.Add(execution);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        var stored = await context.ExpenseRequests.Include(x => x.Documents).SingleAsync(x => x.Id == request.Id);
+        Assert.Equal(ExpenseRequestStatus.Executed, stored.Status);
+        Assert.Equal(hash, Assert.Single(stored.Documents).DocumentHash);
+        Assert.Equal(15m, (await context.ExpenseExecutions.SingleAsync(x => x.Id == execution.Id)).ActualAmount);
+    }
+
     [Fact]
     public async Task BranchDbContext_Should_Create_Approved_Warehouse_And_Inventory_Model()
     {

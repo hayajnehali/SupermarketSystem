@@ -2,7 +2,7 @@
 
 ## Baseline
 
-The approved registers contain 210 Central table placements and 125 Branch placements. Explicit EF table configurations currently cover 21 Central and 20 Branch placements. The remaining 294 placements are unconfigured. A configured table still needs its keys, indexes, checks and relationships verified before it counts as verified.
+The approved registers contain 210 Central table placements and 125 Branch placements. Explicit EF table configurations currently cover 24 Central and 24 Branch placements. The remaining 287 placements are unconfigured. A configured table still needs its keys, indexes, checks and relationships verified before it counts as verified.
 
 ## Work order
 
@@ -14,6 +14,8 @@ The approved registers contain 210 Central table placements and 125 Branch place
 6. Run the Release solution build and relevant unit and isolated SQL Server integration tests. Update the ledger and PR #340 with observed results. Close Phase 9 only when the approved scope is verified.
 
 ## Tracking
+
+Expense categories and cash deposits with their lines are mapped in Central. Expense requests, documents, executions and stock increase requests are mapped in Branch. The expense and deposit SQL roundtrips pass. The Central projections and remaining local reference constraints still need implementation and verification.
 
 Central supplier mappings, product availability in both hosts, and Central product requests and decisions are configured. SQL Server roundtrip tests cover these Central slices. Branch request persistence needs reconciliation between the Domain draft timestamp and the submitted-only physical columns. Other business modules and complete relational verification remain open.
 

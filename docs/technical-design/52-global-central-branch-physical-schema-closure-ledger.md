@@ -551,3 +551,11 @@ The explicit table configurations cover 21 of 210 Central placements and 20 of 1
 The full Release build and full local suite passed with 510 tests: Branch Domain 204, Central Domain 145, Architecture 43, Central SQL 5 and Physical Schema SQL 113. Supplier roundtrip coverage includes all five child collections. No migration was created. Full key, index, constraint and relationship comparison remains pending.
 
 The Branch request Domain records a draft creation timestamp, while the approved physical columns describe submitted requests without that timestamp. Persisting drafts without losing this value requires an approved disposition. The Central and Branch request correlation workflow also remains to be verified against the shared request and line identity requirement.
+
+## 36. Phase 9 expense, cash and stock request mappings — 2026-12-20
+
+Central now maps ExpenseCategory and CashDeposit with its lines. Branch maps ExpenseRequest and its documents, ExpenseExecution and StockIncreaseRequest. The existing unit of work remains the commit boundary. Currency is set to the approved JOD value for new Branch expense records. Cash deposit lines use the composite deposit/source-branch key.
+
+The full Release build succeeded and `dotnet test SupermarketSystem.sln -c Release --no-restore` passed 512 tests. The SQL Server roundtrips cover Central expense categories and cash deposits, and Branch expense requests, documents and executions. The mapped-field comparison passed. Stock increase request relational references are covered by model construction and field comparison, with a dedicated SQL roundtrip still pending.
+
+Explicit mappings cover 24 of 210 Central placements and 24 of 125 Branch placements. The remaining 287 placements and full relational comparison remain open. Central expense and stock projections, referenced cash-source projections, and reviewer metadata workflows remain pending. No migration or package was added.
