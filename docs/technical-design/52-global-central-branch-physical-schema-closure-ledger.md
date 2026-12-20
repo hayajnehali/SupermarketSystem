@@ -503,3 +503,25 @@ The owner directed resolving the Phase 9 start blocker and proceeding locally. T
 **Verification observed:** `dotnet msbuild SupermarketSystem.sln -t:Build -p:Configuration=Release -nodeReuse:false -maxCpuCount:1 -v:minimal` succeeded for the full solution. `git diff --check` reported no whitespace errors. Tests were not run for this update.
 
 **Status and limits:** Phase 9 is in progress, not complete. Remaining aggregate configurations and model-to-approved-schema verification are still required before closure. No migrations, production DDL, or production deployment were created or authorized. Phase 10 remains gated on Phase 9 verification and separate migration authorization; the Production Security Readiness Gate remains open.
+
+## 29. Phase 9 initial persistence slice merged — 2026-12-18
+
+PR [#339](https://github.com/hayajnehali/SupermarketSystem/pull/339) was merged to `master` at `fce437bb22fc99d953f8169f4eec0c559c7c8270` after the owner requested the merge.
+
+**Final-head GitHub checks:** Build and test (.NET 10), Physical Schema SQL Server 2025 integration tests, Architecture tests, and NuGet direct/transitive license audit all completed successfully on head `a2976f03ad71bbc0599d1be99d8f5c75297d5657`. The local full Release suite passed 502/502 tests: Central Domain 142, Branch Domain 204, Architecture 43, Central SQL integration 2, and Physical Schema SQL Server 2025 integration 111. The local full Release solution build and `git diff --check` also succeeded.
+
+This merge records **Phase 9 started**, not completed. It adds Branch `BranchDbContext` and Warehouse/WarehouseLocation mappings and aligns the existing Central Product Catalog mappings with TD-32B. Remaining EF configurations and approved-schema model verification are still required. The next Phase 9 work continues from the merged `master`; Phase 10 migrations and production DDL remain outside scope and require separate approval.
+
+## 30. Phase 9 Branch persistence continuation — 2026-12-18
+
+The local Phase 9 continuation adds Branch catalog projection mappings, InventoryBalance/InventoryBatch/InventoryMovement mappings, and PurchaseReceipt/PurchaseReceiptLine mappings. Receipt line persistence preserves the approved `(PurchaseReceiptLineId, ProductId, ProductUnitId)` alternate key and the local composite FK from InventoryBatch, including NO ACTION delete behavior. The Branch context exposes the operational aggregates and commits through the Branch Unit of Work contract; no repository commit boundary or aggregate ownership changed. No Domain classes or packages were added.
+
+The Branch SQL Server 2025 physical-model test now asserts the receipt checks and verifies the three-column Batch-to-receipt-line FK in addition to the existing warehouse/inventory checks. The approved Brand description columns were missing from the Central Domain aggregate despite being present in the approved field register, so the aggregate now carries an optional localized description with its approved 500-character limit and active-state update rule; the EF mapping stores both columns. The new Domain behavior is covered by tests; no new Domain type was added.
+
+Observed verification: full solution Release build succeeded; the targeted Branch persistence test passed 1/1; all 112 Physical Schema SQL Server 2025 tests passed on a subsequent isolated-suite run; the full solution test invocation observed Central Domain 145/145, Branch Domain 204/204, Architecture 43/43, and Central SQL integration 2/2 passing. That invocation had one SQL fixture cleanup timeout in Physical Schema; the affected 9-test class then passed 9/9 alone and the full physical suite passed 112/112. Existing xUnit2031/xUnit2029 analyzer warnings remain in tests. The first build attempt exposed and fixed an invalid EF `ToTable` check-constraint callback in the newly added catalog projection mapping.
+
+Phase 9 remains in progress. This continuation covers only the persistence slices implemented so far; configurations for the remaining approved Central and Branch entities and full model-to-schema comparison are still pending. No migrations or production DDL were generated or applied.
+
+## 31. Phase 9 mapped-field comparison — 2026-12-20
+
+`PersistenceModelFieldParityTests` compares the columns, SQL types and nullability of the currently mapped Central and Branch tables against their approved field registers. It distinguishes the Branch authoritative inventory tables in TD-18 from their Central projections in TD-32L. The comparison identified nullable EF rowversion properties; the mappings now explicitly require them. The test passed locally. It checks mapped tables only: it does not establish coverage of all approved tables, keys, indexes or CHECK constraints. Phase 9 remains open pending the remaining mappings and full comparison.

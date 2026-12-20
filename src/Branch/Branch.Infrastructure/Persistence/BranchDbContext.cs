@@ -1,4 +1,7 @@
 using Branch.Domain.Inventory.Warehouses;
+using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Procurement;
+using Branch.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Time;
 
@@ -7,9 +10,13 @@ namespace Branch.Infrastructure.Persistence;
 /// <summary>
 /// يمثّل حدّ الوصول إلى قاعدة بيانات الفرع، ويطبّق إعدادات تخزين مجاميع الفرع من طبقة البنية التحتية.
 /// </summary>
-public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, IClock clock) : DbContext(options)
+public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, IClock clock)
+    : DbContext(options), IBranchUnitOfWork
 {
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+    public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
+    public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
+    public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

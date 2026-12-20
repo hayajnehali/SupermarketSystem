@@ -12,7 +12,11 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
     public void Configure(EntityTypeBuilder<Product> builder)
     {
         builder.ToTable("Products", "catalog", table =>
-            table.HasCheckConstraint("CK_Products_ProductStatus_Code", "[ProductStatus] IN (1, 2, 3)"));
+        {
+            table.HasCheckConstraint("CK_Products_ProductStatus_Code", "[ProductStatus] IN (1, 2, 3)");
+            table.HasCheckConstraint("CK_Products_Description_Pair",
+                "([DescriptionAr] IS NULL AND [DescriptionEn] IS NULL) OR ([DescriptionAr] IS NOT NULL AND [DescriptionEn] IS NOT NULL)");
+        });
 
         builder.HasKey(x => x.Id).HasName("PK_Products");
         builder.Property(x => x.Id).HasColumnName("ProductId").ValueGeneratedNever();
@@ -49,7 +53,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasOne<Country>().WithMany().HasForeignKey(x => x.CountryOfOriginId).OnDelete(DeleteBehavior.NoAction);
         builder.Property(x => x.RequiresExpiryTracking).IsRequired();
         builder.Property(x => x.Status).HasColumnName("ProductStatus").HasConversion<byte>().IsRequired();
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
         builder.HasMany(x => x.Units).WithOne().HasForeignKey("ProductId").OnDelete(DeleteBehavior.NoAction);
         builder.Navigation(x => x.Units).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
@@ -63,7 +67,10 @@ public sealed class ProductUnitConfiguration : IEntityTypeConfiguration<ProductU
     public void Configure(EntityTypeBuilder<ProductUnit> builder)
     {
         builder.ToTable("ProductUnits", "catalog", table =>
-            table.HasCheckConstraint("CK_ProductUnits_QuantityPrecision_Valid", "[QuantityPrecision] BETWEEN 0 AND 3"));
+        {
+            table.HasCheckConstraint("CK_ProductUnits_QuantityPrecision_Valid", "[QuantityPrecision] BETWEEN 0 AND 3");
+            table.HasCheckConstraint("CK_ProductUnits_UnitKind_Code", "[UnitKind] IN (1, 2, 3, 4, 5)");
+        });
         builder.HasKey(x => x.Id).HasName("PK_ProductUnits");
         builder.Property(x => x.Id).HasColumnName("ProductUnitId").ValueGeneratedNever();
         builder.Property<Guid>("ProductId").IsRequired();
@@ -82,10 +89,11 @@ public sealed class ProductUnitConfiguration : IEntityTypeConfiguration<ProductU
         builder.Property(x => x.QuantityPrecision).IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true).IsRequired();
         builder.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2(3)").IsRequired();
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
         builder.HasIndex("ProductId", nameof(ProductUnit.Code)).IsUnique()
             .HasDatabaseName("UX_ProductUnits_ProductId_UnitCode");
         builder.HasIndex("ProductId").IsUnique().HasFilter("[IsInventoryBaseUnit] = 1")
             .HasDatabaseName("UX_ProductUnits_OneInventoryBaseUnit");
+        builder.HasAlternateKey("ProductId", nameof(ProductUnit.Id));
     }
 }

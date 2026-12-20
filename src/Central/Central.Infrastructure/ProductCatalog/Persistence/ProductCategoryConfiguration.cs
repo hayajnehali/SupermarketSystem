@@ -16,6 +16,8 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
             table.HasCheckConstraint("CK_ProductCategories_DisplayOrder_NonNegative", "[DisplayOrder] >= 0");
             table.HasCheckConstraint("CK_ProductCategories_DifferentParent",
                 "[ParentCategoryId] IS NULL OR [ParentCategoryId] <> [ProductCategoryId]");
+            table.HasCheckConstraint("CK_ProductCategories_Description_Pair",
+                "([DescriptionAr] IS NULL AND [DescriptionEn] IS NULL) OR ([DescriptionAr] IS NOT NULL AND [DescriptionEn] IS NOT NULL)");
         });
         builder.HasKey(x => x.Id).HasName("PK_ProductCategories");
         builder.Property(x => x.Id).HasColumnName("ProductCategoryId").ValueGeneratedNever();
@@ -43,7 +45,7 @@ public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<Prod
         builder.Property<Guid>("CreatedByUserId").IsRequired();
         builder.Property<DateTime?>("UpdatedAtUtc").HasColumnType("datetime2(3)");
         builder.Property<Guid?>("UpdatedByUserId");
-        builder.Property<byte[]>("RowVersion").IsRowVersion();
+        builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
         builder.HasOne<ProductCategory>().WithMany().HasForeignKey(x => x.ParentCategoryId)
             .OnDelete(DeleteBehavior.NoAction);
     }
