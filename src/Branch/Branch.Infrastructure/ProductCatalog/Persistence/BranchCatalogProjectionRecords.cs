@@ -1,6 +1,27 @@
 namespace Branch.Infrastructure.ProductCatalog.Persistence;
 
 /// <summary>
+/// يحفظ بيانات وسائط المنتج الواردة من الكتالوج المركزي في الفرع.
+/// </summary>
+public sealed class BranchProductMediaProjection
+{
+    private BranchProductMediaProjection() { }
+    public Guid ProductMediaId { get; private set; }
+    public Guid ProductId { get; private set; }
+    public string StorageKey { get; private set; } = string.Empty;
+    public byte MediaType { get; private set; }
+    public string ContentType { get; private set; } = string.Empty;
+    public long SizeBytes { get; private set; }
+    public byte[] Sha256Hash { get; private set; } = [];
+    public string? OriginalFileName { get; private set; }
+    public string? AltTextAr { get; private set; }
+    public string? AltTextEn { get; private set; }
+    public int DisplayOrder { get; private set; }
+    public bool IsPrimary { get; private set; }
+    public bool IsActive { get; private set; }
+}
+
+/// <summary>
 /// يحفظ نسخة تعريف خاصية المنتج المركزي في قاعدة الفرع.
 /// </summary>
 public sealed class BranchProductAttributeDefinitionProjection

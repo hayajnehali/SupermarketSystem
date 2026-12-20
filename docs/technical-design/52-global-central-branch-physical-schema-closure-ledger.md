@@ -531,3 +531,9 @@ Phase 9 remains in progress. This continuation covers only the persistence slice
 Central now maps product barcodes, unit conversions, composite components and attribute definitions. Branch maps the corresponding read-only catalog projections. The mappings preserve local foreign keys, approved checks, precision and filtered uniqueness. A SQL Server roundtrip test covers barcode and unit-conversion persistence.
 
 Product media remains unmapped. The Domain `ProductMedia` records `DeactivatedAtUtc`, while TD-16 §3.10 and the approved field registers do not define that column. Persisting it would require a schema decision, and ignoring it would lose the recorded timestamp on reload. The owner must resolve this discrepancy before completing that mapping. Other approved entities and full model comparison also remain outstanding. Phase 9 stays open.
+
+## 33. Product media timestamp decision — 2026-12-20
+
+The owner approved retaining the physical schema and using the business audit history for media deactivation time where supported. TD-23 §§8.1–8.2 and TD-32J define an append-only AuditEntries record with EntityType, EntityId, ActionCode, OccurredAtUtc, actor and correlation, and optional AuditChangeDetails for changed fields. This supports recording the media identity and UTC deactivation time without a ProductMedia column.
+
+Central and Branch media mappings now use the approved columns. `ProductMedia.DeactivatedAtUtc` is excluded from the media table. The application workflow that deactivates media must append the corresponding audit entry in the same unit of work using the domain timestamp and actor context. That workflow and audit persistence are not implemented in this Phase 9 change. The timestamp is not restored by loading the media row alone. The Phase 9 scope and other outstanding mappings remain open.

@@ -15,7 +15,7 @@ namespace Central.SqlServer.IntegrationTests.ProductCatalog;
 public sealed class ProductSkuSqlServerTests
 {
     [Fact]
-    public async Task Product_Composition_Should_Roundtrip()
+    public async Task Product_Composition_And_Media_Should_Roundtrip()
     {
         var configuredConnectionString = Environment.GetEnvironmentVariable("SUPERMARKET_SQLSERVER_TEST_CONNECTION");
         Assert.False(string.IsNullOrWhiteSpace(configuredConnectionString));
@@ -33,14 +33,17 @@ public sealed class ProductSkuSqlServerTests
             var units = product.Units.ToArray();
             product.AddBarcode("ABC-001", ProductBarcodeType.Code128, units[0].Id, true);
             product.AddUnitConversion(units[1].Id, units[0].Id, 12m, DateTime.UtcNow.AddDays(-1));
+            var hash = Enumerable.Range(0, 32).Select(x => (byte)x).ToArray();
+            product.AddMedia("catalog/product/image", ProductMediaType.Image, "image/png", 100, hash, null, L("صورة", "Image"), 0, true);
             db.ProductCategories.Add(category);
             db.Products.Add(product);
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
             var stored = await db.Products.Include(x => x.Units).Include("_barcodes").Include("_unitConversions")
-                .SingleAsync(x => x.Id == product.Id);
+                .Include("_media").SingleAsync(x => x.Id == product.Id);
             Assert.Equal("ABC-001", Assert.Single(stored.GetBarcodes()).Value);
             Assert.Equal(12m, Assert.Single(stored.GetUnitConversions()).ConversionFactor);
+            Assert.Equal(hash, Assert.Single(stored.GetMedia()).Sha256Hash.ToArray());
         }
         finally { await db.Database.EnsureDeletedAsync(); }
     }
