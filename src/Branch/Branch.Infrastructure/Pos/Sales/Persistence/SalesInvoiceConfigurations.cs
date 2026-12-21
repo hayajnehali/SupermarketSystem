@@ -336,6 +336,13 @@ public sealed class SalePaymentAllocationConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.Status).HasColumnName("AllocationStatus").HasConversion<byte>().IsRequired();
         builder.Property(x => x.AllocatedAtUtc).HasColumnType("datetime2(3)").IsRequired();
         builder.Property(x => x.OperationId).IsRequired();
+
+        builder.HasOne<Branch.Domain.Pos.Payments.PaymentTransaction>().WithMany()
+            .HasForeignKey(x => x.PaymentTransactionId)
+            .OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<Branch.Infrastructure.Payments.PaymentMethods.Persistence.BranchPaymentMethodProjection>().WithMany()
+            .HasForeignKey(x => x.PaymentMethodId)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }
 

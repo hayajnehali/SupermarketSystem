@@ -3,6 +3,7 @@ using Branch.Domain.Inventory.Warehouses;
 using Branch.Domain.Pos.Payments;
 using Branch.Domain.Pos.Sales;
 using Branch.Domain.Pos.Shifts;
+using Branch.Infrastructure.Payments.PaymentMethods.Persistence;
 using Branch.Infrastructure.Persistence;
 using Branch.Infrastructure.ProductCatalog.Persistence;
 using Microsoft.Data.SqlClient;
@@ -105,6 +106,8 @@ public sealed class BranchPosInvoiceSqlServerTests
         "sales.CompositeSaleComponentIssues>sales.SalesInvoiceLines",
         "sales.CompositeSaleComponentIssues>inventory.InventoryBatches",
         "sales.SalePaymentAllocations>sales.SalesInvoices",
+        "sales.SalePaymentAllocations>payments.PaymentTransactions",
+        "sales.SalePaymentAllocations>payments.PaymentMethods",
         "sales.InvoicePrintRecords>sales.SalesInvoices",
         "sales.InvoiceCancellationRequests>sales.SalesInvoices"
     ];
@@ -197,8 +200,18 @@ public sealed class BranchPosInvoiceSqlServerTests
         invoice.AddBasketDiscount(DiscountSourceType.BasketPromotion, Guid.NewGuid(), 1, "Basket promo",
             2m, createdAt.AddSeconds(20), [line1.Id, line2.Id]);
 
+        var branchId = Guid.NewGuid();
         var paymentMethodId = Guid.NewGuid();
-        var payment = PaymentTransaction.InitiatePos(Guid.NewGuid(), shift.Id, deviceId, paymentMethodId, invoice.Id,
+        var paymentMethod = New<BranchPaymentMethodProjection>();
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.PaymentMethodId), paymentMethodId);
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.PaymentMethodCode), "CASH");
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.Name), "Cash");
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.MethodType), (byte)1);
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.IntegrationMode), (byte)1);
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.IsAllowedOffline), true);
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.IsActive), true);
+        Set(paymentMethod, nameof(BranchPaymentMethodProjection.CreatedAtUtc), createdAt);
+        var payment = PaymentTransaction.InitiatePos(branchId, shift.Id, deviceId, paymentMethodId, invoice.Id,
             31m, "JOD", Guid.NewGuid(), createdAt.AddSeconds(30));
         payment.ConfirmByCashier(cashierEmployeeId, createdAt.AddSeconds(40));
         invoice.AddConfirmedPaymentAllocation(payment, 31m, createdAt.AddSeconds(50), Guid.NewGuid());
@@ -223,7 +236,12 @@ public sealed class BranchPosInvoiceSqlServerTests
         var cancellationRequest = InvoiceCancellationRequest.Submit(
             invoice, cashierEmployeeId, completedAt.AddMinutes(1), "Customer request");
 
+        context.Set<BranchPaymentMethodProjection>().Add(paymentMethod);
         context.Set<SalesInvoice>().Add(invoice);
+        var paymentEntry = context.Set<PaymentTransaction>().Add(payment);
+        paymentEntry.Property("PersistedBranchId").CurrentValue = branchId;
+        paymentEntry.Property("SourceBranchId").CurrentValue = branchId;
+        paymentEntry.Property("SourceRecordId").CurrentValue = payment.Id;
         foreach (var allocation in invoice.DiscountLineAllocations)
             context.Set<SalesInvoiceDiscountLineAllocation>().Add(allocation);
         foreach (var batchIssue in invoice.BatchIssues)
@@ -259,6 +277,9 @@ public sealed class BranchPosInvoiceSqlServerTests
         Assert.Equal(31m, paymentAllocation.AllocatedAmount);
         Assert.Equal(paymentMethodId, paymentAllocation.PaymentMethodId);
         Assert.Equal(SalePaymentAllocationStatus.Confirmed, paymentAllocation.Status);
+        var storedPayment = await context.Set<PaymentTransaction>().SingleAsync(x => x.Id == payment.Id);
+        Assert.Equal(PaymentTransactionStatus.Confirmed, storedPayment.TransactionStatus);
+        Assert.Equal(31m, storedPayment.Amount);
         var printRecord = Assert.Single(stored.PrintRecords);
         Assert.Equal(InvoicePrintType.Original, printRecord.Type);
         Assert.Equal(1, printRecord.CopySequence);
