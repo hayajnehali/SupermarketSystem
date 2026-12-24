@@ -326,14 +326,17 @@ public sealed class ArchitectureRulesTests
         var baselinePath = FullPath("tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline");
         var baseline = File.ReadLines(baselinePath)
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith("#", StringComparison.Ordinal))
-            .Select(line => line.Split('|', 2))
+            .Select(line => line.Split('|', 3))
+            .GroupBy(fields => fields[0], StringComparer.Ordinal)
             .ToDictionary(
-                fields => fields[0],
-                fields => int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture),
+                group => group.Key,
+                group => group
+                    .GroupBy(fields => $"{fields[1]}|{fields[2]}", StringComparer.Ordinal)
+                    .ToDictionary(mapping => mapping.Key, mapping => mapping.Count(), StringComparer.Ordinal),
                 StringComparer.Ordinal);
 
         var explicitNamePattern = new Regex(
-            "\\.\\s*(?:ToTable|HasColumnName)\\s*\\(\\s*(?:\\$@|@\\$|@|\\$)?\\\"",
+            @"\.\s*(?<method>ToTable|HasColumnName)\s*\(\s*(?:\$@|@\$|@|\$)?""(?<name>(?:\\.|[^""\\])*)""",
             RegexOptions.CultureInvariant);
 
         var infrastructureRoots = new[]
@@ -350,12 +353,22 @@ public sealed class ArchitectureRulesTests
                 continue;
 
             var relativePath = Path.GetRelativePath(Root, sourceFile).Replace('\\', '/');
-            var currentCount = explicitNamePattern.Matches(source).Count;
-            var approvedBaselineCount = baseline.GetValueOrDefault(relativePath);
+            var approvedMappings = baseline.GetValueOrDefault(relativePath)
+                ?? new Dictionary<string, int>(StringComparer.Ordinal);
+            var currentMappings = explicitNamePattern.Matches(source)
+                .Cast<Match>()
+                .GroupBy(
+                    match => $"{match.Groups["method"].Value}|{match.Groups["name"].Value}",
+                    StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
-            Assert.True(
-                currentCount <= approvedBaselineCount,
-                $"EF Core configuration introduced {currentCount - approvedBaselineCount} new string-literal ToTable/HasColumnName mapping(s) in {relativePath}. Use conventions or obtain explicit owner approval and update the reviewed baseline.");
+            foreach (var (mapping, currentCount) in currentMappings)
+            {
+                var approvedCount = approvedMappings.GetValueOrDefault(mapping);
+                Assert.True(
+                    currentCount <= approvedCount,
+                    $"EF Core configuration introduced an unapproved {mapping} string-literal mapping in {relativePath}. Use conventions or obtain explicit owner approval and document the physical-schema reason before updating the baseline.");
+            }
         }
     }
 
