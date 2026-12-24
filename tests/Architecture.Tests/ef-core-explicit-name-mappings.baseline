@@ -44,6 +44,10 @@ src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseLocat
 src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseLocationConfiguration.cs|HasColumnName|LocationType
 src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseLocationConfiguration.cs|HasColumnName|WarehouseLocationId
 src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseLocationConfiguration.cs|ToTable|WarehouseLocations
+src/Branch/Branch.Infrastructure/Online/Persistence/OnlineConfigurations.cs|ToTable|OrderDeliveryDetails
+src/Branch/Branch.Infrastructure/Online/Persistence/OnlineConfigurations.cs|ToTable|OrderLines
+src/Branch/Branch.Infrastructure/Online/Persistence/OnlineConfigurations.cs|ToTable|OrderReservations
+src/Branch/Branch.Infrastructure/Online/Persistence/OnlineConfigurations.cs|ToTable|Orders
 src/Branch/Branch.Infrastructure/Operations/Expenses/Persistence/ExpenseExecutionConfiguration.cs|HasColumnName|ExecutionStatus
 src/Branch/Branch.Infrastructure/Operations/Expenses/Persistence/ExpenseExecutionConfiguration.cs|HasColumnName|ExpenseExecutionId
 src/Branch/Branch.Infrastructure/Operations/Expenses/Persistence/ExpenseExecutionConfiguration.cs|ToTable|ExpenseExecutions
