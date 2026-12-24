@@ -349,7 +349,7 @@ public sealed class ArchitectureRulesTests
             if (!source.Contains("IEntityTypeConfiguration<", StringComparison.Ordinal))
                 continue;
 
-            var relativePath = Path.GetRelativePath(Root, sourceFile).Replace('\\\\', '/');
+            var relativePath = Path.GetRelativePath(Root, sourceFile).Replace('\\', '/');
             var currentCount = explicitNamePattern.Matches(source).Count;
             var approvedBaselineCount = baseline.GetValueOrDefault(relativePath);
 
