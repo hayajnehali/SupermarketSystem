@@ -321,6 +321,58 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void EF_Core_configurations_must_not_introduce_new_explicit_table_or_column_name_literals()
+    {
+        var baselinePath = FullPath("tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline");
+        var baseline = File.ReadLines(baselinePath)
+            .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith("#", StringComparison.Ordinal))
+            .Select(line => line.Split('|', 3))
+            .GroupBy(fields => fields[0], StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => group
+                    .GroupBy(fields => $"{fields[1]}|{fields[2]}", StringComparer.Ordinal)
+                    .ToDictionary(mapping => mapping.Key, mapping => mapping.Count(), StringComparer.Ordinal),
+                StringComparer.Ordinal);
+
+        var explicitNamePattern = new Regex(
+            @"\.\s*(?<method>ToTable|HasColumnName)\s*\(\s*(?:\$@|@\$|@|\$)?""(?<name>(?:\\.|[^""\\])*)""",
+            RegexOptions.CultureInvariant);
+
+        var infrastructureRoots = new[]
+        {
+            FullPath("src/Central/Central.Infrastructure"),
+            FullPath("src/Branch/Branch.Infrastructure")
+        };
+
+        foreach (var infrastructureRoot in infrastructureRoots)
+        foreach (var sourceFile in Directory.EnumerateFiles(infrastructureRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(sourceFile);
+            if (!source.Contains("IEntityTypeConfiguration<", StringComparison.Ordinal))
+                continue;
+
+            var relativePath = Path.GetRelativePath(Root, sourceFile).Replace('\\', '/');
+            var approvedMappings = baseline.GetValueOrDefault(relativePath)
+                ?? new Dictionary<string, int>(StringComparer.Ordinal);
+            var currentMappings = explicitNamePattern.Matches(source)
+                .Cast<Match>()
+                .GroupBy(
+                    match => $"{match.Groups["method"].Value}|{match.Groups["name"].Value}",
+                    StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+
+            foreach (var (mapping, currentCount) in currentMappings)
+            {
+                var approvedCount = approvedMappings.GetValueOrDefault(mapping);
+                Assert.True(
+                    currentCount <= approvedCount,
+                    $"EF Core configuration introduced an unapproved {mapping} string-literal mapping in {relativePath}. Use conventions or obtain explicit owner approval and document the physical-schema reason before updating the baseline.");
+            }
+        }
+    }
+
+    [Fact]
     public void Persisted_domain_enum_values_must_match_the_TD35_registry()
     {
         var matrixPath = FullPath("docs/technical-design/35-domain-physical-code-parity-matrix.md");
