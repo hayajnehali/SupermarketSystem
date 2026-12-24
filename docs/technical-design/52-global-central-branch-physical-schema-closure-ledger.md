@@ -765,3 +765,6 @@ Branch now maps `procurement.PurchaseRequests` and `procurement.PurchaseRequestL
 Mapped-field parity passed for both tables. A SQL Server 2025 model test created the tables and verified the approved CHECK constraints, primary/alternate keys, and three local NO ACTION foreign keys from request lines. A row roundtrip test remains to be added. The approved physical header represents submitted requests, so the persistence contract requires a request to be submitted before it is saved. No migration was added.
 
 Branch coverage is now 79 of 125 placements. Total explicit mappings are 103 of 335, with 232 placements still unconfigured. Phase 9 remains open.
+## 49. Phase 9 next batch — Branch pricing placements — 2026-12-24
+
+The next bounded implementation batch is the twelve remaining Branch pricing placements: `BranchPricingSnapshots`, `PriceVersions`, `ProductPrices`, `Promotions`, `PromotionVersions`, `PromotionConditions`, `PromotionRewards`, `Coupons`, `CouponRedemptions`, `PromotionRedemptions`, `PromotionUsageQuotas` and `CouponUsageQuotas`. The implementation sources are TD-20, TD-22, TD-32I and the approved Branch column register. The batch preserves Central authority and the approved Branch projection responsibilities. Any Domain/register conflict is recorded for disposition without changing the approved schema.

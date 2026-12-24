@@ -17,6 +17,10 @@ The approved registers contain 210 Central table placements and 125 Branch place
 
 ## Tracking
 
+### Next batch
+
+Proceed with the twelve remaining Branch pricing placements in one bounded batch: `pricing.BranchPricingSnapshots`, `pricing.PriceVersions`, `pricing.ProductPrices`, `pricing.Promotions`, `pricing.PromotionVersions`, `pricing.PromotionConditions`, `pricing.PromotionRewards`, `pricing.Coupons`, `pricing.CouponRedemptions`, `pricing.PromotionRedemptions`, `pricing.PromotionUsageQuotas` and `pricing.CouponUsageQuotas`. Use TD-20, TD-22 and TD-32I plus the Branch column register. Keep each authoritative/projection boundary and only add local relationships specified for Branch. After this batch, move to the remaining procurement and inventory placements. Where Domain properties or the approved register conflict, record the exact mismatch and leave that table unmapped until disposition.
+
 Expense categories and cash deposits with their lines are mapped in Central. Expense requests, documents, executions and stock increase requests are mapped in Branch. The expense and deposit SQL roundtrips pass. The Central projections and remaining local reference constraints still need implementation and verification.
 
 Central supplier mappings, product availability in both hosts, and Central product requests and decisions are configured. SQL Server roundtrip tests cover these Central slices. Branch request persistence needs reconciliation between the Domain draft timestamp and the submitted-only physical columns. Other business modules and complete relational verification remain open.
