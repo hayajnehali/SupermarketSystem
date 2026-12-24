@@ -14,6 +14,36 @@ namespace PhysicalSchema.SqlServer2025.IntegrationTests;
 public sealed class BranchPersistenceModelSqlServerTests
 {
     [Fact]
+    public async Task Branch_Purchase_Request_Tables_Should_Use_Approved_Constraints_And_Keys()
+    {
+        await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchPurchaseRequestModel");
+        var options = new DbContextOptionsBuilder<BranchDbContext>().UseSqlServer(database.ConnectionString).Options;
+        await using var context = new BranchDbContext(options, new FixedClock(new DateTimeOffset(2026, 12, 24, 9, 30, 0, TimeSpan.Zero)));
+        await context.Database.EnsureCreatedAsync();
+
+        var checks = await database.QueryAsync(
+            "SELECT name AS Name FROM sys.check_constraints WHERE name IN " +
+            "('CK_PurchaseRequests_RequestStatus_Code', 'CK_PurchaseRequestLines_RequestedQuantity_Positive')");
+        Assert.Equal(2, checks.Count);
+
+        var keys = await database.QueryAsync(
+            "SELECT name AS Name FROM sys.key_constraints WHERE name IN " +
+            "('PK_PurchaseRequests', 'PK_PurchaseRequestLines', 'AK_PurchaseRequestLines_Request_Line')");
+        Assert.Equal(3, keys.Count);
+
+        var foreignKeys = await database.QueryAsync(
+            "SELECT fk.name AS Name FROM sys.foreign_keys AS fk " +
+            "JOIN sys.tables AS t ON t.object_id = fk.parent_object_id " +
+            "WHERE t.name IN ('PurchaseRequestLines') AND fk.delete_referential_action_desc <> 'NO_ACTION'");
+        Assert.Empty(foreignKeys);
+        var requestLineForeignKeys = await database.QueryAsync(
+            "SELECT fk.name AS Name FROM sys.foreign_keys AS fk " +
+            "JOIN sys.tables AS t ON t.object_id = fk.parent_object_id " +
+            "WHERE t.name = 'PurchaseRequestLines'");
+        Assert.Equal(3, requestLineForeignKeys.Count);
+    }
+
+    [Fact]
     public async Task Expense_Request_Document_And_Execution_Should_Roundtrip()
     {
         await using var database = await SqlServer2025TestDatabase.CreateAsync("BranchExpenseModel");

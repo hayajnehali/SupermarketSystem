@@ -758,3 +758,10 @@ Verification executed locally on the SQL Server 2025 container documented in `do
 - `PersistenceModelFieldParityTests` passed with all four tables included.
 
 Explicit mappings now cover 24 of 210 Central placements and 77 of 125 Branch placements (101 of 335); 234 placements remain unconfigured. The seven blocked Branch inventory placements from §38 remain pending owner dispositions. The Branch refunds blocker, the `PaymentTransactions` Domain/register discrepancy, the Branch returns/exchange blocker, the `MaintenanceWorkLogs` register/parity-gate blocker and the Branch catalog-request Domain mismatch still require owner disposition. The remaining unmapped Branch `org`, `procurement` and `pricing` tables, several of which contain duplicate-inclusive register rows, still need the same register assessment before mapping. Full key, index, CHECK and relationship comparison against both registers, and all remaining modules, stay open. No migration, production DDL, package or architecture change was introduced.
+## 48. Phase 9 Branch purchase-request mappings — 2026-12-24
+
+Branch now maps `procurement.PurchaseRequests` and `procurement.PurchaseRequestLines` as a request aggregate with lines. The mapping follows TD-17 §5 and TD-32C §§15.3 and 18.1, including the request status CHECK, positive quantity CHECK, rowversion tokens, request/line alternate key, product and same-product unit references, and NO ACTION delete behavior. The explicit table and column names in the architecture baseline preserve the approved physical names where EF conventions differ.
+
+Mapped-field parity passed for both tables. A SQL Server 2025 model test created the tables and verified the approved CHECK constraints, primary/alternate keys, and three local NO ACTION foreign keys from request lines. A row roundtrip test remains to be added. The approved physical header represents submitted requests, so the persistence contract requires a request to be submitted before it is saved. No migration was added.
+
+Branch coverage is now 79 of 125 placements. Total explicit mappings are 103 of 335, with 232 placements still unconfigured. Phase 9 remains open.
