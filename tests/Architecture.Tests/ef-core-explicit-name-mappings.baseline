@@ -1,0 +1,45 @@
+# Grandfathered EF Core explicit table/column name mappings captured from the active Phase 9 branch on 2026-12-24.
+# Format: repository-relative configuration file path|maximum existing ToTable/HasColumnName string-literal call count.
+# This is a ceiling, not permission to add mappings. Counts may decrease; increases require owner approval and a documented physical-schema rationale.
+src/Branch/Branch.Infrastructure/Alerts/Persistence/AlertEventConfiguration.cs|1
+src/Branch/Branch.Infrastructure/Audit/Persistence/AuditConfigurations.cs|3
+src/Branch/Branch.Infrastructure/Inventory/Quarantines/Persistence/InventoryQuarantineConfigurations.cs|9
+src/Branch/Branch.Infrastructure/Inventory/Reservations/Persistence/StockReservationConfigurations.cs|5
+src/Branch/Branch.Infrastructure/Inventory/Stock/Persistence/InventoryBalanceConfiguration.cs|2
+src/Branch/Branch.Infrastructure/Inventory/Stock/Persistence/InventoryBatchConfiguration.cs|3
+src/Branch/Branch.Infrastructure/Inventory/Stock/Persistence/InventoryMovementConfiguration.cs|3
+src/Branch/Branch.Infrastructure/Inventory/Stock/Persistence/InventoryMovementLineConfiguration.cs|2
+src/Branch/Branch.Infrastructure/Inventory/StockIncreaseRequests/Persistence/StockIncreaseRequestConfiguration.cs|3
+src/Branch/Branch.Infrastructure/Inventory/Stocktakes/Persistence/StocktakeLockConfiguration.cs|2
+src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseConfiguration.cs|3
+src/Branch/Branch.Infrastructure/Inventory/Warehouses/Persistence/WarehouseLocationConfiguration.cs|4
+src/Branch/Branch.Infrastructure/Operations/Expenses/Persistence/ExpenseExecutionConfiguration.cs|3
+src/Branch/Branch.Infrastructure/Operations/Expenses/Persistence/ExpenseRequestConfigurations.cs|7
+src/Branch/Branch.Infrastructure/Operations/Maintenance/Persistence/MaintenanceConfigurations.cs|3
+src/Branch/Branch.Infrastructure/Payments/PaymentMethods/Persistence/PaymentMethodProjectionConfiguration.cs|1
+src/Branch/Branch.Infrastructure/Payments/PaymentTransactions/Persistence/PaymentTransactionConfiguration.cs|6
+src/Branch/Branch.Infrastructure/Pos/Fulfillment/Persistence/FulfillmentConfigurations.cs|25
+src/Branch/Branch.Infrastructure/Pos/Sales/Persistence/SalesInvoiceConfigurations.cs|30
+src/Branch/Branch.Infrastructure/Pos/Sales/Persistence/SuspendedSaleConfigurations.cs|5
+src/Branch/Branch.Infrastructure/Pos/Shifts/Persistence/CashierShiftConfiguration.cs|8
+src/Branch/Branch.Infrastructure/Procurement/PurchaseReceipts/Persistence/PurchaseReceiptConfiguration.cs|5
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchAttributeDefinitionProjectionConfiguration.cs|1
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchCatalogProjectionConfigurations.cs|5
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchCompositionProjectionConfigurations.cs|3
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchProductAttributeProjectionConfiguration.cs|1
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchProductAvailabilityProjectionConfiguration.cs|1
+src/Branch/Branch.Infrastructure/ProductCatalog/Persistence/BranchProductMediaProjectionConfiguration.cs|1
+src/Branch/Branch.Infrastructure/Sync/Persistence/SyncConfigurations.cs|4
+src/Central/Central.Infrastructure/Operations/CashDeposits/Persistence/CashDepositConfigurations.cs|5
+src/Central/Central.Infrastructure/Operations/Expenses/Persistence/ExpenseCategoryConfiguration.cs|2
+src/Central/Central.Infrastructure/Procurement/Suppliers/Persistence/SupplierConfigurations.cs|13
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/BrandConfiguration.cs|6
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/CountryConfiguration.cs|4
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductAttributeConfiguration.cs|8
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductAttributeDefinitionConfiguration.cs|8
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductBranchAvailabilityConfiguration.cs|3
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductCategoryConfiguration.cs|6
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductCompositionConfigurations.cs|8
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductConfigurations.cs|15
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductMediaConfiguration.cs|5
+src/Central/Central.Infrastructure/ProductCatalog/Persistence/ProductRequestConfigurations.cs|8
