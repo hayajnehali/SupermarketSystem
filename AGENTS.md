@@ -64,6 +64,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Keep database constraints aligned with approved business rules, including uniqueness and collation/case-sensitivity rules.
 - Never silently normalize user-entered identifiers/codes when an approved decision requires preserving the original input.
 - Do not generate migrations or alter schema based on assumptions. First verify the approved schema documents.
+- EF Core table and column names must follow the approved EF Core conventions. Do not introduce string-literal table or column name mappings through `ToTable("...")` or `HasColumnName("...")` inside `IEntityTypeConfiguration` classes. Existing occurrences are grandfathered only by the baseline at `tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline`; their per-file counts must never increase. Remove legacy mappings when they can safely be replaced by conventions. Any increase requires the repository owner's explicit approval, a physical-schema rationale recorded in the PR, and a reviewed baseline update. Never update the baseline merely to silence a failing test.
 
 ## 6. Required AI workflow before coding
 Before changing code, the agent must:
