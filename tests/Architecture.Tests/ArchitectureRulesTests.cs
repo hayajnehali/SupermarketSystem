@@ -321,6 +321,45 @@ public sealed class ArchitectureRulesTests
     }
 
     [Fact]
+    public void EF_Core_configurations_must_not_introduce_new_explicit_table_or_column_name_literals()
+    {
+        var baselinePath = FullPath("tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline");
+        var baseline = File.ReadLines(baselinePath)
+            .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith("#", StringComparison.Ordinal))
+            .Select(line => line.Split('|', 2))
+            .ToDictionary(
+                fields => fields[0],
+                fields => int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture),
+                StringComparer.Ordinal);
+
+        var explicitNamePattern = new Regex(
+            "\\.\\s*(?:ToTable|HasColumnName)\\s*\\(\\s*(?:\\$@|@\\$|@|\\$)?\\\"",
+            RegexOptions.CultureInvariant);
+
+        var infrastructureRoots = new[]
+        {
+            FullPath("src/Central/Central.Infrastructure"),
+            FullPath("src/Branch/Branch.Infrastructure")
+        };
+
+        foreach (var infrastructureRoot in infrastructureRoots)
+        foreach (var sourceFile in Directory.EnumerateFiles(infrastructureRoot, "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(sourceFile);
+            if (!source.Contains("IEntityTypeConfiguration<", StringComparison.Ordinal))
+                continue;
+
+            var relativePath = Path.GetRelativePath(Root, sourceFile).Replace('\\\\', '/');
+            var currentCount = explicitNamePattern.Matches(source).Count;
+            var approvedBaselineCount = baseline.GetValueOrDefault(relativePath);
+
+            Assert.True(
+                currentCount <= approvedBaselineCount,
+                $"EF Core configuration introduced {currentCount - approvedBaselineCount} new string-literal ToTable/HasColumnName mapping(s) in {relativePath}. Use conventions or obtain explicit owner approval and update the reviewed baseline.");
+        }
+    }
+
+    [Fact]
     public void Persisted_domain_enum_values_must_match_the_TD35_registry()
     {
         var matrixPath = FullPath("docs/technical-design/35-domain-physical-code-parity-matrix.md");
