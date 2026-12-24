@@ -5,6 +5,9 @@ src/Branch/Branch.Infrastructure/Alerts/Persistence/AlertEventConfiguration.cs|T
 src/Branch/Branch.Infrastructure/Audit/Persistence/AuditConfigurations.cs|ToTable|AuditChangeDetails
 src/Branch/Branch.Infrastructure/Audit/Persistence/AuditConfigurations.cs|ToTable|AuditEntries
 src/Branch/Branch.Infrastructure/Audit/Persistence/AuditConfigurations.cs|ToTable|SecurityEvents
+src/Branch/Branch.Infrastructure/Crm/Persistence/CrmConfigurations.cs|ToTable|Customers
+src/Branch/Branch.Infrastructure/Crm/Persistence/CrmConfigurations.cs|ToTable|LoyaltyAccounts
+src/Branch/Branch.Infrastructure/Crm/Persistence/CrmConfigurations.cs|ToTable|LoyaltyPointTransactions
 src/Branch/Branch.Infrastructure/Inventory/Quarantines/Persistence/InventoryQuarantineConfigurations.cs|HasColumnName|InventoryDisposalRequestId
 src/Branch/Branch.Infrastructure/Inventory/Quarantines/Persistence/InventoryQuarantineConfigurations.cs|HasColumnName|InventoryDisposalRequestLineId
 src/Branch/Branch.Infrastructure/Inventory/Quarantines/Persistence/InventoryQuarantineConfigurations.cs|HasColumnName|InventoryQuarantineId
