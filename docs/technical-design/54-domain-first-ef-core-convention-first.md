@@ -1,7 +1,7 @@
 # TD-54 — Domain-First, EF Core Convention-First Persistence Decision
 
-**Status:** Owner-approved architecture decision (2026-12-24)  
-**Supersedes:** The physical-schema-first implementation gate and sequencing decisions in TD-26, TD-32/TD-52, and the earlier roadmap text, only where they require a separately designed and approved physical schema before EF Core implementation. Historical physical-schema documents and evidence remain preserved as records and domain/database integrity references.
+**Status:** Owner-approved architecture decision (2026-12-24)
+**Supersedes:** The former physical-schema-first implementation gate, only where it required an independently designed and approved physical schema before EF Core implementation. The owner later retired the table-level physical-schema documents and their physical audit records; approved business decisions remain subject to the owner-approved Domain.
 
 ## Decision
 
@@ -35,4 +35,4 @@ This decision does not remove database integrity requirements or SQL Server comp
 
 ## Superseded workflow references
 
-Prior requirements that Phase 7 must independently finalize and approve all physical schema details before Phase 9 EF Core work are superseded. Their historical evidence remains intact. Existing TD-17 through TD-53 domain, relationship, integrity and audit material remains useful as requirements/reference material, but is not an independent EF Core start gate. Any conflict discovered while deriving a model or migration must be reported and resolved without silently changing an approved business requirement.
+Prior requirements that Phase 7 must independently finalize and approve all physical schema details before Phase 9 EF Core work are superseded. The owner later directed removal of the remaining table-level physical specifications and physical audit artifacts. TD-14 now records relationship governance only; Domain entities are the relationship source of truth. Any business requirement needed for implementation must be confirmed from an active approved Domain decision. Any conflict discovered while deriving a model or migration must be reported and resolved without silently changing an approved business requirement.

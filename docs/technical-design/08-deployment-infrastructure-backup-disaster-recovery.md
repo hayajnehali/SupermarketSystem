@@ -1,8 +1,8 @@
 # Technical Design — Deployment, Infrastructure, Backup, and Disaster Recovery
 
-**Document:** TD-08  
-**Version:** 0.1  
-**Status:** Initial infrastructure and operations design proposal — pending owner review  
+**Document:** TD-08
+**Version:** 0.1
+**Status:** Initial infrastructure and operations design proposal — pending owner review
 **Depends on:** Approved BRS, TD-01 through TD-07.
 
 ## 1. Objectives and constraints
@@ -298,7 +298,7 @@ The owner selected **Windows Server 2025** as the target server operating system
 - For the Offline credential-verifier security gate, Windows certificate/key storage and TPM-backed protection may be evaluated. **TPM 2.0 is a required capability to verify on the selected physical/virtual host, not an assumed available device.** No key may silently fall back to unprotected file storage if TPM is unavailable; the approved security design must define an explicitly reviewed alternative or keep Offline verification disabled.
 - Hosting provider, physical/virtual hardware, TPM passthrough/availability, firmware/attestation support, key backup/recovery custody, and operational access procedures remain unverified until the actual target environment is specified and tested.
 
-This decision does not authorize cryptographic implementation or Offline enablement. The deployment-specific review and security/runtime evidence in TD-32D remain mandatory.
+This decision does not authorize cryptographic implementation or Offline enablement. Deployment-specific review and security/runtime evidence for Offline authentication remain mandatory.
 
 **Compatibility references checked on 2026-12-15:** Microsoft lists Windows Server 2025 as supported for SQL Server 2025 Enterprise, Standard and Express editions, and .NET 10 as supported on Windows Server 2025. These references validate the selected OS/runtime compatibility baseline only; they do not replace sizing, licensing, TPM, security or deployment acceptance tests:
 - SQL Server 2025 hardware/software requirements: https://learn.microsoft.com/sql/sql-server/install/hardware-and-software-requirements-for-installing-sql-server-2025

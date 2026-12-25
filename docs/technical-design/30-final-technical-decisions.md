@@ -1,8 +1,8 @@
 # TD-30 — Final Technical Decisions: Offline Identity, Concurrency, Promotions, Supplier Payments, Rounding and Retention
 
-**Status:** Approved by owner (2026-11-28)  
-**Depends on:** TD-12 through TD-29 and the approved business/technical baseline.  
-**Purpose:** Record the eight remaining technical decisions approved by the owner. This document closes the corresponding decision gates without authorizing implementation, physical schema changes, DDL, EF Core entities or migrations.
+**Status:** Approved by owner (2026-11-28)
+**Depends on:** approved business and technical decisions under TD-54.
+**Purpose:** Record the eight remaining technical decisions approved by the owner. This document closes the corresponding decision gates without authorizing migrations or deployment.
 
 ## 1. Decision register
 
@@ -63,7 +63,7 @@
 - Central owns supplier balances, payment recording, settlement and payment authorization.
 - Branches may submit receiving facts, supplier invoice evidence or payment-related requests where the workflow requires them, but cannot independently execute or confirm supplier payments.
 - Supplier payment allocation and settlement remain Central transactions.
-- Whether one payment may settle multiple supplier invoices remains a detailed allocation rule to confirm against the TD-17 model before that workflow is implemented; this does not change Central ownership.
+- Whether one payment may settle multiple supplier invoices remains a detailed allocation rule to confirm against the approved Procurement Domain before that workflow is implemented; this does not change Central ownership.
 
 ### TD-30.6 — Rounding
 
@@ -98,7 +98,7 @@ Before the affected modules are implemented, the team must still:
 1. Specify and test the Offline credential-verifier threat model and key lifecycle.
 2. Define the exact SQL conditional-update/rowversion algorithms and transaction boundaries for stock and refunds.
 3. Define Offline promotion/coupon quota behavior without claiming unavailable global guarantees.
-4. Reconcile supplier payment allocation with TD-17.
+4. Reconcile supplier payment allocation with the approved Procurement Domain.
 5. Select and test the invoice midpoint tie-breaker and component-rounding boundaries.
 6. Finalize the promotion operator catalogue and deterministic precedence.
 7. Define retention periods, privacy/redaction rules and archival controls.

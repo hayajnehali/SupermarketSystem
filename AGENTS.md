@@ -76,9 +76,9 @@ Before changing code, the agent must:
 6. Explain every new Domain class/type in Arabic in the pull request summary or accompanying response.
 
 ## 7. Required verification before proposing a PR
-- Build the full solution in Release configuration.
-- Run all relevant unit and integration tests; report exact commands and outcomes.
-- Add tests for new domain invariants and important failure cases.
+- Build the full solution in Release configuration and report the exact command and outcome.
+- The repository currently has no retained automated test projects. Do not claim test coverage or passing tests; report this limitation in each PR.
+- Do not introduce test projects or test files unless the repository owner requests their restoration.
 - Review the diff for dependency-direction violations, duplicate abstractions, accidental public setters, mutable collection exposure, and persistence calls inside repositories.
 - Verify no unapproved migrations, packages, architecture changes, or business-rule changes were introduced.
 - Never claim a test, build, review, or runtime check passed unless its output was actually observed.
@@ -90,7 +90,7 @@ Every PR must state:
 - Which aggregate/use case is affected.
 - Why each repository or abstraction is needed.
 - Where the Unit of Work commit occurs.
-- Tests/build actually executed and their results.
+- Build actually executed and its result; state that automated tests are absent unless the owner restores them.
 - Known limitations and checks not run.
 - Confirmation that no unapproved migration or architecture pattern was introduced.
 

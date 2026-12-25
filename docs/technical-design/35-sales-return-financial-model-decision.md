@@ -1,10 +1,10 @@
 # TD-35 — Approved POS Sales Return Financial Model
 
-**Version:** 1.0  
-**Status:** Owner-approved decision  
-**Approval date:** 2026-12-01  
-**Scope:** Branch POS sales returns — financial document model and reporting  
-**Related decisions:** TD-20, TD-31, TD-32G and TD-32H
+**Version:** 1.0
+**Status:** Owner-approved decision
+**Approval date:** 2026-12-01
+**Scope:** Branch POS sales returns — financial document model and reporting
+**Related decisions:** TD-31 and the approved Sales/Payments Domain decisions
 
 ## 1. Approved decision
 
@@ -34,7 +34,7 @@ The return transaction records the financial effect of the returned goods using 
 Keep these concepts distinct:
 
 1. **Return Amount** — the value recognized for the returned goods against the original sale, calculated from the applicable original invoice snapshots and allocations.
-2. **Refund Amount** — the cash amount actually payable/paid to the customer under the approved refund workflow. It must comply with TD-32G/TD-32H refund limits and authorization requirements.
+2. **Refund Amount** — the cash amount actually payable/paid to the customer under the approved refund workflow. It must comply with the approved refund limits and authorization requirements.
 3. **Restock Value** — the inventory valuation of quantities accepted back into stock. It is determined by the inventory costing rules and is not the customer's refund amount.
 
 These values must not be treated as interchangeable. Inspection outcome and stock disposition do not rewrite the original invoice's sale price or historical cost snapshots.
@@ -49,7 +49,7 @@ These values must not be treated as interchangeable. Inspection outcome and stoc
 
 ## 5. Refund execution
 
-- Refunds remain cash-only, as already approved in TD-32G/TD-32H.
+- Refunds remain cash-only, as already approved for the Payments Domain.
 - The refund is recorded as a separate financial execution and corresponding cash-drawer transaction; it is not represented by editing the original invoice or by creating a new sales invoice.
 - Existing approval requirements for returns against invoices with successful electronic tenders remain in force.
 - Existing refundable-amount caps, concurrency controls, idempotency and audit requirements remain in force.
@@ -57,9 +57,9 @@ These values must not be treated as interchangeable. Inspection outcome and stoc
 ## 6. Inventory is a separate concern
 
 - Recording the financial return does not automatically make returned goods available for sale.
-- Inspection and disposition remain governed by TD-20 and TD-32G.
+- Inspection and disposition remain governed by the approved Sales and Inventory Domain behavior.
 - Only quantities accepted as sellable may be posted to available stock.
-- The physical method for reintroducing accepted quantities when the original batch is depleted, transferred or closed remains a separate batch-restoration design gate in TD-32G. This approval does **not** decide that policy and must not be interpreted as approval to restore stock directly to the original batch or to create a replacement batch.
+- The physical method for reintroducing accepted quantities when the original batch is depleted, transferred or closed remains a separate batch-restoration business decision. This approval does **not** decide that policy and must not be interpreted as approval to restore stock directly to the original batch or to create a replacement batch.
 
 ## 7. Example
 

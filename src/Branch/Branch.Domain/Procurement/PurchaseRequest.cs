@@ -9,16 +9,19 @@ public enum PurchaseRequestStatus : byte { Submitted = 1, UnderReview = 2, Appro
 public sealed class PurchaseRequestLine : EntityBase
 {
     private PurchaseRequestLine() { }
+    public Guid PurchaseRequestId { get; private set; }
+    public byte[] RowVersion { get; private set; } = [];
     public Guid ProductId { get; private set; }
     public Guid ProductUnitId { get; private set; }
     public decimal RequestedQuantity { get; private set; }
     public string? LineReason { get; private set; }
-    internal static PurchaseRequestLine Create(Guid productId, Guid unitId, decimal quantity, string? reason)
+    internal static PurchaseRequestLine Create(Guid purchaseRequestId, Guid productId, Guid unitId, decimal quantity, string? reason)
     {
+        if (purchaseRequestId == Guid.Empty) throw new ArgumentException("Purchase request identity is required.", nameof(purchaseRequestId));
         if (productId == Guid.Empty || unitId == Guid.Empty) throw new ArgumentException("Product and unit identities are required.");
         if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
         if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
-        return new PurchaseRequestLine { ProductId = productId, ProductUnitId = unitId, RequestedQuantity = quantity, LineReason = reason };
+        return new PurchaseRequestLine { PurchaseRequestId = purchaseRequestId, ProductId = productId, ProductUnitId = unitId, RequestedQuantity = quantity, LineReason = reason };
     }
 }
 
@@ -29,6 +32,7 @@ public sealed class PurchaseRequest : AggregateRoot
 {
     private readonly List<PurchaseRequestLine> _lines = [];
     private PurchaseRequest() { }
+    public byte[] RowVersion { get; private set; } = [];
     public Guid SourceBranchId { get; private set; }
     public Guid RequestedByEmployeeId { get; private set; }
     public DateTime? SubmittedAtUtc { get; private set; }
@@ -43,7 +47,7 @@ public sealed class PurchaseRequest : AggregateRoot
     }
     public void AddLine(Guid productId, Guid unitId, decimal quantity, string? reason = null)
     {
-        EnsureDraft(); _lines.Add(PurchaseRequestLine.Create(productId, unitId, quantity, reason));
+        EnsureDraft(); _lines.Add(PurchaseRequestLine.Create(Id, productId, unitId, quantity, reason));
     }
     public void Submit(DateTime submittedAtUtc)
     {
