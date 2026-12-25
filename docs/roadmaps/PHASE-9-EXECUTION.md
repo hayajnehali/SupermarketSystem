@@ -1,5 +1,7 @@
 # Phase 9 execution plan
 
+**Governance update (TD-54):** Phase 9 follows Domain-First, EF Core Convention-First development. Independent completion and approval of every physical table and column is no longer a start prerequisite. Existing design records remain business and integrity references, not a separate schema gate. Verify actual EF models before migrations; migration SQL review, SQL Server integration tests, and owner approval before application remain mandatory. This documentation update authorizes no migrations.
+
 ## Baseline
 
 The approved registers contain 210 Central table placements and 125 Branch placements. Explicit EF table configurations covered 24 Central and 24 Branch placements when this plan was written, leaving 287 placements unconfigured. A configured table still needs its keys, indexes, checks and relationships verified before it counts as verified.

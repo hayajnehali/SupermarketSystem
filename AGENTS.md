@@ -8,7 +8,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not invent, silently reinterpret, or reverse an approved business or architecture decision.
 - Before changing an existing design, identify the exact conflicting approved decision and explain why a change is necessary.
 - Do not broaden scope, add infrastructure, packages, abstractions, or patterns merely because they are familiar.
-- Do not create or apply database migrations until the database schema approval gate is explicitly closed.
+- Do not create or apply database migrations until the relevant Domain model and EF Core model are verified, migration SQL is reviewed, database integration tests pass, and the owner approves application.
 - Do not merge pull requests. The repository owner alone authorizes merges.
 
 ## 2. Required architecture
@@ -63,8 +63,8 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not add EF Core attributes or references to Domain entities unless an approved decision explicitly requires them.
 - Keep database constraints aligned with approved business rules, including uniqueness and collation/case-sensitivity rules.
 - Never silently normalize user-entered identifiers/codes when an approved decision requires preserving the original input.
-- Do not generate migrations or alter schema based on assumptions. First verify the approved schema documents.
-- EF Core table and column names must follow the approved EF Core conventions. Do not introduce string-literal table or column name mappings through `ToTable("...")` or `HasColumnName("...")` inside `IEntityTypeConfiguration` classes. Existing occurrences are grandfathered only by the baseline at `tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline`; their per-file counts must never increase. Remove legacy mappings when they can safely be replaced by conventions. Any increase requires the repository owner's explicit approval, a physical-schema rationale recorded in the PR, and a reviewed baseline update. Never update the baseline merely to silence a failing test.
+- Database persistence follows the approved Domain-First, EF Core Convention-First decision in TD-54. Domain entities and relationships are the source of truth; EF Core/provider conventions apply wherever possible. Preserve approved integrity requirements and document unavoidable provider-specific configuration. Do not create migrations without model verification, SQL review, integration tests, and owner approval.
+- Follow TD-54, Domain-First EF Core Convention-First persistence governance. Avoid hardcoded table/column/type names, string-based relationships/properties/backing fields, and unintended shadow properties. Keep all required relationships, indexes, constraints, concurrency, nullability and precision. Verify actual EF model metadata and SQL Server compatibility; never remove an integrity rule merely to reduce configuration.
 
 ## 6. Required AI workflow before coding
 Before changing code, the agent must:

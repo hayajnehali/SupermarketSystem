@@ -768,3 +768,9 @@ Branch coverage is now 79 of 125 placements. Total explicit mappings are 103 of 
 ## 49. Phase 9 next batch — Branch pricing placements — 2026-12-24
 
 The next bounded implementation batch is the twelve remaining Branch pricing placements: `BranchPricingSnapshots`, `PriceVersions`, `ProductPrices`, `Promotions`, `PromotionVersions`, `PromotionConditions`, `PromotionRewards`, `Coupons`, `CouponRedemptions`, `PromotionRedemptions`, `PromotionUsageQuotas` and `CouponUsageQuotas`. The implementation sources are TD-20, TD-22, TD-32I and the approved Branch column register. The batch preserves Central authority and the approved Branch projection responsibilities. Any Domain/register conflict is recorded for disposition without changing the approved schema.
+
+## 50. Superseding architecture decision — Domain-First EF Core (2026-12-24)
+
+TD-54 supersedes prior statements in this ledger that make independent Central/Branch physical-schema approval a prerequisite for EF Core or migrations. Historical evidence and earlier gate statuses above are retained as historical records. Physical design material remains available as business, relationship, integrity, SQL Server compatibility, and migration-review reference; it is no longer an independent implementation gate.
+
+The active sequence is Domain approval → DbContexts/shared conventions → strongly typed Fluent API → EF model verification → migration generation → SQL review → SQL Server integration tests → owner approval and application. This superseding decision does not itself authorize generating or applying migrations. Production deployment remains separately gated.

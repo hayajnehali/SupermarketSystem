@@ -39,6 +39,7 @@
 | [TD-29 — Unified Identity Account Model](29-identity-persistence-and-separation.md) | One ASP.NET Core Identity user store; exclusive Employee/Customer account type; separate business profiles; role and Offline boundaries | Approved by owner (2026-11-08) |
 | [TD-30 — Final Technical Decisions](30-final-technical-decisions.md) | Eight owner-approved decisions covering Offline Identity, stock/refund concurrency, Offline promotions, supplier payments, rounding, promotion stacking and data retention | Approved by owner (2026-11-28) |
 | [TD-31 — Owner-Approved Implementation Contracts](31-owner-approved-implementation-contracts.md) | Provider idempotency, split-tender refund allocation, online cash refund handover, Offline promotion/loyalty, supplier allocations, rounding, recovery, concurrency, POS and reporting contracts | Approved by owner (2026-11-28) |
+| [TD-54 — Domain-First, EF Core Convention-First Persistence Decision](54-domain-first-ef-core-convention-first.md) | Supersedes physical-schema-first EF implementation gating; defines convention-first model verification and migration workflow | Owner-approved (2026-12-24) |
 | [TD-32K — Bilingual Product Catalog Physical Schema](32k-bilingual-product-catalog-physical-schema.md) | Paired Arabic/English columns for Central and Branch catalogue projections, typed text attributes, product request proposals, EF Core owned-value mapping and versioned synchronization | Owner-approved design direction; pending physical schema reconciliation |
 | [TD-32L — Central Inventory Governance and Branch Stock Projection Physical Schema](32l-central-inventory-physical-schema.md) | Central stocktake governance, stock transfers, replenishment/expiry policies and versioned read-only Branch inventory projections (movement/disposal facts are append-only) | Draft physical mapping based on owner-approved direction; pending detailed review and final Central/Branch schema package gate |
 
@@ -46,14 +47,14 @@
 
 - [Comprehensive Technical Design Review — 2026-11-06](reviews/2026-11-06-comprehensive-technical-design-review.md) — cross-document consistency, unresolved design risks, approval status and readiness actions.
 
-## Next design sequence
+## Next implementation sequence
 
-1. Produce the complete Central physical schema from the owner-approved logical inventory: exact table placement, columns, SQL types/lengths, PK/FK, unique/filtered indexes, check constraints, delete behavior and transaction/concurrency requirements.
-2. Produce the complete Branch physical schema independently, including local operational tables, approved Central projections and the five durable synchronization tables where applicable.
-3. Cross-check Central/Branch GUID correlations, API/Outbox/Inbox contracts, schema-version compatibility and absence of cross-database SQL foreign keys.
-4. Review and approve the two physical schemas separately, then freeze the combined physical baseline.
-5. Complete the security design for the Offline credential verifier and provider-specific adapter contracts before implementing those affected features; validate retention periods and legal/privacy requirements before production.
-6. Only after physical schema approval, create the empty .NET solution/projects under TD-27/TD-28, architecture tests, Central/Branch DbContext configurations and separate migration plans.
-7. Generate SQL migrations/scripts only after the physical schema is approved; validate with SQL Server integration, concurrency, backup and recovery tests.
+1. Approve Domain entities and relationships.
+2. Implement DbContexts and apply approved shared EF Core conventions.
+3. Add necessary strongly typed Fluent API configuration and verify actual EF models.
+4. Generate migrations after model verification, review generated SQL, and run SQL Server integration tests.
+5. Obtain owner approval before applying migrations. Production preparation and deployment retain their separate security and operational gates.
+
+TD-54 supersedes the former independent physical-schema approval prerequisite. Earlier physical design records remain requirements, integrity references, and historical evidence.
 
 TD-12 covers only the five durable synchronization infrastructure tables; it is not the complete supermarket database. No production SQL tables or migrations have been created by the design documents.
