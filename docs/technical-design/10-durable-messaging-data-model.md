@@ -1,9 +1,9 @@
 # TD-10 — Durable Messaging Data Model
 
-**Version:** 0.1  
-**Status:** Owner-approved (2026-12-09)  
-**Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.  
-**Depends on:** Approved TD-04, TD-05, TD-07, TD-09, TD-11 and TD-12. TD-09 approval status is reconciled with the technical-design register. The owner approved the complete TD-10 logical model on 2026-12-09; the already approved BranchCommands acknowledgement semantics (business rejection is `OutcomeCode` on an `Acknowledged` delivery, status code 3 stays reserved) and SyncCheckpoints direction codes (`1 = CentralToBranch`, `2 = BranchToCentral`) are recorded below and are unchanged.
+**Version:** 0.1
+**Status:** Owner-approved (2026-12-09)
+**Scope:** Logical relational schema for Outbox, Inbox, processed-operation receipts, command delivery leases, and synchronization checkpoints.
+**Depends on:** Approved TD-04, TD-05, TD-07, TD-09 and TD-11. The owner approved the complete TD-10 logical model on 2026-12-09; the already approved BranchCommands acknowledgement semantics (business rejection is `OutcomeCode` on an `Acknowledged` delivery, status code 3 stays reserved) and SyncCheckpoints direction codes (`1 = CentralToBranch`, `2 = BranchToCentral`) are recorded below and are unchanged.
 
 ## 1. Design objectives
 
@@ -16,7 +16,7 @@ The model must provide:
 - Traceability through CorrelationId and CausationId.
 - No coupling between technical retry/lease timing and approved business deadlines.
 
-This is a logical schema, not a final migration script. Every primary key is `Guid` / `uniqueidentifier`; integer identity primary keys are prohibited. SQL physical details, clustered-key choices, partitioning, and purge job scheduling are finalized through implementation and workload testing; the approved retention windows themselves are recorded in TD-12 §11.
+This is a logical data model, not a physical schema or migration script. Every primary key is `Guid`; integer identity primary keys are prohibited. Provider-specific storage, clustered-key choices, partitioning, and purge job scheduling are implementation details. Approved retention windows are recorded in §10.
 
 ## 2. Identity model
 
@@ -34,7 +34,7 @@ Do not use MessageId as a substitute for OperationId. One operation may produce 
 
 ## 3. Outbox table
 
-**Primary-key convention:** `OutboxMessageId` is `Guid` in application code and `uniqueidentifier` in SQL Server. All other primary keys in this document follow the same system-wide Guid rule.
+**Primary-key convention:** `OutboxMessageId` is `Guid` in application code. All other primary keys in this document follow the same system-wide Guid rule.
 
 Create an Outbox in every database that originates durable messages: Central and each Branch database.
 
@@ -58,7 +58,7 @@ Create an Outbox in every database that originates durable messages: Central and
 | PayloadHash | binary/hash text | Detects payload mutation/reuse |
 | OccurredAtUtc | datetimeoffset | Business event time |
 | CreatedAtUtc | datetimeoffset | Durable outbox insertion time |
-| DeliveryStatus | tinyint | Persisted values defined by approved TD-12: Pending, Leased, Acknowledged, Quarantined |
+| DeliveryStatus | tinyint | Persisted values defined by this approved model: Pending, Leased, Acknowledged, Quarantined |
 | AttemptCount | int | Technical delivery attempts only |
 | AvailableAtUtc | datetimeoffset | Technical eligibility time; a retry remains Pending until eligible |
 | LeaseOwner | nvarchar, nullable | Worker instance holding lease |
@@ -69,11 +69,11 @@ Create an Outbox in every database that originates durable messages: Central and
 | LastErrorAtUtc | datetimeoffset, nullable | Diagnostic timestamp |
 | RowVersion | rowversion | Optimistic concurrency for mutable delivery metadata |
 
-**Delivery-state interpretation:** TD-11's `Delivered` describes a transport-attempt observation, not an additional persisted Outbox state. `RetryScheduled` is represented as `Pending` with `AvailableAtUtc` set to the next eligible time. This preserves the persisted TD-12 state contract and keeps technical retry timing separate from business outcomes.
+**Delivery-state interpretation:** TD-11's `Delivered` describes a transport-attempt observation, not an additional persisted Outbox state. `RetryScheduled` is represented as `Pending` with `AvailableAtUtc` set to the next eligible time. This preserves the persisted TD-10 state contract and keeps technical retry timing separate from business outcomes.
 
 ### 3.2 Required constraints and indexes
 
-- Primary key on OutboxMessageId, matching the declared logical primary-key column and TD-12.
+- Primary key on OutboxMessageId, matching the declared logical primary-key column in this model.
 - Unique index on MessageId.
 - Unique constraint on the producer's scoped OperationId + message purpose/type where the domain guarantees one such message. Do not impose a global one-message-per-operation constraint because one operation may legitimately emit multiple message types.
 - Check constraints for positive SchemaVersion, non-negative AttemptCount, valid DeliveryStatus values, and positive AggregateSequence when present.
@@ -118,7 +118,7 @@ Create an Inbox in every database that receives messages from another applicatio
 
 ### 4.2 Required constraints and indexes
 
-- Unique key on authenticated SourceSystem + MessageId, matching TD-12; the same MessageId from a different authenticated source is a separate envelope identity.
+- Unique key on authenticated SourceSystem + MessageId, matching this model; the same MessageId from a different authenticated source is a separate envelope identity.
 - Index on OperationId and source scope for operation-level duplicate detection.
 - Filtered work index on ProcessingStatus + NextAttemptAtUtc + ReceivedAtUtc + InboxMessageId for non-terminal processing states.
 - Index on CorrelationId for traceability.
@@ -150,7 +150,7 @@ Use a dedicated ProcessedOperations ledger for command/business-effect deduplica
 
 ### 5.2 Constraints
 
-- Unique filtered key on ProcessingScope + BranchId + OperationId when BranchId is not NULL; separate unique key on ProcessingScope + OperationId when BranchId is NULL. This avoids SQL Server nullable-composite uniqueness ambiguity and matches TD-12.
+- Unique filtered key on ProcessingScope + BranchId + OperationId when BranchId is not NULL; separate unique key on ProcessingScope + OperationId when BranchId is NULL. This prevents duplicate operations within the applicable processing scope.
 - A duplicate with the same OperationId and same RequestHash returns the stored ResultCode/ResultPayload without repeating the effect.
 - Same OperationId with a different RequestHash is rejected as an idempotency conflict and audited.
 - For a command that changes stock/reservation state, ProcessedOperations and the stock/reservation mutation commit in one Branch DB transaction.
@@ -175,7 +175,7 @@ Logical table: BranchCommands.
 | SchemaVersion | int | Required |
 | Payload | nvarchar(max) | Immutable command payload |
 | PayloadHash | binary/hash text | Integrity/reuse check |
-| CommandStatus | tinyint | Pending, Leased, Acknowledged, Quarantined; stable numeric values defined by TD-12 |
+| CommandStatus | tinyint | Pending, Leased, Acknowledged, Quarantined; stable numeric values defined in this model |
 | CreatedAtUtc | datetimeoffset | Durable enqueue time |
 | AvailableAtUtc | datetimeoffset | Technical eligibility for polling |
 | LeaseOwner | nvarchar, nullable | Worker instance |
@@ -187,7 +187,7 @@ Logical table: BranchCommands.
 | AcknowledgedAtUtc | datetimeoffset, nullable | Durable acknowledgement time |
 | RowVersion | rowversion | Optimistic concurrency for command delivery metadata |
 
-**Owner-approved transport/outcome separation:** `CommandStatus` represents command delivery only. A command transitions from `Pending` to `Leased`, then to `Acknowledged` once Branch has durably persisted and returned its business outcome. A business rejection is not a delivery failure and must be stored in `OutcomeCode` (with any safe details in `OutcomePayload`); it must not be represented as `CommandStatus = Rejected`. `AcknowledgedAtUtc` is set for both accepted and rejected business outcomes. Numeric code `3`, previously labelled `Rejected` in TD-12, is reserved and must not be written; `Quarantined` retains its existing code `4` to avoid silently reassigning a persisted code.
+**Owner-approved transport/outcome separation:** `CommandStatus` represents command delivery only. A command transitions from `Pending` to `Leased`, then to `Acknowledged` once Branch has durably persisted and returned its business outcome. A business rejection is not a delivery failure and must be stored in `OutcomeCode` (with any safe details in `OutcomePayload`); it must not be represented as `CommandStatus = Rejected`. `AcknowledgedAtUtc` is set for both accepted and rejected business outcomes. Numeric code `3`, previously labelled `Rejected`, is reserved and must not be written; `Quarantined` retains its existing code `4` to avoid silently reassigning a persisted code.
 
 Constraints/indexes:
 - Primary key on BranchCommandId and unique key on CommandId.
@@ -250,7 +250,7 @@ If processing requires asynchronous work, persist a durable Received state and a
 ## 9. Data integrity and operational safeguards
 
 - Enforce foreign keys where records share the same database boundary; do not create cross-database foreign keys.
-- Use UTC timestamps and a consistent clock source; SQL Server physical storage is `datetime2(3)` as specified by TD-12, with UTC enforced at application boundaries.
+- Use UTC timestamps and a consistent clock source; UTC is enforced at application boundaries; storage precision follows EF Core and SQL Server provider conventions unless an approved requirement specifies otherwise.
 - Use rowversion or equivalent optimistic concurrency on mutable coordination records.
 - Store payload schema version and payload hash; never mutate a message payload after enqueue.
 - Encrypt databases/backups according to TD-08 and protect sensitive payload fields.
@@ -258,12 +258,25 @@ If processing requires asynchronous work, persist a durable Received state and a
 - Record state transitions with actor/service identity, timestamp, CorrelationId, OperationId, and prior/new status.
 - Monitor pending age, lease expiry, repeated delivery, quarantined count, processing latency, and checkpoint lag.
 
-## 10. Explicitly deferred implementation details
+## 10. Owner-approved retention and remediation policy
+
+| Record class | Retention window | Rule |
+|---|---|---|
+| Terminal Outbox rows | 90 days after terminal timestamp | Never purge non-terminal rows. |
+| Terminal Inbox rows | Diagnostics clearable after 90 days; identity/outcome retained 365 days | Preserve SourceSystem, MessageId, OperationId, PayloadHash, ProcessingStatus, ProcessedAtUtc and OutcomeCode when clearing diagnostics. |
+| ProcessedOperations | 365 days after CompletedAtUtc, and not before the configured replay/recovery horizon | The maximum retry, delayed-delivery, offline-recovery and manual-replay horizon must be configured below 365 days; both conditions must hold before purge. |
+| Terminal BranchCommands | 180 days after terminal timestamp | Non-terminal rows are never purged; retain outcome through the window. |
+| SyncCheckpoints | Permanent | Do not purge ordered-stream state. |
+| Quarantined Outbox, Inbox and BranchCommands records | Until remediation plus 180 days | Retain quarantine evidence through correction/replay and for 180 days after remediation. |
+
+Purge identity/ledger data before or together with diagnostic companions, never in reverse. Legal or security holds freeze purge until explicitly released. Quarantine correction/replay is operator-controlled, preserves original MessageId and OperationId, and never repeats a completed business effect. A same-key/different-payload-hash conflict requires an audited decision; never overwrite silently.
+
+## 11. Explicitly deferred implementation details
 
 This document does not choose:
-- Exact SQL Server physical types, clustered keys, partitioning, or index fill factors.
+- Provider-specific storage choices, clustered-key strategy, partitioning, or index fill factors.
 - Exact retry intervals, lease duration, polling cadence, batch sizes, or concurrency.
-- Retention windows are owner-approved in TD-12 §11 (2026-12-09); archival schedule and purge job configuration (batch sizing, scheduling, hold administration) remain implementation details.
+- Archival schedule, purge batching and hold administration remain implementation details and must preserve the approved retention policy in §10.
 - Exact serialization library or compression/encryption envelope format.
 - Exact EF Core entity names, migrations, and repository implementation.
 - Isolation level/locking syntax for each operation; these must preserve the approved atomicity and concurrency invariants and be verified by integration/load tests.

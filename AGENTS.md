@@ -8,7 +8,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not invent, silently reinterpret, or reverse an approved business or architecture decision.
 - Before changing an existing design, identify the exact conflicting approved decision and explain why a change is necessary.
 - Do not broaden scope, add infrastructure, packages, abstractions, or patterns merely because they are familiar.
-- Do not create or apply database migrations until the database schema approval gate is explicitly closed.
+- Do not create or apply database migrations until the relevant Domain model and EF Core model are verified, migration SQL is reviewed, database integration tests pass, and the owner approves application.
 - Do not merge pull requests. The repository owner alone authorizes merges.
 
 ## 2. Required architecture
@@ -63,8 +63,8 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not add EF Core attributes or references to Domain entities unless an approved decision explicitly requires them.
 - Keep database constraints aligned with approved business rules, including uniqueness and collation/case-sensitivity rules.
 - Never silently normalize user-entered identifiers/codes when an approved decision requires preserving the original input.
-- Do not generate migrations or alter schema based on assumptions. First verify the approved schema documents.
-- EF Core table and column names must follow the approved EF Core conventions. Do not introduce string-literal table or column name mappings through `ToTable("...")` or `HasColumnName("...")` inside `IEntityTypeConfiguration` classes. Existing occurrences are grandfathered only by the baseline at `tests/Architecture.Tests/ef-core-explicit-name-mappings.baseline`; their per-file counts must never increase. Remove legacy mappings when they can safely be replaced by conventions. Any increase requires the repository owner's explicit approval, a physical-schema rationale recorded in the PR, and a reviewed baseline update. Never update the baseline merely to silence a failing test.
+- Database persistence follows the approved Domain-First, EF Core Convention-First decision in TD-54. Domain entities and relationships are the source of truth; EF Core/provider conventions apply wherever possible. Preserve approved integrity requirements and document unavoidable provider-specific configuration. Do not create migrations without model verification, SQL review, integration tests, and owner approval.
+- Follow TD-54, Domain-First EF Core Convention-First persistence governance. Avoid hardcoded table/column/type names, string-based relationships/properties/backing fields, and unintended shadow properties. Keep all required relationships, indexes, constraints, concurrency, nullability and precision. Verify actual EF model metadata and SQL Server compatibility; never remove an integrity rule merely to reduce configuration.
 
 ## 6. Required AI workflow before coding
 Before changing code, the agent must:
@@ -76,9 +76,9 @@ Before changing code, the agent must:
 6. Explain every new Domain class/type in Arabic in the pull request summary or accompanying response.
 
 ## 7. Required verification before proposing a PR
-- Build the full solution in Release configuration.
-- Run all relevant unit and integration tests; report exact commands and outcomes.
-- Add tests for new domain invariants and important failure cases.
+- Build the full solution in Release configuration and report the exact command and outcome.
+- The repository currently has no retained automated test projects. Do not claim test coverage or passing tests; report this limitation in each PR.
+- Do not introduce test projects or test files unless the repository owner requests their restoration.
 - Review the diff for dependency-direction violations, duplicate abstractions, accidental public setters, mutable collection exposure, and persistence calls inside repositories.
 - Verify no unapproved migrations, packages, architecture changes, or business-rule changes were introduced.
 - Never claim a test, build, review, or runtime check passed unless its output was actually observed.
@@ -90,7 +90,7 @@ Every PR must state:
 - Which aggregate/use case is affected.
 - Why each repository or abstraction is needed.
 - Where the Unit of Work commit occurs.
-- Tests/build actually executed and their results.
+- Build actually executed and its result; state that automated tests are absent unless the owner restores them.
 - Known limitations and checks not run.
 - Confirmation that no unapproved migration or architecture pattern was introduced.
 

@@ -19,6 +19,7 @@ public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, I
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
     public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
+    public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<ExpenseRequest> ExpenseRequests => Set<ExpenseRequest>();
     public DbSet<ExpenseExecution> ExpenseExecutions => Set<ExpenseExecution>();
     public DbSet<StockIncreaseRequest> StockIncreaseRequests => Set<StockIncreaseRequest>();

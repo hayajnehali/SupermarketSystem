@@ -1,9 +1,9 @@
 # TD-41 — Snapshot Domain and Activation Design
 
-**Version:** 0.1  
-**Status:** Owner-approved Domain/Application design; physical implementation remains gated  
-**Date:** 2026-12-02  
-**Depends on:** TD-15, TD-20, TD-32D, TD-32G and TD-34
+**Version:** 0.1
+**Status:** Owner-approved Domain/Application design; persistence follows TD-54
+**Date:** 2026-12-02
+**Depends on:** TD-29 and TD-54
 
 ## 1. Purpose and boundary
 
@@ -14,7 +14,7 @@ This document consolidates the approved Domain/Application contracts for two ind
 
 The two snapshot families have different lifecycles and ownership. They must not share an enum merely because both use the word “snapshot”.
 
-This document approves design rules and acceptance criteria only. It does not authorize C# entities, EF Core configurations, DbContexts, DDL, migrations or deployment. Final Central/Branch physical-schema reconciliation and explicit physical approval remain mandatory. Offline credential-verifier cryptography and key custody remain a separate security gate.
+This document records Domain/Application rules. Persistence follows the Domain-First, EF Core Convention-First workflow in TD-54. Offline credential-verifier cryptography and key custody remain a separate security gate.
 
 ## 2. POS invoice attribute snapshots
 
@@ -22,7 +22,7 @@ This document approves design rules and acceptance criteria only. It does not au
 
 The Branch POS/Sales Domain owns the immutable invoice-line attribute snapshot child. The live catalogue is a Branch-local read projection; the snapshot must not depend on a live Central or Branch attribute-definition entity after the sale is complete.
 
-Recommended Domain concept: SalesInvoiceLineAttributeSnapshot, owned by SalesInvoiceLine/SalesInvoice aggregate lifecycle. Its persisted type codes are the TD-20 contract:
+Recommended Domain concept: SalesInvoiceLineAttributeSnapshot, owned by SalesInvoiceLine/SalesInvoice aggregate lifecycle. Use the following approved value-type codes:
 
 | ValueType | Code |
 |---|---:|
@@ -43,7 +43,7 @@ Do not import a Central-owned enum into Branch.Domain. If an enum is introduced 
 - Number zero and Boolean false are valid actual values. Date is present when its nullable typed value is supplied.
 - For each included attribute capture AttributeCode, AttributeNameAr, AttributeNameEn, ValueType, the matching typed value and the effective product-value DisplayOrder as they exist at completion.
 - A product-specific DisplayOrder takes precedence over the definition's display order. The snapshot stores the effective value used for invoice presentation.
-- The existing TD-20 schema remains unchanged by this decision: no FK to live ProductAttributeDefinitions and no new projection-version column. A projection version may be emitted to diagnostics, but it is not a persisted snapshot field.
+- The snapshot is immutable historical data and does not depend on live ProductAttributeDefinitions after completion. Projection version information may be emitted to diagnostics.
 
 ### 2.3 Aggregate lifecycle and transaction
 
@@ -62,7 +62,7 @@ After completion, invoice lines and their attribute snapshots are immutable. Cor
 
 ### 2.4 Typed-value validation
 
-Domain and SQL Server validation must agree exactly:
+The Domain invariant is:
 
 - Text (1): TextValueAr and TextValueEn are both non-null; NumberValue, BooleanValue and DateValue are null.
 - Number (2): NumberValue is non-null; both text fields, BooleanValue and DateValue are null.
@@ -84,7 +84,7 @@ BranchAccessSnapshotPermissions.Effect represents the final effective permission
 - Denied = 2
 - A missing permission row in the active snapshot means Denied by default.
 
-This catalogue is independent of Central EmployeePermissionGrantEffect (Grant = 1, Revoke = 2), which records permission-change operations rather than the final result. The named SQL CHECK contract is CK_BranchAccessSnapshotPermissions_Effect_Code with Effect IN (1,2).
+This catalogue is independent of Central EmployeePermissionGrantEffect (Grant = 1, Revoke = 2), which records permission-change operations rather than the final result.
 
 ### 3.2 Canonical payload and SHA-256
 
@@ -149,16 +149,7 @@ The existing 24-hour absolute Offline ceiling and 30-minute idle timeout remain 
 11. Completed invoice snapshots cannot be edited or deleted through Domain operations.
 12. Later rename/deactivation/deletion of the live definition does not alter historical invoice snapshots.
 
-### 4.2 Invoice attribute snapshot — SQL Server
-
-1. Positive insert tests for each valid ValueType.
-2. Negative CHECK tests for unknown codes, half text pair, wrong typed group, multiple groups and all-null values.
-3. Unique index test for (SalesInvoiceLineId, AttributeCode).
-4. FK test to the Branch-local SalesInvoiceLines row and Restrict/No Action delete behavior.
-5. DisplayOrder negative-value rejection.
-6. Transaction integration test proving invoice completion, snapshots, payment, stock movements and Outbox commit or roll back together.
-
-### 4.3 Access snapshot — Domain/Application
+### 4.2 Access snapshot — Domain/Application
 
 1. Valid authenticated payload with correct SHA-256 activates.
 2. Modified payload bytes with unchanged hash are rejected.
@@ -173,7 +164,7 @@ The existing 24-hour absolute Offline ceiling and 30-minute idle timeout remain 
 11. Exactly one active snapshot remains after concurrent activation attempts.
 12. Old snapshot history remains immutable.
 
-### 4.4 Session continuity
+### 4.3 Session continuity
 
 1. Valid session with active employee and device is rebound to the new snapshot.
 2. Removed/inactive employee causes session revocation.
@@ -185,12 +176,12 @@ The existing 24-hour absolute Offline ceiling and 30-minute idle timeout remain 
 8. Activation rollback restores the old snapshot pointer and all original session bindings/revocation state.
 9. Process restart and clock rollback cannot extend Offline authorization.
 
-### 4.5 Security and production gates
+### 4.4 Security and persistence validation
 
 - Complete the offline verifier threat model, cryptographic construction, key custody/rotation, revocation and compromise-response review before enabling Offline login.
 - Use authenticated transport or authenticated/signed payload envelope independently of SHA-256.
-- Execute positive/negative CHECK, unique-index, FK, transaction, concurrency, replay and rollback tests on SQL Server 2025. EF Core InMemory is not a substitute.
-- Do not authorize implementation of BranchDbContext, EF mappings, DDL or migrations until all Branch physical schema groups and final Central/Branch reconciliation are explicitly approved.
+- Verify persistence behavior through EF Core and isolated SQL Server integration tests as required by TD-54.
+- Verify persistence behavior through EF Core and isolated SQL Server integration tests as required by TD-54.
 
 ## 5. Approval record
 
@@ -203,4 +194,4 @@ The owner approved this Domain/Application design package on 2026-12-02, includi
 - rebinding unaffected sessions and revoking invalid sessions in the same transaction;
 - request-level permission evaluation against the newly active snapshot.
 
-This approval does not authorize physical schema changes, C# implementation, EF Core persistence, DDL or migrations.
+This approval records Domain/Application behavior. Migration generation and application remain governed by TD-54.

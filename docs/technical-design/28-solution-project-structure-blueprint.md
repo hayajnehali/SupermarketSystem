@@ -1,8 +1,8 @@
 # TD-28 — Solution and Project Structure Blueprint
 
-**Version:** 0.1  
-**Status:** Approved by owner (2026-11-28)  
-**Date:** 2026-11-07  
+**Version:** 0.1
+**Status:** Approved by owner (2026-11-28)
+**Date:** 2026-11-07
 **Depends on:** Approved TD-01–TD-09, TD-27 (Clean Architecture and Pragmatic DDD), TD-03 (module boundaries), TD-04 (database ownership), and TD-26 (physical persistence standards).
 
 ## 1. Purpose and approval boundary
@@ -170,17 +170,17 @@ Inside each module, organize by feature/use case when complexity warrants it (fo
 | Expense & Maintenance | Approval, assignment, review and closure | Request and local execution confirmation |
 | Alerts & Reporting | Rules, recipients, central delivery and reporting | Local event production and authorized branch-scoped views |
 
-This table refines project placement only; TD-03 remains the source for module responsibilities and TD-13 for table ownership.
+This table refines project placement only; TD-03 remains the source for module responsibilities and the approved Domain for aggregate ownership.
 
 ## 6. EF Core and migration ownership
 
 - Initial persistence registration uses one `CentralDbContext` in `Central.Infrastructure` and one `BranchDbContext` in `Branch.Infrastructure` per physical database.
-- Each context maps only tables physically owned by that database according to TD-13 and the final approved physical schema.
+- Each context maps only tables physically owned by that database according to the approved Domain and host ownership rules.
 - Entity type configurations are grouped by module under Infrastructure (for example `InventoryStock/Persistence/Configurations`).
 - No Domain or Application project references EF Core.
 - Separate migration assemblies are required: `Central.Infrastructure` for Central and `Branch.Infrastructure` for Branch, subject to final confirmation in the physical implementation plan.
 - Migration startup projects are `Central.Api` and `Branch.Api` (design-time factories may be added if required for deterministic tooling).
-- The exact DbContext schema/table mapping and migration commands are documented after the physical schema package is approved; do not generate an initial migration from this blueprint.
+- DbContext mappings follow TD-54 and are verified against the approved Domain before migrations.
 
 ## 7. Dependency injection and host composition
 
@@ -220,16 +220,16 @@ Tests must not use EF Core InMemory as a substitute for SQL Server integration/c
 
 ## 10. Decisions intentionally deferred
 
-This blueprint does not silently decide the remaining TD-24 gates: exact Identity table mapping, payment terminal/provider topology, provider idempotency and callback ordering, Offline promotion/loyalty quota mechanics, supplier-payment allocation, JOD half-rounding tie-breaker, promotion operator catalogue, recovery command payloads, concurrency algorithms, retention/privacy, payroll detail and reporting calculation lineage.
+This blueprint does not silently decide remaining business and runtime questions: exact Identity table mapping, payment terminal/provider topology, provider idempotency and callback ordering, Offline promotion/loyalty quota mechanics, supplier-payment allocation, JOD half-rounding tie-breaker, promotion operator catalogue, recovery command payloads, concurrency algorithms, retention/privacy, payroll detail and reporting calculation lineage.
 
-Those are resolved in their relevant technical design documents before the affected feature or physical schema is implemented. The approved business policies remain unchanged.
+Resolve those in their relevant active technical design documents before implementing the affected feature. The approved business policies remain unchanged.
 
 ## 11. Next step after approval
 
 1. Approve TD-28 project names, responsibilities and dependency rules.
-2. Close the implementation-impacting TD-24 gates in focused technical documents.
+2. Close unresolved business decisions in the owning Domain/technical design before implementation.
 3. Finalize physical mappings and separate Central/Branch migration plans.
 4. Create the empty .NET solution and projects, add architecture tests, and verify a clean Visual Studio build.
-5. Only then implement the first vertical slice and create migrations after its physical schema is approved.
+5. Implement the first vertical slice after its Domain is approved; follow TD-54 before generating migrations.
 
 **No database objects or migrations are created by this document.** The shared Domain kernel project is part of the approved source-code structure only.

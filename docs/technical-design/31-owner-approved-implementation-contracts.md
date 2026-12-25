@@ -1,19 +1,19 @@
 # TD-31 — Owner-Approved Implementation Contracts and Remaining Technical Specifications
 
-**Status:** Approved by owner (2026-11-28) — implementation contracts recorded  
-**Depends on:** TD-13 through TD-30 and the approved business requirements.  
+**Status:** Approved by owner (2026-11-28) — implementation contracts recorded
+**Depends on:** the approved business requirements and Domain decisions.
 **Purpose:** Record the implementation-level choices accepted by the owner in the consolidated design review. This document refines implementation behavior; it does not authorize production DDL, EF Core entities, migrations, or feature code.
 
 ## 1. Approval scope
 
 The owner approved the recommendations for:
-- Logical schema package TD-13–TD-25, subject to cross-document reconciliation and the explicit exceptions below.
+- The approved Domain relationships, subject to the explicit business exceptions below.
 - SQL Server / EF Core standards TD-26.
 - Clean Architecture and Pragmatic DDD TD-27.
 - Solution/project structure TD-28.
 - The implementation contracts in this document, while preserving TD-30 decisions.
 
-Approval of the logical schema package does not mean the Central and Branch physical schemas have already been generated or approved. Those remain separate deliverables under TD-32.
+Persistence and migrations follow TD-54; this document adds no independent physical-schema prerequisite.
 
 ## 2. Payment-provider idempotency and callback processing
 
@@ -74,7 +74,7 @@ Required customer verification factors and evidence retention must follow TD-06/
 - Allocation posting and payment status update occur in one Central database transaction.
 - Branches may submit receiving facts and supporting supplier-invoice evidence only; they cannot confirm supplier payment.
 
-**Required TD-17 reconciliation:** replace the one-payment-to-one-invoice assumption with SupplierPayments plus SupplierPaymentAllocations (or equivalent names consistent with TD-17 naming). Do not create physical tables until the Central schema package is approved.
+**Required Procurement Domain reconciliation:** replace the one-payment-to-one-invoice assumption with SupplierPayments plus SupplierPaymentAllocations (or equivalent names consistent with the approved Procurement Domain). Do not create physical tables until the Central schema package is approved.
 
 ## 7. JOD rounding
 
@@ -93,7 +93,7 @@ Required customer verification factors and evidence retention must follow TD-06/
 - Promotions do not stack by default. Explicitly stackable promotions are evaluated using deterministic precedence: configured priority descending, then stable PromotionId ascending as the tie-breaker.
 - The engine validates compatibility and prevents the same eligible quantity/value from being consumed twice unless the approved promotion type explicitly permits it.
 - The selected promotion version and applied calculation details are snapshotted on the sale so later rule edits do not rewrite historical invoices.
-- The concrete operator/reward catalogue must match types already modeled in TD-19 and be versioned before promotion implementation; adding a new reward type requires review and tests.
+- The concrete operator/reward catalogue must match types already approved for the Pricing Domain and be versioned before promotion implementation; adding a new reward type requires review and tests.
 
 ## 9. Receiving and stocktake recovery
 
@@ -165,8 +165,8 @@ TD-30's retention policy remains authoritative. Before production rollout, a ret
 - Provider-specific callback/signature/retry mapping: complete in each provider adapter specification.
 - Exact retention periods and jurisdiction-specific privacy/legal requirements: must be validated before production.
 - Payroll detailed schema and tax/e-invoicing engine: remain outside the first-release scope; placeholders only.
-- Physical Central/Branch column/index/constraint/migration package: TD-32 deliverable.
+- Central/Branch persistence mappings and migrations follow TD-54.
 
 ## 15. Implementation boundary
 
-TD-31 records owner-approved implementation contracts and closes the corresponding policy-choice gates. It does not create production code, tables, EF Core entities, DDL or migrations. The final Central and Branch physical schemas must be separately reviewed and approved before database implementation begins.
+TD-31 records owner-approved implementation contracts and closes the corresponding policy-choice gates. It does not create production code, tables, EF Core entities, DDL or migrations. Verify EF models and review generated migration SQL before database integration testing under TD-54.

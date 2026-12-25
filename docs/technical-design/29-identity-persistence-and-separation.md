@@ -1,9 +1,9 @@
 # TD-29 — Unified Identity Account Model
 
-**Version:** 0.2  
-**Status:** Approved by owner (2026-11-08)  
-**Date:** 2026-11-08  
-**Depends on:** Approved TD-06, TD-15, TD-22, TD-27 and TD-28; .NET 10 / ASP.NET Core Identity baseline in TD-02.
+**Version:** 0.2
+**Status:** Approved by owner (2026-11-08)
+**Date:** 2026-11-08
+**Depends on:** Approved TD-06, TD-27 and TD-28; .NET 10 / ASP.NET Core Identity baseline in TD-02.
 
 ## 1. Approved decision
 
@@ -40,7 +40,7 @@ A shared user table does not by itself make the system insecure. Security is enf
 - All Identity user identifiers and references use Guid / uniqueidentifier.
 - Identity credentials remain Central-only; Branch databases do not store password hashes, security stamps or reusable central credentials.
 
-The final physical column names and schema mapping must be reconciled with TD-13, TD-15 and TD-22 before implementation.
+Persistence mappings follow the approved Identity Domain and TD-54.
 
 ### 3.2 Mutually exclusive business profiles
 
@@ -82,7 +82,7 @@ Create only the Identity features actually required. Do not add unused external-
 - Employee authorization uses employee roles/permissions plus branch, device, session and Offline context.
 - Customer authorization is limited to the authenticated customer's own resources and explicitly public capabilities.
 - Employee sessions remain represented by org.EmployeeSessions with a Guid reference to auth.Users.
-- Customer session/revocation persistence uses Central `auth.CustomerSessions` as specified by TD-32A §8; do not overload `org.EmployeeSessions`. Customer sessions use hashed opaque secrets, atomic rotation/reuse detection, a 30-minute idle timeout and an absolute expiry.
+- Customer session/revocation persistence uses Central `auth.CustomerSessions` under the approved Identity session and revocation behavior; do not overload `org.EmployeeSessions`. Customer sessions use hashed opaque secrets, atomic rotation/reuse detection, a 30-minute idle timeout and an absolute expiry.
 - Reject a token for the wrong endpoint even if it was signed by the same issuer.
 
 ## 5. Central and Branch persistence boundary
@@ -115,7 +115,7 @@ Before generating entities or migrations, update the logical inventory and ERDs 
 - application-layer validation and transactional profile creation for cross-profile exclusivity (no database-level XOR enforcement);
 - employee role membership mapped to the existing org.Roles catalogue;
 - only the required custom Identity relationship tables with Guid PKs;
-- Employee session persistence uses `org.EmployeeSessions`; Customer session/revocation persistence uses `auth.CustomerSessions` per TD-32A §8. Customer browser transport uses Secure, HttpOnly and appropriately SameSite cookies with CSRF protection per TD-24 §13.1; exact token format/claims and access/refresh lifetimes remain security-spec details;
+- Employee session persistence uses `org.EmployeeSessions`; Customer session/revocation persistence uses `auth.CustomerSessions` under the approved Identity session and revocation behavior. Customer browser transport uses Secure, HttpOnly and appropriately SameSite cookies with CSRF protection under the approved customer-session security policy; exact token format/claims and access/refresh lifetimes remain security-spec details;
 - a separate protected Offline credential-verifier store only after its threat model and lifecycle are approved.
 
 Every physical table must be inventoried, owned, reviewed and migrated explicitly.
@@ -138,8 +138,8 @@ Every physical table must be inventoried, owned, reviewed and migrated explicitl
 ## 9. Explicitly deferred
 
 This document does not select:
-- exact token format/claims or access/refresh token lifetimes. Customer browser transport is already approved as Secure, HttpOnly and appropriately SameSite cookies with CSRF protection under TD-24 §13.1;
-- remaining token-security and revocation semantics not specified by TD-32A §8. Customer session persistence, hashed-token storage, atomic rotation, reuse detection and revocation persistence are defined in TD-32A §8;
+- exact token format/claims or access/refresh token lifetimes. Customer browser transport is already approved as Secure, HttpOnly and appropriately SameSite cookies with CSRF protection under the approved customer-session security policy;
+- remaining token-security and revocation semantics not specified by the approved Domain/session behavior. Customer session persistence, hashed-token storage, atomic rotation, reuse detection and revocation persistence are defined by the approved Domain and session policy;
 - MFA policy/provider;
 - Offline verifier cryptographic construction, key protection and exact local table fields;
 - SMS/OTP delivery provider;

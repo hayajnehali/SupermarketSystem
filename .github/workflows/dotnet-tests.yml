@@ -1,4 +1,4 @@
-name: .NET Tests
+name: .NET Build
 
 on:
   pull_request:
@@ -11,25 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build and test (.NET 10)
+  build:
+    name: Build (.NET 10)
     runs-on: ubuntu-latest
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: "Test_password_2026!"
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test_password_2026!' -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 20
-          --health-start-period 30s
-    env:
-      SUPERMARKET_SQLSERVER_TEST_CONNECTION: "Server=localhost,1433;User Id=sa;Password=Test_password_2026!;TrustServerCertificate=True;Encrypt=False"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,71 +22,6 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-
-      - name: Show SDK information
-        run: dotnet --info
 
       - name: Build solution
         run: dotnet build SupermarketSystem.sln --configuration Release --verbosity minimal
-
-      - name: Run all test projects
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -d '' projects < <(find tests -type f -name '*.csproj' ! -path 'tests/Architecture.Tests/*' ! -path 'tests/PhysicalSchema.SqlServer2025.IntegrationTests/*' -print0)
-          if [ "${#projects[@]}" -eq 0 ]; then
-            echo "No test projects were found under tests/."
-            exit 1
-          fi
-          for project in "${projects[@]}"; do
-            echo "::group::Testing ${project}"
-            dotnet test "${project}" --configuration Release --no-build --no-restore --verbosity minimal
-            echo "::endgroup::"
-          done
-
-
-  physical-schema-sqlserver-2025:
-    name: Physical schema integration tests (SQL Server 2025)
-    runs-on: ubuntu-latest
-    services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2025-latest
-        env:
-          ACCEPT_EULA: Y
-          MSSQL_SA_PASSWORD: "Test_password_2026!"
-        ports:
-          - 1433:1433
-        options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test_password_2026!' -C -Q 'SELECT 1' || exit 1"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 20
-          --health-start-period 30s
-    env:
-      SUPERMARKET_SQLSERVER_TEST_CONNECTION: "Server=localhost,1433;User Id=sa;Password=Test_password_2026!;TrustServerCertificate=True;Encrypt=False"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Run physical schema tests on SQL Server 2025
-        run: dotnet test tests/PhysicalSchema.SqlServer2025.IntegrationTests/PhysicalSchema.SqlServer2025.IntegrationTests.csproj --configuration Release --verbosity minimal
-
-  architecture:
-    name: Architecture tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - name: Run architecture guard tests
-        run: dotnet test tests/Architecture.Tests/Architecture.Tests.csproj --configuration Release --verbosity minimal

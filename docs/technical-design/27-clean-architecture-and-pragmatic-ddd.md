@@ -1,9 +1,9 @@
 # TD-27 — Backend Code Architecture: Clean Architecture and Pragmatic DDD
 
-**Version:** 0.1  
-**Status:** Approved by owner (2026-11-28)  
-**Date:** 2026-11-07  
-**Depends on:** Approved TD-01, TD-02, TD-03, TD-04, TD-05, TD-06, TD-09, and logical database package TD-13–TD-26.
+**Version:** 0.1
+**Status:** Approved by owner (2026-11-28)
+**Date:** 2026-11-07
+**Depends on:** Approved TD-01, TD-02, TD-03, TD-04, TD-05, TD-06, TD-09, and TD-14 relationship governance and TD-54.
 
 ## 1. Decision requested
 
@@ -114,4 +114,3 @@ This decision does not introduce:
 Approval of TD-27 authorizes the code-architecture blueprint only. It does not authorize creating entities, SQL tables, migrations or application features.
 
 After approval, produce the exact Solution/project dependency map and module folder layout. Then create the empty .NET solution and verify its build before implementing the first vertical slice.
-

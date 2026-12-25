@@ -1,9 +1,9 @@
 # Phase 7 — Offline Credential Verifier Threat Model and Security Decision Proposal
 
-**Date:** 2026-12-13  
-**Scope:** TD-32D Branch offline employee authentication; Central-to-Branch verifier publication; local key custody and recovery.  
-**Status:** Owner-approved security design baseline (2026-12-15); implementation remains blocked pending deployment-specific security review and required tests.  
-**Authority:** TD-32D §5; TD-15; TD-29; TD-32A; ROADMAP-TO-API Phase 7.
+**Date:** 2026-12-13
+**Scope:** Branch offline employee authentication; Central-to-Branch verifier publication; local key custody and recovery.
+**Status:** Owner-approved security design baseline (2026-12-15); implementation remains blocked pending deployment-specific security review and required tests.
+**Authority:** TD-29, TD-41 and TD-54.
 
 ## 1. Owner decision — approved 2026-12-15
 
@@ -11,7 +11,7 @@ The project owner approved this proposal as the security design baseline. The ap
 
 ## 1. Decision scope
 
-Approve or amend the security contract below before any offline credential-verifier code is written. This proposal intentionally does not add relational columns or tables. If an opaque artifact reference/version is ultimately needed, its exact persistence shape must be separately reconciled with TD-32D and TD-13/TD-14.
+Approve or amend the security contract below before any offline credential-verifier code is written. This proposal intentionally does not add relational columns or tables. If an opaque artifact reference/version is ultimately needed, its Domain representation must be approved before persistence is implemented under TD-54.
 
 ## 2. Assets and trust boundaries
 
@@ -61,8 +61,8 @@ The exact public-key algorithm, key sizes, platform APIs and approved cryptograp
 
 - Offline authentication requires a currently valid signed artifact, active employee/device membership in the active Branch snapshot, matching Branch/device binding, and unexpired 24-hour Central-verification window.
 - Use an injected UTC clock and persist the last trusted Central time/version. Detect wall-clock rollback or implausible time discontinuity; fail closed for Offline authentication until trusted time is re-established. A process restart must not reset the 24-hour or idle window.
-- Snapshot activation, verifier replacement and session binding must be atomic with the existing TD-32D activation contract. A failed publication cannot partially activate credentials or preserve a session against a revoked/old snapshot.
-- Reconnection does not immediately restore sensitive operations: follow TD-32D's durable synchronization, snapshot refresh, pending-work reconciliation and Central authorization sequence.
+- Snapshot activation, verifier replacement and session binding must be atomic with the approved snapshot activation contract in TD-41. A failed publication cannot partially activate credentials or preserve a session against a revoked/old snapshot.
+- Reconnection does not immediately restore sensitive operations: follow the approved durable synchronization, snapshot refresh, pending-work reconciliation and Central authorization sequence.
 
 ## 7. Required tests before implementation gate closure
 
@@ -95,4 +95,4 @@ The exact public-key algorithm, key sizes, platform APIs and approved cryptograp
 | Offline enablement | **Still blocked** until platform review and required security/runtime tests pass |
 | EF Core / DbContexts / DDL / migrations | Not authorized by this proposal |
 
-**Conclusion:** The owner has approved this proposal as the security design baseline. This closes the owner-decision ambiguity only; it does not close the TD-32D implementation/security evidence gate or authorize credential-verifier implementation. The implementation team must complete deployment-specific platform/cryptographic review and produce the required runtime/security evidence before Offline enablement.
+**Conclusion:** The owner has approved this proposal as the security design baseline. This closes the owner-decision ambiguity only; it does not close the implementation and security evidence gates under TD-54 or authorize credential-verifier implementation. The implementation team must complete deployment-specific platform/cryptographic review and produce the required runtime/security evidence before Offline enablement.
