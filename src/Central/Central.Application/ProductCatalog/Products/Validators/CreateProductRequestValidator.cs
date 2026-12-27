@@ -1,6 +1,7 @@
+using Central.Application.Validation;
 using Central.Application.ProductCatalog.Products.Requests;
-using Central.Application.ProductCatalog.Validators;
 using FluentValidation;
+using Central.Application.ProductCatalog.Validators;
 
 namespace Central.Application.ProductCatalog.Products.Validators;
 
@@ -14,7 +15,7 @@ public sealed class CreateProductRequestValidator : AbstractValidator<CreateProd
         RuleFor(x => x.Sku).Cascade(CascadeMode.Stop)
             .NotEmpty()
             .Must(x => !x.Any(char.IsWhiteSpace))
-            .WithMessage("SKU cannot contain whitespace. The value is never trimmed or normalized.")
+            .WithMessageKey("Product.SkuHasWhitespace", "SKU cannot contain whitespace. The value is never trimmed or normalized.")
             .MaximumLength(60);
         RuleFor(x => x.Name).NotNull().MaxLengthPerLanguage(200);
         RuleFor(x => x.Description).MaxLengthPerLanguage(2000);

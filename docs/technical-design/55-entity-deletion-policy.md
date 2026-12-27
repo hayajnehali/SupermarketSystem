@@ -69,7 +69,7 @@ These rules describe the current EF Core model:
 
 - Do not add a delete endpoint, or expose `BaseRepository.Remove` through an aggregate repository, for an entity classified as Deactivation or Restricted Delete.
 - Do not add deletion fields to `EntityBase` or a global query filter for deleted rows.
-- Relationships keep `DeleteBehavior.NoAction`. When `Cart` and `Role` are mapped, verify that removing a cart line or a permission link deletes its row under that setting.
+- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, and `Cart` needs the same when it is mapped.
 
 ## Open questions
 

@@ -28,12 +28,13 @@ public sealed class ProductCategoryService(
 
         var categoryCode = request.CategoryCode;
         if (string.IsNullOrWhiteSpace(categoryCode))
-            return Result<Guid>.Failure(Error.Validation("Category code is required.", nameof(request.CategoryCode)));
+            return Result<Guid>.Failure(Error.Validation(
+                ValidationMessageKeys.Required, "Category code is required.", nameof(request.CategoryCode)));
 
         if (!string.Equals(categoryCode, categoryCode.Trim(), StringComparison.Ordinal))
         {
             return Result<Guid>.Failure(Error.Validation(
-                "Category code cannot contain leading or trailing whitespace.", nameof(request.CategoryCode)));
+                ValidationMessageKeys.SurroundingWhitespace, "Category code cannot contain leading or trailing whitespace.", nameof(request.CategoryCode)));
         }
 
         if (await categories.ExistsByCodeAsync(categoryCode, cancellationToken))

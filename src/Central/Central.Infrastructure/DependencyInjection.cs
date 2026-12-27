@@ -1,4 +1,11 @@
 using Central.Application.Abstractions;
+using Central.Application.Organization.EmployeeAccounts.Credentials;
+using Central.Application.Organization.Employees.Repositories;
+using Central.Application.Organization.EmployeeSessions.ReadServices;
+using Central.Application.Organization.EmployeeSessions.Repositories;
+using Central.Application.Organization.Permissions.Repositories;
+using Central.Application.Organization.Roles.Repositories;
+using Central.Application.Organization.Security;
 using Central.Application.ProductCatalog.Brands.ReadServices;
 using Central.Application.ProductCatalog.Brands.Repositories;
 using Central.Application.ProductCatalog.Countries.ReadServices;
@@ -8,6 +15,12 @@ using Central.Application.ProductCatalog.ProductCategories.Repositories;
 using Central.Application.ProductCatalog.Products.ReadServices;
 using Central.Application.ProductCatalog.Products.Repositories;
 using Central.Infrastructure.Execution;
+using Central.Infrastructure.Identity;
+using Central.Infrastructure.Organization.Employees.Repositories;
+using Central.Infrastructure.Organization.EmployeeSessions.ReadServices;
+using Central.Infrastructure.Organization.EmployeeSessions.Repositories;
+using Central.Infrastructure.Organization.Permissions.Repositories;
+using Central.Infrastructure.Organization.Roles.Repositories;
 using Central.Infrastructure.Persistence;
 using Central.Infrastructure.Persistence.Repositories;
 using Central.Infrastructure.ProductCatalog.Brands.ReadServices;
@@ -18,6 +31,8 @@ using Central.Infrastructure.ProductCatalog.ProductCategories.ReadServices;
 using Central.Infrastructure.ProductCatalog.ProductCategories.Repositories;
 using Central.Infrastructure.ProductCatalog.Products.ReadServices;
 using Central.Infrastructure.ProductCatalog.Products.Repositories;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,8 +73,38 @@ public static class DependencyInjection
         services.AddScoped<IProductCategoryReadService, ProductCategoryReadService>();
         services.AddScoped<IBrandReadService, BrandReadService>();
         services.AddScoped<ICountryReadService, CountryReadService>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IEmployeeSessionRepository, EmployeeSessionRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<IPermissionRepository, PermissionRepository>();
+        services.AddScoped<IEmployeeSessionReadService, EmployeeSessionReadService>();
+        AddIdentity(services);
         services.AddScoped<ICentralUnitOfWork>(provider => provider.GetRequiredService<CentralDbContext>());
 
         return services;
+    }
+
+    private static void AddIdentity(IServiceCollection services)
+    {
+        services.AddIdentityCore<User>(options =>
+        {
+            // Length protects better than composition rules (TD-56).
+            options.Password.RequiredLength = 12;
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        });
+
+        // The use case commits through the Unit of Work, so the store must not save by itself.
+        services.AddScoped<IUserStore<User>>(provider =>
+            new UserOnlyStore<User, CentralDbContext, Guid>(provider.GetRequiredService<CentralDbContext>())
+            {
+                AutoSaveChanges = false
+            });
+        services.AddScoped<IEmployeeCredentials, EmployeeCredentials>();
+        services.AddScoped<ISecurityEventLog, SecurityEventLog>();
     }
 }

@@ -1,4 +1,6 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog.Countries;
@@ -20,7 +22,7 @@ public sealed class Country : AggregateRoot
         ArgumentNullException.ThrowIfNull(name);
         if (countryCode.Length != 2 || countryCode.Any(character =>
             !((character >= 'A' && character <= 'Z') || (character >= 'a' && character <= 'z'))))
-            throw new ArgumentException("Country code must contain exactly two ASCII letters (ISO 3166-1 alpha-2).", nameof(countryCode));
+            throw new InvalidInputException("Country.CodeFormat", "Country code must contain exactly two ASCII letters (ISO 3166-1 alpha-2).", nameof(countryCode));
 
         ValidateName(name);
         return new Country { CountryCode = countryCode.ToUpperInvariant(), Name = name };
@@ -43,12 +45,12 @@ public sealed class Country : AggregateRoot
     private static void ValidateName(LocalizedString name)
     {
         if (name.Arabic.Length > 100 || name.English.Length > 100)
-            throw new ArgumentOutOfRangeException(nameof(name), "Each country name language value cannot exceed 100 characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TextTooLong, "Each country name language value cannot exceed 100 characters.", nameof(name), 100);
     }
 
     private void EnsureActive()
     {
         if (!IsActive)
-            throw new InvalidOperationException("An inactive country cannot be modified.");
+            throw new RuleViolationException("Country.Inactive", "An inactive country cannot be modified.");
     }
 }

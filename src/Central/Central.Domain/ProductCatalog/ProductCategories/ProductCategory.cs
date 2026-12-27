@@ -1,4 +1,6 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog.ProductCategories;
@@ -25,20 +27,20 @@ public sealed class ProductCategory : AggregateRoot
         int displayOrder)
     {
         if (parentCategoryId == Guid.Empty)
-            throw new ArgumentException("Parent category ID is invalid.", nameof(parentCategoryId));
+            throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Parent category ID is invalid.", nameof(parentCategoryId));
         ArgumentException.ThrowIfNullOrWhiteSpace(categoryCode);
         ArgumentNullException.ThrowIfNull(name);
 
         if (!string.Equals(categoryCode, categoryCode.Trim(), StringComparison.Ordinal))
-            throw new ArgumentException("Category code cannot contain leading or trailing whitespace.", nameof(categoryCode));
+            throw new InvalidInputException(ValidationMessageKeys.SurroundingWhitespace, "Category code cannot contain leading or trailing whitespace.", nameof(categoryCode));
 
         ValidateLocalizedLength(name, 150, nameof(name));
         ValidateOptionalLocalizedLength(description, 500, nameof(description));
 
         if (categoryCode.Length > 50)
-            throw new ArgumentOutOfRangeException(nameof(categoryCode), "Category code cannot exceed 50 characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TooLong, "Category code cannot exceed 50 characters.", nameof(categoryCode), 50);
         if (displayOrder < 0)
-            throw new ArgumentOutOfRangeException(nameof(displayOrder), "Display order cannot be negative.");
+            throw new InvalidInputException(ValidationMessageKeys.AtLeast, "Display order cannot be negative.", nameof(displayOrder), 0);
 
         return new ProductCategory
         {
@@ -57,7 +59,7 @@ public sealed class ProductCategory : AggregateRoot
         ValidateLocalizedLength(name, 150, nameof(name));
         ValidateOptionalLocalizedLength(description, 500, nameof(description));
         if (displayOrder < 0)
-            throw new ArgumentOutOfRangeException(nameof(displayOrder), "Display order cannot be negative.");
+            throw new InvalidInputException(ValidationMessageKeys.AtLeast, "Display order cannot be negative.", nameof(displayOrder), 0);
 
         Name = name;
         Description = description;
@@ -73,7 +75,7 @@ public sealed class ProductCategory : AggregateRoot
     private static void ValidateLocalizedLength(LocalizedString value, int maxLength, string parameterName)
     {
         if (value.Arabic.Length > maxLength || value.English.Length > maxLength)
-            throw new ArgumentOutOfRangeException(parameterName, $"Each language value cannot exceed {maxLength} characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TextTooLong, $"Each language value cannot exceed {maxLength} characters.", parameterName, maxLength);
     }
 
     private static void ValidateOptionalLocalizedLength(LocalizedString? value, int maxLength, string parameterName)
@@ -85,6 +87,6 @@ public sealed class ProductCategory : AggregateRoot
     private void EnsureActive()
     {
         if (!IsActive)
-            throw new InvalidOperationException("An inactive category cannot be modified.");
+            throw new RuleViolationException("ProductCategory.Inactive", "An inactive category cannot be modified.");
     }
 }

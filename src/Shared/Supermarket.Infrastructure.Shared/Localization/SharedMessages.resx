@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Validation" xml:space="preserve">
+    <value>الطلب غير صالح.</value>
+  </data>
+  <data name="Unauthenticated" xml:space="preserve">
+    <value>سجّل الدخول للمتابعة.</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>ليست لديك صلاحية لهذه العملية.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>العنصر المطلوب غير موجود.</value>
+  </data>
+  <data name="Conflict" xml:space="preserve">
+    <value>تتعارض العملية مع الحالة الحالية.</value>
+  </data>
+  <data name="RateLimited" xml:space="preserve">
+    <value>محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="RequestRejected" xml:space="preserve">
+    <value>تعذّر قبول الطلب.</value>
+  </data>
+  <data name="Unexpected" xml:space="preserve">
+    <value>حدث خطأ غير متوقع.</value>
+  </data>
+  <data name="Validation.AtLeast" xml:space="preserve">
+    <value>يجب ألا تقل القيمة عن {0}.</value>
+  </data>
+  <data name="Validation.AtMost" xml:space="preserve">
+    <value>يجب ألا تزيد القيمة على {0}.</value>
+  </data>
+  <data name="Validation.BodyRequired" xml:space="preserve">
+    <value>محتوى الطلب مطلوب.</value>
+  </data>
+  <data name="Validation.EndBeforeStart" xml:space="preserve">
+    <value>يجب أن تكون نهاية الفترة بعد بدايتها.</value>
+  </data>
+  <data name="Validation.GreaterThan" xml:space="preserve">
+    <value>يجب أن تكون القيمة أكبر من {0}.</value>
+  </data>
+  <data name="Validation.InvalidValue" xml:space="preserve">
+    <value>القيمة غير صالحة.</value>
+  </data>
+  <data name="Validation.NotUtc" xml:space="preserve">
+    <value>يجب أن يكون الوقت بتوقيت UTC.</value>
+  </data>
+  <data name="Validation.OutOfRange" xml:space="preserve">
+    <value>يجب أن تكون القيمة بين {1} و{2}.</value>
+  </data>
+  <data name="Validation.Required" xml:space="preserve">
+    <value>هذا الحقل مطلوب.</value>
+  </data>
+  <data name="Validation.SurroundingWhitespace" xml:space="preserve">
+    <value>لا يُسمح بفراغات في بداية القيمة أو نهايتها.</value>
+  </data>
+  <data name="Validation.TextTooLong" xml:space="preserve">
+    <value>الحد الأقصى لعدد الأحرف في كل لغة هو {0}.</value>
+  </data>
+  <data name="Validation.TooLong" xml:space="preserve">
+    <value>الحد الأقصى لعدد الأحرف هو {0}.</value>
+  </data>
+  <data name="Validation.TooManyDecimals" xml:space="preserve">
+    <value>يجب ألا يزيد عدد المنازل العشرية على {0}.</value>
+  </data>
+  <data name="LocalizedText.ArabicRequired" xml:space="preserve">
+    <value>النص العربي مطلوب.</value>
+  </data>
+  <data name="LocalizedText.EnglishRequired" xml:space="preserve">
+    <value>النص الإنجليزي مطلوب.</value>
+  </data>
+  <data name="Persistence.ConcurrentChange" xml:space="preserve">
+    <value>عُدّل السجل من عملية أخرى. أعد تحميله ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Persistence.DuplicateValue" xml:space="preserve">
+    <value>يوجد سجل آخر بالقيمة نفسها.</value>
+  </data>
+  <data name="Persistence.InvalidReference" xml:space="preserve">
+    <value>يشير التغيير إلى سجل غير موجود أو سجل مستخدم.</value>
+  </data>
+</root>

@@ -1,4 +1,6 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog.Products;
@@ -37,17 +39,17 @@ public sealed class ProductUnit : EntityBase
         ArgumentNullException.ThrowIfNull(name);
         var normalizedCode = code.Trim().ToUpperInvariant();
         if (normalizedCode.Length > 30)
-            throw new ArgumentOutOfRangeException(nameof(code), "Product unit code cannot exceed 30 characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TooLong, "Product unit code cannot exceed 30 characters.", nameof(code), 30);
         if (name.Arabic.Length > 80 || name.English.Length > 80)
-            throw new ArgumentOutOfRangeException(nameof(name), "Each product unit name language value cannot exceed 80 characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TextTooLong, "Each product unit name language value cannot exceed 80 characters.", nameof(name), 80);
         if (!Enum.IsDefined(kind))
             throw new ArgumentOutOfRangeException(nameof(kind));
         if (quantityPrecision > 3)
-            throw new ArgumentOutOfRangeException(nameof(quantityPrecision), "Quantity precision cannot exceed three decimal places.");
+            throw new InvalidInputException(ValidationMessageKeys.AtMost, "Quantity precision cannot exceed three decimal places.", nameof(quantityPrecision), 3);
         if (isOpenPackAllowed && kind != ProductUnitKind.Package)
-            throw new ArgumentException("Open-pack behavior can only be enabled for Package units.", nameof(isOpenPackAllowed));
+            throw new InvalidInputException("Product.OpenPackNeedsPackageUnit", "Open-pack behavior can only be enabled for Package units.", nameof(isOpenPackAllowed));
         if (isWeightBased && kind != ProductUnitKind.Weight)
-            throw new ArgumentException("Weight-based behavior can only be enabled for Weight units.", nameof(isWeightBased));
+            throw new InvalidInputException("Product.WeightBasedNeedsWeightUnit", "Weight-based behavior can only be enabled for Weight units.", nameof(isWeightBased));
 
         return new ProductUnit
         {
@@ -66,7 +68,7 @@ public sealed class ProductUnit : EntityBase
     internal void Deactivate()
     {
         if (!IsActive)
-            throw new InvalidOperationException("Product unit is already inactive.");
+            throw new RuleViolationException("Product.UnitAlreadyInactive", "Product unit is already inactive.");
         IsActive = false;
     }
 }

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Brand.CodeInUse" xml:space="preserve">
+    <value>رمز العلامة التجارية «{0}» مستخدم.</value>
+  </data>
+  <data name="Brand.Inactive" xml:space="preserve">
+    <value>لا يمكن تعديل علامة تجارية موقوفة.</value>
+  </data>
+  <data name="Brand.NotFound" xml:space="preserve">
+    <value>العلامة التجارية غير موجودة.</value>
+  </data>
+  <data name="Country.CodeFormat" xml:space="preserve">
+    <value>رمز الدولة حرفان إنجليزيان وفق ISO 3166-1، مثل JO.</value>
+  </data>
+  <data name="Country.CodeInUse" xml:space="preserve">
+    <value>رمز الدولة «{0}» مستخدم.</value>
+  </data>
+  <data name="Country.Inactive" xml:space="preserve">
+    <value>لا يمكن تعديل دولة موقوفة.</value>
+  </data>
+  <data name="Country.NotFound" xml:space="preserve">
+    <value>الدولة غير موجودة.</value>
+  </data>
+  <data name="ProductCategory.CodeInUse" xml:space="preserve">
+    <value>رمز التصنيف «{0}» مستخدم.</value>
+  </data>
+  <data name="ProductCategory.Inactive" xml:space="preserve">
+    <value>لا يمكن تعديل تصنيف موقوف.</value>
+  </data>
+  <data name="ProductCategory.NotFound" xml:space="preserve">
+    <value>التصنيف غير موجود.</value>
+  </data>
+  <data name="ProductCategory.ParentNotAvailable" xml:space="preserve">
+    <value>التصنيف الأب غير موجود أو موقوف.</value>
+  </data>
+  <data name="Product.ActiveBarcodeNotFound" xml:space="preserve">
+    <value>لا يوجد منتج بهذا الباركود الفعّال.</value>
+  </data>
+  <data name="Product.BarcodeAlreadyInactive" xml:space="preserve">
+    <value>الباركود موقوف من قبل.</value>
+  </data>
+  <data name="Product.BarcodeCheckDigit" xml:space="preserve">
+    <value>رقم التحقق في باركود {0} غير صحيح.</value>
+  </data>
+  <data name="Product.BarcodeExists" xml:space="preserve">
+    <value>هذا الباركود فعّال على المنتج نفسه.</value>
+  </data>
+  <data name="Product.BarcodeHasWhitespace" xml:space="preserve">
+    <value>لا يُسمح بفراغات داخل الباركود.</value>
+  </data>
+  <data name="Product.BarcodeInUse" xml:space="preserve">
+    <value>الباركود فعّال على المنتج «{0}».</value>
+  </data>
+  <data name="Product.BarcodeLength" xml:space="preserve">
+    <value>عدد أرقام باركود {0} هو {1} بالضبط.</value>
+  </data>
+  <data name="Product.BarcodeNotFound" xml:space="preserve">
+    <value>الباركود لا يتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.BaseUnitCannotBeDeactivated" xml:space="preserve">
+    <value>لا يمكن إيقاف وحدة المخزون الأساسية لمنتج فعّال.</value>
+  </data>
+  <data name="Product.BaseUnitExists" xml:space="preserve">
+    <value>للمنتج وحدة مخزون أساسية واحدة فقط.</value>
+  </data>
+  <data name="Product.BaseUnitRequired" xml:space="preserve">
+    <value>يحتاج المنتج الفعّال إلى وحدة مخزون أساسية واحدة.</value>
+  </data>
+  <data name="Product.BrandNotAvailable" xml:space="preserve">
+    <value>العلامة التجارية غير موجودة أو موقوفة.</value>
+  </data>
+  <data name="Product.CategoryNotAvailable" xml:space="preserve">
+    <value>التصنيف غير موجود أو موقوف.</value>
+  </data>
+  <data name="Product.ComponentAlreadyEnded" xml:space="preserve">
+    <value>فترة المكوّن منتهية من قبل.</value>
+  </data>
+  <data name="Product.ComponentIsProductItself" xml:space="preserve">
+    <value>لا يمكن أن يكون المنتج مكوّناً لنفسه.</value>
+  </data>
+  <data name="Product.ComponentNotAvailable" xml:space="preserve">
+    <value>يجب أن يكون المكوّن منتجاً فعّالاً بوحدة فعّالة.</value>
+  </data>
+  <data name="Product.ComponentNotFound" xml:space="preserve">
+    <value>المكوّن لا يتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.ComponentPeriodOverlap" xml:space="preserve">
+    <value>تتداخل الفترة مع فترة أخرى للمكوّن والوحدة أنفسهما.</value>
+  </data>
+  <data name="Product.ConversionAlreadyEnded" xml:space="preserve">
+    <value>فترة التحويل منتهية من قبل.</value>
+  </data>
+  <data name="Product.ConversionNotFound" xml:space="preserve">
+    <value>التحويل لا يتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.ConversionPeriodOverlap" xml:space="preserve">
+    <value>تتداخل الفترة مع فترة أخرى للتحويل نفسه.</value>
+  </data>
+  <data name="Product.ConversionUnitInactive" xml:space="preserve">
+    <value>يحتاج التحويل إلى وحدتين فعّالتين.</value>
+  </data>
+  <data name="Product.ConversionUnitsSame" xml:space="preserve">
+    <value>يجب أن تختلف وحدتا التحويل.</value>
+  </data>
+  <data name="Product.CountryNotAvailable" xml:space="preserve">
+    <value>بلد المنشأ غير موجود أو موقوف.</value>
+  </data>
+  <data name="Product.Inactive" xml:space="preserve">
+    <value>لا يمكن تعديل منتج موقوف.</value>
+  </data>
+  <data name="Product.NotActive" xml:space="preserve">
+    <value>تتطلب هذه العملية منتجاً فعّالاً.</value>
+  </data>
+  <data name="Product.NotDraft" xml:space="preserve">
+    <value>لا يمكن تغيير وحدات المنتج أو تفعيله إلا وهو مسودة.</value>
+  </data>
+  <data name="Product.NotFound" xml:space="preserve">
+    <value>المنتج غير موجود.</value>
+  </data>
+  <data name="Product.OpenPackNeedsPackageUnit" xml:space="preserve">
+    <value>بيع العبوة المفتوحة متاح لوحدات العبوة فقط.</value>
+  </data>
+  <data name="Product.SkuHasWhitespace" xml:space="preserve">
+    <value>لا يُسمح بفراغات في SKU.</value>
+  </data>
+  <data name="Product.SkuInUse" xml:space="preserve">
+    <value>رمز المنتج SKU «{0}» مستخدم.</value>
+  </data>
+  <data name="Product.SourceUnitNotFound" xml:space="preserve">
+    <value>وحدة المصدر لا تتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.TargetUnitNotFound" xml:space="preserve">
+    <value>وحدة الهدف لا تتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.UnitAlreadyInactive" xml:space="preserve">
+    <value>الوحدة موقوفة من قبل.</value>
+  </data>
+  <data name="Product.UnitCodeExists" xml:space="preserve">
+    <value>رمز الوحدة «{0}» موجود في هذا المنتج.</value>
+  </data>
+  <data name="Product.UnitNotFound" xml:space="preserve">
+    <value>الوحدة لا تتبع هذا المنتج.</value>
+  </data>
+  <data name="Product.WeightBasedNeedsWeightUnit" xml:space="preserve">
+    <value>البيع بالوزن متاح لوحدات الوزن فقط.</value>
+  </data>
+</root>

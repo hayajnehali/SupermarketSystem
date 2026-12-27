@@ -20,7 +20,8 @@ public sealed class ProductReadService(IProductReadService reads)
     public async Task<Result<ProductResponse>> GetByBarcodeAsync(string barcode, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(barcode))
-            return Result<ProductResponse>.Failure(Error.Validation("The barcode is required.", nameof(barcode)));
+            return Result<ProductResponse>.Failure(Error.Validation(
+                ValidationMessageKeys.Required, "The barcode is required.", nameof(barcode)));
 
         return await reads.GetProductByActiveBarcodeAsync(barcode.Trim(), cancellationToken) is { } product
             ? Result<ProductResponse>.Success(product)

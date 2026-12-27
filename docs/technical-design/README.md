@@ -27,6 +27,8 @@
 | [TD-31 — Owner-Approved Implementation Contracts](31-owner-approved-implementation-contracts.md) | Provider idempotency, split-tender refund allocation, online cash refund handover, Offline promotion/loyalty, supplier allocations, rounding, recovery, concurrency, POS and reporting contracts | Approved by owner (2026-11-28) |
 | [TD-54 — Domain-First, EF Core Convention-First Persistence Decision](54-domain-first-ef-core-convention-first.md) | Supersedes physical-schema-first EF implementation gating; defines convention-first model verification and migration workflow | Owner-approved (2026-12-24) |
 | [TD-55 — Entity Deletion Policy](55-entity-deletion-policy.md) | Deletion policy for every aggregate: deactivation, restricted delete or hard delete; no Soft Delete | Owner-approved (2026-12-27) |
+| [TD-56 — Central Employee Sign-in and Sessions](56-central-employee-sign-in.md) | Cookie with a stored session, per-request permission checks, limits, first administrator and known gaps | Owner-approved (2026-12-27); stage 1 implemented |
+| [TD-57 — Arabic and English Localization](57-arabic-english-localization.md) | Language selection, translation at the API boundary, Domain message codes, bilingual data and staged plan | Owner-approved (2026-12-27); stages 1 and 2 implemented |
 
 ## Next implementation sequence
 

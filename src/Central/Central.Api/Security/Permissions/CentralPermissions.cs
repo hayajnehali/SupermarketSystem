@@ -7,5 +7,11 @@ public static partial class CentralPermissions
 {
     public const string Prefix = "central.";
 
-    public static IReadOnlyCollection<string> All => [.. ProductCatalog];
+    /// <summary>Permission names by the module code stored with them.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> ByModule => new Dictionary<string, IReadOnlyCollection<string>>
+    {
+        ["product-catalog"] = ProductCatalog
+    };
+
+    public static IReadOnlyCollection<string> All => [.. ByModule.Values.SelectMany(x => x)];
 }

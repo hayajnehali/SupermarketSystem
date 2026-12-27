@@ -1,5 +1,7 @@
 using Central.Domain.ProductCatalog.Enums;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 using Supermarket.Domain.Shared.ValueObjects;
 
 namespace Central.Domain.ProductCatalog.Products;
@@ -52,11 +54,11 @@ public sealed class Product : AggregateRoot
         ValidateOptionalLocalizedLength(description, 2000, nameof(description));
 
         if (categoryId == Guid.Empty)
-            throw new ArgumentException("Category ID cannot be empty.", nameof(categoryId));
+            throw new InvalidInputException(ValidationMessageKeys.Required, "Category ID cannot be empty.", nameof(categoryId));
         if (brandId == Guid.Empty)
-            throw new ArgumentException("Brand ID cannot be empty when provided.", nameof(brandId));
+            throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Brand ID cannot be empty when provided.", nameof(brandId));
         if (countryOfOriginId == Guid.Empty)
-            throw new ArgumentException("Country of origin ID cannot be empty when provided.", nameof(countryOfOriginId));
+            throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Country of origin ID cannot be empty when provided.", nameof(countryOfOriginId));
 
         return new Product
         {
@@ -76,12 +78,12 @@ public sealed class Product : AggregateRoot
     public void UpdateDetails(LocalizedString name, LocalizedString? description, Guid categoryId)
     {
         if (Status == ProductStatus.Inactive)
-            throw new InvalidOperationException("An inactive product cannot be modified.");
+            throw new RuleViolationException("Product.Inactive", "An inactive product cannot be modified.");
         ArgumentNullException.ThrowIfNull(name);
         ValidateLocalizedLength(name, 200, nameof(name));
         ValidateOptionalLocalizedLength(description, 2000, nameof(description));
         if (categoryId == Guid.Empty)
-            throw new ArgumentException("Category ID cannot be empty.", nameof(categoryId));
+            throw new InvalidInputException(ValidationMessageKeys.Required, "Category ID cannot be empty.", nameof(categoryId));
 
         Name = name;
         Description = description;
@@ -102,11 +104,11 @@ public sealed class Product : AggregateRoot
 
         var normalizedCode = code?.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(normalizedCode))
-            throw new ArgumentException("Unit code is required.", nameof(code));
+            throw new InvalidInputException(ValidationMessageKeys.Required, "Unit code is required.", nameof(code));
         if (_units.Any(x => string.Equals(x.Code, normalizedCode, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException($"Unit code '{normalizedCode}' already exists for this product.");
+            throw new RuleViolationException("Product.UnitCodeExists", $"Unit code '{normalizedCode}' already exists for this product.", normalizedCode);
         if (isInventoryBaseUnit && _units.Any(x => x.IsInventoryBaseUnit))
-            throw new InvalidOperationException("A product can have only one inventory base unit.");
+            throw new RuleViolationException("Product.BaseUnitExists", "A product can have only one inventory base unit.");
 
         _units.Add(ProductUnit.Create(
             Id, normalizedCode, name, kind, isInventoryBaseUnit,
@@ -117,21 +119,21 @@ public sealed class Product : AggregateRoot
     {
         EnsureDraft();
         if (_units.Count(x => x.IsInventoryBaseUnit) != 1)
-            throw new InvalidOperationException("An active product must have exactly one inventory base unit.");
+            throw new RuleViolationException("Product.BaseUnitRequired", "An active product must have exactly one inventory base unit.");
         Status = ProductStatus.Active;
     }
 
     public void DeactivateUnit(Guid unitId)
     {
         if (Status != ProductStatus.Active)
-            throw new InvalidOperationException("A product unit can only be deactivated while its product is active.");
+            throw new RuleViolationException("Product.NotActive", "A product unit can only be deactivated while its product is active.");
         if (unitId == Guid.Empty)
-            throw new ArgumentException("Product unit ID cannot be empty.", nameof(unitId));
+            throw new InvalidInputException(ValidationMessageKeys.Required, "Product unit ID cannot be empty.", nameof(unitId));
 
         var unit = _units.SingleOrDefault(x => x.Id == unitId)
-            ?? throw new InvalidOperationException($"Product unit '{unitId}' does not belong to this product.");
+            ?? throw new RuleViolationException("Product.UnitNotFound", $"Product unit '{unitId}' does not belong to this product.");
         if (unit.IsInventoryBaseUnit)
-            throw new InvalidOperationException("The inventory base unit of an active product cannot be deactivated.");
+            throw new RuleViolationException("Product.BaseUnitCannotBeDeactivated", "The inventory base unit of an active product cannot be deactivated.");
         unit.Deactivate();
     }
 
@@ -140,11 +142,11 @@ public sealed class Product : AggregateRoot
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         var canonicalValue = value.Trim();
         ProductBarcode.Validate(canonicalValue, type);
-        if (productUnitId == Guid.Empty) throw new ArgumentException("Product unit identity cannot be empty when provided.", nameof(productUnitId));
+        if (productUnitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(productUnitId));
         if (productUnitId.HasValue && !_units.Any(x => x.Id == productUnitId.Value))
-            throw new InvalidOperationException("The barcode unit does not belong to this product.");
+            throw new RuleViolationException("Product.UnitNotFound", "The barcode unit does not belong to this product.");
         if (_barcodes.Any(x => x.IsActive && string.Equals(x.Value, canonicalValue, StringComparison.Ordinal)))
-            throw new InvalidOperationException("An active barcode value already exists for this product.");
+            throw new RuleViolationException("Product.BarcodeExists", "An active barcode value already exists for this product.");
         if (isPrimary)
             foreach (var barcode in _barcodes.Where(x => x.IsActive && x.IsPrimary)) barcode.ClearPrimary();
         _barcodes.Add(ProductBarcode.Create(Id, canonicalValue, type, productUnitId, isPrimary));
@@ -152,48 +154,48 @@ public sealed class Product : AggregateRoot
 
     public void DeactivateBarcode(Guid barcodeId, DateTime deactivatedAtUtc)
     {
-        if (barcodeId == Guid.Empty) throw new ArgumentException("Barcode identity cannot be empty.", nameof(barcodeId));
-        (_barcodes.SingleOrDefault(x => x.Id == barcodeId) ?? throw new InvalidOperationException("Barcode does not belong to this product.")).Deactivate(deactivatedAtUtc);
+        if (barcodeId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Barcode identity cannot be empty.", nameof(barcodeId));
+        (_barcodes.SingleOrDefault(x => x.Id == barcodeId) ?? throw new RuleViolationException("Product.BarcodeNotFound", "Barcode does not belong to this product.")).Deactivate(deactivatedAtUtc);
     }
 
     public void AddUnitConversion(Guid fromProductUnitId, Guid toProductUnitId, decimal conversionFactor,
         DateTime effectiveFromUtc, DateTime? effectiveToUtc = null)
     {
         var from = _units.SingleOrDefault(x => x.Id == fromProductUnitId)
-            ?? throw new InvalidOperationException("Source unit does not belong to this product.");
+            ?? throw new RuleViolationException("Product.SourceUnitNotFound", "Source unit does not belong to this product.");
         var to = _units.SingleOrDefault(x => x.Id == toProductUnitId)
-            ?? throw new InvalidOperationException("Target unit does not belong to this product.");
-        if (!from.IsActive || !to.IsActive) throw new InvalidOperationException("Conversions require active product units.");
+            ?? throw new RuleViolationException("Product.TargetUnitNotFound", "Target unit does not belong to this product.");
+        if (!from.IsActive || !to.IsActive) throw new RuleViolationException("Product.ConversionUnitInactive", "Conversions require active product units.");
         var conversion = ProductUnitConversion.Create(Id, fromProductUnitId, toProductUnitId, conversionFactor, effectiveFromUtc, effectiveToUtc);
         if (_unitConversions.Any(existing => existing.Overlaps(conversion)))
-            throw new InvalidOperationException("Conversion periods for the same unit direction cannot overlap.");
+            throw new RuleViolationException("Product.ConversionPeriodOverlap", "Conversion periods for the same unit direction cannot overlap.");
         _unitConversions.Add(conversion);
     }
 
     public void EndUnitConversion(Guid conversionId, DateTime effectiveToUtc)
     {
-        if (conversionId == Guid.Empty) throw new ArgumentException("Conversion identity cannot be empty.", nameof(conversionId));
-        (_unitConversions.SingleOrDefault(x => x.Id == conversionId) ?? throw new InvalidOperationException("Conversion does not belong to this product.")).EndAt(effectiveToUtc);
+        if (conversionId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Conversion identity cannot be empty.", nameof(conversionId));
+        (_unitConversions.SingleOrDefault(x => x.Id == conversionId) ?? throw new RuleViolationException("Product.ConversionNotFound", "Conversion does not belong to this product.")).EndAt(effectiveToUtc);
     }
 
     public void AddCompositeComponent(Guid componentProductId, Guid componentProductUnitId, decimal componentQuantity,
         DateTime effectiveFromUtc, DateTime? effectiveToUtc = null)
     {
-        if (componentProductId == Id) throw new InvalidOperationException("A product cannot contain itself as a component.");
+        if (componentProductId == Id) throw new RuleViolationException("Product.ComponentIsProductItself", "A product cannot contain itself as a component.");
         if (componentProductId == Guid.Empty || componentProductUnitId == Guid.Empty)
-            throw new ArgumentException("Component product and unit identities are required.");
+            throw new InvalidInputException(ValidationMessageKeys.Required, "Component product and unit identities are required.");
         var component = CompositeProductComponent.Create(Id, componentProductId, componentProductUnitId, componentQuantity,
             effectiveFromUtc, effectiveToUtc);
         if (_components.Any(existing => existing.ComponentProductId == componentProductId &&
             existing.ComponentProductUnitId == componentProductUnitId && existing.Overlaps(component)))
-            throw new InvalidOperationException("Composite component periods cannot overlap for the same product unit.");
+            throw new RuleViolationException("Product.ComponentPeriodOverlap", "Composite component periods cannot overlap for the same product unit.");
         _components.Add(component);
     }
 
     public void EndCompositeComponent(Guid componentId, DateTime effectiveToUtc)
     {
-        if (componentId == Guid.Empty) throw new ArgumentException("Component identity cannot be empty.", nameof(componentId));
-        (_components.SingleOrDefault(x => x.Id == componentId) ?? throw new InvalidOperationException("Component does not belong to this product.")).EndAt(effectiveToUtc);
+        if (componentId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Component identity cannot be empty.", nameof(componentId));
+        (_components.SingleOrDefault(x => x.Id == componentId) ?? throw new RuleViolationException("Product.ComponentNotFound", "Component does not belong to this product.")).EndAt(effectiveToUtc);
     }
 
     public void SetAttribute(Guid definitionId, ProductAttributeValueType definitionValueType, Guid? definitionCategoryId,
@@ -243,7 +245,7 @@ public sealed class Product : AggregateRoot
     public void Deactivate()
     {
         if (Status != ProductStatus.Active)
-            throw new InvalidOperationException("Only an active product can be deactivated.");
+            throw new RuleViolationException("Product.NotActive", "Only an active product can be deactivated.");
         Status = ProductStatus.Inactive;
     }
 
@@ -251,15 +253,15 @@ public sealed class Product : AggregateRoot
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sku);
         if (sku.Length > 60)
-            throw new ArgumentOutOfRangeException(nameof(sku), "SKU cannot exceed 60 characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TooLong, "SKU cannot exceed 60 characters.", nameof(sku), 60);
         if (sku.Any(char.IsWhiteSpace))
-            throw new ArgumentException("SKU cannot contain whitespace. The value is never trimmed or normalized.", nameof(sku));
+            throw new InvalidInputException("Product.SkuHasWhitespace", "SKU cannot contain whitespace. The value is never trimmed or normalized.", nameof(sku));
     }
 
     private static void ValidateLocalizedLength(LocalizedString value, int maxLength, string parameterName)
     {
         if (value.Arabic.Length > maxLength || value.English.Length > maxLength)
-            throw new ArgumentOutOfRangeException(parameterName, $"Each language value cannot exceed {maxLength} characters.");
+            throw new InvalidInputException(ValidationMessageKeys.TextTooLong, $"Each language value cannot exceed {maxLength} characters.", parameterName, maxLength);
     }
 
     private static void ValidateOptionalLocalizedLength(LocalizedString? value, int maxLength, string parameterName)
@@ -271,6 +273,6 @@ public sealed class Product : AggregateRoot
     private void EnsureDraft()
     {
         if (Status != ProductStatus.Draft)
-            throw new InvalidOperationException("Product structure can only be changed while the product is in Draft status.");
+            throw new RuleViolationException("Product.NotDraft", "Product structure can only be changed while the product is in Draft status.");
     }
 }

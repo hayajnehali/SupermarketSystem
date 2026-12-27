@@ -1,6 +1,8 @@
+using Central.Application.Validation;
+using Supermarket.BuildingBlocks.Results;
+using FluentValidation;
 using Central.Application.ProductCatalog.ProductCategories.Requests;
 using Central.Application.ProductCatalog.Validators;
-using FluentValidation;
 
 namespace Central.Application.ProductCatalog.ProductCategories.Validators;
 
@@ -13,7 +15,7 @@ public sealed class CreateProductCategoryRequestValidator : AbstractValidator<Cr
     {
         RuleFor(x => x.CategoryCode).Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .Must(x => x == x.Trim()).WithMessage("Category code cannot contain leading or trailing whitespace.")
+            .Must(x => x == x.Trim()).WithMessageKey(ValidationMessageKeys.SurroundingWhitespace, "Category code cannot contain leading or trailing whitespace.")
             .MaximumLength(50);
         RuleFor(x => x.Name).NotNull().MaxLengthPerLanguage(150);
         RuleFor(x => x.Description).MaxLengthPerLanguage(500);

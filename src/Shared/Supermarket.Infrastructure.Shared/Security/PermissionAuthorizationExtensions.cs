@@ -11,7 +11,7 @@ namespace Supermarket.Infrastructure.Shared.Security;
 /// </summary>
 public static class PermissionAuthorizationExtensions
 {
-    private const string PermissionClaim = "permission";
+    public const string PermissionClaim = "permission";
 
     /// <summary>Registers one policy per permission; the prefix keeps the permissions of the two hosts apart.</summary>
     public static IServiceCollection AddPermissionPolicies(

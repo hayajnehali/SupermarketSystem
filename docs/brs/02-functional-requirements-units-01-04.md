@@ -93,7 +93,7 @@ Priority meanings:
 | BRS-ORG-021 | The system shall allow an authorized employee to sign in from more than one device. | Must |
 | BRS-ORG-022 | The system shall maintain records of registered devices, active sessions, and previous sessions. | Must |
 | BRS-ORG-023 | The system shall allow central administration to revoke one or more employee sessions. | Must |
-| BRS-ORG-024 | Each work session shall have exactly one active branch context at a time. | Must |
+| BRS-ORG-024 | Each work session shall have exactly one active branch context at a time. A Central Admin session is the exception: central administration manages all branches and works without an active branch unless the administrator selects one. (Clarified by the owner, 2026-12-27.) | Must |
 | BRS-ORG-025 | During a session, an employee may change the active branch only to a branch where the employee is assigned and authorized. | Must |
 | BRS-ORG-026 | The system shall audit active-branch changes, including employee, previous branch, new branch, and timestamp. | Must |
 

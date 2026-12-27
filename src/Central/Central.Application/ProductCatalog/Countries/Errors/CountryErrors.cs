@@ -13,5 +13,5 @@ internal static class CountryErrors
         => Error.NotFound("Country.NotFound", $"Country '{countryId}' does not exist.");
 
     public static Error CodeInUse(string countryCode)
-        => Error.Conflict("Country.CodeInUse", $"Country code '{countryCode}' is already in use.");
+        => Error.Conflict("Country.CodeInUse", $"Country code '{countryCode}' is already in use.", countryCode);
 }

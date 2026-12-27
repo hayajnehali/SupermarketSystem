@@ -15,6 +15,7 @@ public static class ApiErrorCodes
     public const string Forbidden = "Forbidden";
     public const string NotFound = "NotFound";
     public const string Conflict = "Conflict";
+    public const string RateLimited = "RateLimited";
     public const string RequestRejected = "RequestRejected";
     public const string Unexpected = "Unexpected";
 }

@@ -29,8 +29,8 @@ internal static class ProductErrors
         => Error.Conflict("Product.CountryNotAvailable", $"Country '{countryId}' does not exist or is inactive.");
 
     public static Error SkuInUse(string sku)
-        => Error.Conflict("Product.SkuInUse", $"SKU '{sku}' is already in use.");
+        => Error.Conflict("Product.SkuInUse", $"SKU '{sku}' is already in use.", sku);
 
     public static Error BarcodeInUse(string ownerSku)
-        => Error.Conflict("Product.BarcodeInUse", $"The barcode is already active on product '{ownerSku}'.");
+        => Error.Conflict("Product.BarcodeInUse", $"The barcode is already active on product '{ownerSku}'.", ownerSku);
 }

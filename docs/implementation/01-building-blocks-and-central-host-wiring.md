@@ -27,10 +27,11 @@ The filling rule itself is written once, in `AuditFields<T>` in `Supermarket.Inf
 ## Search and API responses
 
 - Every search takes one Filter that inherits `BaseFilter` (`PageNumber`, `PageSize` up to 100) and returns `PagedResult<T>`. Invalid paging values return 400.
-- Both hosts register controllers with plain `AddControllers()`. They also call `AddApiConventions`, `UseApiErrorResponses` and `EnsureEndpointsDeclareAuthorization`, so JSON, errors and endpoint protection behave the same.
+- Both hosts register controllers with plain `AddControllers()`. They also call `AddApiLocalization`, `UseApiLocalization`, `AddApiConventions`, `UseApiErrorResponses` and `EnsureEndpointsDeclareAuthorization`, so JSON, errors and endpoint protection behave the same.
 - Application Services return `Result` or `Result<T>` (BuildingBlocks) for expected failures. Each `Error` has a type, a stable code such as `Brand.CodeInUse`, a description and an optional input field. Errors are defined per aggregate in its `Errors` folder.
 - `ApplicationResults` in Central.Application translates the expected failures: rejected input, Domain rejections and `PersistenceConflictException`. Only Domain calls run inside its Domain translation, so defects elsewhere stay exceptions.
-- Domain `ArgumentException` becomes a Validation error, and Domain `InvalidOperationException` becomes a Conflict with the aggregate's `RuleViolation` code.
+- Domain `InvalidInputException` becomes a Validation error, and `RuleViolationException` becomes a Conflict with its own code. An uncoded `ArgumentException` or `InvalidOperationException` from Domain maps the same way, with a general message and the aggregate's `RuleViolation` code.
+- Error descriptions are English and serve logs. `ApiErrorResponses` shows the user the translated message for the error key. TD-57 describes languages, message files and how to add a message.
 - `ResultHttpMapper` in `Supermarket.Infrastructure.Shared` is the only place that turns a result into an HTTP response. `ApiExceptionHandler` handles unexpected exceptions only: it logs them and returns 500 without details.
 - Each write use case calls `SaveChangesAsync` once, through `CommitAsync`. EF Core wraps that save in one transaction, so no use case opens its own.
 
@@ -46,6 +47,10 @@ The filling rule itself is written once, in `AuditFields<T>` in `Supermarket.Inf
 - Central reads `ConnectionStrings:CentralDatabase`, and Branch reads `ConnectionStrings:BranchDatabase`. A missing or blank value stops startup with a message that names the key.
 - `appsettings.Development.json` holds LocalDB connections with Windows sign-in, which contain no secret. `launchSettings.json` holds no connection strings.
 - For a local connection that contains a password, use User Secrets. Deployed environments set `ConnectionStrings__CentralDatabase` or `ConnectionStrings__BranchDatabase` through environment variables or approved secret storage.
+
+## Employee sign-in
+
+Central.Api authenticates employees with a cookie and a stored `EmployeeSession`. TD-56 describes the flow, the limits, the first administrator command and the known gaps.
 
 ## Hosting
 

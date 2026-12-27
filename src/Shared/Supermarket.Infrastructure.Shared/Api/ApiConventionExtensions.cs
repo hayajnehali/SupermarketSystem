@@ -12,8 +12,10 @@ namespace Supermarket.Infrastructure.Shared.Api;
 public static class ApiConventionExtensions
 {
     // PostConfigure runs after the MVC defaults, so the order relative to AddControllers does not matter.
-    public static IServiceCollection AddApiConventions(this IServiceCollection services)
+    public static IServiceCollection AddApiConventions(
+        this IServiceCollection services, InputRejectionDescriber describeRejection)
     {
+        services.AddSingleton(describeRejection);
         services.PostConfigure<ApiBehaviorOptions>(options =>
         {
             options.InvalidModelStateResponseFactory = ApiErrorResponses.FromModelState;

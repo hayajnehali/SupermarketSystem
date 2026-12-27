@@ -3,11 +3,23 @@ using Supermarket.Domain.Shared.Entities;
 namespace Central.Domain.Organization.Roles;
 
 /// <summary>
+/// ربط صلاحية بدور؛ مملوك للدور ولا يتغير إلا من خلاله.
+/// </summary>
+public sealed class RolePermission : EntityBase
+{
+    private RolePermission() { }
+    public Guid RoleId { get; private set; }
+    public Guid PermissionId { get; private set; }
+
+    internal static RolePermission Create(Guid roleId, Guid permissionId) => new() { RoleId = roleId, PermissionId = permissionId };
+}
+
+/// <summary>
 /// جذر تجميع الدور المرتبط بمخزن Identity؛ يدير صلاحياته بالمعرّفات ويحمي الأدوار النظامية من التعطيل العرضي.
 /// </summary>
 public sealed class Role : AggregateRoot
 {
-    private readonly HashSet<Guid> _permissionIds = [];
+    private readonly List<RolePermission> _permissions = [];
     private Role() { }
     public string RoleCode { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
@@ -16,7 +28,7 @@ public sealed class Role : AggregateRoot
     public string? Description { get; private set; }
     public bool IsSystemRole { get; private set; }
     public bool IsActive { get; private set; } = true;
-    public IReadOnlyCollection<Guid> PermissionIds => _permissionIds.ToArray();
+    public IReadOnlyCollection<RolePermission> Permissions => _permissions.AsReadOnly();
 
     public static Role Create(string roleCode, string name, string normalizedName, string concurrencyStamp, bool isSystemRole, string? description = null)
     {
@@ -33,11 +45,14 @@ public sealed class Role : AggregateRoot
     public void GrantPermission(Guid permissionId)
     {
         EnsureActive(); if (permissionId == Guid.Empty) throw new ArgumentException("Permission identity cannot be empty.", nameof(permissionId));
-        if (!_permissionIds.Add(permissionId)) throw new InvalidOperationException("Permission is already granted to this role.");
+        if (_permissions.Any(x => x.PermissionId == permissionId)) throw new InvalidOperationException("Permission is already granted to this role.");
+        _permissions.Add(RolePermission.Create(Id, permissionId));
     }
     public void RevokePermission(Guid permissionId)
     {
-        EnsureActive(); if (!_permissionIds.Remove(permissionId)) throw new InvalidOperationException("Permission is not granted to this role.");
+        EnsureActive();
+        _permissions.Remove(_permissions.SingleOrDefault(x => x.PermissionId == permissionId)
+            ?? throw new InvalidOperationException("Permission is not granted to this role."));
     }
     public void Deactivate()
     {

@@ -22,8 +22,10 @@ public static class EntityModelExtensions
             foreach (var keyProperty in entityType.FindPrimaryKey()!.Properties)
                 keyProperty.ValueGenerated = ValueGenerated.Never;
 
-            // Historical records are never removed implicitly through a relationship.
-            foreach (var foreignKey in entityType.GetForeignKeys())
+            // Historical records are never removed implicitly through a relationship. A configuration may still choose
+            // another behavior explicitly, for a child whose approved policy is Hard Delete (TD-55).
+            foreach (var foreignKey in entityType.GetForeignKeys()
+                         .Where(x => ((IConventionForeignKey)x).GetDeleteBehaviorConfigurationSource() != ConfigurationSource.Explicit))
                 foreignKey.DeleteBehavior = DeleteBehavior.NoAction;
 
             modelBuilder.Entity(entityType.ClrType).Property<byte[]>(rowVersionName).IsRowVersion();

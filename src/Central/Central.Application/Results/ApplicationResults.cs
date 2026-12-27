@@ -11,7 +11,8 @@ internal static class ApplicationResults
 {
     /// <summary>
     /// Runs one Domain call. Domain rejects bad values with ArgumentException and broken rules with
-    /// InvalidOperationException. Pass Domain calls only, so that defects in other code are not hidden.
+    /// InvalidOperationException. The rule code applies when the exception carries no code of its own.
+    /// Pass Domain calls only, so that defects in other code are not hidden.
     /// </summary>
     public static Result<T> FromDomain<T>(string ruleCode, Func<T> domainCall)
     {
@@ -21,11 +22,11 @@ internal static class ApplicationResults
         }
         catch (ArgumentException exception)
         {
-            return Result<T>.Failure(Error.Validation(exception.Message));
+            return Result<T>.Failure(DomainRejections.ToError(exception));
         }
         catch (InvalidOperationException exception)
         {
-            return Result<T>.Failure(Error.Conflict(ruleCode, exception.Message));
+            return Result<T>.Failure(DomainRejections.ToError(exception, ruleCode));
         }
     }
 

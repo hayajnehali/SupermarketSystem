@@ -1,16 +1,23 @@
 using Branch.Infrastructure;
+using Supermarket.BuildingBlocks.Errors;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Localization;
 using Supermarket.Infrastructure.Shared.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddApiConventions();
+builder.Services.AddApiLocalization();
+// No Branch request carries a Domain value object yet, so a rejected value has only the general message.
+builder.Services.AddApiConventions(exception =>
+    Error.Validation(Error.ValidationCode, exception.MessageWithoutParameter(), exception.ParamName));
 builder.Services.AddAuthorization();
 builder.Services.AddBranchInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseApiLocalization();
 app.UseApiErrorResponses();
 app.UseHttpsRedirection();
 app.UseAuthorization();

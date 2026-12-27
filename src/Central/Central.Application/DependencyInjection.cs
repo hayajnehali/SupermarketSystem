@@ -1,3 +1,12 @@
+using Central.Application.Organization.EmployeeAccounts.Requests;
+using Central.Application.Organization.EmployeeAccounts.Services;
+using Central.Application.Organization.EmployeeAccounts.Validators;
+using Central.Application.Organization.EmployeeSessions.Requests;
+using Central.Application.Organization.EmployeeSessions.Services;
+using Central.Application.Organization.EmployeeSessions.Validators;
+using Central.Application.Organization.InitialSetup.Requests;
+using Central.Application.Organization.InitialSetup.Services;
+using Central.Application.Organization.InitialSetup.Validators;
 using Central.Application.ProductCatalog.Brands.Requests;
 using Central.Application.ProductCatalog.Brands.Services;
 using Central.Application.ProductCatalog.Brands.Validators;
@@ -23,6 +32,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCentralApplication(this IServiceCollection services)
     {
+        // Validators keep English text for logs; users see the messages that the API translates (TD-57).
+        ValidatorOptions.Global.LanguageManager.Enabled = false;
+
         services.AddScoped<ProductService>();
         services.AddScoped<ProductCategoryService>();
         services.AddScoped<BrandService>();
@@ -31,6 +43,10 @@ public static class DependencyInjection
         services.AddScoped<ProductCategoryReadService>();
         services.AddScoped<BrandReadService>();
         services.AddScoped<CountryReadService>();
+        services.AddScoped<EmployeeSessionService>();
+        services.AddScoped<EmployeeSessionReadService>();
+        services.AddScoped<EmployeeAccountService>();
+        services.AddScoped<InitialSetupService>();
 
         services.AddScoped<RequestValidator>();
         services.AddScoped<IValidator<CreateProductRequest>, CreateProductRequestValidator>();
@@ -46,6 +62,10 @@ public static class DependencyInjection
         services.AddScoped<IValidator<UpdateBrandRequest>, UpdateBrandRequestValidator>();
         services.AddScoped<IValidator<CreateCountryRequest>, CreateCountryRequestValidator>();
         services.AddScoped<IValidator<UpdateCountryRequest>, UpdateCountryRequestValidator>();
+        services.AddScoped<IValidator<SignInRequest>, SignInRequestValidator>();
+        services.AddScoped<IValidator<ActiveBranchRequest>, ActiveBranchRequestValidator>();
+        services.AddScoped<IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
+        services.AddScoped<IValidator<InitialSetupRequest>, InitialSetupRequestValidator>();
 
         return services;
     }

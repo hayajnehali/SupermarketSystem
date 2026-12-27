@@ -1,6 +1,8 @@
+using Central.Application.Validation;
+using Supermarket.BuildingBlocks.Results;
+using FluentValidation;
 using Central.Application.ProductCatalog.Brands.Requests;
 using Central.Application.ProductCatalog.Validators;
-using FluentValidation;
 
 namespace Central.Application.ProductCatalog.Brands.Validators;
 
@@ -13,7 +15,7 @@ public sealed class CreateBrandRequestValidator : AbstractValidator<CreateBrandR
     {
         RuleFor(x => x.BrandCode).Cascade(CascadeMode.Stop)
             .NotEmpty()
-            .Must(x => x == x.Trim()).WithMessage("Brand code cannot contain leading or trailing whitespace.")
+            .Must(x => x == x.Trim()).WithMessageKey(ValidationMessageKeys.SurroundingWhitespace, "Brand code cannot contain leading or trailing whitespace.")
             .MaximumLength(50);
         RuleFor(x => x.Name).NotNull().MaxLengthPerLanguage(150);
         RuleFor(x => x.Description).MaxLengthPerLanguage(500);

@@ -1,5 +1,7 @@
-using Central.Application.ProductCatalog.Products.Requests;
+using Supermarket.BuildingBlocks.Results;
 using FluentValidation;
+using Central.Application.Validation;
+using Central.Application.ProductCatalog.Products.Requests;
 
 namespace Central.Application.ProductCatalog.Products.Validators;
 
@@ -11,8 +13,9 @@ public sealed class ProductComponentRequestValidator : AbstractValidator<Product
     public ProductComponentRequestValidator()
     {
         RuleFor(x => x.ComponentQuantity).GreaterThan(0)
-            .Must(x => decimal.Round(x, 3) == x).WithMessage("The component quantity cannot exceed three decimal places.");
+            .Must(x => decimal.Round(x, 3) == x).WithMessageKey(ValidationMessageKeys.TooManyDecimals, "The component quantity cannot exceed three decimal places.", 3);
         RuleFor(x => x.EffectiveFromUtc).MustBeUtc();
-        RuleFor(x => x.EffectiveToUtc).MustBeUtc().GreaterThan(x => x.EffectiveFromUtc);
+        RuleFor(x => x.EffectiveToUtc).MustBeUtc().GreaterThan(x => x.EffectiveFromUtc)
+            .WithMessageKey(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.");
     }
 }

@@ -9,7 +9,7 @@
 1. مزامنة الفرع مع آخر `master` ومراجعة Domain وDbContexts والطبقات الموجودة.
 2. تثبيت المشاركة الصحيحة بين المضيفين: يستخدم الاثنان `EntityBase` و`AggregateRoot` من Domain.Shared؛ يُنقل تنفيذ `HttpCurrentActor` المتطابق إلى `Supermarket.Infrastructure.Shared`، مع بقاء عقد `ICurrentActor` في BuildingBlocks وربط التنفيذ المشترك في DI للمضيفين.
 3. إكمال Product Catalog: EF model conventions، تحقق النموذج، Repository وUnit of Work عند الحاجة، Service، API، ثم واجهات الكتالوج.
-4. تكرار النمط بالترتيب: Procurement → Inventory → Pricing/Promotions → POS/Payments/Returns → Online/Fulfillment → CRM/Loyalty → Operations/Audit/Sync.
+4. تكرار النمط بالترتيب: Identity (TD-56) → Procurement → Inventory → Pricing/Promotions → POS/Payments/Returns → Online/Fulfillment → CRM/Loyalty → Operations/Audit/Sync.
 5. إكمال كل تدفق عبر Central/Branch والواجهة قبل اعتباره منجزاً، مع الحفاظ على حدود الملكية والتجميع وقواعد Domain.
 6. بعد اكتمال نطاق الكود، استعادة الاختبارات بطلب المالك وتشغيلها، بما فيها تكامل SQL Server مع قاعدة اختبار معزولة.
 7. بعد التحقق من النماذج، إنشاء migrations ومراجعة SQL المولّد واختبارها؛ لا تُطبق إلا بموافقة المالك.
@@ -25,4 +25,4 @@
 
 ## الوضع الحالي
 
-المرحلة غير مكتملة. أزيلت EF configurations ومشاريع الاختبار السابقة بطلب المالك، لذا تبدأ الشريحة التالية من الحالة الحالية في Domain والبنية الموجودة، ولا تفترض وجود persistence أو تغطية اختبارية من الملفات المحذوفة. نقطة البدء: شريحة Product Catalog. الخطة العامة وترتيب الميزات في [خارطة الطريق](ROADMAP-TO-API.md).
+المرحلة غير مكتملة. أزيلت EF configurations ومشاريع الاختبار السابقة بطلب المالك، لذا تبدأ الشريحة التالية من الحالة الحالية في Domain والبنية الموجودة، ولا تفترض وجود persistence أو تغطية اختبارية من الملفات المحذوفة. backend شريحة Product Catalog والمرحلة 1 من هوية موظفي المركز (TD-56) منفذان ومجرّبان على قاعدة LocalDB مؤقتة، دون migrations أو واجهة. الخطة العامة وترتيب الميزات في [خارطة الطريق](ROADMAP-TO-API.md).

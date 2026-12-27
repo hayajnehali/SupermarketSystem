@@ -13,7 +13,7 @@ internal static class ProductCategoryErrors
         => Error.NotFound("ProductCategory.NotFound", $"Product category '{categoryId}' does not exist.");
 
     public static Error CodeInUse(string categoryCode)
-        => Error.Conflict("ProductCategory.CodeInUse", $"Category code '{categoryCode}' is already in use.");
+        => Error.Conflict("ProductCategory.CodeInUse", $"Category code '{categoryCode}' is already in use.", categoryCode);
 
     public static Error ParentNotAvailable(Guid parentCategoryId)
         => Error.Conflict("ProductCategory.ParentNotAvailable",

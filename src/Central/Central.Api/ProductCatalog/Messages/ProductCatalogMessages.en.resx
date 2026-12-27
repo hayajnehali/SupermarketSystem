@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Brand.CodeInUse" xml:space="preserve">
+    <value>Brand code '{0}' is already in use.</value>
+  </data>
+  <data name="Brand.Inactive" xml:space="preserve">
+    <value>An inactive brand cannot be changed.</value>
+  </data>
+  <data name="Brand.NotFound" xml:space="preserve">
+    <value>The brand does not exist.</value>
+  </data>
+  <data name="Country.CodeFormat" xml:space="preserve">
+    <value>The country code is two English letters from ISO 3166-1, such as JO.</value>
+  </data>
+  <data name="Country.CodeInUse" xml:space="preserve">
+    <value>Country code '{0}' is already in use.</value>
+  </data>
+  <data name="Country.Inactive" xml:space="preserve">
+    <value>An inactive country cannot be changed.</value>
+  </data>
+  <data name="Country.NotFound" xml:space="preserve">
+    <value>The country does not exist.</value>
+  </data>
+  <data name="ProductCategory.CodeInUse" xml:space="preserve">
+    <value>Category code '{0}' is already in use.</value>
+  </data>
+  <data name="ProductCategory.Inactive" xml:space="preserve">
+    <value>An inactive category cannot be changed.</value>
+  </data>
+  <data name="ProductCategory.NotFound" xml:space="preserve">
+    <value>The category does not exist.</value>
+  </data>
+  <data name="ProductCategory.ParentNotAvailable" xml:space="preserve">
+    <value>The parent category does not exist or is inactive.</value>
+  </data>
+  <data name="Product.ActiveBarcodeNotFound" xml:space="preserve">
+    <value>No product has this active barcode.</value>
+  </data>
+  <data name="Product.BarcodeAlreadyInactive" xml:space="preserve">
+    <value>The barcode is already inactive.</value>
+  </data>
+  <data name="Product.BarcodeCheckDigit" xml:space="preserve">
+    <value>The {0} barcode has an invalid check digit.</value>
+  </data>
+  <data name="Product.BarcodeExists" xml:space="preserve">
+    <value>This barcode is already active on the product.</value>
+  </data>
+  <data name="Product.BarcodeHasWhitespace" xml:space="preserve">
+    <value>The barcode cannot contain spaces.</value>
+  </data>
+  <data name="Product.BarcodeInUse" xml:space="preserve">
+    <value>The barcode is already active on product '{0}'.</value>
+  </data>
+  <data name="Product.BarcodeLength" xml:space="preserve">
+    <value>Barcode type {0} has exactly {1} digits.</value>
+  </data>
+  <data name="Product.BarcodeNotFound" xml:space="preserve">
+    <value>The barcode does not belong to this product.</value>
+  </data>
+  <data name="Product.BaseUnitCannotBeDeactivated" xml:space="preserve">
+    <value>The inventory base unit of an active product cannot be deactivated.</value>
+  </data>
+  <data name="Product.BaseUnitExists" xml:space="preserve">
+    <value>A product can have only one inventory base unit.</value>
+  </data>
+  <data name="Product.BaseUnitRequired" xml:space="preserve">
+    <value>An active product needs exactly one inventory base unit.</value>
+  </data>
+  <data name="Product.BrandNotAvailable" xml:space="preserve">
+    <value>The brand does not exist or is inactive.</value>
+  </data>
+  <data name="Product.CategoryNotAvailable" xml:space="preserve">
+    <value>The category does not exist or is inactive.</value>
+  </data>
+  <data name="Product.ComponentAlreadyEnded" xml:space="preserve">
+    <value>The component period has already ended.</value>
+  </data>
+  <data name="Product.ComponentIsProductItself" xml:space="preserve">
+    <value>A product cannot be a component of itself.</value>
+  </data>
+  <data name="Product.ComponentNotAvailable" xml:space="preserve">
+    <value>The component must be an active product with an active unit.</value>
+  </data>
+  <data name="Product.ComponentNotFound" xml:space="preserve">
+    <value>The component does not belong to this product.</value>
+  </data>
+  <data name="Product.ComponentPeriodOverlap" xml:space="preserve">
+    <value>The period overlaps another period of the same component and unit.</value>
+  </data>
+  <data name="Product.ConversionAlreadyEnded" xml:space="preserve">
+    <value>The conversion period has already ended.</value>
+  </data>
+  <data name="Product.ConversionNotFound" xml:space="preserve">
+    <value>The conversion does not belong to this product.</value>
+  </data>
+  <data name="Product.ConversionPeriodOverlap" xml:space="preserve">
+    <value>The period overlaps another period of the same conversion.</value>
+  </data>
+  <data name="Product.ConversionUnitInactive" xml:space="preserve">
+    <value>A conversion needs two active units.</value>
+  </data>
+  <data name="Product.ConversionUnitsSame" xml:space="preserve">
+    <value>The two units of a conversion must be different.</value>
+  </data>
+  <data name="Product.CountryNotAvailable" xml:space="preserve">
+    <value>The country of origin does not exist or is inactive.</value>
+  </data>
+  <data name="Product.Inactive" xml:space="preserve">
+    <value>An inactive product cannot be changed.</value>
+  </data>
+  <data name="Product.NotActive" xml:space="preserve">
+    <value>This operation needs an active product.</value>
+  </data>
+  <data name="Product.NotDraft" xml:space="preserve">
+    <value>Units can be added, and the product activated, only while it is a draft.</value>
+  </data>
+  <data name="Product.NotFound" xml:space="preserve">
+    <value>The product does not exist.</value>
+  </data>
+  <data name="Product.OpenPackNeedsPackageUnit" xml:space="preserve">
+    <value>Open packs are available for package units only.</value>
+  </data>
+  <data name="Product.SkuHasWhitespace" xml:space="preserve">
+    <value>The SKU cannot contain spaces.</value>
+  </data>
+  <data name="Product.SkuInUse" xml:space="preserve">
+    <value>SKU '{0}' is already in use.</value>
+  </data>
+  <data name="Product.SourceUnitNotFound" xml:space="preserve">
+    <value>The source unit does not belong to this product.</value>
+  </data>
+  <data name="Product.TargetUnitNotFound" xml:space="preserve">
+    <value>The target unit does not belong to this product.</value>
+  </data>
+  <data name="Product.UnitAlreadyInactive" xml:space="preserve">
+    <value>The unit is already inactive.</value>
+  </data>
+  <data name="Product.UnitCodeExists" xml:space="preserve">
+    <value>Unit code '{0}' already exists for this product.</value>
+  </data>
+  <data name="Product.UnitNotFound" xml:space="preserve">
+    <value>The unit does not belong to this product.</value>
+  </data>
+  <data name="Product.WeightBasedNeedsWeightUnit" xml:space="preserve">
+    <value>Selling by weight is available for weight units only.</value>
+  </data>
+</root>

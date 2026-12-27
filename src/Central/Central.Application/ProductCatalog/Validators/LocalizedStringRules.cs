@@ -1,5 +1,7 @@
-using FluentValidation;
 using Supermarket.Domain.Shared.ValueObjects;
+using FluentValidation;
+using Central.Application.Validation;
+using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.ProductCatalog.Validators;
 
@@ -12,5 +14,5 @@ internal static class LocalizedStringRules
         this IRuleBuilder<T, LocalizedString?> rule, int maxLength)
         => rule
             .Must(x => x is null || (x.Arabic.Length <= maxLength && x.English.Length <= maxLength))
-            .WithMessage($"Each language value cannot exceed {maxLength} characters.");
+            .WithMessageKey(ValidationMessageKeys.TextTooLong, $"Each language value cannot exceed {maxLength} characters.", maxLength);
 }

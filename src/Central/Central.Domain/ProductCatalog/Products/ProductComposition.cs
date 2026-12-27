@@ -1,4 +1,6 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Central.Domain.ProductCatalog.Products;
 
@@ -28,7 +30,7 @@ public sealed class ProductBarcode : EntityBase
     internal static ProductBarcode Create(Guid productId, string value, ProductBarcodeType type, Guid? productUnitId, bool isPrimary)
     {
         Validate(value, type);
-        if (productUnitId == Guid.Empty) throw new ArgumentException("Product unit identity cannot be empty when provided.", nameof(productUnitId));
+        if (productUnitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(productUnitId));
         return new() { ProductId = productId, Value = value, Type = type, ProductUnitId = productUnitId, IsPrimary = isPrimary };
     }
 
@@ -37,7 +39,7 @@ public sealed class ProductBarcode : EntityBase
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > 64) throw new ArgumentOutOfRangeException(nameof(value));
         if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
-        if (value.Any(char.IsWhiteSpace)) throw new ArgumentException("Only surrounding barcode whitespace may be trimmed.", nameof(value));
+        if (value.Any(char.IsWhiteSpace)) throw new InvalidInputException("Product.BarcodeHasWhitespace", "Only surrounding barcode whitespace may be trimmed.", nameof(value));
         if (type is ProductBarcodeType.Ean13 or ProductBarcodeType.Ean8 or ProductBarcodeType.UpcA or ProductBarcodeType.UpcE or ProductBarcodeType.Itf14)
         {
             var expectedLength = type switch
@@ -51,14 +53,14 @@ public sealed class ProductBarcode : EntityBase
             if (type == ProductBarcodeType.UpcE)
             {
                 if (value.Length != 8 || value.Any(c => c is < '0' or > '9'))
-                    throw new ArgumentException("UpcE requires exactly 8 decimal digits.", nameof(value));
-                if (!HasValidGtinCheckDigit(ExpandUpcE(value))) throw new ArgumentException("UpcE has an invalid check digit.", nameof(value));
+                    throw new InvalidInputException("Product.BarcodeLength", "UpcE requires exactly 8 decimal digits.", nameof(value), type, 8);
+                if (!HasValidGtinCheckDigit(ExpandUpcE(value))) throw new InvalidInputException("Product.BarcodeCheckDigit", "UpcE has an invalid check digit.", nameof(value), type);
             }
             else
             {
                 if (value.Length != expectedLength || value.Any(c => c is < '0' or > '9'))
-                    throw new ArgumentException($"{type} requires exactly {expectedLength} decimal digits.", nameof(value));
-                if (!HasValidGtinCheckDigit(value)) throw new ArgumentException($"{type} has an invalid check digit.", nameof(value));
+                    throw new InvalidInputException("Product.BarcodeLength", $"{type} requires exactly {expectedLength} decimal digits.", nameof(value), type, expectedLength);
+                if (!HasValidGtinCheckDigit(value)) throw new InvalidInputException("Product.BarcodeCheckDigit", $"{type} has an invalid check digit.", nameof(value), type);
             }
         }
     }
@@ -66,8 +68,8 @@ public sealed class ProductBarcode : EntityBase
     internal void ClearPrimary() => IsPrimary = false;
     internal void Deactivate(DateTime atUtc)
     {
-        if (!IsActive) throw new InvalidOperationException("Barcode is already inactive.");
-        if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
+        if (!IsActive) throw new RuleViolationException("Product.BarcodeAlreadyInactive", "Barcode is already inactive.");
+        if (atUtc.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", nameof(atUtc));
         IsActive = false; IsPrimary = false; DeactivatedAtUtc = atUtc;
     }
 
@@ -114,8 +116,8 @@ public sealed class ProductUnitConversion : EntityBase
 
     internal static ProductUnitConversion Create(Guid productId, Guid fromId, Guid toId, decimal factor, DateTime fromUtc, DateTime? toUtc)
     {
-        if (fromId == Guid.Empty || toId == Guid.Empty) throw new ArgumentException("Conversion unit identities are required.");
-        if (fromId == toId) throw new ArgumentException("Conversion units must be different.");
+        if (fromId == Guid.Empty || toId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Conversion unit identities are required.");
+        if (fromId == toId) throw new InvalidInputException("Product.ConversionUnitsSame", "Conversion units must be different.");
         if (factor <= 0 || decimal.Round(factor, 6) != factor) throw new ArgumentOutOfRangeException(nameof(factor));
         Utc(fromUtc, nameof(fromUtc)); ValidatePeriod(fromUtc, toUtc);
         return new() { ProductId = productId, FromProductUnitId = fromId, ToProductUnitId = toId, ConversionFactor = factor,
@@ -128,8 +130,10 @@ public sealed class ProductUnitConversion : EntityBase
 
     internal void EndAt(DateTime atUtc)
     {
-        if (!IsActive || EffectiveToUtc.HasValue) throw new InvalidOperationException("Conversion is already inactive or closed.");
-        Utc(atUtc, nameof(atUtc)); if (atUtc <= EffectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        if (!IsActive || EffectiveToUtc.HasValue) throw new RuleViolationException("Product.ConversionAlreadyEnded", "Conversion is already inactive or closed.");
+        Utc(atUtc, nameof(atUtc));
+        if (atUtc <= EffectiveFromUtc)
+            throw new InvalidInputException(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.", nameof(atUtc));
         EffectiveToUtc = atUtc; IsActive = false;
     }
 
@@ -137,7 +141,7 @@ public sealed class ProductUnitConversion : EntityBase
     {
         if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -156,7 +160,7 @@ public sealed class CompositeProductComponent : EntityBase
 
     internal static CompositeProductComponent Create(Guid compositeProductId, Guid productId, Guid unitId, decimal quantity, DateTime fromUtc, DateTime? toUtc)
     {
-        if (productId == Guid.Empty || unitId == Guid.Empty) throw new ArgumentException("Component product and unit identities are required.");
+        if (productId == Guid.Empty || unitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Component product and unit identities are required.");
         if (quantity <= 0 || decimal.Round(quantity, 3) != quantity) throw new ArgumentOutOfRangeException(nameof(quantity));
         Utc(fromUtc, nameof(fromUtc));
         if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
@@ -169,9 +173,11 @@ public sealed class CompositeProductComponent : EntityBase
 
     internal void EndAt(DateTime atUtc)
     {
-        if (!IsActive || EffectiveToUtc.HasValue) throw new InvalidOperationException("Component is already inactive or closed.");
-        Utc(atUtc, nameof(atUtc)); if (atUtc <= EffectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        if (!IsActive || EffectiveToUtc.HasValue) throw new RuleViolationException("Product.ComponentAlreadyEnded", "Component is already inactive or closed.");
+        Utc(atUtc, nameof(atUtc));
+        if (atUtc <= EffectiveFromUtc)
+            throw new InvalidInputException(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.", nameof(atUtc));
         EffectiveToUtc = atUtc; IsActive = false;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }

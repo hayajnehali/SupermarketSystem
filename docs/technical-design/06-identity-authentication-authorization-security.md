@@ -106,7 +106,7 @@ Permissions must be defined at action/resource level, not inferred solely from a
 - `AddPermissionPolicies` in `Supermarket.Infrastructure.Shared` registers one policy per permission. A policy requires an authenticated user and a matching `permission` claim. It rejects duplicates and names from the other host.
 - `EnsureEndpointsDeclareAuthorization` stops startup when an endpoint declares no authorization or names an unregistered policy.
 - For products, `create` includes optional initial activation, and `update` includes activation, units, barcodes, conversions and components.
-- The current names cover the implemented catalog actions only. Assigning them to roles and issuing the claim remain open, as does the full permission catalogue.
+- The current names cover the implemented catalog actions only. TD-56 defines how the claim is issued and gives them to the Central Admin role. Assignments for the other roles and the full permission catalogue remain open.
 
 ### 5.2 Branch isolation
 
@@ -239,6 +239,8 @@ The implementation must demonstrate that:
 14. Security tests cover direct API calls, branch isolation, token validation, replay, expiry, and privilege escalation.
 
 ## 13. Decisions deferred to detailed security/API design
+
+TD-56 settles items 1, 5 and 10 for Central employees, except security alert thresholds. They stay open for the other identities.
 
 1. Employee authentication protocol and identity-provider implementation.
 2. Customer authentication/session mechanism.

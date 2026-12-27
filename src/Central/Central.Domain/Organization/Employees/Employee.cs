@@ -13,6 +13,7 @@ public enum EmployeePermissionGrantEffect : byte { Grant = 1, Revoke = 2 }
 public sealed class EmployeePermissionGrant : EntityBase
 {
     private EmployeePermissionGrant() { }
+    public Guid EmployeeId { get; private set; }
     public Guid PermissionId { get; private set; }
     public EmployeePermissionGrantEffect Effect { get; private set; }
     public DateTime EffectiveFromUtc { get; private set; }
@@ -20,14 +21,14 @@ public sealed class EmployeePermissionGrant : EntityBase
     public string Reason { get; private set; } = string.Empty;
     public Guid GrantedByUserId { get; private set; }
 
-    internal static EmployeePermissionGrant Create(Guid permissionId, EmployeePermissionGrantEffect effect,
+    internal static EmployeePermissionGrant Create(Guid employeeId, Guid permissionId, EmployeePermissionGrantEffect effect,
         DateTime effectiveFromUtc, string reason, Guid actorId, DateTime createdAtUtc)
     {
         if (permissionId == Guid.Empty || actorId == Guid.Empty) throw new ArgumentException("Permission and actor identities are required.");
         if (!Enum.IsDefined(effect)) throw new ArgumentOutOfRangeException(nameof(effect));
         ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
         Utc(effectiveFromUtc, nameof(effectiveFromUtc)); Utc(createdAtUtc, nameof(createdAtUtc));
-        return new() { PermissionId = permissionId, Effect = effect, EffectiveFromUtc = effectiveFromUtc,
+        return new() { EmployeeId = employeeId, PermissionId = permissionId, Effect = effect, EffectiveFromUtc = effectiveFromUtc,
             Reason = reason, GrantedByUserId = actorId, CreatedAtUtc = createdAtUtc };
     }
 
@@ -48,16 +49,17 @@ public sealed class EmployeePermissionGrant : EntityBase
 public sealed class EmployeeBranchAssignment : EntityBase
 {
     private EmployeeBranchAssignment() { }
+    public Guid EmployeeId { get; private set; }
     public Guid BranchId { get; private set; }
     public DateTime EffectiveFromUtc { get; private set; }
     public DateTime? EffectiveToUtc { get; private set; }
     public Guid AssignedByUserId { get; private set; }
     public string? Reason { get; private set; }
-    internal static EmployeeBranchAssignment Create(Guid branchId, DateTime fromUtc, Guid actorId, string? reason)
+    internal static EmployeeBranchAssignment Create(Guid employeeId, Guid branchId, DateTime fromUtc, Guid actorId, string? reason)
     {
         if (branchId == Guid.Empty || actorId == Guid.Empty) throw new ArgumentException("Branch and actor identities are required.");
         Utc(fromUtc, nameof(fromUtc)); if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
-        return new EmployeeBranchAssignment { BranchId = branchId, EffectiveFromUtc = fromUtc, AssignedByUserId = actorId, Reason = reason };
+        return new EmployeeBranchAssignment { EmployeeId = employeeId, BranchId = branchId, EffectiveFromUtc = fromUtc, AssignedByUserId = actorId, Reason = reason };
     }
     internal void End(DateTime toUtc)
     {
@@ -102,7 +104,7 @@ public sealed class Employee : AggregateRoot
     {
         EnsureActive();
         if (_assignments.Any(x => x.BranchId == branchId && x.EffectiveFromUtc == fromUtc)) throw new InvalidOperationException("Duplicate employee/branch assignment start.");
-        _assignments.Add(EmployeeBranchAssignment.Create(branchId, fromUtc, actorId, reason));
+        _assignments.Add(EmployeeBranchAssignment.Create(Id, branchId, fromUtc, actorId, reason));
     }
     public void EndBranchAssignment(Guid assignmentId, DateTime toUtc)
     {
@@ -113,7 +115,7 @@ public sealed class Employee : AggregateRoot
         string reason, Guid actorId, DateTime createdAtUtc)
     {
         EnsureNotEnded();
-        _permissionGrants.Add(EmployeePermissionGrant.Create(permissionId, effect, effectiveFromUtc, reason, actorId, createdAtUtc));
+        _permissionGrants.Add(EmployeePermissionGrant.Create(Id, permissionId, effect, effectiveFromUtc, reason, actorId, createdAtUtc));
     }
     public void EndPermissionGrant(Guid grantId, DateTime effectiveToUtc)
     {

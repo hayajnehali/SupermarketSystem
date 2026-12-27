@@ -13,5 +13,5 @@ internal static class BrandErrors
         => Error.NotFound("Brand.NotFound", $"Brand '{brandId}' does not exist.");
 
     public static Error CodeInUse(string brandCode)
-        => Error.Conflict("Brand.CodeInUse", $"Brand code '{brandCode}' is already in use.");
+        => Error.Conflict("Brand.CodeInUse", $"Brand code '{brandCode}' is already in use.", brandCode);
 }
