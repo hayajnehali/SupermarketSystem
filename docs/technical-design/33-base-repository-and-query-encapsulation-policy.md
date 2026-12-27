@@ -57,6 +57,12 @@ The base repository must not become a home for business rules, feature-specific 
 - Application repository interfaces expose intention-revealing, use-case-relevant methods and domain results, not generic EF operations.
 - Business invariants remain in Domain. Application Services coordinate use cases, call focused repositories, and commit through Unit of Work.
 
+### Read services
+
+- Read-only lists and details use a feature read service: the interface is in the aggregate's `ReadServices` folder in Application, and the implementation is in the feature's `ReadServices` folder in Infrastructure. Product Catalog has one service per aggregate: `IProductReadService`, `IProductCategoryReadService`, `IBrandReadService` and `ICountryReadService`. The controller calls the read Application Service (for example `ProductReadService` in Application), which delegates to that interface and returns `Result<T>`; write services do not depend on read services. Checks for a new product belong to `IProductRepository`, which reads the category, brand and country in one query; an omitted brand or country counts as available.
+- It composes queries from `IBaseRepository<T>.Query()`, projects directly to response models without tracking, and never saves.
+- Aggregate repositories keep loading for mutation and the checks that writes need.
+
 ## 6. Unit of Work and lifetime
 
 - Register each open generic BaseRepository as Scoped.
@@ -90,7 +96,7 @@ This section defines the complementary contract policy for Application Services.
 - An Application Service does not require an interface by default. Avoid creating an interface for every service as boilerplate.
 - A concrete feature service (for example, `ProductService`) may be injected directly into its API/host consumer through Dependency Injection when there is one implementation and no meaningful architectural boundary requires a separate contract.
 - Create a service interface (for example, `IProductService`) only when there is a concrete architectural need for an independent application contract, such as multiple implementations, a genuine consumer boundary, or a test/design seam that cannot be addressed cleanly without it.
-- When justified, define the service interface in the owning feature's Application `Interfaces` folder and keep its implementation in that feature's `Services` folder. Never place an Application Service interface in Infrastructure.
+- When justified, define the service interface together with its implementation in the owning aggregate's Application `Services` folder. Never place an Application Service interface in Infrastructure.
 - Repository interfaces remain required at the Application persistence boundary. Service interfaces and repository interfaces serve different purposes; this policy does not make repository interfaces optional.
 - Application Services continue to depend on focused repository interfaces and the matching Unit of Work. They must not depend on DbContext, EF Core, Infrastructure repositories, or IQueryable.
 - This policy does not change business logic, feature boundaries, repository contracts, Unit of Work behavior, or the established feature-first organization.

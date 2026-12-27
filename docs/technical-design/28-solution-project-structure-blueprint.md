@@ -24,7 +24,8 @@ SupermarketSystem/
 │   ├── Contracts/
 │   │   └── Supermarket.Contracts/
 │   ├── Shared/
-│   │   └── Supermarket.Domain.Shared/
+│   │   ├── Supermarket.Domain.Shared/
+│   │   └── Supermarket.Infrastructure.Shared/
 │   ├── Central/
 │   │   ├── Central.Domain/
 │   │   ├── Central.Application/
@@ -60,9 +61,10 @@ Angular clients remain the three separately managed applications already approve
 
 | Project | Contains | Must not contain |
 |---|---|---|
-| `Supermarket.BuildingBlocks` | Stable technical abstractions such as clock, current actor/operation context and result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
+| `Supermarket.BuildingBlocks` | Stable technical abstractions such as clock, current actor/operation context, search paging (`BaseFilter`, `PagedResult<T>`) and result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
 | `Supermarket.Domain.Shared` | Genuinely common Domain primitives with identical semantics in Central and Branch: immutable identity-free Value Objects (for example `LocalizedString`) and foundational `EntityBase` / `AggregateRoot` identity abstractions | Concrete business Entities/Aggregates, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
-| `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
+| `Supermarket.Infrastructure.Shared` | Technical ASP.NET Core/Infrastructure adapters with identical behavior in both hosts, such as `HttpCurrentActor`, API error responses, permission policies, paging queries, audit filling and common EF model rules; references BuildingBlocks, Contracts and EF Core only | Business rules, Domain types, DbContexts, entity mappings, host-specific policies or dependencies on Central/Branch |
+| `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs, including the HTTP `ApiResponse<T>` and `ApiError` | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
 
 `Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. It contains immutable Value Objects and foundational identity abstractions (`EntityBase` and `AggregateRoot`) only when their semantics are identical in both hosts. Central and Branch remain separate authorities with independent concrete business Aggregates, Entities, rules and persistence. A type belongs here only when both sides require exactly the same meaning, invariants and behavior; otherwise it stays in its owning Domain.
 
@@ -74,7 +76,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 |---|---|---|
 | `Central.Domain` | Central-owned domain models, aggregates, domain policies and domain events, grouped by module | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Central.Application` | Central use cases, application ports, validation, authorization requirements, orchestration and module contracts | Central.Domain, BuildingBlocks, Contracts |
-| `Central.Infrastructure` | Central EF Core mappings/context, repositories where justified, provider adapters, persistence, messaging adapters, file storage and technical implementations | Central.Application, Central.Domain, BuildingBlocks, Contracts |
+| `Central.Infrastructure` | Central EF Core mappings/context, repositories where justified, provider adapters, persistence, messaging adapters, file storage and technical implementations | Central.Application, Central.Domain, BuildingBlocks, Contracts, Infrastructure.Shared |
 | `Central.Api` | HTTP endpoints, authentication/authorization setup, API versioning, composition root and DI registration | Central.Application, Central.Infrastructure, Contracts |
 | `Central.Worker` | Hosted background processes, command/message polling, synchronization orchestration entry points and composition root | Central.Application, Central.Infrastructure, Contracts |
 
@@ -84,7 +86,7 @@ Contracts must remain backward-compatible according to the synchronization/API v
 |---|---|---|
 | `Branch.Domain` | Branch-owned domain models, aggregates, stock/POS/fulfillment invariants and domain events | BuildingBlocks and Domain.Shared only when genuinely required |
 | `Branch.Application` | Branch use cases, application ports, local authorization, transaction orchestration and module contracts | Branch.Domain, BuildingBlocks, Contracts |
-| `Branch.Infrastructure` | Branch EF Core mappings/context, local persistence, outbox/inbox, provider/device adapters and technical implementations | Branch.Application, Branch.Domain, BuildingBlocks, Contracts |
+| `Branch.Infrastructure` | Branch EF Core mappings/context, local persistence, outbox/inbox, provider/device adapters and technical implementations | Branch.Application, Branch.Domain, BuildingBlocks, Contracts, Infrastructure.Shared |
 | `Branch.Api` | Branch HTTP endpoints, local authentication/authorization validation, composition root and DI registration | Branch.Application, Branch.Infrastructure, Contracts |
 | `Branch.Worker` | Local synchronization agent, central-command polling, durable acknowledgements and hosted background processes | Branch.Application, Branch.Infrastructure, Contracts |
 
@@ -112,6 +114,7 @@ Branch.Worker ────┘                 │                       │
 - Neither side references the other's DbContext or persistence entities.
 - Shared projects must never reference Central or Branch projects.
 - `Supermarket.Domain.Shared` has no project or package dependencies; only Central.Domain and Branch.Domain may reference it. It must not become a home for cross-host Aggregates or feature-specific rules.
+- `Supermarket.Infrastructure.Shared` may be referenced only by Central.Infrastructure and Branch.Infrastructure; the API hosts use it through them. It does not reference `Supermarket.Domain.Shared`, so each DbContext passes the `EntityBase` fields to the shared audit and model helpers.
 
 ## 4. Module folder layout
 
@@ -151,6 +154,13 @@ Branch.Domain/
 The Application and Infrastructure projects use corresponding module folders. A module's folder exists only where that host has an approved responsibility; do not create empty duplicate modules merely to make the trees symmetrical.
 
 Inside each module, organize by feature/use case when complexity warrants it (for example `CompleteSale`, `ReserveStock`, `ReceivePurchaseOrder`, `ProcessRefund`). Avoid a single global folder containing every command, handler, DTO or repository.
+
+Inside each Domain module, every Aggregate Root has its own folder named with the plural of the root, for example `Procurement/Suppliers` in Central and `Pos/Sales/SalesInvoices` in Branch. Infrastructure persistence files follow the same folders.
+
+Open ownership questions, recorded without changing the model:
+
+- Branch `InventoryBatch` is an `EntityBase` with a public factory and no owning Aggregate Root. Movements, reservations, disposals and transfer receipts use it. It stays in `Inventory/Stock` until a domain decision defines its owner or makes it a root.
+- Branch `StockTransferReceiptLine` is an Aggregate Root although its name describes a child line. It has its own folder, `Inventory/StockTransferReceiptLines`, until a domain decision confirms its boundary.
 
 ## 5. Module placement by host
 

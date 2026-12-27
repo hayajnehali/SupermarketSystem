@@ -1,15 +1,21 @@
+using Branch.Infrastructure;
+using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Security;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddApiConventions();
 builder.Services.AddAuthorization();
-builder.Services.AddProblemDetails();
+builder.Services.AddBranchInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseApiErrorResponses();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.EnsureEndpointsDeclareAuthorization();
 
 app.Run();
 

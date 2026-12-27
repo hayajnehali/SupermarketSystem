@@ -4,6 +4,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <!-- Security servicing pins for packages resolved transitively by the SQL Server provider/tooling. -->
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />

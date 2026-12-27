@@ -1,20 +1,32 @@
+using Branch.Domain.Inventory.InventoryBalances;
+using Branch.Domain.Inventory.InventoryMovements;
+using Branch.Domain.Inventory.StockIncreaseRequests;
 using Branch.Domain.Inventory.Warehouses;
-using Branch.Domain.Inventory;
-using Branch.Domain.Inventory.Stock;
-using Branch.Domain.Procurement;
-using Branch.Domain.Operations;
+using Branch.Domain.Operations.ExpenseExecutions;
+using Branch.Domain.Operations.ExpenseRequests;
+using Branch.Domain.Procurement.PurchaseReceipts;
+using Branch.Domain.Procurement.PurchaseRequests;
 using Branch.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
+using Supermarket.Domain.Shared.Entities;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Branch.Infrastructure.Persistence;
 
 /// <summary>
 /// يمثّل حدّ الوصول إلى قاعدة بيانات الفرع، ويطبّق إعدادات تخزين مجاميع الفرع من طبقة البنية التحتية.
 /// </summary>
-public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, IClock clock)
+public sealed class BranchDbContext(
+    DbContextOptions<BranchDbContext> options,
+    ICurrentActor currentActor,
+    IClock clock)
     : DbContext(options), IBranchUnitOfWork
 {
+    private static readonly AuditFields<EntityBase> Audit = new(
+        x => x.CreatedAtUtc, x => x.CreatedByUserId, x => x.UpdatedAtUtc, x => x.UpdatedByUserId);
+
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
@@ -24,15 +36,23 @@ public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, I
     public DbSet<ExpenseExecution> ExpenseExecutions => Set<ExpenseExecution>();
     public DbSet<StockIncreaseRequest> StockIncreaseRequests => Set<StockIncreaseRequest>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BranchDbContext).Assembly);
+
+        modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        ApplyCreatedAt();
+        Audit.Apply(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -40,18 +60,7 @@ public sealed class BranchDbContext(DbContextOptions<BranchDbContext> options, I
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
-        ApplyCreatedAt();
+        Audit.Apply(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
-
-    private void ApplyCreatedAt()
-    {
-        var now = clock.UtcNow.UtcDateTime;
-        foreach (var entry in ChangeTracker.Entries<Warehouse>().Where(x => x.State == EntityState.Added))
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-        foreach (var entry in ChangeTracker.Entries<ExpenseRequest>().Where(x => x.State == EntityState.Added))
-            entry.Property<string>("CurrencyCode").CurrentValue = "JOD";
-        foreach (var entry in ChangeTracker.Entries<ExpenseExecution>().Where(x => x.State == EntityState.Added))
-            entry.Property<string>("CurrencyCode").CurrentValue = "JOD";
     }
 }

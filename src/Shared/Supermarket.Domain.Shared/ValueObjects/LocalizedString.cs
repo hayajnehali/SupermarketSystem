@@ -5,9 +5,9 @@ namespace Supermarket.Domain.Shared.ValueObjects;
 /// </summary>
 public sealed class LocalizedString : IEquatable<LocalizedString>
 {
-    public string Arabic { get; }
+    public string Arabic { get; private init; }
 
-    public string English { get; }
+    public string English { get; private init; }
 
     public LocalizedString(string arabic, string english)
     {

@@ -73,13 +73,14 @@ Central coordinates cross-boundary workflows through durable messages and explic
 
 Proposed conventions, to be finalized in the detailed endpoint specification:
 
-- Initial stable application API base path: /api/v1.
+- Controller routes use `api/[controller]` without module, version or audience segments, as required by `AGENTS.md` section 12. This replaces the earlier /api/v1 base path.
 - JSON DTO contracts; do not expose ORM entities.
 - UTC timestamps in ISO 8601 format.
 - Opaque stable identifiers; avoid exposing sequential database keys unnecessarily.
 - Monetary values use decimal amounts with explicit currency code and approved JOD rounding.
 - Consistent pagination with bounded page sizes.
-- Consistent machine-readable validation and error responses.
+- Every body uses the shared `ApiResponse<T>` envelope (`success`, `message`, `data`, `errors`) from `Supermarket.Contracts`; business errors carry a specific code such as `Product.SkuInUse`, and general errors reuse the category names in 4.1. A 204 response has no body.
+- Error responses carry the trace identifier in the `X-Trace-Id` header.
 - Every request receives or propagates a CorrelationId.
 - Retriable commands accept a stable OperationId/idempotency key.
 - Responses never expose stack traces, secrets, database details or unnecessary personal data.
@@ -241,7 +242,7 @@ TD-06 applies to every API. Additionally:
 
 ## 10. Versioning and compatibility
 
-- Start with /api/v1.
+- Routes carry no version segment. If a breaking change ever needs parallel versions, the versioning mechanism requires a separate owner decision.
 - A change is breaking if it removes/renames fields, changes semantics or state transitions, or incompatibly changes authorization requirements.
 - Prefer additive optional fields for compatible evolution.
 - Version synchronization message schemas independently from HTTP route versioning, as defined in TD-05.

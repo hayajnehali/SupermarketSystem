@@ -1,0 +1,76 @@
+using Central.Application.ProductCatalog.Products.DTOs;
+using Central.Application.ProductCatalog.Products.Filters;
+using Central.Application.ProductCatalog.Products.ReadServices;
+using Central.Domain.ProductCatalog.Products;
+using Central.Infrastructure.Persistence.Repositories;
+using Central.Infrastructure.ProductCatalog.ReadServices;
+using Microsoft.EntityFrameworkCore;
+using Supermarket.BuildingBlocks.Paging;
+using Supermarket.Infrastructure.Shared.Persistence;
+using System.Linq.Expressions;
+
+namespace Central.Infrastructure.ProductCatalog.Products.ReadServices;
+
+/// <summary>
+/// ينفّذ استعلامات قراءة المنتجات بإسقاط مباشر إلى نماذج الاستجابة، دون تحميل Aggregate ودون تتبّع.
+/// </summary>
+public sealed class ProductReadService(IBaseRepository<Product> products) : IProductReadService
+{
+    private static readonly Expression<Func<Product, ProductResponse>> ToProduct = x =>
+        new ProductResponse(
+            x.Id,
+            x.Sku,
+            x.Name,
+            x.Description,
+            x.CategoryId,
+            x.BrandId,
+            x.CountryOfOriginId,
+            x.RequiresExpiryTracking,
+            x.Status,
+            x.Units.OrderBy(u => u.Code).ThenBy(u => u.Id)
+                .Select(u => new ProductUnitResponse(u.Id, u.Code, u.Name, u.Kind, u.IsInventoryBaseUnit,
+                    u.IsSellable, u.IsOpenPackAllowed, u.IsWeightBased, u.QuantityPrecision, u.IsActive))
+                .ToList(),
+            x.Barcodes.OrderBy(b => b.Value).ThenBy(b => b.Id)
+                .Select(b => new ProductBarcodeResponse(b.Id, b.Value, b.Type, b.ProductUnitId, b.IsPrimary, b.IsActive))
+                .ToList(),
+            x.UnitConversions.OrderBy(c => c.EffectiveFromUtc).ThenBy(c => c.Id)
+                .Select(c => new ProductUnitConversionResponse(c.Id, c.FromProductUnitId, c.ToProductUnitId,
+                    c.ConversionFactor, Utc(c.EffectiveFromUtc), Utc(c.EffectiveToUtc), c.IsActive))
+                .ToList(),
+            x.Components.OrderBy(c => c.EffectiveFromUtc).ThenBy(c => c.Id)
+                .Select(c => new ProductComponentResponse(c.Id, c.ComponentProductId, c.ComponentProductUnitId,
+                    c.ComponentQuantity, Utc(c.EffectiveFromUtc), Utc(c.EffectiveToUtc), c.IsActive))
+                .ToList());
+
+    public Task<PagedResult<ProductSummaryResponse>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken)
+    {
+        var query = products.Query().AsNoTracking();
+        if (filter.CategoryId is { } categoryId)
+            query = query.Where(x => x.CategoryId == categoryId);
+        if (filter.Status is { } status)
+            query = query.Where(x => x.Status == status);
+        if (SearchTerm.Normalize(filter.Search) is { } term)
+            query = query.Where(x => x.Sku.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+
+        return query.OrderBy(x => x.Sku)
+            .Select(x => new ProductSummaryResponse(x.Id, x.Sku, x.Name, x.CategoryId, x.BrandId, x.Status))
+            .ToPagedResultAsync(filter, cancellationToken);
+    }
+
+    public Task<ProductResponse?> GetProductAsync(Guid productId, CancellationToken cancellationToken)
+        => FirstProductAsync(products.Query().Where(x => x.Id == productId), cancellationToken);
+
+    public Task<ProductResponse?> GetProductByActiveBarcodeAsync(string barcode, CancellationToken cancellationToken)
+        => FirstProductAsync(
+            products.Query().Where(x => x.Barcodes.Any(b => b.IsActive && b.Value == barcode)), cancellationToken);
+
+    // Split query: one joined query would multiply the rows of the four child collections.
+    private static Task<ProductResponse?> FirstProductAsync(IQueryable<Product> query, CancellationToken cancellationToken)
+        => query.AsNoTracking().OrderBy(x => x.Id).Select(ToProduct).AsSplitQuery().FirstOrDefaultAsync(cancellationToken);
+
+    // SQL Server datetime2 does not store the kind; every stored catalog timestamp is UTC.
+    private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+    private static DateTime? Utc(DateTime? value) => value is { } timestamp ? Utc(timestamp) : null;
+}

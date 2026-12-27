@@ -1,20 +1,24 @@
+using Central.Api.Security.Permissions;
 using Central.Application;
 using Central.Infrastructure;
+using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddAuthorization();
-builder.Services.AddProblemDetails();
+builder.Services.AddApiConventions();
+builder.Services.AddPermissionPolicies(CentralPermissions.Prefix, CentralPermissions.All);
 builder.Services.AddCentralApplication();
 builder.Services.AddCentralInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseApiErrorResponses();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.MapControllers();
+app.EnsureEndpointsDeclareAuthorization();
 
 app.Run();
 

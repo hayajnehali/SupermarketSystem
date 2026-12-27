@@ -7,7 +7,7 @@
 
 ## 1. Contract rules
 
-- All routes use the existing /api/v1 version prefix and JSON DTOs.
+- Routes follow `api/[controller]` and JSON DTOs (`AGENTS.md` section 12). The /api/v1 paths written in the endpoint sections below predate that rule; the final paths are set when each controller is implemented.
 - Timestamps are UTC ISO 8601. Identifiers are opaque; monetary values use decimal amounts with explicit currency.
 - Every request/response carries or propagates a CorrelationId.
 - Commands with stock, payment, order, or financial effects require a stable OperationId or idempotency key. Replays return the original durable outcome and do not repeat effects.
@@ -18,6 +18,8 @@
 - DTOs below are logical contract shapes. Exact serialization casing, common error envelope, generated OpenAPI artifacts, and provider-specific fields are finalized during implementation contract generation.
 
 ## 2. Common response and error envelope
+
+The implemented HTTP envelope is `ApiResponse<T>` (`AGENTS.md` section 11). Where the lists below differ from it, the envelope applies: request validation returns 400, and trace data travels in headers. How `retryable` and `OperationId` are returned for the synchronization endpoints is still to be decided when those endpoints are built.
 
 Successful responses include CorrelationId, OperationId where relevant, status, and endpoint-specific data.
 

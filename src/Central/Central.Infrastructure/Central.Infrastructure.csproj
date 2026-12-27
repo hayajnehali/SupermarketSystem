@@ -6,6 +6,7 @@
     <ProjectReference Include="../Central.Domain/Central.Domain.csproj" />
     <ProjectReference Include="../../BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj" />
     <ProjectReference Include="../../Contracts/Supermarket.Contracts/Supermarket.Contracts.csproj" />
+    <ProjectReference Include="../../Shared/Supermarket.Infrastructure.Shared/Supermarket.Infrastructure.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />

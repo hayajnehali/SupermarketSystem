@@ -99,6 +99,15 @@ The approved business roles remain the source for the permission catalogue:
 
 Permissions must be defined at action/resource level, not inferred solely from a role label. Central Admin access must still be permission-scoped and audited. High-impact actions may require a separate approval permission or maker-checker control where specified by the BRS.
 
+#### Permission enforcement in the APIs
+
+- Each API owns its permission names as constants (`CentralPermissions` in Central.Api, one partial file per module). Names start with the host prefix, for example `central.products.update`.
+- Every action declares its own `[Authorize(Policy = ...)]` or `[AllowAnonymous]`; controllers carry no authorization attribute.
+- `AddPermissionPolicies` in `Supermarket.Infrastructure.Shared` registers one policy per permission. A policy requires an authenticated user and a matching `permission` claim. It rejects duplicates and names from the other host.
+- `EnsureEndpointsDeclareAuthorization` stops startup when an endpoint declares no authorization or names an unregistered policy.
+- For products, `create` includes optional initial activation, and `update` includes activation, units, barcodes, conversions and components.
+- The current names cover the implemented catalog actions only. Assigning them to roles and issuing the claim remain open, as does the full permission catalogue.
+
 ### 5.2 Branch isolation
 
 - Every branch-scoped request must derive BranchId from trusted authenticated context, not from an arbitrary client-supplied value.
