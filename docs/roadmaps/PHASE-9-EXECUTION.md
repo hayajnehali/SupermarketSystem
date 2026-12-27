@@ -1,31 +1,28 @@
-# Phase 9 — EF Core persistence
+# المرحلة التاسعة — شرائح backend وfrontend المتكاملة
 
-## Governing decision
+## الهدف
 
-TD-54 adopts the Domain-First, EF Core Convention-First workflow. Domain entities and relationships are the source of truth. EF Core and SQL Server provider conventions define mappings wherever possible; explicit configuration is limited to approved requirements that conventions cannot express.
+إكمال التطبيق على شكل Vertical Slices من Domain حتى واجهة المستخدم، مع إعادة بناء persistence وفق TD-54. لا تُعد هذه المرحلة مجرد إضافة EF configurations؛ تشمل Application Services وAPI Controllers والواجهة الخاصة بكل ميزة.
 
-The former physical-schema registers and audit series are retired and are not implementation gates. Their historical findings must not be treated as current instructions. Retained business and integrity decisions remain governed by the approved Domain and technical-design documents.
+## التنفيذ
 
-## Execution sequence
+1. مزامنة الفرع مع آخر `master` ومراجعة Domain وDbContexts والطبقات الموجودة.
+2. تثبيت المشاركة الصحيحة بين المضيفين: يستخدم الاثنان `EntityBase` و`AggregateRoot` من Domain.Shared؛ يُنقل تنفيذ `HttpCurrentActor` المتطابق إلى `Supermarket.Infrastructure.Shared`، مع بقاء عقد `ICurrentActor` في BuildingBlocks وربط التنفيذ المشترك في DI للمضيفين.
+3. إكمال Product Catalog: EF model conventions، تحقق النموذج، Repository وUnit of Work عند الحاجة، Service، API، ثم واجهات الكتالوج.
+4. تكرار النمط بالترتيب: Identity (TD-56) → Procurement → Inventory → Pricing/Promotions → POS/Payments/Returns → Online/Fulfillment → CRM/Loyalty → Operations/Audit/Sync.
+5. إكمال كل تدفق عبر Central/Branch والواجهة قبل اعتباره منجزاً، مع الحفاظ على حدود الملكية والتجميع وقواعد Domain.
+6. بعد اكتمال نطاق الكود، استعادة الاختبارات بطلب المالك وتشغيلها، بما فيها تكامل SQL Server مع قاعدة اختبار معزولة.
+7. بعد التحقق من النماذج، إنشاء migrations ومراجعة SQL المولّد واختبارها؛ لا تُطبق إلا بموافقة المالك.
 
-1. Confirm the approved Domain entities, aggregate boundaries and relationships.
-2. Implement the authorized DbContexts and shared conventions.
-3. Add only necessary strongly typed Fluent API configuration; preserve integrity rules and avoid shadow properties.
-4. Build and inspect the actual EF Core models for both hosts.
-5. Generate migrations only after model verification, then review generated SQL.
-6. Run database integration tests against an isolated SQL Server database.
-7. Obtain owner approval before applying migrations.
+## شروط الإغلاق
 
-## Current status
+- كل ميزة معتمدة لها Service وAPI والواجهة المطلوبة، ولا توجد تدفقات ناقصة بين الطبقات.
+- Central وBranch منفصلان، واتجاه الاعتماديات مطابق لـClean Architecture.
+- EntityBase/AggregateRoot مشتركان دون نسخ، وHttpCurrentActor له تنفيذ واحد مشترك دون تسريب ASP.NET إلى Domain.Shared أو BuildingBlocks.
+- EF models متحققة وفق TD-54، مع الحفاظ على العلاقات والنزاهة والتزامن والدقة دون إعدادات غير لازمة أو shadow properties غير معتمدة.
+- Release build ناجح. نتائج الاختبارات تُذكر فقط بعد استعادة مشاريعها وتشغيلها فعلياً.
+- مراجعة SQL المولّد واختبارات SQL Server المعزول ناجحة قبل طلب موافقة تطبيق migrations.
 
-The previous Phase 9 execution ledger described physical-register-driven configuration and SQL Server test projects. Those configurations and test projects have since been removed at the owner's direction. Their former table counts, test totals and batch blockers are historical and do not describe the current repository state.
+## الوضع الحالي
 
-Phase 9 is therefore not complete. The next work is to rebuild persistence from the approved Domain under TD-54, in authorized feature slices, and verify each actual EF model. No migration has been generated or applied as part of this documentation cleanup.
-
-## Constraints
-
-- Keep Central and Branch persistence separated.
-- Preserve approved Domain invariants, relationships and integrity requirements.
-- Do not introduce handwritten SQL, unnecessary abstractions, CQRS or unrelated work.
-- Do not create tests or test projects unless the owner requests their restoration.
-- Report checks only when their output has actually been observed.
+المرحلة غير مكتملة. أزيلت EF configurations ومشاريع الاختبار السابقة بطلب المالك، لذا تبدأ الشريحة التالية من الحالة الحالية في Domain والبنية الموجودة، ولا تفترض وجود persistence أو تغطية اختبارية من الملفات المحذوفة. backend شريحة Product Catalog والمرحلة 1 من هوية موظفي المركز (TD-56) منفذان ومجرّبان على قاعدة LocalDB مؤقتة، دون migrations أو واجهة. الخطة العامة وترتيب الميزات في [خارطة الطريق](ROADMAP-TO-API.md).

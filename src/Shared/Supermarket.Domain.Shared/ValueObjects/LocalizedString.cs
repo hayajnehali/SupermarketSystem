@@ -1,3 +1,4 @@
+using Supermarket.Domain.Shared.Exceptions;
 namespace Supermarket.Domain.Shared.ValueObjects;
 
 /// <summary>
@@ -5,17 +6,17 @@ namespace Supermarket.Domain.Shared.ValueObjects;
 /// </summary>
 public sealed class LocalizedString : IEquatable<LocalizedString>
 {
-    public string Arabic { get; }
+    public string Arabic { get; private init; }
 
-    public string English { get; }
+    public string English { get; private init; }
 
     public LocalizedString(string arabic, string english)
     {
         if (string.IsNullOrWhiteSpace(arabic))
-            throw new ArgumentException("Arabic value is required.", nameof(arabic));
+            throw new InvalidInputException("LocalizedText.ArabicRequired", "Arabic value is required.", nameof(arabic));
 
         if (string.IsNullOrWhiteSpace(english))
-            throw new ArgumentException("English value is required.", nameof(english));
+            throw new InvalidInputException("LocalizedText.EnglishRequired", "English value is required.", nameof(english));
 
         Arabic = arabic;
         English = english;

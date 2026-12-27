@@ -29,6 +29,20 @@ The implementation sequence is:
 - When a requirement cannot be represented by conventions/strongly typed APIs, document the exact requirement and exception; do not silently change business behavior or integrity.
 - Automated architecture tests must inspect source policy and actual EF model metadata, including relationships, shadow state, backing fields, indexes, constraints, and concurrency where relevant.
 
+### Owner-approved exception: filtered unique indexes
+
+The owner approved short `HasFilter` conditions for conditional uniqueness, which EF Core conventions and strongly typed APIs cannot express. Column names inside a condition come from `nameof`. The exception covers only these rules and does not permit handwritten check constraints or other SQL:
+
+| Entity | Rule |
+|---|---|
+| `ProductBarcode` | An active barcode value is unique across all products. |
+| `ProductBarcode` | A product has at most one active primary barcode. |
+| `ProductUnit` | A product has at most one inventory base unit. |
+| `ProductMedia` | A product has at most one active primary media item. |
+| `Warehouse` | A branch has at most one active default warehouse. |
+
+A supplier's single primary contact needs no filtered index: `Supplier.PrimaryContactId` identifies it, so changing it updates one row. It has no foreign key because a circular Supplier/SupplierContact dependency prevents saving both in one `SaveChangesAsync`; the Supplier aggregate enforces that the contact is its own and active.
+
 ## Database integrity and migration control
 
 This decision does not remove database integrity requirements or SQL Server compatibility validation. Model verification, migration SQL review and integration tests remain required. Migration generation is part of the new workflow after model verification; applying a migration still requires owner approval. This decision does not authorize production deployment.

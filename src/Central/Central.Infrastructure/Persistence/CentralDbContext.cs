@@ -1,9 +1,23 @@
 using Central.Application.Abstractions;
-using Central.Domain.ProductCatalog;
-using Central.Domain.Procurement;
+using Central.Domain.Organization.Branches;
+using Central.Domain.Organization.Employees;
+using Central.Domain.Organization.EmployeeSessions;
+using Central.Domain.Organization.Permissions;
+using Central.Domain.Organization.Roles;
+using Central.Domain.ProductCatalog.Brands;
+using Central.Domain.ProductCatalog.Countries;
+using Central.Domain.ProductCatalog.ProductCategories;
+using Central.Domain.ProductCatalog.Products;
+using Central.Domain.Procurement.Suppliers;
+using Central.Infrastructure.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.BuildingBlocks.Errors;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
+using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.ValueObjects;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.Persistence;
 
@@ -16,17 +30,41 @@ public sealed class CentralDbContext(
     IClock clock)
     : DbContext(options), ICentralUnitOfWork
 {
+    private static readonly AuditFields<EntityBase> Audit = new(
+        x => x.CreatedAtUtc, x => x.CreatedByUserId, x => x.UpdatedAtUtc, x => x.UpdatedByUserId);
+
+    private const int UniqueIndexViolation = 2601;
+    private const int UniqueConstraintViolation = 2627;
+    private const int ConstraintViolation = 547;
+
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<EmployeeSession> EmployeeSessions => Set<EmployeeSession>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+        configurationBuilder.ComplexProperties<LocalizedString>();
+        configurationBuilder.ComplexProperties<ProductAttributeValue>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CentralDbContext).Assembly);
+
+        modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -35,114 +73,50 @@ public sealed class CentralDbContext(
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         ApplyAudit();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new PersistenceConflictException(
+                PersistenceConflictException.ConcurrentChange,
+                "The record was changed by another operation. Reload it and try again.", exception);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
+        {
+            throw new PersistenceConflictException(
+                PersistenceConflictException.DuplicateValue, "A record with the same unique value already exists.", exception);
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is SqlException { Number: ConstraintViolation })
+        {
+            throw new PersistenceConflictException(
+                PersistenceConflictException.InvalidReference,
+                "The change refers to a record that does not exist or is in use.", exception);
+        }
     }
 
     private void ApplyAudit()
     {
         var now = clock.UtcNow.UtcDateTime;
 
-        foreach (var entry in ChangeTracker.Entries<ProductCategory>())
+        Audit.Apply(ChangeTracker, currentActor, now);
+
+        foreach (var entry in ChangeTracker.Entries<Product>().Where(x => x.State == EntityState.Modified))
         {
-            if (entry.State == EntityState.Added)
+            if (entry.Property(x => x.Status).OriginalValue == ProductStatus.Active
+                && entry.Entity.Status == ProductStatus.Inactive)
             {
-                var actorId = RequireAuthenticatedActor();
-
-                entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-                entry.Property<Guid>("CreatedByUserId").CurrentValue = actorId;
-            }
-            else if (entry.State == EntityState.Modified)
-            {
-                var actorId = RequireAuthenticatedActor();
-
-                entry.Property<DateTime?>("UpdatedAtUtc").CurrentValue = now;
-                entry.Property<Guid?>("UpdatedByUserId").CurrentValue = actorId;
+                entry.Property(x => x.DeactivatedAtUtc).CurrentValue = now;
+                entry.Property(x => x.DeactivatedByUserId).CurrentValue = currentActor.RequireUserId();
             }
         }
-
-        foreach (var entry in ChangeTracker.Entries<Product>())
-        {
-            if (entry.State == EntityState.Added)
-            {
-                var actorId = RequireAuthenticatedActor();
-
-                entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-                entry.Property<Guid>("CreatedByUserId").CurrentValue = actorId;
-            }
-            else if (entry.State == EntityState.Modified)
-            {
-                var actorId = RequireAuthenticatedActor();
-
-                entry.Property<DateTime?>("UpdatedAtUtc").CurrentValue = now;
-                entry.Property<Guid?>("UpdatedByUserId").CurrentValue = actorId;
-
-                if (entry.Property(x => x.Status).OriginalValue == ProductStatus.Active
-                    && entry.Entity.Status == ProductStatus.Inactive)
-                {
-                    entry.Property<DateTime?>("DeactivatedAtUtc").CurrentValue = now;
-                    entry.Property<Guid?>("DeactivatedByUserId").CurrentValue = actorId;
-                }
-            }
-        }
-
-        foreach (var entry in ChangeTracker.Entries<Brand>()
-                     .Where(x => x.State == EntityState.Added))
-        {
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-        }
-
-        foreach (var entry in ChangeTracker.Entries<ProductUnit>()
-                     .Where(x => x.State == EntityState.Added))
-        {
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-        }
-
-        foreach (var entry in ChangeTracker.Entries<ProductBarcode>()
-                     .Where(x => x.State == EntityState.Added))
-        {
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-            entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
-        }
-
-        foreach (var entry in ChangeTracker.Entries<ProductMedia>()
-                     .Where(x => x.State == EntityState.Added))
-        {
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-            entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
-        }
-
-        foreach (var entry in ChangeTracker.Entries<Supplier>())
-        {
-            if (entry.State == EntityState.Added)
-            {
-                entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-                entry.Property<Guid>("CreatedByUserId").CurrentValue = RequireAuthenticatedActor();
-            }
-            else if (entry.State == EntityState.Modified)
-            {
-                entry.Property<DateTime?>("UpdatedAtUtc").CurrentValue = now;
-                entry.Property<Guid?>("UpdatedByUserId").CurrentValue = RequireAuthenticatedActor();
-            }
-        }
-        foreach (var entry in ChangeTracker.Entries<SupplierContact>().Where(x => x.State == EntityState.Added))
-            entry.Property<DateTime>("CreatedAtUtc").CurrentValue = now;
-
-    }
-
-    private Guid RequireAuthenticatedActor()
-    {
-        if (!currentActor.IsAuthenticated || currentActor.UserId is not { } userId || userId == Guid.Empty)
-        {
-            throw new InvalidOperationException(
-                "An authenticated actor with a valid UserId is required for audited catalogue writes. " +
-                "System-initiated writes must use an explicitly configured service actor.");
-        }
-
-        return userId;
     }
 }

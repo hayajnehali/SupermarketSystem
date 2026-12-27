@@ -99,6 +99,15 @@ The approved business roles remain the source for the permission catalogue:
 
 Permissions must be defined at action/resource level, not inferred solely from a role label. Central Admin access must still be permission-scoped and audited. High-impact actions may require a separate approval permission or maker-checker control where specified by the BRS.
 
+#### Permission enforcement in the APIs
+
+- Each API owns its permission names as constants (`CentralPermissions` in Central.Api, one partial file per module). Names start with the host prefix, for example `central.products.update`.
+- Every action declares its own `[Authorize(Policy = ...)]` or `[AllowAnonymous]`; controllers carry no authorization attribute.
+- `AddPermissionPolicies` in `Supermarket.Infrastructure.Shared` registers one policy per permission. A policy requires an authenticated user and a matching `permission` claim. It rejects duplicates and names from the other host.
+- `EnsureEndpointsDeclareAuthorization` stops startup when an endpoint declares no authorization or names an unregistered policy.
+- For products, `create` includes optional initial activation, and `update` includes activation, units, barcodes, conversions and components.
+- The current names cover the implemented catalog actions only. TD-56 defines how the claim is issued and gives them to the Central Admin role. Assignments for the other roles and the full permission catalogue remain open.
+
 ### 5.2 Branch isolation
 
 - Every branch-scoped request must derive BranchId from trusted authenticated context, not from an arbitrary client-supplied value.
@@ -230,6 +239,8 @@ The implementation must demonstrate that:
 14. Security tests cover direct API calls, branch isolation, token validation, replay, expiry, and privilege escalation.
 
 ## 13. Decisions deferred to detailed security/API design
+
+TD-56 settles items 1, 5 and 10 for Central employees, except security alert thresholds. They stay open for the other identities.
 
 1. Employee authentication protocol and identity-provider implementation.
 2. Customer authentication/session mechanism.

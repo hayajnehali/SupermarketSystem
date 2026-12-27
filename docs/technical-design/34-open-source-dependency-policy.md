@@ -51,6 +51,7 @@ The repository's direct NuGet PackageReferences were inspected from project file
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.0 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.0 | MIT |
 | Microsoft.NET.Test.Sdk | 17.14.1 | MIT |
+| FluentValidation | 12.2.0 | Apache-2.0 |
 | xunit | 2.9.3 | Apache-2.0 |
 | xunit.runner.visualstudio | 3.1.5 | Apache-2.0 |
 
@@ -58,6 +59,7 @@ These license identifiers are not, on their own, a complete cost/terms review or
 
 ### Manually reviewed package terms
 
+- `FluentValidation 12.2.0`, direct dependency of Central.Application, used for Request validation. The package metadata declares Apache-2.0 and no dependencies. No purchase, subscription or usage limit applies; commercial use, hosting and redistribution are permitted, and redistribution must include the license text and keep existing notices. Evidence: [package metadata](https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.nuspec) and [Apache-2.0](https://licenses.nuget.org/Apache-2.0).
 - `Microsoft.Data.SqlClient.SNI.runtime 6.0.3`: proprietary Microsoft .NET Library terms, not an open-source license. The package is available from NuGet without a package purchase/subscription. Microsoft's official SqlClient notice grants installation/use for development and testing and permits object-code redistribution as part of applications, subject to conditions: use only as part of the application (not standalone), pass through protective terms to distributors/end users, and indemnify Microsoft for distribution/use claims (subject to the stated exception). This is a documented proprietary approval for the current dependency role, **not** an open-source approval. Reassess if the package version, deployment model, or use changes. Evidence: [official SqlClient NOTICE.txt](https://github.com/dotnet/SqlClient/blob/main/NOTICE.txt) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3).
 - `Microsoft.Identity.Client.NativeInterop 0.20.6`: NuGet metadata exposes a license-file link rather than an SPDX expression. The package is part of Microsoft's MSAL for .NET project, whose upstream repository publishes the MIT License. It is manually classified as MIT based on that upstream evidence; the exact package terms and bundled broker binaries must be rechecked if the package/version changes. Evidence: [MSAL LICENSE](https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Identity.Client.NativeInterop/0.20.6).
 
