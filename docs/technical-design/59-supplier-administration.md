@@ -13,7 +13,7 @@
 | BRS-PUR-003 and 004, return terms | Done, with versions |
 | BRS-PUR-005, warning when no terms exist | Left for the supplier return slice |
 | SUPP-01 to 03, several suppliers for a product, with their own code and price | Done |
-| Block purchases from a supplier that is not approved | Left for the purchase order slice |
+| Block purchases from a supplier that is not approved | Done with purchase orders (TD-60) |
 
 ## Owner decisions
 

@@ -31,6 +31,7 @@
 | [TD-57 — Arabic and English Localization](57-arabic-english-localization.md) | Language selection, translation at the API boundary, Domain message codes, bilingual data and staged plan | Owner-approved (2026-12-27); stages 1 and 2 implemented |
 | [TD-58 — Employee, Role and Branch Administration](58-organization-administration.md) | Administration API, access rules, last administrator, temporary passwords and permission synchronization | Owner-approved (2026-12-27); implemented |
 | [TD-59 — Supplier Administration](59-supplier-administration.md) | Supplier approval and suspension, contacts, dated purchase prices, product identifiers and versioned return terms | Owner-approved (2026-12-28); backend implemented |
+| [TD-60 — Purchase Orders](60-purchase-orders.md) | Order numbering, receiving branch, supplier prices, approval revisions, amendment and cancellation | Owner-approved (2026-12-28); backend implemented |
 
 ## Next implementation sequence
 

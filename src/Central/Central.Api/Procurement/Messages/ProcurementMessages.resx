@@ -81,4 +81,46 @@
   <data name="Supplier.ProductTermsNotFound" xml:space="preserve">
     <value>شروط المنتج لا تتبع هذا المورد.</value>
   </data>
+  <data name="PurchaseOrder.BranchNotAvailable" xml:space="preserve">
+    <value>الفرع المستلم غير موجود أو موقوف.</value>
+  </data>
+  <data name="PurchaseOrder.DeliveryBeforeOrder" xml:space="preserve">
+    <value>لا يمكن أن يسبق تاريخ التسليم المتوقع تاريخ الأمر.</value>
+  </data>
+  <data name="PurchaseOrder.LineNotAvailable" xml:space="preserve">
+    <value>أحد منتجات الأمر أو وحداته لم يعد فعّالاً. عدّل البنود أولاً.</value>
+  </data>
+  <data name="PurchaseOrder.LinesRequired" xml:space="preserve">
+    <value>يحتاج أمر الشراء إلى بند واحد على الأقل.</value>
+  </data>
+  <data name="PurchaseOrder.NotAmendable" xml:space="preserve">
+    <value>يمكن تعديل الأمر المعتمد قبل بدء استلامه فقط.</value>
+  </data>
+  <data name="PurchaseOrder.NotCancellable" xml:space="preserve">
+    <value>يمكن إلغاء المسودة أو الأمر المعتمد قبل بدء استلامه فقط.</value>
+  </data>
+  <data name="PurchaseOrder.NotDraft" xml:space="preserve">
+    <value>هذه العملية متاحة لأمر الشراء وهو مسودة فقط.</value>
+  </data>
+  <data name="PurchaseOrder.NotFound" xml:space="preserve">
+    <value>أمر الشراء غير موجود.</value>
+  </data>
+  <data name="PurchaseOrder.PriceRequired" xml:space="preserve">
+    <value>أدخل السعر، فلا يوجد للمورد سعر حالي لهذه الوحدة.</value>
+  </data>
+  <data name="PurchaseOrder.ProductNotAvailable" xml:space="preserve">
+    <value>المنتج أو وحدته غير موجود أو موقوف.</value>
+  </data>
+  <data name="PurchaseOrder.RevisionNotFound" xml:space="preserve">
+    <value>هذه النسخة من أمر الشراء غير موجودة.</value>
+  </data>
+  <data name="PurchaseOrder.SupplierNotApproved" xml:space="preserve">
+    <value>يحتاج أمر الشراء إلى مورد معتمد وغير موقوف.</value>
+  </data>
+  <data name="PurchaseOrder.SupplierNotFound" xml:space="preserve">
+    <value>المورد غير موجود.</value>
+  </data>
+  <data name="PurchaseOrder.TotalTooLarge" xml:space="preserve">
+    <value>إجمالي أمر الشراء أكبر من الحد المسموح.</value>
+  </data>
 </root>
