@@ -2,11 +2,11 @@ using Central.Application.Organization.Permissions.DTOs;
 using Central.Application.Organization.Permissions.Filters;
 using Central.Application.Organization.Permissions.ReadServices;
 using Central.Domain.Organization.Permissions;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.Permissions.ReadServices;
 

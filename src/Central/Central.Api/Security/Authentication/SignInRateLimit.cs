@@ -1,5 +1,4 @@
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
+using Supermarket.Infrastructure.Shared.Security;
 
 namespace Central.Api.Security.Authentication;
 
@@ -12,11 +11,5 @@ public static class SignInRateLimit
     private const int AttemptsPerMinute = 20;
 
     public static IServiceCollection AddSignInRateLimit(this IServiceCollection services)
-        => services.AddRateLimiter(options =>
-        {
-            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(Policy, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = AttemptsPerMinute, Window = TimeSpan.FromMinutes(1) }));
-        });
+        => services.AddAddressRateLimit(Policy, AttemptsPerMinute);
 }

@@ -1,7 +1,7 @@
 using Branch.Application.Organization.AccessSnapshots.Repositories;
 using Branch.Domain.Organization.BranchAccessSnapshots;
-using Branch.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
 

@@ -1,8 +1,8 @@
 using System.Linq.Expressions;
 using Central.Application.Organization.Roles.Repositories;
 using Central.Domain.Organization.Roles;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.Roles.Repositories;
 

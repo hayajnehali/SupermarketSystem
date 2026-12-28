@@ -4,9 +4,9 @@ using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.RegisteredDevices;
 using Central.Domain.Organization.Roles;
 using Central.Infrastructure.Identity;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.BranchAccess.ReadServices;
 

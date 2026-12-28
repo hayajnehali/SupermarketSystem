@@ -1,7 +1,7 @@
 using Central.Application.Organization.Permissions.Repositories;
 using Central.Domain.Organization.Permissions;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.Permissions.Repositories;
 

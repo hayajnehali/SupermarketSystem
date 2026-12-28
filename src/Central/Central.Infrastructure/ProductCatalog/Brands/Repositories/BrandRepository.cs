@@ -1,7 +1,7 @@
 using Central.Application.ProductCatalog.Brands.Repositories;
 using Central.Domain.ProductCatalog.Brands;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.ProductCatalog.Brands.Repositories;
 

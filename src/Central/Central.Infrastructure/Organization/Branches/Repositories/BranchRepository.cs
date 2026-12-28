@@ -1,6 +1,6 @@
 using Central.Application.Organization.Branches.Repositories;
 using Central.Domain.Organization.Branches;
-using Central.Infrastructure.Persistence.Repositories;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.Branches.Repositories;
 

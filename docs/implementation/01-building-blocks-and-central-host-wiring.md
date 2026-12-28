@@ -96,8 +96,7 @@ Central.Application/
 
 Central.Infrastructure/
 ├── Persistence/
-│   ├── CentralDbContext.cs
-│   └── Repositories/       # IBaseRepository, BaseRepository
+│   └── CentralDbContext.cs
 └── ProductCatalog/
     ├── Products/
     │   ├── Persistence/    # EF Core configurations
@@ -126,6 +125,6 @@ Central.Domain/
 
 Apply the same feature-first convention to Central and Branch modules. Do not place a concrete EF Core repository in the Application project, and do not make a DbContext double as a feature repository. This is a folder organization convention, not CQRS; application use cases remain methods on cohesive services.
 
-The existing implementation may keep `IBaseRepository` and `BaseRepository` directly under `Persistence/Repositories` while there is only one base pair; introduce `Base/` and `UnitOfWork/` subfolders when the number of shared persistence types justifies them. This avoids churn without weakening the architectural boundary.
+`IBaseRepository` and `BaseRepository` exist once for both hosts, in `Supermarket.Infrastructure.Shared/Persistence/Repositories`.
 
 Use the same convention for Branch when its approved persistence slice is implemented. Do not create an empty `BranchDbContext`, repository classes, or placeholder features before their schema and use cases are approved. Folder conventions do not authorize migrations or physical schema changes.

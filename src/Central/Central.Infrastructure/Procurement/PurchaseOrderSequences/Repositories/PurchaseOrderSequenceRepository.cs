@@ -1,7 +1,7 @@
 using Central.Application.Procurement.PurchaseOrderSequences.Repositories;
 using Central.Domain.Procurement.PurchaseOrderSequences;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Procurement.PurchaseOrderSequences.Repositories;
 

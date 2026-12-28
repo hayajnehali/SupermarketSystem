@@ -1,8 +1,8 @@
 using Central.Application.ProductCatalog.ProductCategories.Models;
 using Central.Application.ProductCatalog.ProductCategories.Repositories;
 using Central.Domain.ProductCatalog.ProductCategories;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.ProductCatalog.ProductCategories.Repositories;
 

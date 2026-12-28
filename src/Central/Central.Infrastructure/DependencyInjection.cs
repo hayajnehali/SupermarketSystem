@@ -47,7 +47,6 @@ using Central.Infrastructure.Organization.RegisteredDevices.Repositories;
 using Central.Infrastructure.Organization.Roles.ReadServices;
 using Central.Infrastructure.Organization.Roles.Repositories;
 using Central.Infrastructure.Persistence;
-using Central.Infrastructure.Persistence.Repositories;
 using Central.Infrastructure.Procurement.PurchaseOrders.ReadServices;
 using Central.Infrastructure.Procurement.PurchaseOrders.Repositories;
 using Central.Infrastructure.Procurement.PurchaseOrderSequences.Repositories;
@@ -70,6 +69,7 @@ using Supermarket.BuildingBlocks.Operations;
 using Supermarket.BuildingBlocks.Time;
 using Supermarket.Infrastructure.Shared.Configuration;
 using Supermarket.Infrastructure.Shared.Execution;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure;
 
@@ -93,6 +93,7 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString));
 
         // One scoped BaseRepository per aggregate type. All instances resolve the same scoped DbContext.
+        services.AddScoped<DbContext>(provider => provider.GetRequiredService<CentralDbContext>());
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductCategoryRepository, ProductCategoryRepository>();

@@ -13,10 +13,13 @@ The generic base is an Infrastructure implementation detail. Application Service
 
 ## 2. Required structure
 
+Shared by both hosts, once (owner decision, 2026-12-29):
+
+- `Supermarket.Infrastructure.Shared/Persistence/Repositories/IBaseRepository.cs`
+- `Supermarket.Infrastructure.Shared/Persistence/Repositories/BaseRepository.cs`
+
 For each persistence boundary (Central and Branch):
 
-- `Infrastructure/Persistence/Repositories/IBaseRepository<TEntity>.cs`
-- `Infrastructure/Persistence/Repositories/BaseRepository<TEntity>.cs`
 - Feature/module-specific repository implementations under the owning module's `Repositories` folder.
 - Focused repository interfaces under the matching Application module.
 
@@ -44,7 +47,7 @@ The base repository must not become a home for business rules, feature-specific 
 
 ## 4. DbContext isolation
 
-- Only the matching `BaseRepository<TEntity>` implementation may receive the matching `CentralDbContext` or `BranchDbContext` as its repository dependency. `UserStore`, the ASP.NET Core Identity store, is the one approved exception (`AGENTS.md` section 3).
+- Only `BaseRepository<TEntity>` may receive a context as its repository dependency: the `DbContext` that its host registers. `UserStore`, the ASP.NET Core Identity store, is the one approved exception (`AGENTS.md` section 3).
 - A specialized repository must receive `IBaseRepository<ItsAggregateRoot>` via constructor injection. It must never inject a DbContext.
 - Specialized repositories write aggregate-specific queries using `repository.Query()`, then execute/materialize them inside Infrastructure (for example `AnyAsync`, `FirstOrDefaultAsync`, `ToListAsync`).
 - No `IQueryable`, `DbSet`, EF Core entity/query type, or Infrastructure repository contract may cross into Application or Domain.
@@ -67,6 +70,7 @@ The base repository must not become a home for business rules, feature-specific 
 ## 6. Unit of Work and lifetime
 
 - Register each open generic BaseRepository as Scoped.
+- Register `DbContext` as the scoped context of the host, so that the shared BaseRepository receives the same instance as the Unit of Work.
 - Register specialized repositories as Scoped.
 - Register the matching Unit of Work as Scoped.
 - All repository/base repository instances and Unit of Work resolved within one request/use case must use the exact same scoped DbContext instance.
