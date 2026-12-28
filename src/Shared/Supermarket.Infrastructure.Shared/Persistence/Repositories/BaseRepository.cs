@@ -1,13 +1,13 @@
 using Supermarket.Domain.Shared.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace Branch.Infrastructure.Persistence.Repositories;
+namespace Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 /// <summary>
-/// المستودع العام الداخلي لتنفيذ عمليات EF Core المشتركة على Aggregate Roots؛ هو الوحيد الذي يتعامل مباشرة مع BranchDbContext ويجهّز التغييرات دون تنفيذ الحفظ.
+/// المستودع العام الداخلي لتنفيذ عمليات EF Core المشتركة على Aggregate Roots؛ هو الوحيد الذي يتعامل مباشرة مع DbContext الخاص بالتطبيق ويجهّز التغييرات دون تنفيذ الحفظ.
 /// </summary>
 public sealed class BaseRepository<TEntity>(
-    BranchDbContext dbContext)
+    DbContext dbContext)
     : IBaseRepository<TEntity>
     where TEntity : AggregateRoot
 {

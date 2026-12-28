@@ -5,11 +5,11 @@ using Central.Application.Organization.Roles.Filters;
 using Central.Application.Organization.Roles.ReadServices;
 using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.Roles;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.Roles.ReadServices;
 

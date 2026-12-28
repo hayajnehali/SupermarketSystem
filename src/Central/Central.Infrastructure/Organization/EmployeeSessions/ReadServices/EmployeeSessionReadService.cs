@@ -10,7 +10,6 @@ using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.Roles;
 using Central.Infrastructure.Identity;
 using Central.Infrastructure.Organization.Employees;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
@@ -18,6 +17,7 @@ using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;
 using Supermarket.Domain.Shared.Exceptions;
 using Supermarket.Infrastructure.Shared.Persistence;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.EmployeeSessions.ReadServices;
 

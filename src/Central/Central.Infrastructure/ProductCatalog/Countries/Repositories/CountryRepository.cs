@@ -1,7 +1,7 @@
 using Central.Application.ProductCatalog.Countries.Repositories;
 using Central.Domain.ProductCatalog.Countries;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.ProductCatalog.Countries.Repositories;
 

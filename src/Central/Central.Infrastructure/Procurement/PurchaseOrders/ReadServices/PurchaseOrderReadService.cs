@@ -7,11 +7,11 @@ using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.Suppliers;
 using Central.Domain.ProductCatalog.Products;
 using Central.Infrastructure.Persistence;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Procurement.PurchaseOrders.ReadServices;
 

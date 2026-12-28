@@ -4,8 +4,8 @@ using Central.Domain.ProductCatalog.Brands;
 using Central.Domain.ProductCatalog.Countries;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.ProductCatalog.Products.Repositories;
 

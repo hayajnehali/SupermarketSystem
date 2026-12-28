@@ -1,7 +1,7 @@
 using Central.Application.Organization.EmployeeSessions.Repositories;
 using Central.Domain.Organization.EmployeeSessions;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Organization.EmployeeSessions.Repositories;
 

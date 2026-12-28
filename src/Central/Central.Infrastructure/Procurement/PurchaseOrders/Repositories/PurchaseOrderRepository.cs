@@ -4,8 +4,8 @@ using Central.Domain.Organization.Branches;
 using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.Suppliers;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Procurement.PurchaseOrders.Repositories;
 

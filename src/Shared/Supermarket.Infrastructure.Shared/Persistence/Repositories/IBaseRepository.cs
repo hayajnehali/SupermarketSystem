@@ -1,7 +1,7 @@
 using Supermarket.Domain.Shared.Entities;
 using System.Linq.Expressions;
 
-namespace Central.Infrastructure.Persistence.Repositories;
+namespace Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 /// <summary>
 /// Infrastructure-internal data access contract shared by aggregate repositories.

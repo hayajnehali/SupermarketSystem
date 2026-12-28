@@ -2,8 +2,8 @@ using Central.Application.Procurement.Suppliers.Models;
 using Central.Application.Procurement.Suppliers.Repositories;
 using Central.Domain.Procurement.Suppliers;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Procurement.Suppliers.Repositories;
 

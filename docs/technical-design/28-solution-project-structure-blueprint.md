@@ -63,7 +63,7 @@ Angular clients remain the three separately managed applications already approve
 |---|---|---|
 | `Supermarket.BuildingBlocks` | Stable technical abstractions such as clock, current actor/operation context, search paging (`BaseFilter`, `PagedResult<T>`) and result/error primitives | Business entities, Domain Value Objects, module rules, EF Core, ASP.NET Core hosting |
 | `Supermarket.Domain.Shared` | Genuinely common Domain primitives with identical semantics in Central and Branch: immutable identity-free Value Objects (for example `LocalizedString`) and foundational `EntityBase` / `AggregateRoot` identity abstractions | Concrete business Entities/Aggregates, repositories, EF Core, persistence mappings, host-specific policies or dependencies on Central/Branch |
-| `Supermarket.Infrastructure.Shared` | Technical ASP.NET Core/Infrastructure adapters with identical behavior in both hosts, such as `HttpCurrentActor`, API error responses, permission policies, paging queries, audit filling and common EF model rules; references BuildingBlocks, Contracts and EF Core only | Business rules, Domain types, DbContexts, entity mappings, host-specific policies or dependencies on Central/Branch |
+| `Supermarket.Infrastructure.Shared` | Technical ASP.NET Core/Infrastructure adapters with identical behavior in both hosts, such as `HttpCurrentActor`, API error responses, permission policies, paging queries, audit filling, common EF model rules and `BaseRepository`; references BuildingBlocks, Contracts, Domain.Shared and EF Core only | Business rules, Domain types of its own, DbContexts, entity mappings, host-specific policies or dependencies on Central/Branch |
 | `Supermarket.Contracts` | Versioned integration messages, synchronization envelopes/payload contracts and explicitly shared external contract DTOs, including the HTTP `ApiResponse<T>` and `ApiError` | EF entities, Domain models, DbContexts, references to Central/Branch implementation projects |
 
 `Supermarket.Domain.Shared` is an inner, dependency-free shared kernel, not a shared business model. It contains immutable Value Objects and foundational identity abstractions (`EntityBase` and `AggregateRoot`) only when their semantics are identical in both hosts. Central and Branch remain separate authorities with independent concrete business Aggregates, Entities, rules and persistence. A type belongs here only when both sides require exactly the same meaning, invariants and behavior; otherwise it stays in its owning Domain.
@@ -113,8 +113,8 @@ Branch.Worker ────┘                 │                       │
 - Central projects must not reference Branch implementation projects; Branch projects must not reference Central implementation projects.
 - Neither side references the other's DbContext or persistence entities.
 - Shared projects must never reference Central or Branch projects.
-- `Supermarket.Domain.Shared` has no project or package dependencies; only Central.Domain and Branch.Domain may reference it. It must not become a home for cross-host Aggregates or feature-specific rules.
-- `Supermarket.Infrastructure.Shared` may be referenced only by Central.Infrastructure and Branch.Infrastructure; the API hosts use it through them. It does not reference `Supermarket.Domain.Shared`, so each DbContext passes the `EntityBase` fields to the shared audit and model helpers.
+- `Supermarket.Domain.Shared` has no project or package dependencies; only Central.Domain, Branch.Domain and `Supermarket.Infrastructure.Shared` may reference it. It must not become a home for cross-host Aggregates or feature-specific rules.
+- `Supermarket.Infrastructure.Shared` may be referenced only by Central.Infrastructure and Branch.Infrastructure; the API hosts use it through them. It references `Supermarket.Domain.Shared` for the `EntityBase` and `AggregateRoot` types that `BaseRepository` needs (owner decision, 2026-12-29).
 
 ## 4. Module folder layout
 

@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using Central.Application.Organization.EmployeeAccounts.Credentials;
 using Central.Application.Organization.Security;
-using Central.Infrastructure.Persistence.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Results;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Identity;
 

@@ -4,7 +4,6 @@ using Branch.Application.Organization.AccessSnapshots.Repositories;
 using Branch.Infrastructure.CentralConnection;
 using Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
 using Branch.Infrastructure.Persistence;
-using Branch.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +11,7 @@ using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
 using Supermarket.Infrastructure.Shared.Configuration;
 using Supermarket.Infrastructure.Shared.Execution;
+using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Branch.Infrastructure;
 
@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IBranchUnitOfWork>(provider => provider.GetRequiredService<BranchDbContext>());
 
         // One scoped BaseRepository per aggregate type. All instances resolve the same scoped DbContext.
+        services.AddScoped<DbContext>(provider => provider.GetRequiredService<BranchDbContext>());
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IBranchAccessSnapshotRepository, BranchAccessSnapshotRepository>();
 
