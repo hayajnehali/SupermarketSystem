@@ -81,4 +81,46 @@
   <data name="Supplier.ProductTermsNotFound" xml:space="preserve">
     <value>The product terms do not belong to this supplier.</value>
   </data>
+  <data name="PurchaseOrder.BranchNotAvailable" xml:space="preserve">
+    <value>The receiving branch does not exist or is suspended.</value>
+  </data>
+  <data name="PurchaseOrder.DeliveryBeforeOrder" xml:space="preserve">
+    <value>The expected delivery cannot be before the order date.</value>
+  </data>
+  <data name="PurchaseOrder.LineNotAvailable" xml:space="preserve">
+    <value>A product or unit of the order is no longer active. Change the lines first.</value>
+  </data>
+  <data name="PurchaseOrder.LinesRequired" xml:space="preserve">
+    <value>A purchase order needs at least one line.</value>
+  </data>
+  <data name="PurchaseOrder.NotAmendable" xml:space="preserve">
+    <value>Only an approved order that is not received yet can be amended.</value>
+  </data>
+  <data name="PurchaseOrder.NotCancellable" xml:space="preserve">
+    <value>Only a draft or an approved order that is not received yet can be cancelled.</value>
+  </data>
+  <data name="PurchaseOrder.NotDraft" xml:space="preserve">
+    <value>This operation is available only while the order is a draft.</value>
+  </data>
+  <data name="PurchaseOrder.NotFound" xml:space="preserve">
+    <value>The purchase order does not exist.</value>
+  </data>
+  <data name="PurchaseOrder.PriceRequired" xml:space="preserve">
+    <value>Enter a price, because the supplier has no current price for this unit.</value>
+  </data>
+  <data name="PurchaseOrder.ProductNotAvailable" xml:space="preserve">
+    <value>The product or its unit does not exist or is inactive.</value>
+  </data>
+  <data name="PurchaseOrder.RevisionNotFound" xml:space="preserve">
+    <value>This revision of the purchase order does not exist.</value>
+  </data>
+  <data name="PurchaseOrder.SupplierNotApproved" xml:space="preserve">
+    <value>A purchase order needs an approved supplier that is not suspended.</value>
+  </data>
+  <data name="PurchaseOrder.SupplierNotFound" xml:space="preserve">
+    <value>The supplier does not exist.</value>
+  </data>
+  <data name="PurchaseOrder.TotalTooLarge" xml:space="preserve">
+    <value>The total of the purchase order is too large.</value>
+  </data>
 </root>

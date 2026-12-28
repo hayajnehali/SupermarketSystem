@@ -8,6 +8,8 @@ using Central.Domain.ProductCatalog.Brands;
 using Central.Domain.ProductCatalog.Countries;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Domain.ProductCatalog.Products;
+using Central.Domain.Procurement.PurchaseOrders;
+using Central.Domain.Procurement.PurchaseOrderSequences;
 using Central.Domain.Procurement.Suppliers;
 using Central.Infrastructure.Identity;
 using Microsoft.Data.SqlClient;
@@ -43,6 +45,8 @@ public sealed class CentralDbContext(
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderSequence> PurchaseOrderSequences => Set<PurchaseOrderSequence>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<EmployeeSession> EmployeeSessions => Set<EmployeeSession>();

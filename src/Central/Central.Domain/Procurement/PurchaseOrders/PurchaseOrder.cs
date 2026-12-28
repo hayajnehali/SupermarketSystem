@@ -1,28 +1,47 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 namespace Central.Domain.Procurement.PurchaseOrders;
 
 public enum PurchaseOrderStatus : byte { Draft = 1, Approved = 2, PartiallyReceived = 3, FullyReceived = 4, Cancelled = 5 }
+
+/// <summary>
+/// بيانات بند يُطلب من المورد قبل أن يصبح جزءاً من أمر الشراء.
+/// </summary>
+public sealed record PurchaseOrderItem(
+    Guid ProductId, Guid ProductUnitId, decimal Quantity, decimal UnitPurchasePrice, string? SupplierProductCode);
 
 /// <summary>
 /// بند أمر شراء يحفظ لقطة المنتج والوحدة والكمية والسعر ويتبع جذر أمر الشراء.
 /// </summary>
 public sealed class PurchaseOrderLine : EntityBase
 {
+    /// <summary>The highest quantity that can be stored.</summary>
+    public const decimal MaxQuantity = ProcurementInput.MaxAmount;
+
     private PurchaseOrderLine() { }
+    public Guid PurchaseOrderId { get; private set; }
     public Guid ProductId { get; private set; }
     public Guid ProductUnitId { get; private set; }
     public string? SupplierProductCodeSnapshot { get; private set; }
     public decimal OrderedQuantity { get; private set; }
     public decimal UnitPurchasePrice { get; private set; }
     public decimal LineTotal { get; private set; }
-    internal static PurchaseOrderLine Create(Guid productId, Guid unitId, decimal quantity, decimal price, string? supplierCode)
+    internal static PurchaseOrderLine Create(Guid orderId, PurchaseOrderItem item)
     {
-        if (productId == Guid.Empty || unitId == Guid.Empty) throw new ArgumentException("Product and unit identities are required.");
-        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
-        if (price < 0) throw new ArgumentOutOfRangeException(nameof(price));
-        if (supplierCode?.Length > 80) throw new ArgumentOutOfRangeException(nameof(supplierCode));
-        return new PurchaseOrderLine { ProductId = productId, ProductUnitId = unitId, OrderedQuantity = quantity, UnitPurchasePrice = price,
-            LineTotal = decimal.Round(quantity * price, 3, MidpointRounding.AwayFromZero), SupplierProductCodeSnapshot = supplierCode };
+        ProcurementInput.Identity(item.ProductId, nameof(item.ProductId)); ProcurementInput.Identity(item.ProductUnitId, nameof(item.ProductUnitId));
+        if (item.Quantity <= 0) throw new InvalidInputException(ValidationMessageKeys.GreaterThan, "The quantity must be positive.", nameof(item.Quantity), 0);
+        ProcurementInput.Amount(item.Quantity, nameof(item.Quantity)); ProcurementInput.Amount(item.UnitPurchasePrice, nameof(item.UnitPurchasePrice));
+        ProcurementInput.Optional(item.SupplierProductCode, 80, nameof(item.SupplierProductCode));
+        return new PurchaseOrderLine { PurchaseOrderId = orderId, ProductId = item.ProductId, ProductUnitId = item.ProductUnitId, OrderedQuantity = item.Quantity,
+            UnitPurchasePrice = item.UnitPurchasePrice, LineTotal = Total(item), SupplierProductCodeSnapshot = item.SupplierProductCode };
+    }
+    // Two storable factors can have a product that cannot be stored, or that even decimal cannot hold.
+    private static decimal Total(PurchaseOrderItem item)
+    {
+        if (item.UnitPurchasePrice > 0 && item.Quantity > ProcurementInput.MaxAmount / item.UnitPurchasePrice)
+            throw new InvalidInputException("PurchaseOrder.TotalTooLarge", "The order total is too large.", nameof(item.Quantity));
+        return decimal.Round(item.Quantity * item.UnitPurchasePrice, 3, MidpointRounding.AwayFromZero);
     }
 }
 
@@ -32,14 +51,20 @@ public sealed class PurchaseOrderLine : EntityBase
 public sealed class PurchaseOrderRevisionLine : EntityBase
 {
     private PurchaseOrderRevisionLine() { }
+    public Guid PurchaseOrderRevisionId { get; private set; }
     public Guid PurchaseOrderLineId { get; private set; }
     public Guid ProductId { get; private set; }
     public Guid ProductUnitId { get; private set; }
+    public string? SupplierProductCodeSnapshot { get; private set; }
     public decimal OrderedQuantity { get; private set; }
     public decimal UnitPurchasePrice { get; private set; }
     public decimal LineTotal { get; private set; }
-    internal static PurchaseOrderRevisionLine From(PurchaseOrderLine line) => new()
-    { PurchaseOrderLineId = line.Id, ProductId = line.ProductId, ProductUnitId = line.ProductUnitId, OrderedQuantity = line.OrderedQuantity, UnitPurchasePrice = line.UnitPurchasePrice, LineTotal = line.LineTotal };
+    internal static PurchaseOrderRevisionLine From(Guid revisionId, PurchaseOrderLine line) => new()
+    {
+        PurchaseOrderRevisionId = revisionId, PurchaseOrderLineId = line.Id, ProductId = line.ProductId, ProductUnitId = line.ProductUnitId,
+        SupplierProductCodeSnapshot = line.SupplierProductCodeSnapshot, OrderedQuantity = line.OrderedQuantity,
+        UnitPurchasePrice = line.UnitPurchasePrice, LineTotal = line.LineTotal
+    };
 }
 
 /// <summary>
@@ -49,22 +74,22 @@ public sealed class PurchaseOrderRevision : EntityBase
 {
     private readonly List<PurchaseOrderRevisionLine> _lines = [];
     private PurchaseOrderRevision() { }
+    public Guid PurchaseOrderId { get; private set; }
     public int RevisionNumber { get; private set; }
     public Guid ApprovedByUserId { get; private set; }
     public DateTime ApprovedAtUtc { get; private set; }
     public decimal Subtotal { get; private set; }
     public IReadOnlyCollection<PurchaseOrderRevisionLine> Lines => _lines.AsReadOnly();
-    internal static PurchaseOrderRevision Create(int number, Guid approver, DateTime atUtc, IEnumerable<PurchaseOrderLine> lines)
+    internal static PurchaseOrderRevision Create(Guid orderId, int number, Guid approver, DateTime atUtc, decimal subtotal, IEnumerable<PurchaseOrderLine> lines)
     {
-        if (number <= 0) throw new ArgumentOutOfRangeException(nameof(number)); if (approver == Guid.Empty) throw new ArgumentException("Approver identity is required.", nameof(approver));
-        if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
-        var snapshot = lines.Select(PurchaseOrderRevisionLine.From).ToArray(); if (snapshot.Length == 0) throw new InvalidOperationException("An approved revision must contain lines.");
-        var result = new PurchaseOrderRevision { RevisionNumber = number, ApprovedByUserId = approver, ApprovedAtUtc = atUtc, Subtotal = snapshot.Sum(x => x.LineTotal) }; result._lines.AddRange(snapshot); return result;
+        var revision = new PurchaseOrderRevision { PurchaseOrderId = orderId, RevisionNumber = number, ApprovedByUserId = approver, ApprovedAtUtc = atUtc, Subtotal = subtotal };
+        revision._lines.AddRange(lines.Select(x => PurchaseOrderRevisionLine.From(revision.Id, x)));
+        return revision;
     }
 }
 
 /// <summary>
-/// جذر أمر الشراء المركزي؛ يثبت البنود والأسعار عند الاعتماد ويمنع اعتماد طلب لمورد غير معتمد.
+/// جذر أمر الشراء المركزي؛ يصدر لمورد معتمد وفرع مستلم واحد، ويثبت البنود والأسعار في نسخة محفوظة عند كل اعتماد (TD-60).
 /// </summary>
 public sealed class PurchaseOrder : AggregateRoot
 {
@@ -73,55 +98,74 @@ public sealed class PurchaseOrder : AggregateRoot
     private PurchaseOrder() { }
     public string PurchaseOrderNumber { get; private set; } = string.Empty;
     public Guid SupplierId { get; private set; }
+    /// <summary>The one branch that receives the goods.</summary>
+    public Guid BranchId { get; private set; }
     public Guid? PurchaseRequestId { get; private set; }
     public DateOnly OrderDate { get; private set; }
     public DateOnly? ExpectedDeliveryDate { get; private set; }
+    /// <summary>The terms agreed with the supplier for this order, in free text.</summary>
+    public string? Terms { get; private set; }
     public PurchaseOrderStatus Status { get; private set; } = PurchaseOrderStatus.Draft;
     public int? CurrentRevisionNumber { get; private set; }
     public string CurrencyCode { get; private set; } = "JOD";
     public decimal Subtotal { get; private set; }
     public Guid? ApprovedByUserId { get; private set; }
     public DateTime? ApprovedAtUtc { get; private set; }
+    public Guid? CancelledByUserId { get; private set; }
+    public DateTime? CancelledAtUtc { get; private set; }
+    public string? CancellationReason { get; private set; }
     public IReadOnlyCollection<PurchaseOrderLine> Lines => _lines.AsReadOnly();
     public IReadOnlyCollection<PurchaseOrderRevision> Revisions => _revisions.AsReadOnly();
 
-    public static PurchaseOrder Create(string number, Guid supplierId, Guid? requestId, DateOnly orderDate, DateOnly? expectedDate,
-        string currencyCode, Guid creatorId, DateTime createdAtUtc)
+    public static PurchaseOrder Create(string number, Guid supplierId, bool supplierIsApproved, Guid branchId, DateOnly orderDate,
+        DateOnly? expectedDeliveryDate, string? terms, IReadOnlyCollection<PurchaseOrderItem> items)
     {
-        Required(number, 40, nameof(number)); Identity(supplierId, nameof(supplierId));
-        if (requestId == Guid.Empty) throw new ArgumentException("Request identity cannot be empty when supplied.", nameof(requestId));
-        if (expectedDate.HasValue && expectedDate.Value < orderDate) throw new ArgumentOutOfRangeException(nameof(expectedDate));
-        ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
-        if (currencyCode.Length != 3 || currencyCode.Any(c => !char.IsAsciiLetter(c))) throw new ArgumentException("Currency code must contain three ASCII letters.", nameof(currencyCode));
-        Identity(creatorId, nameof(creatorId)); Utc(createdAtUtc, nameof(createdAtUtc));
-        return new PurchaseOrder { PurchaseOrderNumber = number, SupplierId = supplierId, PurchaseRequestId = requestId, OrderDate = orderDate,
-            ExpectedDeliveryDate = expectedDate, CurrencyCode = currencyCode.ToUpperInvariant(), CreatedByUserId = creatorId, CreatedAtUtc = createdAtUtc };
+        ProcurementInput.Required(number, 40, nameof(number));
+        ProcurementInput.Identity(supplierId, nameof(supplierId)); ProcurementInput.Identity(branchId, nameof(branchId));
+        EnsureApprovedSupplier(supplierIsApproved);
+        var order = new PurchaseOrder { PurchaseOrderNumber = number, SupplierId = supplierId, BranchId = branchId, OrderDate = orderDate };
+        order.SetDetails(expectedDeliveryDate, terms);
+        order.ReplaceLines(items);
+        return order;
     }
-    public void AddLine(Guid productId, Guid unitId, decimal quantity, decimal price, string? supplierCode = null)
+
+    /// <summary>Replaces the details and every line of a draft; the supplier and the branch stay.</summary>
+    public void UpdateDraft(DateOnly? expectedDeliveryDate, string? terms, IReadOnlyCollection<PurchaseOrderItem> items, DateTime changedAtUtc)
     {
-        EnsureDraft(); var line = PurchaseOrderLine.Create(productId, unitId, quantity, price, supplierCode); _lines.Add(line); Subtotal += line.LineTotal;
+        EnsureDraft();
+        SetDetails(expectedDeliveryDate, terms);
+        ReplaceLines(items);
+        Touch(changedAtUtc);
     }
+
     public void Approve(Guid actorId, DateTime atUtc, bool supplierIsApproved)
     {
-        EnsureDraft(); if (!supplierIsApproved) throw new InvalidOperationException("Supplier must be approved before purchase-order approval.");
-        if (_lines.Count == 0) throw new InvalidOperationException("A purchase order requires at least one line.");
-        Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
-        CurrentRevisionNumber = 1; _revisions.Add(PurchaseOrderRevision.Create(1, actorId, atUtc, _lines)); Status = PurchaseOrderStatus.Approved;
+        EnsureDraft(); EnsureApprovedSupplier(supplierIsApproved);
+        Status = PurchaseOrderStatus.Approved;
+        AddRevision(actorId, atUtc);
     }
-    public void AmendApprovedOrder(Guid actorId, DateTime atUtc, IEnumerable<(Guid ProductId, Guid ProductUnitId, decimal Quantity, decimal UnitPrice, string? SupplierCode)> lines)
+
+    /// <summary>
+    /// Replaces the lines of an approved order in a new revision. Once receiving starts, received goods refer to
+    /// the lines, so they no longer change.
+    /// </summary>
+    public void Amend(Guid actorId, DateTime atUtc, bool supplierIsApproved, IReadOnlyCollection<PurchaseOrderItem> items)
     {
-        if (Status is not (PurchaseOrderStatus.Approved or PurchaseOrderStatus.PartiallyReceived)) throw new InvalidOperationException("Only an approved order can be amended.");
-        Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); if (atUtc < ApprovedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); ArgumentNullException.ThrowIfNull(lines);
-        var replacement = lines.ToArray(); if (replacement.Length == 0) throw new ArgumentException("An amendment must contain at least one line.", nameof(lines));
-        var amended = replacement.Select(x => PurchaseOrderLine.Create(x.ProductId, x.ProductUnitId, x.Quantity, x.UnitPrice, x.SupplierCode)).ToArray();
-        var next = checked((CurrentRevisionNumber ?? 0) + 1); var revision = PurchaseOrderRevision.Create(next, actorId, atUtc, amended);
-        _lines.Clear(); _lines.AddRange(amended); Subtotal = revision.Subtotal; _revisions.Add(revision); CurrentRevisionNumber = next; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
+        if (Status != PurchaseOrderStatus.Approved)
+            throw new RuleViolationException("PurchaseOrder.NotAmendable", "Only an approved order that is not received yet can be amended.");
+        EnsureApprovedSupplier(supplierIsApproved);
+        ReplaceLines(items);
+        AddRevision(actorId, atUtc);
     }
-    public void Cancel()
+
+    public void Cancel(Guid actorId, DateTime atUtc, string reason)
     {
-        if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved)) throw new InvalidOperationException("Order cannot be cancelled after receiving starts or completes.");
-        Status = PurchaseOrderStatus.Cancelled;
+        if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved))
+            throw new RuleViolationException("PurchaseOrder.NotCancellable", "Only a draft or an approved order that is not received yet can be cancelled.");
+        ProcurementInput.Identity(actorId, nameof(actorId)); ProcurementInput.Utc(atUtc, nameof(atUtc)); ProcurementInput.Required(reason, 500, nameof(reason));
+        Status = PurchaseOrderStatus.Cancelled; CancelledByUserId = actorId; CancelledAtUtc = atUtc; CancellationReason = reason;
     }
+
     public void SetReceivingStatus(PurchaseOrderStatus next)
     {
         if (Status is not (PurchaseOrderStatus.Approved or PurchaseOrderStatus.PartiallyReceived) ||
@@ -129,8 +173,36 @@ public sealed class PurchaseOrder : AggregateRoot
             throw new InvalidOperationException("Invalid receiving transition.");
         Status = next;
     }
-    private void EnsureDraft() { if (Status != PurchaseOrderStatus.Draft) throw new InvalidOperationException("Approved order snapshots are immutable."); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+
+    private void SetDetails(DateOnly? expectedDeliveryDate, string? terms)
+    {
+        if (expectedDeliveryDate < OrderDate)
+            throw new InvalidInputException("PurchaseOrder.DeliveryBeforeOrder", "The expected delivery cannot precede the order date.", nameof(expectedDeliveryDate));
+        ProcurementInput.Optional(terms, 1000, nameof(terms));
+        ExpectedDeliveryDate = expectedDeliveryDate; Terms = terms;
+    }
+
+    private void ReplaceLines(IReadOnlyCollection<PurchaseOrderItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        if (items.Count == 0) throw new InvalidInputException("PurchaseOrder.LinesRequired", "A purchase order requires at least one line.", nameof(items));
+        var lines = items.Select(x => PurchaseOrderLine.Create(Id, x)).ToArray();
+        var subtotal = lines.Sum(x => x.LineTotal);
+        if (subtotal > ProcurementInput.MaxAmount) throw new InvalidInputException("PurchaseOrder.TotalTooLarge", "The order total is too large.", nameof(items));
+        _lines.Clear(); _lines.AddRange(lines);
+        Subtotal = subtotal;
+    }
+
+    private void AddRevision(Guid actorId, DateTime atUtc)
+    {
+        ProcurementInput.Identity(actorId, nameof(actorId)); ProcurementInput.Utc(atUtc, nameof(atUtc));
+        CurrentRevisionNumber = (CurrentRevisionNumber ?? 0) + 1; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
+        _revisions.Add(PurchaseOrderRevision.Create(Id, CurrentRevisionNumber.Value, actorId, atUtc, Subtotal, _lines));
+    }
+
+    // Lines have their own version, so changing the order row is what makes an edit conflict with a parallel approval.
+    private void Touch(DateTime atUtc) { ProcurementInput.Utc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private void EnsureDraft() { if (Status != PurchaseOrderStatus.Draft) throw new RuleViolationException("PurchaseOrder.NotDraft", "Only a draft order can be changed or approved."); }
+    private static void EnsureApprovedSupplier(bool supplierIsApproved)
+    { if (!supplierIsApproved) throw new RuleViolationException("PurchaseOrder.SupplierNotApproved", "Purchase orders need an approved supplier."); }
 }

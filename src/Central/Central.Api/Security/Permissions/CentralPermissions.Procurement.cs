@@ -7,7 +7,8 @@ public static partial class CentralPermissions
 {
     private static readonly string[] Procurement =
     [
-        Suppliers.View, Suppliers.Create, Suppliers.Update, Suppliers.Approve, Suppliers.Suspend, Suppliers.ManagePrices
+        Suppliers.View, Suppliers.Create, Suppliers.Update, Suppliers.Approve, Suppliers.Suspend, Suppliers.ManagePrices,
+        PurchaseOrders.View, PurchaseOrders.Create, PurchaseOrders.Approve, PurchaseOrders.Cancel
     ];
 
     // Suspend also covers reactivation; Update covers contacts, product identifiers and return terms.
@@ -19,5 +20,14 @@ public static partial class CentralPermissions
         public const string Approve = Prefix + "suppliers.approve";
         public const string Suspend = Prefix + "suppliers.suspend";
         public const string ManagePrices = Prefix + "suppliers.manage-prices";
+    }
+
+    // Create also covers changing a draft; Approve also covers amending an approved order.
+    public static class PurchaseOrders
+    {
+        public const string View = Prefix + "purchase-orders.view";
+        public const string Create = Prefix + "purchase-orders.create";
+        public const string Approve = Prefix + "purchase-orders.approve";
+        public const string Cancel = Prefix + "purchase-orders.cancel";
     }
 }

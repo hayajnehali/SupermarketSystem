@@ -17,6 +17,9 @@ using Central.Application.Organization.Permissions.Services;
 using Central.Application.Organization.Roles.Requests;
 using Central.Application.Organization.Roles.Services;
 using Central.Application.Organization.Roles.Validators;
+using Central.Application.Procurement.PurchaseOrders.Requests;
+using Central.Application.Procurement.PurchaseOrders.Services;
+using Central.Application.Procurement.PurchaseOrders.Validators;
 using Central.Application.Procurement.Suppliers.Requests;
 using Central.Application.Procurement.Suppliers.Services;
 using Central.Application.Procurement.Suppliers.Validators;
@@ -63,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<EmployeeAccessService>();
         services.AddScoped<SupplierService>();
         services.AddScoped<SupplierProductService>();
+        services.AddScoped<PurchaseOrderService>();
         services.AddScoped<AdministratorGuard>();
         services.AddScoped<SessionRevocation>();
 
@@ -93,6 +97,11 @@ public static class DependencyInjection
         services.AddScoped<IValidator<EmployeeRoleRequest>, EmployeeRoleRequestValidator>();
         services.AddScoped<IValidator<PermissionDecisionRequest>, PermissionDecisionRequestValidator>();
         services.AddScoped<IValidator<EndEmploymentRequest>, EndEmploymentRequestValidator>();
+        services.AddScoped<IValidator<PurchaseOrderLineRequest>, PurchaseOrderLineRequestValidator>();
+        services.AddScoped<IValidator<CreatePurchaseOrderRequest>, CreatePurchaseOrderRequestValidator>();
+        services.AddScoped<IValidator<UpdatePurchaseOrderRequest>, UpdatePurchaseOrderRequestValidator>();
+        services.AddScoped<IValidator<PurchaseOrderAmendmentRequest>, PurchaseOrderAmendmentRequestValidator>();
+        services.AddScoped<IValidator<PurchaseOrderCancellationRequest>, PurchaseOrderCancellationRequestValidator>();
         services.AddScoped<IValidator<CreateSupplierRequest>, CreateSupplierRequestValidator>();
         services.AddScoped<IValidator<UpdateSupplierRequest>, UpdateSupplierRequestValidator>();
         services.AddScoped<IValidator<SupplierSuspensionRequest>, SupplierSuspensionRequestValidator>();

@@ -33,6 +33,8 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `EmployeeSession` | Restricted Delete | Access history |
 | `StockTransfer`, `Stocktake`, `InventoryDisposalReview`, `StockIncreaseRequestReview` | Restricted Delete | NFR-DAT-003 |
 | `PurchaseOrder`, `PurchaseRequestReview`, `PurchaseReceiptReview`, `SupplierInvoiceReview`, `SupplierPayment`, `SupplierReturn` | Restricted Delete | NFR-DAT-003 and TD-04 section 6 |
+| `PurchaseOrderLine` | Hard Delete when the lines are replaced | A draft line has no history, and every approved line stays in its revision (TD-60) |
+| `PurchaseOrderSequence` | Restricted Delete | Order numbering |
 | `OnlineOrder`, `OrderCancellationRequest`, `FulfillmentTask`, `DeliveryDispute`, `PickupNonCollectionCase` | Restricted Delete | Order history |
 | `OnlinePaymentTransaction`, `PaymentReconciliation`, `RefundMethodExceptionReview`, `CashDeposit`, `ExpenseRequestReview` | Restricted Delete | TD-30.8 financial evidence |
 | `InvoiceCancellationReview`, `SalesReturnExceptionDecision`, `ProductRequest`, `CustomerDuplicateResolution` | Restricted Delete | Approval history, TD-04 section 6 |
@@ -69,7 +71,7 @@ These rules describe the current EF Core model:
 
 - Do not add a delete endpoint, or expose `BaseRepository.Remove` through an aggregate repository, for an entity classified as Deactivation or Restricted Delete.
 - Do not add deletion fields to `EntityBase` or a global query filter for deleted rows.
-- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, and `Cart` needs the same when it is mapped.
+- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, `PurchaseOrder` for its lines, and `Cart` needs the same when it is mapped.
 
 ## Open questions
 
