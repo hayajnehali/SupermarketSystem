@@ -9,7 +9,7 @@
 1. مزامنة الفرع مع آخر `master` ومراجعة Domain وDbContexts والطبقات الموجودة.
 2. تثبيت المشاركة الصحيحة بين المضيفين: يستخدم الاثنان `EntityBase` و`AggregateRoot` من Domain.Shared؛ يُنقل تنفيذ `HttpCurrentActor` المتطابق إلى `Supermarket.Infrastructure.Shared`، مع بقاء عقد `ICurrentActor` في BuildingBlocks وربط التنفيذ المشترك في DI للمضيفين.
 3. إكمال Product Catalog: EF model conventions، تحقق النموذج، Repository وUnit of Work عند الحاجة، Service، API، ثم واجهات الكتالوج.
-4. تكرار النمط بالترتيب: Identity (TD-56) → Procurement → Inventory → Pricing/Promotions → POS/Payments/Returns → Online/Fulfillment → CRM/Loyalty → Operations/Audit/Sync.
+4. تكرار النمط بالترتيب: Identity (TD-56) → Procurement → ربط الفرع بالمركز ودخوله (TD-61) → Inventory → Pricing/Promotions → POS/Payments/Returns → Online/Fulfillment → CRM/Loyalty → Operations/Audit/Sync.
 5. إكمال كل تدفق عبر Central/Branch والواجهة قبل اعتباره منجزاً، مع الحفاظ على حدود الملكية والتجميع وقواعد Domain.
 6. بعد اكتمال نطاق الكود، استعادة الاختبارات بطلب المالك وتشغيلها، بما فيها تكامل SQL Server مع قاعدة اختبار معزولة.
 7. بعد التحقق من النماذج، إنشاء migrations ومراجعة SQL المولّد واختبارها؛ لا تُطبق إلا بموافقة المالك.

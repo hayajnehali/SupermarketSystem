@@ -28,6 +28,10 @@ public static class PurchaseOrderErrors
         => Error.Conflict("PurchaseOrder.ProductNotAvailable",
             "The product or its unit does not exist or is inactive.") with { Field = $"Lines[{lineIndex}].ProductUnitId" };
 
+    public static Error QuantityTooPrecise(int lineIndex, int decimals)
+        => Error.Validation(decimals == 0 ? "PurchaseOrder.WholeQuantityRequired" : ValidationMessageKeys.TooManyDecimals,
+            "The quantity has more decimals than its unit allows.", $"Lines[{lineIndex}].OrderedQuantity", decimals);
+
     public static Error PriceRequired(int lineIndex)
         => Error.Validation("PurchaseOrder.PriceRequired",
             "The supplier has no current price for this unit, so the order needs one.", $"Lines[{lineIndex}].UnitPurchasePrice");

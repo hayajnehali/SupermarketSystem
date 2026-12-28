@@ -123,4 +123,7 @@
   <data name="PurchaseOrder.TotalTooLarge" xml:space="preserve">
     <value>إجمالي أمر الشراء أكبر من الحد المسموح.</value>
   </data>
+  <data name="PurchaseOrder.WholeQuantityRequired" xml:space="preserve">
+    <value>هذه الوحدة لا تقبل الكسور. أدخل عدداً صحيحاً.</value>
+  </data>
 </root>

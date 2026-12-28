@@ -1,3 +1,5 @@
+using Central.Application.Organization.BranchAccess.Services;
+using Central.Application.Organization.BranchConnections.Services;
 using Central.Application.Organization.Branches.Requests;
 using Central.Application.Organization.Branches.Services;
 using Central.Application.Organization.Branches.Validators;
@@ -14,6 +16,9 @@ using Central.Application.Organization.InitialSetup.Requests;
 using Central.Application.Organization.InitialSetup.Services;
 using Central.Application.Organization.InitialSetup.Validators;
 using Central.Application.Organization.Permissions.Services;
+using Central.Application.Organization.RegisteredDevices.Requests;
+using Central.Application.Organization.RegisteredDevices.Services;
+using Central.Application.Organization.RegisteredDevices.Validators;
 using Central.Application.Organization.Roles.Requests;
 using Central.Application.Organization.Roles.Services;
 using Central.Application.Organization.Roles.Validators;
@@ -38,6 +43,7 @@ using Central.Application.ProductCatalog.Products.Validators;
 using Central.Application.Validation;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Supermarket.Contracts.Integration.BranchAccess;
 
 namespace Central.Application;
 
@@ -67,6 +73,9 @@ public static class DependencyInjection
         services.AddScoped<SupplierService>();
         services.AddScoped<SupplierProductService>();
         services.AddScoped<PurchaseOrderService>();
+        services.AddScoped<BranchConnectionService>();
+        services.AddScoped<RegisteredDeviceService>();
+        services.AddScoped<BranchAccessService>();
         services.AddScoped<AdministratorGuard>();
         services.AddScoped<SessionRevocation>();
 
@@ -94,6 +103,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<CreateEmployeeRequest>, CreateEmployeeRequestValidator>();
         services.AddScoped<IValidator<UpdateEmployeeRequest>, UpdateEmployeeRequestValidator>();
         services.AddScoped<IValidator<BranchAssignmentRequest>, BranchAssignmentRequestValidator>();
+        services.AddScoped<IValidator<RegisterDeviceRequest>, RegisterDeviceRequestValidator>();
+        services.AddScoped<IValidator<DeviceActivationRequest>, DeviceActivationRequestValidator>();
         services.AddScoped<IValidator<EmployeeRoleRequest>, EmployeeRoleRequestValidator>();
         services.AddScoped<IValidator<PermissionDecisionRequest>, PermissionDecisionRequestValidator>();
         services.AddScoped<IValidator<EndEmploymentRequest>, EndEmploymentRequestValidator>();

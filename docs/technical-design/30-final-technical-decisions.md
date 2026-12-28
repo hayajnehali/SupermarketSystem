@@ -30,6 +30,8 @@
 
 **Security implementation remains required:** cryptographic construction, key protection, local verifier lifecycle, revocation propagation, and secure storage must be specified and tested before implementation. This decision does not approve storing Central credentials locally.
 
+**Timing (owner decision, 2026-12-28, TD-61):** the first version of branch sign-in works only with internet. Local authentication is added after its security review and before the first real sale at a point of sale.
+
 ### TD-30.2 — Stock Concurrency
 
 **Approved choice: Optimistic Concurrency (B).**

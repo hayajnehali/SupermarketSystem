@@ -32,6 +32,7 @@
 | [TD-58 — Employee, Role and Branch Administration](58-organization-administration.md) | Administration API, access rules, last administrator, temporary passwords and permission synchronization | Owner-approved (2026-12-27); implemented |
 | [TD-59 — Supplier Administration](59-supplier-administration.md) | Supplier approval and suspension, contacts, dated purchase prices, product identifiers and versioned return terms | Owner-approved (2026-12-28); backend implemented |
 | [TD-60 — Purchase Orders](60-purchase-orders.md) | Order numbering, receiving branch, supplier prices, approval revisions, amendment and cancellation | Owner-approved (2026-12-28); backend implemented |
+| [TD-61 — Branch Connection, Branch Sign-in and Offline Operation](61-branch-connection-and-offline-operation.md) | Branch key, device activation, branch sign-in, limits without internet and the stages up to receiving | Owner-approved (2026-12-28); stage 1 implemented |
 
 ## Next implementation sequence
 

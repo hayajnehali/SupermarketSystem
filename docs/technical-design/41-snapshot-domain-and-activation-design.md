@@ -115,6 +115,8 @@ Rules:
 6. Preserve old snapshots as immutable history. Enforce at most one active snapshot with the approved filtered unique index.
 7. A missing permission row is Denied. Reject unknown Effect codes before activation.
 
+**Amendment (TD-61, 2026-12-28):** the branch asks Central for its access every minute. When the content did not change, Central confirms the version without a payload. The branch then updates only the last verification time and the end of validity of the active snapshot. The content of an activated snapshot never changes.
+
 The active-snapshot switch and all session rebinding/revocation effects in §3.4 are one transaction. A failure must leave both the previous active snapshot and all session state unchanged.
 
 ### 3.4 Session continuity across activation

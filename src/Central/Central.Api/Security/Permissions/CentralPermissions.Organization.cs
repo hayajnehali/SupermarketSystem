@@ -11,7 +11,9 @@ public static partial class CentralPermissions
         Employees.View, Employees.Create, Employees.Update, Employees.Suspend, Employees.EndEmployment,
         Employees.AssignBranches, Employees.ManageAccess, Employees.ResetPassword,
         EmployeeSessions.View, EmployeeSessions.Revoke,
-        Roles.View, Roles.Update
+        Roles.View, Roles.Update,
+        BranchConnections.View, BranchConnections.Manage,
+        RegisteredDevices.View, RegisteredDevices.Manage
     ];
 
     // Suspend also covers reactivation.
@@ -47,5 +49,19 @@ public static partial class CentralPermissions
     {
         public const string View = Prefix + "roles.view";
         public const string Update = Prefix + "roles.update";
+    }
+
+    // Manage covers issuing and revoking the branch keys.
+    public static class BranchConnections
+    {
+        public const string View = Prefix + "branch-connections.view";
+        public const string Manage = Prefix + "branch-connections.manage";
+    }
+
+    // Manage covers registration, activation codes, suspension and revocation.
+    public static class RegisteredDevices
+    {
+        public const string View = Prefix + "registered-devices.view";
+        public const string Manage = Prefix + "registered-devices.manage";
     }
 }

@@ -4,6 +4,7 @@ using Branch.Domain.Inventory.StockIncreaseRequests;
 using Branch.Domain.Inventory.Warehouses;
 using Branch.Domain.Operations.ExpenseExecutions;
 using Branch.Domain.Operations.ExpenseRequests;
+using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Procurement.PurchaseReceipts;
 using Branch.Domain.Procurement.PurchaseRequests;
 using Branch.Application.Abstractions;
@@ -27,6 +28,7 @@ public sealed class BranchDbContext(
     private static readonly AuditFields<EntityBase> Audit = new(
         x => x.CreatedAtUtc, x => x.CreatedByUserId, x => x.UpdatedAtUtc, x => x.UpdatedByUserId);
 
+    public DbSet<BranchAccessSnapshot> BranchAccessSnapshots => Set<BranchAccessSnapshot>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();

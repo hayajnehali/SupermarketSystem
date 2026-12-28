@@ -30,6 +30,7 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `ExpenseCategory`, `AlertDefinition`, `DeliveryCity`, `Promotion`, `PaymentProvider`, `MaintainableAsset` | Deactivation | Transactions and history refer to them |
 | `OnlineStorePolicy`, `PickupRetentionPolicy`, `RuntimePolicy`, `PriceVersion`, `LoyaltyProgramRules` | Deactivation, or replacement by a new version | The version that applied at a given time must stay known |
 | `Branch`, `Employee`, `Role`, `Permission`, `RegisteredDevice`, `Customer`, `LoyaltyAccount` | Restricted Delete; suspended, ended, revoked or deactivated | BRS-ORG-005 and BRS-ORG-010 for branches and employees; the others carry access, customer or points history |
+| `BranchConnection` and its keys | Restricted Delete; a key is revoked | They show which key gave access, and when |
 | `EmployeeSession` | Restricted Delete | Access history |
 | `StockTransfer`, `Stocktake`, `InventoryDisposalReview`, `StockIncreaseRequestReview` | Restricted Delete | NFR-DAT-003 |
 | `PurchaseOrder`, `PurchaseRequestReview`, `PurchaseReceiptReview`, `SupplierInvoiceReview`, `SupplierPayment`, `SupplierReturn` | Restricted Delete | NFR-DAT-003 and TD-04 section 6 |

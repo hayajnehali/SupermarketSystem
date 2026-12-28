@@ -153,4 +153,43 @@
   <data name="Role.PermissionNotGranted" xml:space="preserve">
     <value>الصلاحية غير ممنوحة لهذا الدور.</value>
   </data>
+  <data name="BranchConnection.BranchNotAvailable" xml:space="preserve">
+    <value>الفرع غير موجود أو موقوف.</value>
+  </data>
+  <data name="BranchConnection.KeyAlreadyRevoked" xml:space="preserve">
+    <value>هذا المفتاح ملغى من قبل.</value>
+  </data>
+  <data name="BranchConnection.KeyNotFound" xml:space="preserve">
+    <value>المفتاح لا يتبع هذا الفرع.</value>
+  </data>
+  <data name="BranchConnection.NotFound" xml:space="preserve">
+    <value>لم يُصدر لهذا الفرع أي مفتاح بعد.</value>
+  </data>
+  <data name="BranchConnection.TooManyKeys" xml:space="preserve">
+    <value>للفرع {0} مفاتيح فعّالة. ألغِ مفتاحاً قبل إصدار آخر.</value>
+  </data>
+  <data name="RegisteredDevice.AlreadyRevoked" xml:space="preserve">
+    <value>الجهاز ملغى من قبل.</value>
+  </data>
+  <data name="RegisteredDevice.BranchNotAvailable" xml:space="preserve">
+    <value>الفرع غير موجود أو موقوف.</value>
+  </data>
+  <data name="RegisteredDevice.CodeInUse" xml:space="preserve">
+    <value>رمز الجهاز «{0}» مستخدم.</value>
+  </data>
+  <data name="RegisteredDevice.InvalidActivationCode" xml:space="preserve">
+    <value>رمز التفعيل غير صحيح أو مستخدم أو انتهت مدته.</value>
+  </data>
+  <data name="RegisteredDevice.NotActive" xml:space="preserve">
+    <value>تتطلب هذه العملية جهازاً فعّالاً.</value>
+  </data>
+  <data name="RegisteredDevice.NotFound" xml:space="preserve">
+    <value>الجهاز غير موجود.</value>
+  </data>
+  <data name="RegisteredDevice.NotSuspended" xml:space="preserve">
+    <value>الجهاز ليس موقوفاً.</value>
+  </data>
+  <data name="RegisteredDevice.NotUsable" xml:space="preserve">
+    <value>لا يمكن تفعيل جهاز موقوف أو ملغى.</value>
+  </data>
 </root>

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><UserSecretsId>supermarket-branch</UserSecretsId></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Branch.Application/Branch.Application.csproj" />
     <ProjectReference Include="../Branch.Infrastructure/Branch.Infrastructure.csproj" />

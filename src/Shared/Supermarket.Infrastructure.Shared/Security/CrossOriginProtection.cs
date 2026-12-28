@@ -1,4 +1,7 @@
-namespace Central.Api.Security.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+
+namespace Supermarket.Infrastructure.Shared.Security;
 
 /// <summary>
 /// يحمي طلبات التعديل من CSRF: المتصفح يخبر عن مصدر الطلب، وأي مصدر غير واجهة هذا المضيف نفسه يُرفض.

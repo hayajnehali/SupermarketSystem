@@ -153,4 +153,43 @@
   <data name="Role.PermissionNotGranted" xml:space="preserve">
     <value>This role does not have the permission.</value>
   </data>
+  <data name="BranchConnection.BranchNotAvailable" xml:space="preserve">
+    <value>The branch does not exist or is suspended.</value>
+  </data>
+  <data name="BranchConnection.KeyAlreadyRevoked" xml:space="preserve">
+    <value>This key is already revoked.</value>
+  </data>
+  <data name="BranchConnection.KeyNotFound" xml:space="preserve">
+    <value>The key does not belong to this branch.</value>
+  </data>
+  <data name="BranchConnection.NotFound" xml:space="preserve">
+    <value>This branch has no key yet.</value>
+  </data>
+  <data name="BranchConnection.TooManyKeys" xml:space="preserve">
+    <value>The branch has {0} active keys. Revoke one before issuing another.</value>
+  </data>
+  <data name="RegisteredDevice.AlreadyRevoked" xml:space="preserve">
+    <value>The device is already revoked.</value>
+  </data>
+  <data name="RegisteredDevice.BranchNotAvailable" xml:space="preserve">
+    <value>The branch does not exist or is suspended.</value>
+  </data>
+  <data name="RegisteredDevice.CodeInUse" xml:space="preserve">
+    <value>The device code "{0}" is already in use.</value>
+  </data>
+  <data name="RegisteredDevice.InvalidActivationCode" xml:space="preserve">
+    <value>The activation code is wrong, already used or expired.</value>
+  </data>
+  <data name="RegisteredDevice.NotActive" xml:space="preserve">
+    <value>This operation needs an active device.</value>
+  </data>
+  <data name="RegisteredDevice.NotFound" xml:space="preserve">
+    <value>The device does not exist.</value>
+  </data>
+  <data name="RegisteredDevice.NotSuspended" xml:space="preserve">
+    <value>The device is not suspended.</value>
+  </data>
+  <data name="RegisteredDevice.NotUsable" xml:space="preserve">
+    <value>A suspended or revoked device cannot be activated.</value>
+  </data>
 </root>

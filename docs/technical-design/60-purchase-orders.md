@@ -51,10 +51,10 @@ Run `sync-permissions` once after deployment to store the new permissions.
 - `GetReferencesAsync` reads the supplier status, the branch, the units, the current prices and the supplier's product codes in one query. A code recorded for the unit comes before one recorded for the whole product.
 - Every change of a draft also changes the order row, so an edit conflicts with a parallel approval.
 - `ProcurementInput` holds the input checks that suppliers and orders share.
+- A quantity cannot have more decimals than its unit allows (TD-61). The check runs when lines are entered, and an order keeps its lines if the unit changes later.
 - Checked through the real API on a temporary database: 70 checks, including every rule above, the permissions, Arabic messages, three rounds of eight parallel orders and parallel approval with editing.
 
 ## Not covered
 
-- Whether a quantity fits the precision of its unit, such as 1.5 pieces. No approved rule defines it.
 - Publishing the approved order to the branch (`procurement.purchase-order.approved`).
 - User interface.

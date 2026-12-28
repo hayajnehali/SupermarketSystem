@@ -1,8 +1,10 @@
 using Central.Application.Abstractions;
+using Central.Domain.Organization.BranchConnections;
 using Central.Domain.Organization.Branches;
 using Central.Domain.Organization.Employees;
 using Central.Domain.Organization.EmployeeSessions;
 using Central.Domain.Organization.Permissions;
+using Central.Domain.Organization.RegisteredDevices;
 using Central.Domain.Organization.Roles;
 using Central.Domain.ProductCatalog.Brands;
 using Central.Domain.ProductCatalog.Countries;
@@ -48,6 +50,8 @@ public sealed class CentralDbContext(
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     public DbSet<PurchaseOrderSequence> PurchaseOrderSequences => Set<PurchaseOrderSequence>();
     public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<BranchConnection> BranchConnections => Set<BranchConnection>();
+    public DbSet<RegisteredDevice> RegisteredDevices => Set<RegisteredDevice>();
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<EmployeeSession> EmployeeSessions => Set<EmployeeSession>();
     public DbSet<Role> Roles => Set<Role>();

@@ -166,7 +166,7 @@ Conflict resolution must respect the data ownership matrix in TD-04. Central can
 
 ## 9. Offline policy and resumption gate
 
-- Central Administration configures the maximum Offline duration. The configured duration is distributed to all branches and applies uniformly.
+- Central Administration configures the maximum Offline duration. The configured duration is distributed to all branches and applies uniformly. It starts at 24 hours (TD-61).
 - The branch records the last successful Central verification and its current policy version/validity.
 - Local login validity remains limited to 24 hours after the last successful Central verification, as approved.
 - If the centrally configured Offline duration expires, the branch stops new sales and invoice issuance.

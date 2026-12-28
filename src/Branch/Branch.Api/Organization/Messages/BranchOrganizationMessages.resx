@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CentralConnection.KeyRejected" xml:space="preserve">
+    <value>رفض المركز مفتاح هذا الفرع. تواصل مع الإدارة المركزية.</value>
+  </data>
+  <data name="CentralConnection.Refused" xml:space="preserve">
+    <value>رفض المركز الطلب. تواصل مع الإدارة المركزية.</value>
+  </data>
+  <data name="CentralConnection.Unavailable" xml:space="preserve">
+    <value>لا يمكن الوصول إلى المركز الآن. تحقق من الإنترنت ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="CentralConnection.ClockDifference" xml:space="preserve">
+    <value>وقت خادم الفرع غير صحيح. اضبطه ثم حاول مرة أخرى.</value>
+  </data>
+  <data name="Device.InvalidActivationCode" xml:space="preserve">
+    <value>رمز التفعيل غير صحيح أو مستخدم أو انتهت مدته.</value>
+  </data>
+</root>
