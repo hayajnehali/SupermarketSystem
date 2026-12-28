@@ -61,7 +61,8 @@ The base repository must not become a home for business rules, feature-specific 
 
 - Read-only lists and details use a feature read service: the interface is in the aggregate's `ReadServices` folder in Application, and the implementation is in the feature's `ReadServices` folder in Infrastructure. Product Catalog has one service per aggregate: `IProductReadService`, `IProductCategoryReadService`, `IBrandReadService` and `ICountryReadService`. The controller calls that interface directly, and it returns `Result<T>`; there is no read Application Service in between. Write services do not depend on read services. Checks for a new product belong to `IProductRepository`, which reads the category, brand and country in one query; an omitted brand or country counts as available.
 - It composes queries from `IBaseRepository<T>.Query()`, projects directly to response models without tracking, and never saves.
-- Aggregate repositories keep loading for mutation and the checks that writes need.
+- Aggregate repositories keep loading for mutation and the checks that writes need. They load only the parts that the use case names, in one query (`AGENTS.md` section 4).
+- `ToPagedResultAsync` reads the page first and counts only when the page is full or lies beyond the end, because a page that is not full already gives the total.
 
 ## 6. Unit of Work and lifetime
 

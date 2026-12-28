@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Supplier.CodeInUse" xml:space="preserve">
+    <value>The supplier code "{0}" is already in use.</value>
+  </data>
+  <data name="Supplier.ContactAlreadyInactive" xml:space="preserve">
+    <value>The contact is already inactive.</value>
+  </data>
+  <data name="Supplier.ContactInactive" xml:space="preserve">
+    <value>An inactive contact cannot be the primary one.</value>
+  </data>
+  <data name="Supplier.ContactNotFound" xml:space="preserve">
+    <value>The contact does not belong to this supplier.</value>
+  </data>
+  <data name="Supplier.IdentifierAlreadyInactive" xml:space="preserve">
+    <value>This supplier product code is already inactive.</value>
+  </data>
+  <data name="Supplier.IdentifierNotFound" xml:space="preserve">
+    <value>The product code does not belong to this supplier.</value>
+  </data>
+  <data name="Supplier.IdentifierRequired" xml:space="preserve">
+    <value>Enter the supplier's product code or barcode.</value>
+  </data>
+  <data name="Supplier.NotApproved" xml:space="preserve">
+    <value>This operation needs an approved supplier.</value>
+  </data>
+  <data name="Supplier.NotFound" xml:space="preserve">
+    <value>The supplier does not exist.</value>
+  </data>
+  <data name="Supplier.NotPending" xml:space="preserve">
+    <value>The supplier was already approved.</value>
+  </data>
+  <data name="Supplier.NotSuspended" xml:space="preserve">
+    <value>The supplier is not suspended.</value>
+  </data>
+  <data name="Supplier.PriceAlreadyEnded" xml:space="preserve">
+    <value>This price already has an end.</value>
+  </data>
+  <data name="Supplier.PriceAlreadyInactive" xml:space="preserve">
+    <value>This price is already cancelled.</value>
+  </data>
+  <data name="Supplier.PriceNotFound" xml:space="preserve">
+    <value>The price does not belong to this supplier and product.</value>
+  </data>
+  <data name="Supplier.PricePeriodOverlap" xml:space="preserve">
+    <value>The period overlaps another price of the same unit. End the current price first.</value>
+  </data>
+  <data name="Supplier.PriceStartUsed" xml:space="preserve">
+    <value>A cancelled price starts at the same time. Choose another start time.</value>
+  </data>
+  <data name="Supplier.PrimaryContactExists" xml:space="preserve">
+    <value>The supplier already has a primary contact.</value>
+  </data>
+  <data name="Supplier.ProductBarcodeInUse" xml:space="preserve">
+    <value>This supplier already uses the barcode "{0}".</value>
+  </data>
+  <data name="Supplier.ProductCodeInUse" xml:space="preserve">
+    <value>This supplier already uses the product code "{0}".</value>
+  </data>
+  <data name="Supplier.ProductNotFound" xml:space="preserve">
+    <value>The product does not exist, or the unit does not belong to it.</value>
+  </data>
+  <data name="Supplier.ReturnTermsNotLater" xml:space="preserve">
+    <value>The new return terms must start after the latest version starts.</value>
+  </data>
+  <data name="Supplier.Suspended" xml:space="preserve">
+    <value>The supplier is suspended. Reactivate it first.</value>
+  </data>
+  <data name="Supplier.ProductTermsNotFound" xml:space="preserve">
+    <value>The product terms do not belong to this supplier.</value>
+  </data>
+</root>

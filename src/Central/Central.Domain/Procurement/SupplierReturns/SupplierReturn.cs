@@ -3,7 +3,6 @@ using Supermarket.Domain.Shared.Entities;
 namespace Central.Domain.Procurement.SupplierReturns;
 
 public enum SupplierReturnStatus : byte { Requested = 1, UnderReview = 2, Approved = 3, Rejected = 4, Prepared = 5, HandedOver = 6, Settled = 7, Closed = 8 }
-public enum SupplierReturnReason : byte { Damaged = 1, Expired = 2, IncorrectItem = 3, ExcessQuantity = 4, QualityIssue = 5, Recall = 6, Other = 7 }
 public enum SupplierReturnEventType : byte { Prepared = 1, HandedOver = 2, SupplierResponse = 3, Completed = 4 }
 
 /// <summary>

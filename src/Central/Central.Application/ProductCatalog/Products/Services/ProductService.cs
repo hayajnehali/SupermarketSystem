@@ -1,6 +1,7 @@
 using Central.Application.Abstractions;
 using Central.Application.ProductCatalog.ProductCategories.Repositories;
 using Central.Application.ProductCatalog.Products.Errors;
+using Central.Application.ProductCatalog.Products.Models;
 using Central.Application.ProductCatalog.Products.Repositories;
 using Central.Application.ProductCatalog.Products.Requests;
 using Central.Application.Results;
@@ -61,7 +62,7 @@ public sealed class ProductService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await products.GetByIdAsync(productId, cancellationToken) is not { } product)
+        if (await products.GetByIdAsync(productId, ProductParts.None, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
         if (request.CategoryId != product.CategoryId
             && !await categories.IsActiveByIdAsync(request.CategoryId, cancellationToken))
@@ -75,10 +76,10 @@ public sealed class ProductService(
     }
 
     public Task<Result> ActivateAsync(Guid productId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, product => product.Activate(), cancellationToken);
+        => ChangeAsync(productId, ProductParts.Units, product => product.Activate(), cancellationToken);
 
     public Task<Result> DeactivateAsync(Guid productId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, product => product.Deactivate(), cancellationToken);
+        => ChangeAsync(productId, ProductParts.None, product => product.Deactivate(), cancellationToken);
 
     public async Task<Result> AddUnitAsync(
         Guid productId, ProductUnitRequest request, CancellationToken cancellationToken = default)
@@ -86,12 +87,12 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(productId, product => AddUnit(product, request), cancellationToken)
+            ? await ChangeAsync(productId, ProductParts.Units, product => AddUnit(product, request), cancellationToken)
             : validation;
     }
 
     public Task<Result> DeactivateUnitAsync(Guid productId, Guid unitId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, product => product.DeactivateUnit(unitId), cancellationToken);
+        => ChangeAsync(productId, ProductParts.Units, product => product.DeactivateUnit(unitId), cancellationToken);
 
     public async Task<Result> AddBarcodeAsync(
         Guid productId, ProductBarcodeRequest request, CancellationToken cancellationToken = default)
@@ -101,7 +102,7 @@ public sealed class ProductService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await products.GetByIdAsync(productId, cancellationToken) is not { } product)
+        if (await products.GetByIdAsync(productId, ProductParts.Units | ProductParts.Barcodes, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
 
         var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation,
@@ -115,7 +116,7 @@ public sealed class ProductService(
     }
 
     public Task<Result> DeactivateBarcodeAsync(Guid productId, Guid barcodeId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, product => product.DeactivateBarcode(barcodeId, clock.UtcNow.UtcDateTime), cancellationToken);
+        => ChangeAsync(productId, ProductParts.Barcodes, product => product.DeactivateBarcode(barcodeId, clock.UtcNow.UtcDateTime), cancellationToken);
 
     public async Task<Result> AddUnitConversionAsync(
         Guid productId, ProductUnitConversionRequest request, CancellationToken cancellationToken = default)
@@ -123,7 +124,7 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(productId, product => product.AddUnitConversion(
+            ? await ChangeAsync(productId, ProductParts.Units | ProductParts.UnitConversions, product => product.AddUnitConversion(
                 request.FromProductUnitId,
                 request.ToProductUnitId,
                 request.ConversionFactor,
@@ -139,7 +140,7 @@ public sealed class ProductService(
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
             ? await ChangeAsync(
-                productId, product => product.EndUnitConversion(conversionId, request.EffectiveToUtc), cancellationToken)
+                productId, ProductParts.UnitConversions, product => product.EndUnitConversion(conversionId, request.EffectiveToUtc), cancellationToken)
             : validation;
     }
 
@@ -151,7 +152,7 @@ public sealed class ProductService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await products.GetByIdAsync(productId, cancellationToken) is not { } product)
+        if (await products.GetByIdAsync(productId, ProductParts.Components, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
         if (!await products.IsActiveWithUnitAsync(
             request.ComponentProductId, request.ComponentProductUnitId, cancellationToken))
@@ -175,13 +176,14 @@ public sealed class ProductService(
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
             ? await ChangeAsync(
-                productId, product => product.EndCompositeComponent(componentId, request.EffectiveToUtc), cancellationToken)
+                productId, ProductParts.Components, product => product.EndCompositeComponent(componentId, request.EffectiveToUtc), cancellationToken)
             : validation;
     }
 
-    private async Task<Result> ChangeAsync(Guid productId, Action<Product> change, CancellationToken cancellationToken)
+    private async Task<Result> ChangeAsync(
+        Guid productId, ProductParts parts, Action<Product> change, CancellationToken cancellationToken)
     {
-        if (await products.GetByIdAsync(productId, cancellationToken) is not { } product)
+        if (await products.GetByIdAsync(productId, parts, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
 
         var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation, () => change(product));

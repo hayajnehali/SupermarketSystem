@@ -1,0 +1,23 @@
+namespace Central.Api.Security.Permissions;
+
+/// <summary>
+/// صلاحيات وحدة الموردين والمشتريات.
+/// </summary>
+public static partial class CentralPermissions
+{
+    private static readonly string[] Procurement =
+    [
+        Suppliers.View, Suppliers.Create, Suppliers.Update, Suppliers.Approve, Suppliers.Suspend, Suppliers.ManagePrices
+    ];
+
+    // Suspend also covers reactivation; Update covers contacts, product identifiers and return terms.
+    public static class Suppliers
+    {
+        public const string View = Prefix + "suppliers.view";
+        public const string Create = Prefix + "suppliers.create";
+        public const string Update = Prefix + "suppliers.update";
+        public const string Approve = Prefix + "suppliers.approve";
+        public const string Suspend = Prefix + "suppliers.suspend";
+        public const string ManagePrices = Prefix + "suppliers.manage-prices";
+    }
+}

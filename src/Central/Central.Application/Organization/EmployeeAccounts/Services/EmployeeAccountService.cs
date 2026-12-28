@@ -1,11 +1,11 @@
 using Central.Application.Abstractions;
 using Central.Application.Organization.EmployeeAccounts.Credentials;
 using Central.Application.Organization.EmployeeAccounts.Requests;
-using Central.Application.Organization.EmployeeSessions.Errors;
 using Central.Application.Organization.EmployeeSessions.Repositories;
 using Central.Application.Organization.Security;
 using Central.Application.Results;
 using Central.Application.Validation;
+using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;
 
@@ -19,6 +19,7 @@ public sealed class EmployeeAccountService(
     IEmployeeSessionRepository sessions,
     ICentralUnitOfWork unitOfWork,
     IClock clock,
+    ICurrentActor actor,
     ISecurityEventLog securityEvents,
     RequestValidator validator)
 {
@@ -30,10 +31,7 @@ public sealed class EmployeeAccountService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { } current)
-            return Result.Failure(EmployeeSessionErrors.NotSignedIn);
-
-        var userId = current.IdentityUserId;
+        var userId = actor.RequireUserId();
         var changed = await credentials.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword);
         if (!changed.IsSuccess)
         {

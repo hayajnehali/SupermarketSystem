@@ -40,14 +40,10 @@ public sealed class EmployeeSessionReadService(
     public async Task<Result<SessionAccess>> GetAccessAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow.UtcDateTime;
-        if (await sessions.GetByIdNoTrackingAsync(sessionId, cancellationToken) is not { } session
-            || !IsValidAt(session, now)
-            || await FindAccessAsync(session.EmployeeId, session.ActiveBranchId, now, cancellationToken)
-                is not { } access)
-        {
+        if (await FindAsync(sessionId, now, cancellationToken) is not { } found || !IsValidAt(found.Session, now))
             return Result<SessionAccess>.Failure(EmployeeSessionErrors.NotSignedIn);
-        }
 
+        var (session, access) = found;
         return Result<SessionAccess>.Success(new SessionAccess(
             session.Id, session.IdentityUserId, session.EmployeeId, session.ActiveBranchId, session.DeviceId,
             access.MustChangePassword, access.MustChangePassword ? [] : access.Permissions,
@@ -69,50 +65,49 @@ public sealed class EmployeeSessionReadService(
     }
 
     /// <summary>
-    /// Null when the employee is not active or no longer works in the branch.
+    /// The session with the effective access, in one query, because it runs with every request.
+    /// Null when the session does not exist, or the employee is not active or no longer works in the branch.
     /// Without a branch, only a central administrator has access.
     /// A permission revoked for the employee is excluded even when the role grants it.
     /// </summary>
-    private async Task<EffectiveAccess?> FindAccessAsync(
-        Guid employeeId, Guid? branchId, DateTime atUtc, CancellationToken cancellationToken)
+    private Task<SessionWithAccess?> FindAsync(Guid sessionId, DateTime atUtc, CancellationToken cancellationToken)
     {
-        var allowed = employees.Query().AsNoTracking()
-            .Where(x => x.Id == employeeId && x.Status == EmployeeStatus.Active);
-        if (branchId is { } activeBranchId)
-        {
-            var available = branches.Query().AvailableTo(employees.Query(), employeeId, atUtc);
-            allowed = allowed.Where(x => available.Any(b => b.Id == activeBranchId));
-        }
-        else
-        {
-            var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
-            allowed = allowed.Where(x => centralAdmins.Contains(x.UserId));
-        }
-
+        var current = sessions.Query().Where(x => x.Id == sessionId);
+        var available = branches.Query().AvailableTo(EmployeeOf(current), atUtc);
+        var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
         var allPermissions = permissions.Query();
         var allRoles = roles.Query();
         var allUserRoles = userRoles.Query();
         var allUsers = users.Users;
 
-        // One query: no row means no access, while an employee without permissions still returns an empty list.
-        return await allowed
-            .Select(x => new EffectiveAccess(
-                allUsers.Any(u => u.Id == x.UserId && u.MustChangePassword),
+        return current.AsNoTracking()
+            .Join(employees.Query(), x => x.EmployeeId, e => e.Id, (x, e) => new { Session = x, Employee = e })
+            .Where(x => x.Employee.Status == EmployeeStatus.Active
+                && (x.Session.ActiveBranchId == null
+                    ? centralAdmins.Contains(x.Employee.UserId)
+                    : available.Any(b => b.Id == x.Session.ActiveBranchId)))
+            .Select(x => new SessionWithAccess(x.Session, new EffectiveAccess(
+                allUsers.Any(u => u.Id == x.Employee.UserId && u.MustChangePassword),
                 allPermissions.Where(p => p.IsActive
-                    && !x.PermissionGrants.Any(g => g.PermissionId == p.Id
+                    && !x.Employee.PermissionGrants.Any(g => g.PermissionId == p.Id
                         && g.Effect == EmployeePermissionGrantEffect.Revoke
                         && g.EffectiveFromUtc <= atUtc && (g.EffectiveToUtc == null || g.EffectiveToUtc > atUtc))
-                    && (x.PermissionGrants.Any(g => g.PermissionId == p.Id
+                    && (x.Employee.PermissionGrants.Any(g => g.PermissionId == p.Id
                             && g.Effect == EmployeePermissionGrantEffect.Grant
                             && g.EffectiveFromUtc <= atUtc && (g.EffectiveToUtc == null || g.EffectiveToUtc > atUtc))
                         || allRoles.Any(r => r.IsActive
                             && r.Permissions.Any(rp => rp.PermissionId == p.Id)
-                            && allUserRoles.Any(ur => ur.RoleId == r.Id && ur.UserId == x.UserId))))
+                            && allUserRoles.Any(ur => ur.RoleId == r.Id && ur.UserId == x.Employee.UserId))))
                 .OrderBy(p => p.PermissionCode)
                 .Select(p => p.PermissionCode)
-                .ToList()))
+                .ToList())))
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    private IQueryable<Employee> EmployeeOf(IQueryable<EmployeeSession> session)
+        => employees.Query().Where(x => session.Any(s => s.EmployeeId == x.Id));
+
+    private sealed record SessionWithAccess(EmployeeSession Session, EffectiveAccess Access);
 
     public async Task<Result<PagedResult<EmployeeSessionSummaryResponse>>> SearchAsync(
         EmployeeSessionFilter filter, CancellationToken cancellationToken)
@@ -141,24 +136,22 @@ public sealed class EmployeeSessionReadService(
     public async Task<Result<EmployeeSessionResponse>> GetCurrentAsync(
         Guid sessionId, EffectiveAccess access, CancellationToken cancellationToken)
     {
-        var current = await (
-            from session in sessions.Query().AsNoTracking()
-            join employee in employees.Query() on session.EmployeeId equals employee.Id
-            where session.Id == sessionId
-            select new
+        var current = sessions.Query().Where(x => x.Id == sessionId);
+        var available = branches.Query().AvailableTo(EmployeeOf(current), clock.UtcNow.UtcDateTime);
+        var found = await current.AsNoTracking()
+            .Join(employees.Query(), x => x.EmployeeId, e => e.Id, (x, e) => new
             {
-                session.EmployeeId, employee.EmployeeNumber, employee.FullName, session.ActiveBranchId, session.ExpiresAtUtc
-            }).FirstOrDefaultAsync(cancellationToken);
-        if (current is null)
+                x.EmployeeId, e.EmployeeNumber, e.FullName, x.ActiveBranchId, x.ExpiresAtUtc,
+                Branches = available.OrderBy(b => b.BranchCode)
+                    .Select(b => new SessionBranchResponse(b.Id, b.BranchCode, b.Name))
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (found is null)
             return Result<EmployeeSessionResponse>.Failure(EmployeeSessionErrors.NotSignedIn);
 
-        var available = await branches.Query().AsNoTracking()
-            .AvailableTo(employees.Query(), current.EmployeeId, clock.UtcNow.UtcDateTime)
-            .OrderBy(x => x.BranchCode)
-            .Select(x => new SessionBranchResponse(x.Id, x.BranchCode, x.Name))
-            .ToListAsync(cancellationToken);
-        return Result<EmployeeSessionResponse>.Success(new EmployeeSessionResponse(current.EmployeeId, current.EmployeeNumber, current.FullName,
-            current.ActiveBranchId, current.ExpiresAtUtc,
-            access.MustChangePassword, available, access.Permissions));
+        return Result<EmployeeSessionResponse>.Success(new EmployeeSessionResponse(
+            found.EmployeeId, found.EmployeeNumber, found.FullName, found.ActiveBranchId, found.ExpiresAtUtc,
+            access.MustChangePassword, found.Branches, access.Permissions));
     }
 }
