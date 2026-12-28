@@ -59,6 +59,8 @@ Do not reuse a cashier's human credentials as a service-to-service credential. D
 
 The exact Offline credential-verifier design and cryptographic storage mechanism must be validated during implementation threat modelling before coding.
 
+**Owner decision (2026-12-28, TD-61):** the first version of branch sign-in needs internet, and Central verifies the password. Offline sign-in is required before the first real sale at a point of sale and stays blocked until its security review is closed.
+
 ## 4. Customer authentication
 
 - Customer identity and account lifecycle are central.
@@ -144,7 +146,7 @@ The exact permission catalogue and approval matrix are separate deliverables der
 - Lost, stolen, compromised, or decommissioned devices must be revocable; the revocation is distributed to branches and enforced when received.
 - Device secrets must not be embedded as reusable plaintext in Angular bundles or source control.
 
-The precise device credential technology and provisioning ceremony remain open for the security implementation design.
+TD-61 selects the ceremony: Central registers the device, and a single-use activation code gives it its own credential.
 
 ## 7. Central–Branch service authentication
 
@@ -156,6 +158,7 @@ The precise device credential technology and provisioning ceremony remain open f
 - Service credentials must be rotated and revocable without changing business OperationIds or losing durable pending messages.
 - Authentication failure, unknown branch identity, revoked identity, or branch-scope mismatch is rejected and audited; it must not trigger a permissive fallback.
 - The transport must use TLS. Mutual TLS or an equivalent strong workload-identity mechanism is the preferred candidate for branch-to-central service authentication, subject to deployment feasibility and key lifecycle review.
+- **Owner decision (2026-12-28, TD-61):** the first version uses one revocable secret key for each branch instead of mutual TLS, for a simpler installation. Mutual TLS remains the option for later.
 
 ## 8. API and session security
 

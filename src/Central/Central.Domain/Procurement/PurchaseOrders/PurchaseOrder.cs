@@ -6,10 +6,10 @@ namespace Central.Domain.Procurement.PurchaseOrders;
 public enum PurchaseOrderStatus : byte { Draft = 1, Approved = 2, PartiallyReceived = 3, FullyReceived = 4, Cancelled = 5 }
 
 /// <summary>
-/// بيانات بند يُطلب من المورد قبل أن يصبح جزءاً من أمر الشراء.
+/// بيانات بند يُطلب من المورد قبل أن يصبح جزءاً من أمر الشراء، ومعها عدد المنازل العشرية التي تقبلها الوحدة.
 /// </summary>
 public sealed record PurchaseOrderItem(
-    Guid ProductId, Guid ProductUnitId, decimal Quantity, decimal UnitPurchasePrice, string? SupplierProductCode);
+    Guid ProductId, Guid ProductUnitId, decimal Quantity, decimal UnitPurchasePrice, string? SupplierProductCode, byte QuantityPrecision);
 
 /// <summary>
 /// بند أمر شراء يحفظ لقطة المنتج والوحدة والكمية والسعر ويتبع جذر أمر الشراء.
@@ -31,6 +31,7 @@ public sealed class PurchaseOrderLine : EntityBase
     {
         ProcurementInput.Identity(item.ProductId, nameof(item.ProductId)); ProcurementInput.Identity(item.ProductUnitId, nameof(item.ProductUnitId));
         if (item.Quantity <= 0) throw new InvalidInputException(ValidationMessageKeys.GreaterThan, "The quantity must be positive.", nameof(item.Quantity), 0);
+        if (decimal.Round(item.Quantity, item.QuantityPrecision) != item.Quantity) throw new InvalidInputException(ValidationMessageKeys.TooManyDecimals, "The quantity has more decimals than its unit allows.", nameof(item.Quantity), (int)item.QuantityPrecision);
         ProcurementInput.Amount(item.Quantity, nameof(item.Quantity)); ProcurementInput.Amount(item.UnitPurchasePrice, nameof(item.UnitPurchasePrice));
         ProcurementInput.Optional(item.SupplierProductCode, 80, nameof(item.SupplierProductCode));
         return new PurchaseOrderLine { PurchaseOrderId = orderId, ProductId = item.ProductId, ProductUnitId = item.ProductUnitId, OrderedQuantity = item.Quantity,

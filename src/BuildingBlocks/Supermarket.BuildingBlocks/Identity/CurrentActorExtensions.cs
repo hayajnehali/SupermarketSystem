@@ -11,4 +11,10 @@ public static class CurrentActorExtensions
             : throw new InvalidOperationException(
                 "An authenticated actor with a valid UserId is required for audited writes. " +
                 "System-initiated writes must use an explicitly configured service actor.");
+
+    /// <summary>The branch of a request that a branch key authenticated; it never comes from the request itself.</summary>
+    public static Guid RequireBranchId(this ICurrentActor actor)
+        => actor is { IsAuthenticated: true, BranchId: { } branchId } && branchId != Guid.Empty
+            ? branchId
+            : throw new InvalidOperationException("The operation needs an authenticated branch.");
 }

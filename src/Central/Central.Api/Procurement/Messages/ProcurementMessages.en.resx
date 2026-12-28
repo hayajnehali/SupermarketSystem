@@ -123,4 +123,7 @@
   <data name="PurchaseOrder.TotalTooLarge" xml:space="preserve">
     <value>The total of the purchase order is too large.</value>
   </data>
+  <data name="PurchaseOrder.WholeQuantityRequired" xml:space="preserve">
+    <value>This unit takes no fractions. Enter a whole number.</value>
+  </data>
 </root>

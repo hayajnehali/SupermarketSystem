@@ -17,6 +17,7 @@ builder.Services.AddControllers();
 builder.Services.AddApiLocalization(typeof(ProductCatalogMessages), typeof(OrganizationMessages), typeof(ProcurementMessages));
 builder.Services.AddApiConventions(DomainRejections.ToError);
 builder.Services.AddSessionAuthentication();
+builder.Services.AddBranchKeyAuthentication();
 builder.Services.AddSignInRateLimit();
 builder.Services.AddPermissionPolicies(CentralPermissions.Prefix, CentralPermissions.All);
 builder.Services.AddCentralApplication();

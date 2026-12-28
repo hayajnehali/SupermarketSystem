@@ -41,6 +41,7 @@ public sealed class PurchaseOrderRepository(
                 units.Select(u => new PurchasableUnit(
                     u.ProductId,
                     u.Id,
+                    u.QuantityPrecision,
                     x.ProductPrices
                         .Where(p => p.ProductUnitId == u.Id && p.IsActive && p.EffectiveFromUtc <= atUtc
                             && (p.EffectiveToUtc == null || p.EffectiveToUtc > atUtc))

@@ -143,11 +143,14 @@ public sealed class PurchaseOrderService(
             var line = lines[index];
             if (!units.TryGetValue(line.ProductUnitId, out var unit) || unit.ProductId != line.ProductId)
                 errors.Add(PurchaseOrderErrors.ProductNotAvailable(index));
+            else if (decimal.Round(line.OrderedQuantity, unit.QuantityPrecision) != line.OrderedQuantity)
+                errors.Add(PurchaseOrderErrors.QuantityTooPrecise(index, unit.QuantityPrecision));
             else if ((line.UnitPurchasePrice ?? unit.CurrentPrice) is not { } price)
                 errors.Add(PurchaseOrderErrors.PriceRequired(index));
             else
                 items.Add(new PurchaseOrderItem(
-                    line.ProductId, line.ProductUnitId, line.OrderedQuantity, price, unit.SupplierProductCode));
+                    line.ProductId, line.ProductUnitId, line.OrderedQuantity, price, unit.SupplierProductCode,
+                    unit.QuantityPrecision));
         }
 
         return errors.Count == 0

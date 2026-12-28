@@ -1,3 +1,6 @@
+using Branch.Api.Organization.Messages;
+using Branch.Api.Security;
+using Branch.Application;
 using Branch.Infrastructure;
 using Supermarket.BuildingBlocks.Errors;
 using Supermarket.BuildingBlocks.Results;
@@ -8,11 +11,13 @@ using Supermarket.Infrastructure.Shared.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddApiLocalization();
+builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages));
 // No Branch request carries a Domain value object yet, so a rejected value has only the general message.
 builder.Services.AddApiConventions(exception =>
     Error.Validation(Error.ValidationCode, exception.MessageWithoutParameter(), exception.ParamName));
+builder.Services.AddDeviceActivationRateLimit();
 builder.Services.AddAuthorization();
+builder.Services.AddBranchApplication();
 builder.Services.AddBranchInfrastructure(builder.Configuration);
 
 var app = builder.Build();
@@ -20,6 +25,8 @@ var app = builder.Build();
 app.UseApiLocalization();
 app.UseApiErrorResponses();
 app.UseHttpsRedirection();
+app.UseCrossOriginProtection();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseUtcTimestamps();
 app.MapControllers();

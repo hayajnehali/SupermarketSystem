@@ -41,6 +41,7 @@ The owner approved short `HasFilter` conditions for conditional uniqueness, whic
 | `ProductUnit` | A product has at most one inventory base unit. |
 | `ProductMedia` | A product has at most one active primary media item. |
 | `Warehouse` | A branch has at most one active default warehouse. |
+| `BranchAccessSnapshot` | A branch database has at most one active snapshot (TD-41 section 3.3). |
 
 A supplier's single primary contact needs no filtered index: `Supplier.PrimaryContactId` identifies it, so changing it updates one row. It has no foreign key because a circular Supplier/SupplierContact dependency prevents saving both in one `SaveChangesAsync`; the Supplier aggregate enforces that the contact is its own and active.
 
