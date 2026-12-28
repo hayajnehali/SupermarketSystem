@@ -40,6 +40,7 @@ public sealed class BranchDbContext(
     {
         base.ConfigureConventions(configurationBuilder);
         configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

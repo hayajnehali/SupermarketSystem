@@ -57,7 +57,7 @@ Persistence mappings follow the approved Identity Domain and TD-54.
 ### 3.3 Roles and permissions
 
 - Keep org.Roles, org.Permissions, org.RolePermissions and org.EmployeePermissionGrants as the employee operational RBAC catalogue already defined by the organization/access design.
-- Employee role membership is available only to accounts whose AccountType is Employee.
+- Employee role membership is available only to accounts whose AccountType is Employee. TD-58 limits each account to one core role, so `UserId` alone is unique in the membership table.
 - Customer access is determined by AccountType = Customer and customer-specific authorization policies; customers do not receive employee operational roles.
 - Map the Identity role store to the existing `org.Roles` catalogue; do not create a duplicate employee role catalogue.
 - Persist employee role membership in `auth.UserRoles`, using a custom Identity user-role entity with a Guid surrogate PK, Guid FKs to `auth.Users` and `org.Roles`, and a unique `(UserId, RoleId)` constraint. Customer accounts cannot receive employee role membership.

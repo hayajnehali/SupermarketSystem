@@ -5,7 +5,7 @@ namespace Central.Application.ProductCatalog.Countries.Errors;
 /// <summary>
 /// أخطاء حالات استخدام الدول.
 /// </summary>
-internal static class CountryErrors
+public static class CountryErrors
 {
     public const string RuleViolation = "Country.RuleViolation";
 

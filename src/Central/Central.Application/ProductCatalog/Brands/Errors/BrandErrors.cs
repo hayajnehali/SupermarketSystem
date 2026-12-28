@@ -5,7 +5,7 @@ namespace Central.Application.ProductCatalog.Brands.Errors;
 /// <summary>
 /// أخطاء حالات استخدام العلامات التجارية.
 /// </summary>
-internal static class BrandErrors
+public static class BrandErrors
 {
     public const string RuleViolation = "Brand.RuleViolation";
 

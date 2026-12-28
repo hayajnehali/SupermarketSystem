@@ -13,6 +13,9 @@ public sealed record EmployeeSessionBranchChange(Guid? PreviousBranchId, Guid Ne
 /// </summary>
 public sealed class EmployeeSession : AggregateRoot
 {
+    /// <summary>A session without activity for this long is no longer valid.</summary>
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(30);
+
     private EmployeeSession() { }
     public Guid EmployeeId { get; private set; }
     public Guid IdentityUserId { get; private set; }
@@ -44,7 +47,7 @@ public sealed class EmployeeSession : AggregateRoot
     {
         Utc(atUtc, nameof(atUtc)); EnsureNotRevoked();
         if (atUtc >= ExpiresAtUtc) throw new RuleViolationException("EmployeeSession.Expired", "Absolute session expiry has been reached.");
-        if (atUtc - LastActivityAtUtc >= TimeSpan.FromMinutes(30)) throw new RuleViolationException("EmployeeSession.Idle", "Session idle timeout has been reached.");
+        if (atUtc - LastActivityAtUtc >= IdleTimeout) throw new RuleViolationException("EmployeeSession.Idle", "Session idle timeout has been reached.");
         if (atUtc - LastCentralVerifiedAtUtc >= TimeSpan.FromHours(24)) throw new RuleViolationException("EmployeeSession.VerificationExpired", "Central verification validity has expired.");
     }
     public void RecordAuthenticatedActivity(DateTime atUtc)
@@ -71,7 +74,8 @@ public sealed class EmployeeSession : AggregateRoot
     {
         EnsureNotRevoked();
         if (actorUserId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Revoking actor identity cannot be empty.", nameof(actorUserId));
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 300) throw new ArgumentOutOfRangeException(nameof(reason));
+        if (string.IsNullOrWhiteSpace(reason)) throw new InvalidInputException(ValidationMessageKeys.Required, "The reason is required.", nameof(reason));
+        if (reason.Length > 300) throw new InvalidInputException(ValidationMessageKeys.TooLong, "The reason cannot exceed 300 characters.", nameof(reason), 300);
         Utc(revokedAtUtc, nameof(revokedAtUtc));
         if (revokedAtUtc < IssuedAtUtc) throw new ArgumentOutOfRangeException(nameof(revokedAtUtc));
         RevokedAtUtc = revokedAtUtc; RevokedByUserId = actorUserId; RevocationReason = reason;

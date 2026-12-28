@@ -5,7 +5,7 @@ namespace Central.Application.ProductCatalog.ProductCategories.Errors;
 /// <summary>
 /// أخطاء حالات استخدام تصنيفات المنتجات.
 /// </summary>
-internal static class ProductCategoryErrors
+public static class ProductCategoryErrors
 {
     public const string RuleViolation = "ProductCategory.RuleViolation";
 

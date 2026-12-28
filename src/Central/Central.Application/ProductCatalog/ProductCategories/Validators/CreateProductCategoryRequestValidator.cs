@@ -2,7 +2,6 @@ using Central.Application.Validation;
 using Supermarket.BuildingBlocks.Results;
 using FluentValidation;
 using Central.Application.ProductCatalog.ProductCategories.Requests;
-using Central.Application.ProductCatalog.Validators;
 
 namespace Central.Application.ProductCatalog.ProductCategories.Validators;
 

@@ -1,4 +1,3 @@
-using Central.Application.ProductCatalog.Validators;
 using Central.Domain.ProductCatalog.Products;
 using Central.Application.ProductCatalog.Products.Requests;
 using Supermarket.BuildingBlocks.Results;

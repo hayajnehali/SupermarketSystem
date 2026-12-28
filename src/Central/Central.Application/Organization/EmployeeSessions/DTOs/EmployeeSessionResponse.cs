@@ -7,5 +7,6 @@ public sealed record EmployeeSessionResponse(
     string FullName,
     Guid? ActiveBranchId,
     DateTime ExpiresAtUtc,
+    bool MustChangePassword,
     IReadOnlyList<SessionBranchResponse> Branches,
     IReadOnlyList<string> Permissions);

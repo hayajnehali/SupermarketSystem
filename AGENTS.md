@@ -33,7 +33,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Put business invariants and state transitions in the Domain model, not in controllers, repositories, EF configurations, or application services.
 - Application services coordinate use cases, authorization/context, repository calls, and transaction boundaries; they must not become an alternate home for domain rules.
 - The owner-approved persistence pattern is mandatory: a generic BaseRepository is used internally by Infrastructure implementations, while Application exposes focused aggregate repository contracts.
-- The generic BaseRepository is constrained to AggregateRoot and is registered Scoped. It is the only repository implementation allowed to receive the relevant DbContext.
+- The generic BaseRepository is constrained to AggregateRoot and is registered Scoped. It is the only repository implementation allowed to receive the relevant DbContext. The single approved exception is `UserStore` in `Central.Infrastructure/Identity`: the ASP.NET Core Identity store base class requires `CentralDbContext`. It is not an aggregate repository, it only stages changes (`AutoSaveChanges = false`), and the Unit of Work still commits. Do not extend this exception to other types.
 - Specialized aggregate repositories receive IBaseRepository<AggregateRootType> through constructor injection. They contain aggregate-specific EF queries via Query() and delegate common persistence operations to the base repository. They must never receive CentralDbContext or BranchDbContext directly.
 - Keep IBaseRepository and its IQueryable-returning Query() method inside Infrastructure. Never reference, return, or expose IQueryable/DbSet/EF Core query types from Application or Domain.
 - BaseRepository provides common GetByIdAsync, GetByIdNoTrackingAsync, Query, Add, Update, Remove and ExistsAsync operations. Add/remove/update stage changes only; they never save.
@@ -74,7 +74,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 
 - Keep the conventional Application Service Layer. This policy does not introduce CQRS, MediatR, command/query handlers, or a parallel application architecture.
 - Use aggregate repositories for aggregate loading and write-side operations: load the Aggregate Root needed for domain behavior, stage add/update/remove operations, and leave persistence commits to the matching Unit of Work.
-- Put read-only query composition in focused feature read services in Application/Infrastructure when it does not need aggregate mutation. Read services may return application response/read models and must use EF Core projections and `AsNoTracking()` where appropriate. Do not expose EF Core types or `IQueryable` from Application.
+- Put read-only query composition in focused feature read services, with the contract in Application and the only implementation in Infrastructure, when it does not need aggregate mutation. Read services may return application response/read models and must use EF Core projections and `AsNoTracking()` where appropriate. Do not expose EF Core types or `IQueryable` from Application.
 - Do not make repositories responsible for presentation DTO mapping or unrelated read screens. Do not split a repository operation merely to create an abstraction without a concrete read/write boundary or query-efficiency benefit.
 - Avoid loading complete aggregates for read-only list/detail responses when a projection can return the required response data. Load tracked aggregates when a use case needs domain behavior and mutation; preserve aggregate invariants and child access through the root.
 - Reduce avoidable database round trips by composing independent validation/read conditions into a suitable EF Core query or projection when this preserves existing business rules and error outcomes. Do not combine operations when doing so obscures domain behavior, changes validation semantics, or weakens integrity.
@@ -85,11 +85,11 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Preserve business behavior, authorization, transaction boundaries, and database integrity while optimizing. Do not add packages, CQRS, speculative abstractions, or unrelated refactoring for query efficiency.
 - When auditing or changing query performance, report measurable query/round-trip changes and distinguish EF model/query validation from actual database behavior. Do not claim runtime performance improvements without running and observing the relevant database-backed checks.
 
-### Product Catalog read service responsibilities
+### Read service responsibilities
 - Keep Product, ProductCategory, Brand, and Country read operations in focused feature read services. Use `IProductReadService`, `IProductCategoryReadService`, `IBrandReadService`, and `ICountryReadService` in the owning Application feature's `ReadServices` folder, with matching implementations in Infrastructure.
 - Product search, product detail, and active-barcode lookup belong to ProductReadService. New-product checks are part of the create use case and belong to `IProductRepository.CheckNewProductAsync`, which keeps them in one query. Category, Brand, and Country services own their respective search and detail operations. Each service depends only on the dependencies its responsibilities require.
-- Keep read and write use cases separate for Product, ProductCategory, Brand, and Country, without exceptions. Each has a write Application Service (`ProductService`) and a read Application Service (`ProductReadService`, in the same `Services` folder). The Controller injects both: read Actions call the read service and write Actions call the write service. A write service must not expose Get/Search methods or depend on any read service; checks needed by a write use case belong to the aggregate repository. This is a responsibility split, not CQRS.
-- The read Application Service delegates to the feature `I...ReadService`, implemented in Infrastructure, and returns `Result<T>`; it maps a missing item to the owning Aggregate's NotFound error. The `I...ReadService` contract returns response models, not `Result`.
+- Keep read and write use cases separate in every module, without exceptions. Writes belong to the Application Service (`ProductService`); reads belong to the read contract (`IProductReadService`), which has one implementation, in Infrastructure. The Controller injects both: read Actions call the `I...ReadService` directly and write Actions call the write service. Do not add a read Application Service between them (owner decision, 2026-12-28). A write service must not expose Get/Search methods or depend on any read service; checks needed by a write use case belong to the aggregate repository. This is a responsibility split, not CQRS.
+- The `I...ReadService` contract returns `Result<T>`, including `Result<PagedResult<T>>` for searches. Its implementation maps a missing item to the owning Aggregate's NotFound error, so the `...Errors` classes that it uses are public. Domain rules that a read must respect stay in Domain: `EmployeeSessionReadService` calls `EmployeeSession.EnsureValidAt` and does not repeat its rules.
 - Keep EF Core queries, projections, `AsNoTracking`, justified `AsSplitQuery`, and pagination inside Infrastructure. Do not expose DbContext or IQueryable to Application. Do not introduce generic abstractions, shared projects, CQRS, or MediatR for this separation.
 - When separating services, preserve filters, response DTOs, cancellation, sorting, nested collection ordering, pagination, and database operation semantics. Review UTC projection translation and DateTimeKind, optional BrandId/CountryId handling, and SKU uniqueness semantics. Do not treat null optional IDs as invalid.
 - Update DI and all consumers before removing an old combined read service. Verify registration and resolution, build and run available authorized tests. Preserve Domain, schema, EF configurations, and migrations. For broad changes present the inspection and plan before implementation as required by the approved workflow.
@@ -99,6 +99,7 @@ Read it before inspecting, planning, generating, or modifying code. If another i
 - Do not add EF Core attributes or references to Domain entities unless an approved decision explicitly requires them.
 - Keep database constraints aligned with approved business rules, including uniqueness and collation/case-sensitivity rules.
 - Never silently normalize user-entered identifiers/codes when an approved decision requires preserving the original input.
+- Every `DateTime` property is read as UTC through `UtcDateTimeConverter` in shared Infrastructure, registered once in `ConfigureConventions` of both DbContexts, because SQL Server does not store the time kind (owner decision, 2026-12-28). Do not set the kind again in queries or mappings.
 - Database persistence follows the approved Domain-First, EF Core Convention-First decision in TD-54. Domain entities and relationships are the source of truth; EF Core/provider conventions apply wherever possible. Preserve approved integrity requirements and document unavoidable provider-specific configuration. Do not create migrations without model verification, SQL review, integration tests, and owner approval.
 - Follow TD-54, Domain-First EF Core Convention-First persistence governance. Avoid hardcoded table/column/type names, string-based relationships/properties/backing fields, and unintended shadow properties. Keep all required relationships, indexes, constraints, concurrency, nullability and precision. Verify actual EF model metadata and SQL Server compatibility; never remove an integrity rule merely to reduce configuration.
 
@@ -140,7 +141,7 @@ Stop and ask the owner when:
 
 ## 10. Feature-first folder organization
 - Organize Application and Infrastructure code by business feature/module, not by solution-wide global folders that mix unrelated features.
-- In Application, each feature owns its `Requests`, `Interfaces`, `Services`, and `Responses` folders as needed. Do not create empty or speculative folders/types.
+- In Application, each feature owns the responsibility folders it needs, as defined in sections 16 and 21. Do not use a generic `Interfaces` folder. Do not create empty or speculative folders/types.
 - Keep cross-feature application abstractions such as `ICentralUnitOfWork` or `IBranchUnitOfWork` in the layer-level `Abstractions` folder.
 - In Infrastructure, keep shared persistence primitives under `Persistence/Repositories/Base` and Unit of Work implementation under `Persistence/Repositories/UnitOfWork` (or the already-established equivalent where changing paths would add no value).
 - Group Domain and Infrastructure files by Aggregate inside each module, matching Application: for example `ProductCatalog/Products`, `ProductCatalog/ProductCategories`, `ProductCatalog/Brands`, and `ProductCatalog/Countries`. Do not place files of different Aggregates in one folder or one file. In Infrastructure each Aggregate folder owns its `Persistence`, `ReadServices`, and `Repositories`; only types shared by several Aggregates (such as `CatalogCollations` and `SearchTerm`) stay at module level.
@@ -214,6 +215,9 @@ Stop and ask the owner when:
 - Application Services validate Requests through the single concrete `RequestValidator` (`Central.Application/Validation`): inject it once and call `CheckAsync(request, cancellationToken)`, which resolves the registered `IValidator<T>` and returns validation failures as `Result`. Do not inject individual `IValidator<T>` instances into Application Services or duplicate the conversion of validation failures to `Result`. A Validator may still inject another `IValidator<T>` to validate nested Requests.
 - Register every new Request Validator in the owning `DependencyInjection.cs`. A missing registration is not detected by the build; `RequestValidator` throws `InvalidOperationException` when that Request is first validated. Do not add an interface for `RequestValidator` without a concrete need. This owner-approved component is not an unnecessary abstraction under this section.
 - Do not add FluentValidation dependencies to Domain. Preserve existing API contracts and validation behavior unless a separately approved change requires otherwise. Never remove old Domain/Application checks merely because an equivalent FluentValidation rule exists.
+- Approved exception (owner decision, 2026-12-28): the `UtcRules` validator rule was removed, because `UtcTimestampMiddleware` rejects non-UTC timestamps for every request in both hosts and Domain still checks them. Validators still require timestamps that a use case cannot do without. This approval covers no other check.
+- Name every timestamp field in a Request or Filter with the `Utc` suffix. The middleware recognizes timestamps by that suffix only. Keep `UseUtcTimestamps()` after `UseAuthorization()` in both hosts.
+- Every required value in a Request, including identities, has a validator rule, so a missing value returns 400 with its field. A required route or query value that has no Request uses a data annotation whose `ErrorMessage` is a `ValidationMessageKeys` key.
 - Tests, when available and authorized, must cover validator rejection/acceptance, direct Domain enforcement, preservation of existing Domain validations, and Application validation occurring before use-case work. Do not replace or delete Domain tests. Report unavailable test infrastructure honestly under the mandatory verification rules.
 
 ## 19. Result Pattern and HTTP mapping
@@ -236,8 +240,8 @@ Stop and ask the owner when:
 
 ### Product category read/write separation
 - `ProductCategoryService` owns write use cases only: `CreateAsync`, `UpdateAsync`, and `DeactivateAsync`. It must not expose `GetAsync` or `SearchAsync` or depend on `IProductCategoryReadService`. Retain reads required to load aggregates and enforce write rules.
-- `ProductCategoryReadService` in Application owns `GetAsync` and `SearchAsync`, delegates reads to `IProductCategoryReadService`, and returns the existing `Result<T>` pattern. Use `ProductCategoryErrors.NotFound` for a missing category. Keep EF query implementations in Infrastructure.
-- `ProductCategoriesController` injects both services. GET/search use the read service, while POST/PUT/deactivate use the write service. Preserve existing routes and authorization policies.
+- `IProductCategoryReadService` owns `GetAsync` and `SearchAsync` and returns the existing `Result<T>` pattern; `ProductCategoryReadService` in Infrastructure is its only implementation. Use `ProductCategoryErrors.NotFound` for a missing category.
+- `ProductCategoriesController` injects `ProductCategoryService` and `IProductCategoryReadService`. GET/search use the read contract, while POST/PUT/deactivate use the write service. Preserve existing routes and authorization policies.
 - Organize existing files under ProductCategories by responsibility, using DTOs, Errors, Filters, ReadServices, Repositories, Requests, Services, and Validators only when populated. Keep interfaces and implementations at their approved layer boundaries.
 - Preserve Result, request validation, Unit of Work, domain rules, and database schema. Do not add CQRS, MediatR, handlers, or unnecessary abstractions. Keep changes within ProductCategories and verify endpoint delegation and builds under the existing verification rules.
 
@@ -280,16 +284,16 @@ Stop and ask the owner when:
 - Apply the same responsibility-based organization in Central.Application and Branch.Application, respecting each module's actual implemented features. Move only existing files, update namespaces/usings/references as needed, and remove an old `Interfaces` folder only when empty. Do not create empty folders, interfaces, abstractions, or architectural patterns.
 - File organization alone must not change interface names, members, signatures, business logic, repository implementations, dependency registrations, or Clean Architecture boundaries. Change a DI registration only when a namespace update requires it.
 
-## 17. Application Service Interface policy
+## 22. Application Service Interface policy
 - An Application Service does not require an interface by default. Do not create an `I...` interface for every service as boilerplate.
 - A concrete feature service (for example, `ProductService`) may be injected directly into its API/host consumer through Dependency Injection when there is one implementation and no meaningful architectural boundary requires a separate contract.
 - Create a service interface (for example, `IProductService`) only when there is a concrete need for an independent application contract, such as multiple implementations, a genuine consumer boundary, or a test/design seam that cannot be addressed cleanly without it.
-- When an interface is justified, keep it in the owning feature's Application `Interfaces` folder and keep its implementation in that feature's `Services` folder. Do not place service interfaces in Infrastructure.
+- When an interface is justified, keep it beside its implementation in the owning Aggregate's `Services` folder, as required by section 21. Do not place service interfaces in Infrastructure.
 - Repository interfaces remain mandatory for Application's persistence boundary and are not made optional by this policy. Service interfaces and repository interfaces solve different dependency-boundary concerns.
 - Application Services must still depend on focused repository interfaces and the Unit of Work; they must not depend on DbContext, EF Core, Infrastructure repositories, or IQueryable.
 - This policy does not change business logic, feature boundaries, repository contracts, Unit of Work behavior, or the established feature-first organization.
 
-## 12. Domain Enum placement
+## 23. Domain Enum placement
 - Keep Domain Enums in the Domain layer; do not place a Domain concept in Application or Infrastructure merely because those layers consume it.
 - An Enum that belongs exclusively to one Entity or one tightly scoped Domain type may live beside that type. Do not create an `Enums` folder solely to hold a single closely related Enum.
 - Enums shared by multiple types within one Feature belong in an `Enums` folder at that Feature's level.
@@ -299,7 +303,7 @@ Stop and ask the owner when:
 - This organizational policy does not authorize new domain concepts, business rules, schema changes, migrations, or unrelated file moves.
 
 
-## 13. Free-to-Use Dependency Policy
+## 24. Free-to-Use Dependency Policy
 - Every third-party library, package, SDK, tool, font, icon set, template, or other reusable dependency introduced into the project must be available at no cost for the project's intended commercial use. It does **not** have to be open source; proprietary/closed-source dependencies are allowed when their terms grant the required rights.
 - "Free to download" is not enough. Verify that the exact package/version can be used without a purchase, subscription, paid tier, per-seat/per-server fee, royalty, or other mandatory payment for the project's intended development, testing, deployment, and distribution.
 - Separately verify legal permission for the intended use. Review commercial-use rights, production use, modification (if needed), hosting/SaaS restrictions, redistribution/bundling, number-of-user/device/server/environment limits, territory, duration, termination, attribution/notices, source-disclosure obligations, indemnity, and any EULA or supplemental terms that apply.
@@ -315,7 +319,7 @@ Stop and ask the owner when:
 - Prefer built-in .NET/ASP.NET Core capabilities and already-approved dependencies when they meet the requirement; do not add packages without a demonstrated need.
 - This policy applies to backend, frontend, tests, build tooling, CI/CD, deployment tooling, and bundled third-party assets. It does not itself authorize adding a dependency or changing the approved architecture.
 
-## 14. Single-open-PR workflow
+## 25. Single-open-PR workflow
 - Keep at most one pull request open for this repository at any time.
 - Complete and merge the current pull request before creating, opening, or moving on to the next pull request.
 - Do not create a second PR while the current PR is open, including when the current PR is waiting for CI, review, or owner approval.

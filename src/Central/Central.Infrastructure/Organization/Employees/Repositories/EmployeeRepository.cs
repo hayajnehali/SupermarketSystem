@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Central.Infrastructure.Organization.Employees.Repositories;
 
 /// <summary>
-/// ينفّذ فحوص الموظف اللازمة لفتح الجلسة وتغيير فرعها، ويفوّض التخزين للمستودع العام.
+/// يحمّل الموظف للتعديل، وينفّذ فحوص الجلسة وحماية المديرين، ويفوّض التخزين للمستودع العام.
 /// </summary>
 public sealed class EmployeeRepository(
     IBaseRepository<Employee> repository,
@@ -18,6 +18,27 @@ public sealed class EmployeeRepository(
     IBaseRepository<UserRole> userRoles,
     IBaseRepository<Role> roles) : IEmployeeRepository
 {
+    public Task<Employee?> GetByIdAsync(Guid employeeId, CancellationToken cancellationToken)
+        => repository.Query()
+            .Include(x => x.Assignments)
+            .Include(x => x.PermissionGrants)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
+
+    public Task<bool> ExistsByNumberAsync(string employeeNumber, CancellationToken cancellationToken)
+        => repository.ExistsAsync(x => x.EmployeeNumber == employeeNumber, cancellationToken);
+
+    public Task<bool> IsCentralAdminAsync(Guid userId, CancellationToken cancellationToken)
+        => userRoles.Query().CentralAdminUserIds(roles.Query()).ContainsAsync(userId, cancellationToken);
+
+    public Task<int> CountOtherActiveAdministratorsAsync(Guid employeeId, CancellationToken cancellationToken)
+    {
+        var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
+        return repository.Query().CountAsync(
+            x => x.Id != employeeId && x.Status == EmployeeStatus.Active && centralAdmins.Contains(x.UserId),
+            cancellationToken);
+    }
+
     public async Task<SignInProfile?> GetSignInProfileAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken)
     {
         var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());

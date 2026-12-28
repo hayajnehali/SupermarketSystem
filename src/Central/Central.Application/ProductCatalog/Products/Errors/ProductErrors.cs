@@ -5,7 +5,7 @@ namespace Central.Application.ProductCatalog.Products.Errors;
 /// <summary>
 /// أخطاء حالات استخدام المنتج وما يتبعه.
 /// </summary>
-internal static class ProductErrors
+public static class ProductErrors
 {
     public const string RuleViolation = "Product.RuleViolation";
 

@@ -1,5 +1,5 @@
+using Central.Application.Validation;
 using Central.Application.ProductCatalog.Products.Requests;
-using Central.Application.ProductCatalog.Validators;
 using FluentValidation;
 
 namespace Central.Application.ProductCatalog.Products.Validators;
@@ -13,5 +13,6 @@ public sealed class UpdateProductRequestValidator : AbstractValidator<UpdateProd
     {
         RuleFor(x => x.Name).NotNull().MaxLengthPerLanguage(200);
         RuleFor(x => x.Description).MaxLengthPerLanguage(2000);
+        RuleFor(x => x.CategoryId).NotEmpty();
     }
 }

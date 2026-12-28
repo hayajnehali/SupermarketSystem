@@ -1,6 +1,6 @@
 # TD-56 — Central Employee Sign-in and Sessions
 
-**Status:** Owner-approved decision (2026-12-27); stage 1 implemented
+**Status:** Owner-approved decision (2026-12-27); stage 1 implemented, and stage 2 is TD-58
 **Depends on:** TD-06, TD-29, TD-54, TD-55 and BRS-ORG-006 to BRS-ORG-029
 **Scope:** Employees who use Central.Api. Customer sign-in, Branch and Offline sign-in, devices and service identities are not covered.
 
@@ -19,7 +19,7 @@ JWT was rejected because suspension must end active sessions (BRS-ORG-009), so e
 ## How a request is authenticated
 
 1. The cookie is decrypted and gives the session identifier. It carries no user, branch or permission.
-2. `EmployeeSessionReadService.GetAccessAsync` loads the session, and `EmployeeSession.EnsureValidAt` applies revocation, expiry and idle rules.
+2. `IEmployeeSessionReadService.GetAccessAsync`, implemented in Infrastructure, loads the session, and `EmployeeSession.EnsureValidAt` applies revocation, expiry and idle rules.
 3. One query checks that the employee is active, the active branch is active and the assignment is current, or that a session without a branch belongs to a Central Admin, and returns the effective permissions.
 4. The request principal is built from that result: `sub`, `employee_id`, `branch_id`, `session_id` and one `permission` claim for each permission.
 
@@ -70,12 +70,12 @@ It also stores the five core roles (BRS-ORG-015) and the implemented permissions
 
 ## Known gaps
 
-- **Audit:** sign-in, sign-out, password and branch-change events go to the application log through `ISecurityEventLog`. This does not satisfy BRS-ORG-026 to BRS-ORG-029 or NFR-SEC-002. Central needs an audit store and alerts, designed before stage 2.
-- **New permissions:** permissions added after the first setup are not stored or granted automatically. Stage 2 must add this.
+- **Audit:** sign-in, sign-out, password and branch-change events go to the application log through `ISecurityEventLog`. This does not satisfy BRS-ORG-026 to BRS-ORG-029 or NFR-SEC-002. The owner decided not to have an audit log for now.
+- **New permissions:** run `sync-permissions` with every deployment (TD-58).
 - **Parallel failures:** failed passwords sent at the same instant can count as one. The address limit bounds this.
 - **Deployment:** the Data Protection keys that encrypt the cookie need protected, shared storage. Behind a reverse proxy, forwarded headers must be configured, or every user shares one address limit.
 - **MFA:** the policy must be decided before production (TD-06, section 13).
 
 ## Stage 2
 
-Employee, role and branch administration; suspension that revokes stored sessions; central password reset; session revocation by administrators; and protection of the last active administrator (BRS-ORG-020).
+TD-58 covers employee, role and branch administration, sessions, password reset and the last administrator.

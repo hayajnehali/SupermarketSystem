@@ -1,6 +1,7 @@
 using Central.Api.Security.Permissions;
 using Central.Application.ProductCatalog.Brands.DTOs;
 using Central.Application.ProductCatalog.Brands.Filters;
+using Central.Application.ProductCatalog.Brands.ReadServices;
 using Central.Application.ProductCatalog.Brands.Requests;
 using Central.Application.ProductCatalog.Brands.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,7 @@ namespace Central.Api.ProductCatalog.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public sealed class BrandsController(BrandService brands, BrandReadService reads) : ControllerBase
+public sealed class BrandsController(BrandService brands, IBrandReadService reads) : ControllerBase
 {
     [HttpGet]
     [Authorize(Policy = CentralPermissions.Brands.View)]

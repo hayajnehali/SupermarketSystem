@@ -1,12 +1,22 @@
+using Central.Application.Organization.Branches.Requests;
+using Central.Application.Organization.Branches.Services;
+using Central.Application.Organization.Branches.Validators;
 using Central.Application.Organization.EmployeeAccounts.Requests;
 using Central.Application.Organization.EmployeeAccounts.Services;
 using Central.Application.Organization.EmployeeAccounts.Validators;
+using Central.Application.Organization.Employees.Requests;
+using Central.Application.Organization.Employees.Services;
+using Central.Application.Organization.Employees.Validators;
 using Central.Application.Organization.EmployeeSessions.Requests;
 using Central.Application.Organization.EmployeeSessions.Services;
 using Central.Application.Organization.EmployeeSessions.Validators;
 using Central.Application.Organization.InitialSetup.Requests;
 using Central.Application.Organization.InitialSetup.Services;
 using Central.Application.Organization.InitialSetup.Validators;
+using Central.Application.Organization.Permissions.Services;
+using Central.Application.Organization.Roles.Requests;
+using Central.Application.Organization.Roles.Services;
+using Central.Application.Organization.Roles.Validators;
 using Central.Application.ProductCatalog.Brands.Requests;
 using Central.Application.ProductCatalog.Brands.Services;
 using Central.Application.ProductCatalog.Brands.Validators;
@@ -39,14 +49,17 @@ public static class DependencyInjection
         services.AddScoped<ProductCategoryService>();
         services.AddScoped<BrandService>();
         services.AddScoped<CountryService>();
-        services.AddScoped<ProductReadService>();
-        services.AddScoped<ProductCategoryReadService>();
-        services.AddScoped<BrandReadService>();
-        services.AddScoped<CountryReadService>();
         services.AddScoped<EmployeeSessionService>();
-        services.AddScoped<EmployeeSessionReadService>();
         services.AddScoped<EmployeeAccountService>();
         services.AddScoped<InitialSetupService>();
+        services.AddScoped<PermissionSyncService>();
+        services.AddScoped<RoleService>();
+        services.AddScoped<BranchService>();
+        services.AddScoped<EmployeeService>();
+        services.AddScoped<EmployeeStatusService>();
+        services.AddScoped<EmployeeAccessService>();
+        services.AddScoped<AdministratorGuard>();
+        services.AddScoped<SessionRevocation>();
 
         services.AddScoped<RequestValidator>();
         services.AddScoped<IValidator<CreateProductRequest>, CreateProductRequestValidator>();
@@ -66,6 +79,15 @@ public static class DependencyInjection
         services.AddScoped<IValidator<ActiveBranchRequest>, ActiveBranchRequestValidator>();
         services.AddScoped<IValidator<ChangePasswordRequest>, ChangePasswordRequestValidator>();
         services.AddScoped<IValidator<InitialSetupRequest>, InitialSetupRequestValidator>();
+        services.AddScoped<IValidator<CreateBranchRequest>, CreateBranchRequestValidator>();
+        services.AddScoped<IValidator<UpdateBranchRequest>, UpdateBranchRequestValidator>();
+        services.AddScoped<IValidator<RolePermissionsRequest>, RolePermissionsRequestValidator>();
+        services.AddScoped<IValidator<CreateEmployeeRequest>, CreateEmployeeRequestValidator>();
+        services.AddScoped<IValidator<UpdateEmployeeRequest>, UpdateEmployeeRequestValidator>();
+        services.AddScoped<IValidator<BranchAssignmentRequest>, BranchAssignmentRequestValidator>();
+        services.AddScoped<IValidator<EmployeeRoleRequest>, EmployeeRoleRequestValidator>();
+        services.AddScoped<IValidator<PermissionDecisionRequest>, PermissionDecisionRequestValidator>();
+        services.AddScoped<IValidator<EndEmploymentRequest>, EndEmploymentRequestValidator>();
 
         return services;
     }

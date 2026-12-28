@@ -1,11 +1,14 @@
+using System.ComponentModel.DataAnnotations;
 using Central.Api.Security.Permissions;
 using Central.Application.ProductCatalog.Products.DTOs;
 using Central.Application.ProductCatalog.Products.Filters;
+using Central.Application.ProductCatalog.Products.ReadServices;
 using Central.Application.ProductCatalog.Products.Requests;
 using Central.Application.ProductCatalog.Products.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Api;
 using Supermarket.Infrastructure.Shared.Api;
 
@@ -16,7 +19,7 @@ namespace Central.Api.ProductCatalog.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public sealed class ProductsController(ProductService products, ProductReadService reads) : ControllerBase
+public sealed class ProductsController(ProductService products, IProductReadService reads) : ControllerBase
 {
     [HttpGet]
     [Authorize(Policy = CentralPermissions.Products.View)]
@@ -30,7 +33,8 @@ public sealed class ProductsController(ProductService products, ProductReadServi
 
     [HttpGet("by-barcode/{barcode}")]
     [Authorize(Policy = CentralPermissions.Products.View)]
-    public async Task<ActionResult<ApiResponse<ProductResponse>>> GetByBarcode(string barcode, CancellationToken cancellationToken)
+    public async Task<ActionResult<ApiResponse<ProductResponse>>> GetByBarcode(
+        [Required(ErrorMessage = ValidationMessageKeys.Required)] string barcode, CancellationToken cancellationToken)
         => this.ToOk(await reads.GetByBarcodeAsync(barcode, cancellationToken));
 
     [HttpPost]

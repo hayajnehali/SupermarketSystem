@@ -21,4 +21,7 @@ public sealed class User : IdentityUser<Guid>
     }
 
     public AccountType AccountType { get; private set; }
+
+    /// <summary>The password is temporary: until it is replaced, the account can do nothing else.</summary>
+    public bool MustChangePassword { get; set; }
 }

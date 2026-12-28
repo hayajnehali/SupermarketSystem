@@ -21,6 +21,13 @@ public static class ResultHttpMapper
             ? controller.CreatedAtAction(getAction, routeValues(result.Data), ApiResponse.Ok(new { id = result.Data }))
             : Failure(controller, result);
 
+    /// <summary>201 with the given data and the Location of the new item, or the failure response.</summary>
+    public static ActionResult<ApiResponse<T>> ToCreated<T>(
+        this ControllerBase controller, Result<T> result, string getAction, Func<T, object> routeValues)
+        => result.IsSuccess
+            ? controller.CreatedAtAction(getAction, routeValues(result.Data), ApiResponse.Ok(result.Data))
+            : Failure(controller, result);
+
     /// <summary>204, or the failure response.</summary>
     public static IActionResult ToNoContent(this ControllerBase controller, Result result)
         => result.IsSuccess ? controller.NoContent() : Failure(controller, result);

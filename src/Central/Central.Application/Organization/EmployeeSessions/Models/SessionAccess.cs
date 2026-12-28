@@ -7,5 +7,6 @@ public sealed record SessionAccess(
     Guid EmployeeId,
     Guid? ActiveBranchId,
     Guid? DeviceId,
+    bool MustChangePassword,
     IReadOnlyList<string> Permissions,
     bool ActivityIsDue);

@@ -5,7 +5,7 @@ namespace Central.Application.Organization.EmployeeSessions.Errors;
 /// <summary>
 /// أخطاء الدخول والجلسة؛ رفض بيانات الدخول برسالة واحدة حتى لا يُعرف أي الحسابات موجود أو مقفل.
 /// </summary>
-internal static class EmployeeSessionErrors
+public static class EmployeeSessionErrors
 {
     public const string RuleViolation = "EmployeeSession.RuleViolation";
 
@@ -21,4 +21,7 @@ internal static class EmployeeSessionErrors
 
     public static readonly Error BranchNotAvailable = Error.Forbidden(
         "EmployeeSession.BranchNotAvailable", "You cannot work in this branch, or you have no active branch assignment.");
+
+    public static Error NotFound(Guid sessionId)
+        => Error.NotFound("EmployeeSession.NotFound", $"Session '{sessionId}' does not exist.");
 }

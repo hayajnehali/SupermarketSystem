@@ -1,11 +1,13 @@
 using Central.Application.ProductCatalog.Products.DTOs;
+using Central.Application.ProductCatalog.Products.Errors;
 using Central.Application.ProductCatalog.Products.Filters;
 using Central.Application.ProductCatalog.Products.ReadServices;
 using Central.Domain.ProductCatalog.Products;
 using Central.Infrastructure.Persistence.Repositories;
-using Central.Infrastructure.ProductCatalog.ReadServices;
+using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
 using System.Linq.Expressions;
 
@@ -36,14 +38,14 @@ public sealed class ProductReadService(IBaseRepository<Product> products) : IPro
                 .ToList(),
             x.UnitConversions.OrderBy(c => c.EffectiveFromUtc).ThenBy(c => c.Id)
                 .Select(c => new ProductUnitConversionResponse(c.Id, c.FromProductUnitId, c.ToProductUnitId,
-                    c.ConversionFactor, Utc(c.EffectiveFromUtc), Utc(c.EffectiveToUtc), c.IsActive))
+                    c.ConversionFactor, c.EffectiveFromUtc, c.EffectiveToUtc, c.IsActive))
                 .ToList(),
             x.Components.OrderBy(c => c.EffectiveFromUtc).ThenBy(c => c.Id)
                 .Select(c => new ProductComponentResponse(c.Id, c.ComponentProductId, c.ComponentProductUnitId,
-                    c.ComponentQuantity, Utc(c.EffectiveFromUtc), Utc(c.EffectiveToUtc), c.IsActive))
+                    c.ComponentQuantity, c.EffectiveFromUtc, c.EffectiveToUtc, c.IsActive))
                 .ToList());
 
-    public Task<PagedResult<ProductSummaryResponse>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<ProductSummaryResponse>>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken)
     {
         var query = products.Query().AsNoTracking();
         if (filter.CategoryId is { } categoryId)
@@ -53,24 +55,27 @@ public sealed class ProductReadService(IBaseRepository<Product> products) : IPro
         if (SearchTerm.Normalize(filter.Search) is { } term)
             query = query.Where(x => x.Sku.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
 
-        return query.OrderBy(x => x.Sku)
+        var page = await query.OrderBy(x => x.Sku)
             .Select(x => new ProductSummaryResponse(x.Id, x.Sku, x.Name, x.CategoryId, x.BrandId, x.Status))
             .ToPagedResultAsync(filter, cancellationToken);
+        return Result<PagedResult<ProductSummaryResponse>>.Success(page);
     }
 
-    public Task<ProductResponse?> GetProductAsync(Guid productId, CancellationToken cancellationToken)
-        => FirstProductAsync(products.Query().Where(x => x.Id == productId), cancellationToken);
+    public async Task<Result<ProductResponse>> GetAsync(Guid productId, CancellationToken cancellationToken)
+        => await FirstProductAsync(products.Query().Where(x => x.Id == productId), cancellationToken) is { } found
+            ? Result<ProductResponse>.Success(found)
+            : Result<ProductResponse>.Failure(ProductErrors.NotFound(productId));
 
-    public Task<ProductResponse?> GetProductByActiveBarcodeAsync(string barcode, CancellationToken cancellationToken)
-        => FirstProductAsync(
-            products.Query().Where(x => x.Barcodes.Any(b => b.IsActive && b.Value == barcode)), cancellationToken);
+    public async Task<Result<ProductResponse>> GetByBarcodeAsync(string barcode, CancellationToken cancellationToken)
+    {
+        var value = barcode.Trim();
+        return await FirstProductAsync(
+            products.Query().Where(x => x.Barcodes.Any(b => b.IsActive && b.Value == value)), cancellationToken) is { } found
+            ? Result<ProductResponse>.Success(found)
+            : Result<ProductResponse>.Failure(ProductErrors.ActiveBarcodeNotFound);
+    }
 
     // Split query: one joined query would multiply the rows of the four child collections.
     private static Task<ProductResponse?> FirstProductAsync(IQueryable<Product> query, CancellationToken cancellationToken)
         => query.AsNoTracking().OrderBy(x => x.Id).Select(ToProduct).AsSplitQuery().FirstOrDefaultAsync(cancellationToken);
-
-    // SQL Server datetime2 does not store the kind; every stored catalog timestamp is UTC.
-    private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
-
-    private static DateTime? Utc(DateTime? value) => value is { } timestamp ? Utc(timestamp) : null;
 }

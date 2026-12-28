@@ -81,8 +81,8 @@ Central.Application/
 └── ProductCatalog/
     ├── Products/
     │   ├── Repositories/   # IProductRepository
-    │   ├── ReadServices/   # IProductReadService
-    │   ├── Services/       # ProductService (write), ProductReadService (read)
+    │   ├── ReadServices/   # IProductReadService, called directly by the controller
+    │   ├── Services/       # ProductService (write use cases)
     │   ├── Requests/       # one file per Request
     │   ├── Validators/
     │   ├── Errors/

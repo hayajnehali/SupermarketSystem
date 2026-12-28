@@ -13,9 +13,6 @@ public sealed class EmployeeSessionRepository(IBaseRepository<EmployeeSession> r
     public Task<EmployeeSession?> GetByIdAsync(Guid sessionId, CancellationToken cancellationToken)
         => repository.GetByIdAsync(sessionId, cancellationToken);
 
-    public Task<EmployeeSession?> GetByIdNoTrackingAsync(Guid sessionId, CancellationToken cancellationToken)
-        => repository.GetByIdNoTrackingAsync(sessionId, cancellationToken);
-
     public Task<List<EmployeeSession>> GetOpenByUserAsync(
         Guid userId, DateTime atUtc, CancellationToken cancellationToken)
         => repository.Query()

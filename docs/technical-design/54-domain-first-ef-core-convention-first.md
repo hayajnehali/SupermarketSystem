@@ -26,6 +26,7 @@ The implementation sequence is:
 - Use strongly typed properties and expressions. A real FK property may be added only when supported by the approved Domain relationship and persistence requirement.
 - Preserve aggregate encapsulation and convention-discovered private backing fields.
 - Keep approved precision, lengths, nullability, indexes, unique constraints, check constraints, referential behavior, and concurrency requirements. Configuration reduction must not weaken integrity.
+- Every `DateTime` property is read as UTC through `UtcDateTimeConverter` in shared Infrastructure, registered once in `ConfigureConventions` of both DbContexts, because SQL Server does not store the time kind (owner decision, 2026-12-28). It changes neither the stored value nor the generated schema.
 - When a requirement cannot be represented by conventions/strongly typed APIs, document the exact requirement and exception; do not silently change business behavior or integrity.
 - Automated architecture tests must inspect source policy and actual EF model metadata, including relationships, shadow state, backing fields, indexes, constraints, and concurrency where relevant.
 

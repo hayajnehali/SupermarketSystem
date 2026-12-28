@@ -21,6 +21,7 @@ app.UseApiLocalization();
 app.UseApiErrorResponses();
 app.UseHttpsRedirection();
 app.UseAuthorization();
+app.UseUtcTimestamps();
 app.MapControllers();
 app.EnsureEndpointsDeclareAuthorization();
 

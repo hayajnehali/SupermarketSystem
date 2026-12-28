@@ -1,6 +1,7 @@
 using Central.Application.ProductCatalog.Brands.DTOs;
 using Central.Application.ProductCatalog.Brands.Filters;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.ProductCatalog.Brands.ReadServices;
 
@@ -9,6 +10,6 @@ namespace Central.Application.ProductCatalog.Brands.ReadServices;
 /// </summary>
 public interface IBrandReadService
 {
-    Task<PagedResult<BrandResponse>> SearchAsync(BrandFilter filter, CancellationToken cancellationToken);
-    Task<BrandResponse?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken);
+    Task<Result<PagedResult<BrandResponse>>> SearchAsync(BrandFilter filter, CancellationToken cancellationToken);
+    Task<Result<BrandResponse>> GetAsync(Guid brandId, CancellationToken cancellationToken);
 }

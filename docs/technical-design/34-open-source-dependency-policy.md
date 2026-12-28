@@ -40,20 +40,24 @@ Review the exact version being adopted, not merely the project's current default
 
 The complete dependency graph for the affected ecosystem (NuGet, npm, etc.) must be reviewed. If tooling cannot reliably identify a transitive package's license or terms, mark it unverified and do not silently approve it. Use lock files or equivalent reproducible dependency inventories where supported and appropriate.
 
-## 4. Existing NuGet dependency baseline (2026-11-28)
+## 4. NuGet dependency baseline (2026-12-28)
 
-The repository's direct NuGet PackageReferences were inspected from project files and central package version management:
+This table replaces the baseline of 2026-11-28. Versions come from `Directory.Packages.props` and the restored graph (`dotnet list package --include-transitive`), and each license is the one declared in the package's own metadata for that exact version. None of these packages requires a purchase, subscription or paid tier according to that metadata.
 
-| Package | Pinned version | Published license classification |
-|---|---:|---|
-| Microsoft.EntityFrameworkCore.SqlServer | 10.0.0 | MIT |
-| Microsoft.EntityFrameworkCore.Design | 10.0.0 | MIT |
-| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.0 | MIT |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.0 | MIT |
-| Microsoft.NET.Test.Sdk | 17.14.1 | MIT |
-| FluentValidation | 12.2.0 | Apache-2.0 |
-| xunit | 2.9.3 | Apache-2.0 |
-| xunit.runner.visualstudio | 3.1.5 | Apache-2.0 |
+| Package | Version | Role | License in package metadata |
+|---|---:|---|---|
+| Microsoft.EntityFrameworkCore | 10.0.16 | Direct | MIT |
+| Microsoft.EntityFrameworkCore.SqlServer | 10.0.16 | Direct | MIT |
+| Microsoft.EntityFrameworkCore.Design | 10.0.16 | Direct | MIT |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | Direct | MIT |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.16 | Direct | MIT |
+| FluentValidation | 12.2.0 | Direct | Apache-2.0 |
+| Microsoft.Data.SqlClient | 6.1.8 | Transitive, pinned | MIT |
+| System.Security.Cryptography.Pkcs | 10.0.16 | Transitive, pinned | MIT |
+
+The remaining transitive packages declare MIT, except the two listed under "Manually reviewed package terms", whose metadata points to a license file.
+
+These versions are declared in `Directory.Packages.props`, but no project uses them, so they are not installed: `Microsoft.Extensions.Hosting` 10.0.16, `System.Security.Cryptography.Xml` 10.0.16, `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3 and `xunit.runner.visualstudio` 3.1.5. Review their terms before a project references them.
 
 These license identifiers are not, on their own, a complete cost/terms review or software bill of materials. The full restored transitive dependency graph must be checked, including any package whose NuGet metadata exposes only a license file or points to supplemental terms.
 

@@ -1,11 +1,13 @@
 using Central.Application.ProductCatalog.ProductCategories.DTOs;
+using Central.Application.ProductCatalog.ProductCategories.Errors;
 using Central.Application.ProductCatalog.ProductCategories.Filters;
 using Central.Application.ProductCatalog.ProductCategories.ReadServices;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Infrastructure.Persistence.Repositories;
-using Central.Infrastructure.ProductCatalog.ReadServices;
+using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
 using System.Linq.Expressions;
 
@@ -19,7 +21,7 @@ public sealed class ProductCategoryReadService(IBaseRepository<ProductCategory> 
     private static readonly Expression<Func<ProductCategory, ProductCategoryResponse>> ToCategory = x =>
         new ProductCategoryResponse(x.Id, x.ParentCategoryId, x.CategoryCode, x.Name, x.Description, x.DisplayOrder, x.IsActive);
 
-    public Task<PagedResult<ProductCategoryResponse>> SearchAsync(CategoryFilter filter, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<ProductCategoryResponse>>> SearchAsync(CategoryFilter filter, CancellationToken cancellationToken)
     {
         var query = categories.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
@@ -27,12 +29,15 @@ public sealed class ProductCategoryReadService(IBaseRepository<ProductCategory> 
         if (SearchTerm.Normalize(filter.Search) is { } term)
             query = query.Where(x => x.CategoryCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
 
-        return query.OrderBy(x => x.DisplayOrder).ThenBy(x => x.CategoryCode)
+        var page = await query.OrderBy(x => x.DisplayOrder).ThenBy(x => x.CategoryCode)
             .Select(ToCategory)
             .ToPagedResultAsync(filter, cancellationToken);
+        return Result<PagedResult<ProductCategoryResponse>>.Success(page);
     }
 
-    public Task<ProductCategoryResponse?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
-        => categories.Query().AsNoTracking().Where(x => x.Id == categoryId).Select(ToCategory)
-            .FirstOrDefaultAsync(cancellationToken);
+    public async Task<Result<ProductCategoryResponse>> GetAsync(Guid categoryId, CancellationToken cancellationToken)
+        => await categories.Query().AsNoTracking().Where(x => x.Id == categoryId).Select(ToCategory)
+            .FirstOrDefaultAsync(cancellationToken) is { } found
+            ? Result<ProductCategoryResponse>.Success(found)
+            : Result<ProductCategoryResponse>.Failure(ProductCategoryErrors.NotFound(categoryId));
 }

@@ -8,7 +8,7 @@
 ## 1. Contract rules
 
 - Routes follow `api/[controller]` and JSON DTOs (`AGENTS.md` section 12). The /api/v1 paths written in the endpoint sections below predate that rule; the final paths are set when each controller is implemented.
-- Timestamps are UTC ISO 8601. Identifiers are opaque; monetary values use decimal amounts with explicit currency.
+- Timestamps are UTC ISO 8601. Every timestamp field name ends with `Utc`; both hosts reject a request whose timestamp does not end with `Z` (400). Identifiers are opaque; monetary values use decimal amounts with explicit currency.
 - Every request/response carries or propagates a CorrelationId.
 - Commands with stock, payment, order, or financial effects require a stable OperationId or idempotency key. Replays return the original durable outcome and do not repeat effects.
 - Transport delivery is at-least-once. Business effects are idempotent through durable operation receipts.

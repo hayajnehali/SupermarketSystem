@@ -1,20 +1,25 @@
 using Central.Application.Organization.EmployeeSessions.DTOs;
+using Central.Application.Organization.EmployeeSessions.Filters;
+using Central.Application.Organization.EmployeeSessions.Models;
+using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.Organization.EmployeeSessions.ReadServices;
 
-/// <summary>
-/// Read-only session queries that project straight to their results without loading the aggregates.
-/// </summary>
+/// <summary>Read-only session queries, including the check that authenticates every request.</summary>
 public interface IEmployeeSessionReadService
 {
     /// <summary>
-    /// The effective permissions, or null when the employee is not active or no longer works in the branch.
-    /// Without a branch, only a central administrator has access.
-    /// A permission revoked for the employee is excluded even when the role grants it.
+    /// The verified identity and permissions of one request. Fails as not signed in when the session has ended,
+    /// or when the employee is not active or no longer works in the branch.
+    /// With a temporary password, the permissions are empty.
     /// </summary>
-    Task<IReadOnlyList<string>?> GetPermissionsAsync(
-        Guid employeeId, Guid? branchId, DateTime atUtc, CancellationToken cancellationToken);
+    Task<Result<SessionAccess>> GetAccessAsync(Guid sessionId, CancellationToken cancellationToken);
 
-    /// <summary>The session with its employee and available branches; permissions are left to the caller.</summary>
-    Task<EmployeeSessionResponse?> GetSessionAsync(Guid sessionId, DateTime atUtc, CancellationToken cancellationToken);
+    /// <summary>The session with its employee and available branches; the access is the one already verified for this request.</summary>
+    Task<Result<EmployeeSessionResponse>> GetCurrentAsync(
+        Guid sessionId, EffectiveAccess access, CancellationToken cancellationToken);
+
+    Task<Result<PagedResult<EmployeeSessionSummaryResponse>>> SearchAsync(
+        EmployeeSessionFilter filter, CancellationToken cancellationToken);
 }

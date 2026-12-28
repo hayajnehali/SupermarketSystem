@@ -17,5 +17,14 @@ public interface IEmployeeCredentials
 
     Task<Result<Guid>> CreateAsync(string userName, string password);
 
+    /// <summary>Creates an account with a generated password that must be replaced at the first sign-in.</summary>
+    Task<Result<TemporaryAccount>> CreateTemporaryAsync(string userName);
+
+    /// <summary>Replaces the password with a generated one, ends a temporary lock and returns the new password.</summary>
+    Task<string> ResetPasswordAsync(Guid userId);
+
     void AssignRole(Guid userId, Guid roleId);
+
+    /// <summary>Replaces the one core role of the account.</summary>
+    Task ChangeRoleAsync(Guid userId, Guid roleId, CancellationToken cancellationToken);
 }

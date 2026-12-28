@@ -8,6 +8,7 @@ using Central.Application.Organization.Security;
 using Central.Application.Results;
 using Central.Application.Validation;
 using Central.Domain.Organization.EmployeeSessions;
+using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;
 
@@ -22,6 +23,7 @@ public sealed class EmployeeSessionService(
     IEmployeeSessionRepository sessions,
     ICentralUnitOfWork unitOfWork,
     IClock clock,
+    ICurrentActor actor,
     ISecurityEventLog securityEvents,
     RequestValidator validator)
 {
@@ -84,6 +86,17 @@ public sealed class EmployeeSessionService(
         if (commit.IsSuccess)
             securityEvents.SignedOut(session.IdentityUserId, sessionId);
         return commit;
+    }
+
+    /// <summary>Ends any session, for central administration (BRS-ORG-023).</summary>
+    public async Task<Result> RevokeAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { } session)
+            return Result.Failure(EmployeeSessionErrors.NotFound(sessionId));
+
+        var revoked = ApplicationResults.FromDomain(EmployeeSessionErrors.RuleViolation, () => session.Revoke(
+            actor.RequireUserId(), clock.UtcNow.UtcDateTime, "Revoked by central administration."));
+        return revoked.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : revoked;
     }
 
     public async Task<Result> ChangeActiveBranchAsync(

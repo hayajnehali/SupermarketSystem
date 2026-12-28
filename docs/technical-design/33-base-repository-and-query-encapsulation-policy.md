@@ -44,7 +44,7 @@ The base repository must not become a home for business rules, feature-specific 
 
 ## 4. DbContext isolation
 
-- Only the matching `BaseRepository<TEntity>` implementation may receive the matching `CentralDbContext` or `BranchDbContext` as its repository dependency.
+- Only the matching `BaseRepository<TEntity>` implementation may receive the matching `CentralDbContext` or `BranchDbContext` as its repository dependency. `UserStore`, the ASP.NET Core Identity store, is the one approved exception (`AGENTS.md` section 3).
 - A specialized repository must receive `IBaseRepository<ItsAggregateRoot>` via constructor injection. It must never inject a DbContext.
 - Specialized repositories write aggregate-specific queries using `repository.Query()`, then execute/materialize them inside Infrastructure (for example `AnyAsync`, `FirstOrDefaultAsync`, `ToListAsync`).
 - No `IQueryable`, `DbSet`, EF Core entity/query type, or Infrastructure repository contract may cross into Application or Domain.
@@ -59,7 +59,7 @@ The base repository must not become a home for business rules, feature-specific 
 
 ### Read services
 
-- Read-only lists and details use a feature read service: the interface is in the aggregate's `ReadServices` folder in Application, and the implementation is in the feature's `ReadServices` folder in Infrastructure. Product Catalog has one service per aggregate: `IProductReadService`, `IProductCategoryReadService`, `IBrandReadService` and `ICountryReadService`. The controller calls the read Application Service (for example `ProductReadService` in Application), which delegates to that interface and returns `Result<T>`; write services do not depend on read services. Checks for a new product belong to `IProductRepository`, which reads the category, brand and country in one query; an omitted brand or country counts as available.
+- Read-only lists and details use a feature read service: the interface is in the aggregate's `ReadServices` folder in Application, and the implementation is in the feature's `ReadServices` folder in Infrastructure. Product Catalog has one service per aggregate: `IProductReadService`, `IProductCategoryReadService`, `IBrandReadService` and `ICountryReadService`. The controller calls that interface directly, and it returns `Result<T>`; there is no read Application Service in between. Write services do not depend on read services. Checks for a new product belong to `IProductRepository`, which reads the category, brand and country in one query; an omitted brand or country counts as available.
 - It composes queries from `IBaseRepository<T>.Query()`, projects directly to response models without tracking, and never saves.
 - Aggregate repositories keep loading for mutation and the checks that writes need.
 
