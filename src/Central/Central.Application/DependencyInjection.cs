@@ -17,6 +17,9 @@ using Central.Application.Organization.Permissions.Services;
 using Central.Application.Organization.Roles.Requests;
 using Central.Application.Organization.Roles.Services;
 using Central.Application.Organization.Roles.Validators;
+using Central.Application.Procurement.Suppliers.Requests;
+using Central.Application.Procurement.Suppliers.Services;
+using Central.Application.Procurement.Suppliers.Validators;
 using Central.Application.ProductCatalog.Brands.Requests;
 using Central.Application.ProductCatalog.Brands.Services;
 using Central.Application.ProductCatalog.Brands.Validators;
@@ -58,6 +61,8 @@ public static class DependencyInjection
         services.AddScoped<EmployeeService>();
         services.AddScoped<EmployeeStatusService>();
         services.AddScoped<EmployeeAccessService>();
+        services.AddScoped<SupplierService>();
+        services.AddScoped<SupplierProductService>();
         services.AddScoped<AdministratorGuard>();
         services.AddScoped<SessionRevocation>();
 
@@ -88,6 +93,14 @@ public static class DependencyInjection
         services.AddScoped<IValidator<EmployeeRoleRequest>, EmployeeRoleRequestValidator>();
         services.AddScoped<IValidator<PermissionDecisionRequest>, PermissionDecisionRequestValidator>();
         services.AddScoped<IValidator<EndEmploymentRequest>, EndEmploymentRequestValidator>();
+        services.AddScoped<IValidator<CreateSupplierRequest>, CreateSupplierRequestValidator>();
+        services.AddScoped<IValidator<UpdateSupplierRequest>, UpdateSupplierRequestValidator>();
+        services.AddScoped<IValidator<SupplierSuspensionRequest>, SupplierSuspensionRequestValidator>();
+        services.AddScoped<IValidator<SupplierContactRequest>, SupplierContactRequestValidator>();
+        services.AddScoped<IValidator<SupplierProductPriceRequest>, SupplierProductPriceRequestValidator>();
+        services.AddScoped<IValidator<EndSupplierProductPriceRequest>, EndSupplierProductPriceRequestValidator>();
+        services.AddScoped<IValidator<SupplierProductIdentifierRequest>, SupplierProductIdentifierRequestValidator>();
+        services.AddScoped<IValidator<SupplierReturnTermsRequest>, SupplierReturnTermsRequestValidator>();
 
         return services;
     }

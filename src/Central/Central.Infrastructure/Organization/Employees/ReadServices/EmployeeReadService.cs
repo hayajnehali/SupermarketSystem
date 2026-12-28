@@ -64,11 +64,20 @@ public sealed class EmployeeReadService(
     {
         var allBranches = branches.Query();
         var allPermissions = permissions.Query();
+        var allUsers = users.Users;
+        var allRoles = roles.Query();
+        var allUserRoles = userRoles.Query();
         var employee = await employees.Query().AsNoTracking()
             .Where(x => x.Id == employeeId)
             .Select(x => new
             {
-                x.Id, x.UserId, x.EmployeeNumber, x.FullName, x.Phone, x.Email, x.Status, x.HireDate, x.EndDate,
+                x.Id, x.EmployeeNumber, x.FullName, x.Phone, x.Email, x.Status, x.HireDate, x.EndDate,
+                Account = allUsers.Where(u => u.Id == x.UserId)
+                    .Select(u => new { u.UserName, u.MustChangePassword, u.LockoutEnd })
+                    .First(),
+                Role = allRoles.Where(r => allUserRoles.Any(ur => ur.UserId == x.UserId && ur.RoleId == r.Id))
+                    .Select(r => new { r.Id, r.RoleCode })
+                    .FirstOrDefault(),
                 Assignments = x.Assignments.OrderBy(a => a.EffectiveFromUtc).ThenBy(a => a.Id)
                     .Join(allBranches, a => a.BranchId, b => b.Id, (a, b) => new BranchAssignmentResponse(
                         a.Id, a.BranchId, b.BranchCode, b.Name, a.EffectiveFromUtc, a.EffectiveToUtc,
@@ -85,20 +94,9 @@ public sealed class EmployeeReadService(
         if (employee is null)
             return Result<EmployeeResponse>.Failure(EmployeeErrors.NotFound(employeeId));
 
-        var allRoles = roles.Query();
-        var allUserRoles = userRoles.Query();
-        var account = await users.Users.AsNoTracking()
-            .Where(x => x.Id == employee.UserId)
-            .Select(x => new
-            {
-                x.UserName, x.MustChangePassword, x.LockoutEnd,
-                Role = allRoles.Where(r => allUserRoles.Any(ur => ur.UserId == x.Id && ur.RoleId == r.Id))
-                    .Select(r => new { r.Id, r.RoleCode }).FirstOrDefault()
-            })
-            .FirstAsync(cancellationToken);
         return Result<EmployeeResponse>.Success(new EmployeeResponse(
-            employee.Id, employee.EmployeeNumber, employee.FullName, account.UserName!, employee.Phone, employee.Email,
-            employee.Status, employee.HireDate, employee.EndDate, account.Role?.Id, account.Role?.RoleCode,
-            account.MustChangePassword, account.LockoutEnd, employee.Assignments, employee.Decisions));
+            employee.Id, employee.EmployeeNumber, employee.FullName, employee.Account.UserName!, employee.Phone, employee.Email,
+            employee.Status, employee.HireDate, employee.EndDate, employee.Role?.Id, employee.Role?.RoleCode,
+            employee.Account.MustChangePassword, employee.Account.LockoutEnd, employee.Assignments, employee.Decisions));
     }
 }

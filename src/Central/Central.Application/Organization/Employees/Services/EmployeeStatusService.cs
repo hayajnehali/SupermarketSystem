@@ -1,5 +1,6 @@
 using Central.Application.Abstractions;
 using Central.Application.Organization.Employees.Errors;
+using Central.Application.Organization.Employees.Models;
 using Central.Application.Organization.Employees.Repositories;
 using Central.Application.Organization.Employees.Requests;
 using Central.Application.Organization.EmployeeSessions.Services;
@@ -25,7 +26,7 @@ public sealed class EmployeeStatusService(
     RequestValidator validator)
 {
     public Task<Result> SuspendAsync(Guid employeeId, CancellationToken cancellationToken = default)
-        => RemoveAccessAsync(employeeId, (employee, _) => employee.Suspend(), "Employee suspended.", cancellationToken);
+        => RemoveAccessAsync(employeeId, EmployeeParts.None, (employee, _) => employee.Suspend(), "Employee suspended.", cancellationToken);
 
     public async Task<Result> EndEmploymentAsync(
         Guid employeeId, EndEmploymentRequest request, CancellationToken cancellationToken = default)
@@ -33,14 +34,15 @@ public sealed class EmployeeStatusService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await RemoveAccessAsync(employeeId, (employee, now) => employee.EndEmployment(request.EndDate, now),
+            ? await RemoveAccessAsync(
+                employeeId, EmployeeParts.Assignments | EmployeeParts.PermissionGrants, (employee, now) => employee.EndEmployment(request.EndDate, now),
                 "Employment ended.", cancellationToken)
             : validation;
     }
 
     public async Task<Result> ReactivateAsync(Guid employeeId, CancellationToken cancellationToken = default)
     {
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.None, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
         var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => employee.Reactivate());
@@ -48,9 +50,10 @@ public sealed class EmployeeStatusService(
     }
 
     private async Task<Result> RemoveAccessAsync(
-        Guid employeeId, Action<Employee, DateTime> change, string sessionReason, CancellationToken cancellationToken)
+        Guid employeeId, EmployeeParts parts, Action<Employee, DateTime> change, string sessionReason,
+        CancellationToken cancellationToken)
     {
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, parts, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
         if (actor.EmployeeId == employeeId)
             return Result.Failure(EmployeeErrors.OwnAccount);

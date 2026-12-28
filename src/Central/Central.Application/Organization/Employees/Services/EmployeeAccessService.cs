@@ -2,6 +2,7 @@ using Central.Application.Abstractions;
 using Central.Application.Organization.EmployeeAccounts.Credentials;
 using Central.Application.Organization.Employees.DTOs;
 using Central.Application.Organization.Employees.Errors;
+using Central.Application.Organization.Employees.Models;
 using Central.Application.Organization.Employees.Repositories;
 using Central.Application.Organization.Employees.Requests;
 using Central.Application.Organization.EmployeeSessions.Services;
@@ -40,7 +41,7 @@ public sealed class EmployeeAccessService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.PermissionGrants, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
         if (actor.EmployeeId == employeeId)
             return Result.Failure(EmployeeErrors.OwnAccount);
@@ -73,7 +74,7 @@ public sealed class EmployeeAccessService(
         if (!validation.IsSuccess)
             return validation;
 
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.PermissionGrants, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
         if (!await permissions.AreActiveAsync(new HashSet<Guid> { request.PermissionId }, cancellationToken))
             return Result.Failure(EmployeeErrors.PermissionNotAvailable);
@@ -91,7 +92,7 @@ public sealed class EmployeeAccessService(
     public async Task<Result> EndPermissionDecisionAsync(
         Guid employeeId, Guid decisionId, CancellationToken cancellationToken = default)
     {
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.PermissionGrants, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
         var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation,
@@ -102,7 +103,7 @@ public sealed class EmployeeAccessService(
     public async Task<Result<TemporaryPasswordResponse>> ResetPasswordAsync(
         Guid employeeId, CancellationToken cancellationToken = default)
     {
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.None, cancellationToken) is not { } employee)
             return Result<TemporaryPasswordResponse>.Failure(EmployeeErrors.NotFound(employeeId));
         if (actor.EmployeeId == employeeId)
             return Result<TemporaryPasswordResponse>.Failure(EmployeeErrors.OwnAccount);
@@ -122,7 +123,7 @@ public sealed class EmployeeAccessService(
 
     public async Task<Result> RevokeSessionsAsync(Guid employeeId, CancellationToken cancellationToken = default)
     {
-        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+        if (await employees.GetByIdAsync(employeeId, EmployeeParts.None, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
         await sessions.RevokeAllAsync(

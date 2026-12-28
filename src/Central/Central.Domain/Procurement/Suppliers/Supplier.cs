@@ -1,5 +1,7 @@
 using Central.Domain.Procurement.Enums;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 using System.Text;
 using System.Text.Json;
 namespace Central.Domain.Procurement.Suppliers;
@@ -20,12 +22,15 @@ public sealed class SupplierContact : EntityBase
     public bool IsActive { get; private set; } = true;
     internal static SupplierContact Create(Guid supplierId, string name, string? position, string? phone, string? email)
     {
-        Required(name, 150, nameof(name)); Optional(position, 100, nameof(position)); Optional(phone, 32, nameof(phone)); Optional(email, 254, nameof(email));
+        SupplierInput.Required(name, 150, nameof(name)); SupplierInput.Optional(position, 100, nameof(position));
+        SupplierInput.Optional(phone, 32, nameof(phone)); SupplierInput.Optional(email, 254, nameof(email));
         return new SupplierContact { SupplierId = supplierId, ContactName = name, Position = position, Phone = phone, Email = email };
     }
-    internal void Deactivate() { if (!IsActive) throw new InvalidOperationException("Contact is already inactive."); IsActive = false; }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
+    internal void Deactivate()
+    {
+        if (!IsActive) throw new RuleViolationException("Supplier.ContactAlreadyInactive", "Contact is already inactive.");
+        IsActive = false;
+    }
 }
 
 /// <summary>
@@ -72,11 +77,15 @@ public sealed class SupplierProductTerms : EntityBase
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
+
 /// <summary>
-/// سعر مؤرخ يقدمه المورد لمنتج.
+/// سعر مؤرخ يقدمه المورد لمنتج؛ الإنهاء يحدد وقت انتهاء سريانه، والتعطيل يلغي سعراً أُدخل بالخطأ.
 /// </summary>
 public sealed class SupplierProductPrice : EntityBase
 {
+    /// <summary>The highest value that an amount with three decimal places can be stored with.</summary>
+    public const decimal MaxPrice = 999_999_999_999_999.999m;
+
     private SupplierProductPrice() { }
     public Guid SupplierId { get; private set; }
     public Guid ProductId { get; private set; }
@@ -89,21 +98,31 @@ public sealed class SupplierProductPrice : EntityBase
 
     internal static SupplierProductPrice Create(Guid supplierId, Guid productId, Guid unitId, decimal price, DateTime fromUtc, DateTime? toUtc)
     {
-        if (productId == Guid.Empty || unitId == Guid.Empty) throw new ArgumentException("Product and unit identities are required.");
-        if (price < 0 || decimal.Round(price, 3) != price) throw new ArgumentOutOfRangeException(nameof(price));
-        Utc(fromUtc, nameof(fromUtc));
-        if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
+        SupplierInput.Identity(productId, nameof(productId)); SupplierInput.Identity(unitId, nameof(unitId));
+        if (price < 0) throw new InvalidInputException(ValidationMessageKeys.AtLeast, "The price cannot be negative.", nameof(price), 0);
+        if (price > MaxPrice) throw new InvalidInputException(ValidationMessageKeys.AtMost, "The price is too large.", nameof(price), MaxPrice);
+        if (decimal.Round(price, 3) != price) throw new InvalidInputException(ValidationMessageKeys.TooManyDecimals, "The price cannot exceed three decimal places.", nameof(price), 3);
+        SupplierInput.Period(fromUtc, toUtc);
         return new() { SupplierId = supplierId, ProductId = productId, ProductUnitId = unitId, UnitPurchasePrice = price,
             EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
-    internal bool Overlaps(SupplierProductPrice other) => ProductId == other.ProductId && ProductUnitId == other.ProductUnitId &&
+    internal bool IsForSameUnit(SupplierProductPrice other) => ProductId == other.ProductId && ProductUnitId == other.ProductUnitId;
+    internal bool Overlaps(SupplierProductPrice other) => IsForSameUnit(other) &&
         EffectiveFromUtc < (other.EffectiveToUtc ?? DateTime.MaxValue) && other.EffectiveFromUtc < (EffectiveToUtc ?? DateTime.MaxValue);
+    /// <summary>The price stays active, because it still applies until its end and still blocks an overlapping one.</summary>
+    internal void EndAt(DateTime atUtc)
+    {
+        EnsureActive();
+        if (EffectiveToUtc.HasValue) throw new RuleViolationException("Supplier.PriceAlreadyEnded", "Supplier product price already has an end.");
+        SupplierInput.Period(EffectiveFromUtc, atUtc);
+        EffectiveToUtc = atUtc;
+    }
     internal void Deactivate()
     {
-        if (!IsActive) throw new InvalidOperationException("Supplier product price is already inactive.");
+        EnsureActive();
         IsActive = false;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private void EnsureActive() { if (!IsActive) throw new RuleViolationException("Supplier.PriceAlreadyInactive", "Supplier product price is already inactive."); }
 }
 
 /// <summary>
@@ -121,22 +140,20 @@ public sealed class SupplierProductIdentifier : EntityBase
 
     internal static SupplierProductIdentifier Create(Guid supplierId, Guid productId, Guid? unitId, string? supplierCode, string? barcode)
     {
-        if (productId == Guid.Empty || unitId == Guid.Empty) throw new ArgumentException("Product and optional unit identities must be valid.");
-        Optional(supplierCode, 80, nameof(supplierCode)); Optional(barcode, 64, nameof(barcode));
-        if (string.IsNullOrWhiteSpace(supplierCode) && string.IsNullOrWhiteSpace(barcode))
-            throw new ArgumentException("At least one supplier product code or barcode is required.");
+        SupplierInput.Identity(productId, nameof(productId));
+        if (unitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(unitId));
+        if (supplierCode is null && barcode is null)
+            throw new InvalidInputException("Supplier.IdentifierRequired", "At least one supplier product code or barcode is required.");
+        Identifier(supplierCode, 80, nameof(supplierCode)); Identifier(barcode, 64, nameof(barcode));
         return new() { SupplierId = supplierId, ProductId = productId, ProductUnitId = unitId, SupplierProductCode = supplierCode, SupplierBarcode = barcode };
     }
     internal void Deactivate()
     {
-        if (!IsActive) throw new InvalidOperationException("Supplier product identifier is already inactive.");
+        if (!IsActive) throw new RuleViolationException("Supplier.IdentifierAlreadyInactive", "Supplier product identifier is already inactive.");
         IsActive = false;
     }
-    private static void Optional(string? value, int max, string name)
-    {
-        if (value is { Length: > 0 } && string.IsNullOrWhiteSpace(value)) throw new ArgumentException("Whitespace-only identifiers are invalid and values are not rewritten.", name);
-        if (value?.Length > max) throw new ArgumentOutOfRangeException(name);
-    }
+    // The value is kept exactly as the supplier writes it, so a blank one is rejected instead of being dropped.
+    private static void Identifier(string? value, int max, string name) { if (value is not null) SupplierInput.Required(value, max, name); }
 }
 
 /// <summary>
@@ -144,9 +161,12 @@ public sealed class SupplierProductIdentifier : EntityBase
 /// </summary>
 public sealed class SupplierReturnTerms : EntityBase
 {
+    private const int ReasonsSchemaVersion = 1;
+
     private SupplierReturnTerms() { }
     public Guid SupplierId { get; private set; }
     public int Version { get; private set; }
+    /// <summary>The stored form of the accepted reasons; read it through <see cref="ReadReasons"/>.</summary>
     public string? AcceptedReasons { get; private set; }
     public int? ReturnWindowDays { get; private set; }
     public string? GoodsConditionRequirements { get; private set; }
@@ -159,45 +179,43 @@ public sealed class SupplierReturnTerms : EntityBase
     public DateTime RecordedAtUtc { get; private set; }
     public Guid RecordedByUserId { get; private set; }
 
-    internal static SupplierReturnTerms Create(Guid supplierId, int version, string? acceptedReasons, int? returnWindowDays,
-        string? goodsRequirements, string? packagingRequirements, string? expiryRequirements,
+    internal static SupplierReturnTerms Create(Guid supplierId, int version, IReadOnlyCollection<SupplierReturnReason>? acceptedReasons,
+        int? returnWindowDays, string? goodsRequirements, string? packagingRequirements, string? expiryRequirements,
         SupplierReturnTransportCostResponsibility? transport, SupplierReturnCompensationMethod? compensation,
-        DateTime fromUtc, DateTime? toUtc, DateTime recordedAtUtc, Guid actorId)
+        DateTime fromUtc, DateTime recordedAtUtc, Guid actorId)
     {
-        if (version <= 0) throw new ArgumentOutOfRangeException(nameof(version));
-        if (returnWindowDays < 0) throw new ArgumentOutOfRangeException(nameof(returnWindowDays));
-        if (goodsRequirements?.Length > 1000 || packagingRequirements?.Length > 1000 || expiryRequirements?.Length > 1000)
-            throw new ArgumentOutOfRangeException(nameof(goodsRequirements));
-        if (transport.HasValue && !Enum.IsDefined(transport.Value)) throw new ArgumentOutOfRangeException(nameof(transport));
-        if (compensation.HasValue && !Enum.IsDefined(compensation.Value)) throw new ArgumentOutOfRangeException(nameof(compensation));
-        ValidateAcceptedReasons(acceptedReasons);
-        Utc(fromUtc, nameof(fromUtc)); Utc(recordedAtUtc, nameof(recordedAtUtc));
-        if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
-        if (actorId == Guid.Empty) throw new ArgumentException("Recording actor identity cannot be empty.", nameof(actorId));
-        return new() { SupplierId = supplierId, Version = version, AcceptedReasons = acceptedReasons, ReturnWindowDays = returnWindowDays,
+        if (returnWindowDays < 0) throw new InvalidInputException(ValidationMessageKeys.AtLeast, "The return window cannot be negative.", nameof(returnWindowDays), 0);
+        SupplierInput.Optional(goodsRequirements, 1000, nameof(goodsRequirements));
+        SupplierInput.Optional(packagingRequirements, 1000, nameof(packagingRequirements));
+        SupplierInput.Optional(expiryRequirements, 1000, nameof(expiryRequirements));
+        if (transport.HasValue && !Enum.IsDefined(transport.Value)) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Unknown transport cost responsibility.", nameof(transport));
+        if (compensation.HasValue && !Enum.IsDefined(compensation.Value)) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Unknown compensation method.", nameof(compensation));
+        SupplierInput.Utc(fromUtc, nameof(fromUtc)); SupplierInput.Utc(recordedAtUtc, nameof(recordedAtUtc));
+        SupplierInput.Identity(actorId, nameof(actorId));
+        return new() { SupplierId = supplierId, Version = version, AcceptedReasons = WriteReasons(acceptedReasons), ReturnWindowDays = returnWindowDays,
             GoodsConditionRequirements = goodsRequirements, PackagingRequirements = packagingRequirements,
             ExpiryRequirements = expiryRequirements, TransportCostResponsibility = transport,
-            CompensationMethod = compensation, EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc,
+            CompensationMethod = compensation, EffectiveFromUtc = fromUtc,
             RecordedAtUtc = recordedAtUtc, RecordedByUserId = actorId };
     }
 
-    private static void ValidateAcceptedReasons(string? json)
+    /// <summary>The accepted reasons, or an empty list when none were recorded.</summary>
+    public static IReadOnlyList<SupplierReturnReason> ReadReasons(string? acceptedReasons)
     {
-        if (json is null) return;
-        if (Encoding.Unicode.GetByteCount(json) > 16384) throw new ArgumentOutOfRangeException(nameof(json));
-        using var document = JsonDocument.Parse(json); var root = document.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("schemaVersion", out var version) ||
-            version.ValueKind != JsonValueKind.Number || version.GetInt32() != 1 ||
-            !root.TryGetProperty("acceptedReasonCodes", out var reasons) || reasons.ValueKind != JsonValueKind.Array)
-            throw new ArgumentException("Accepted reasons must use the version-1 envelope.", nameof(json));
-        var codes = new HashSet<byte>();
-        foreach (var reason in reasons.EnumerateArray())
-        {
-            if (!reason.TryGetByte(out var code) || code is < 1 or > 7 || !codes.Add(code))
-                throw new ArgumentException("Accepted reason codes must be unique registered values from 1 through 7.", nameof(json));
-        }
+        if (acceptedReasons is null) return [];
+        using var document = JsonDocument.Parse(acceptedReasons);
+        return [.. document.RootElement.GetProperty("acceptedReasonCodes").EnumerateArray().Select(x => (SupplierReturnReason)x.GetByte())];
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+
+    internal void EndAt(DateTime atUtc) => EffectiveToUtc = atUtc;
+
+    private static string? WriteReasons(IReadOnlyCollection<SupplierReturnReason>? reasons)
+    {
+        if (reasons is null or { Count: 0 }) return null;
+        if (reasons.Any(x => !Enum.IsDefined(x)) || reasons.Distinct().Count() != reasons.Count)
+            throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Accepted reasons must be known and unique.", nameof(reasons));
+        return JsonSerializer.Serialize(new { schemaVersion = ReasonsSchemaVersion, acceptedReasonCodes = reasons.Select(x => (int)x) });
+    }
 }
 
 /// <summary>
@@ -206,7 +224,39 @@ public sealed class SupplierReturnTerms : EntityBase
 public enum SupplierReturnTransportCostResponsibility : byte { Supplier = 1, Supermarket = 2, AgreedPerCase = 3 }
 
 /// <summary>
+/// فحوص المدخلات المشتركة بين المورد وما يملكه.
+/// </summary>
+internal static class SupplierInput
+{
+    public static void Required(string value, int max, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value)) throw new InvalidInputException(ValidationMessageKeys.Required, "The value is required.", name);
+        Optional(value, max, name);
+    }
+    public static void Optional(string? value, int max, string name)
+    {
+        if (value?.Length > max) throw new InvalidInputException(ValidationMessageKeys.TooLong, $"The value cannot exceed {max} characters.", name, max);
+    }
+    public static void Identity(Guid value, string name)
+    {
+        if (value == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Identity cannot be empty.", name);
+    }
+    public static void Utc(DateTime value, string name)
+    {
+        if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name);
+    }
+    public static void Period(DateTime fromUtc, DateTime? toUtc)
+    {
+        Utc(fromUtc, nameof(fromUtc));
+        if (toUtc is not { } end) return;
+        Utc(end, nameof(toUtc));
+        if (end <= fromUtc) throw new InvalidInputException(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.", nameof(toUtc));
+    }
+}
+
+/// <summary>
 /// جذر تجميع المورد المركزي؛ يدير الاعتماد والإيقاف وجهات الاتصال ويحفظ السجل التاريخي.
+/// المورد الموقوف لا يُعدّل منه إلا شروط الإرجاع، لأن بضاعته السابقة قد تُرجع إليه (TD-59).
 /// </summary>
 public sealed class Supplier : AggregateRoot
 {
@@ -239,20 +289,21 @@ public sealed class Supplier : AggregateRoot
 
     public static Supplier Create(string supplierCode, string legalName, string? email = null, string? phone = null, string? address = null)
     {
-        Required(supplierCode, 40, nameof(supplierCode)); Required(legalName, 200, nameof(legalName));
-        Optional(email, 254, nameof(email)); Optional(phone, 32, nameof(phone)); Optional(address, 500, nameof(address));
+        SupplierInput.Required(supplierCode, 40, nameof(supplierCode));
+        if (supplierCode != supplierCode.Trim())
+            throw new InvalidInputException(ValidationMessageKeys.SurroundingWhitespace, "Supplier code cannot contain leading or trailing whitespace.", nameof(supplierCode));
+        Details(legalName, email, phone, address);
         return new Supplier { SupplierCode = supplierCode, LegalName = legalName, ContactEmail = email, ContactPhone = phone, Address = address };
     }
     public void UpdateDetails(string legalName, string? email, string? phone, string? address)
     {
-        EnsureNotSuspended(); Required(legalName, 200, nameof(legalName)); Optional(email, 254, nameof(email));
-        Optional(phone, 32, nameof(phone)); Optional(address, 500, nameof(address));
+        EnsureNotSuspended(); Details(legalName, email, phone, address);
         LegalName = legalName; ContactEmail = email; ContactPhone = phone; Address = address;
     }
     public void AddContact(string name, string? position, string? phone, string? email, bool primary)
     {
         EnsureNotSuspended();
-        if (primary && PrimaryContactId.HasValue) throw new InvalidOperationException("Only one active primary contact is allowed.");
+        if (primary && PrimaryContactId.HasValue) throw new RuleViolationException("Supplier.PrimaryContactExists", "Only one active primary contact is allowed.");
         var contact = SupplierContact.Create(Id, name, position, phone, email);
         _contacts.Add(contact);
         if (primary) PrimaryContactId = contact.Id;
@@ -260,66 +311,108 @@ public sealed class Supplier : AggregateRoot
     public void SetPrimaryContact(Guid contactId)
     {
         EnsureNotSuspended();
-        var target = FindContact(contactId);
-        if (!target.IsActive) throw new InvalidOperationException("An inactive contact cannot be primary.");
+        var target = Find(_contacts, contactId, "Supplier.ContactNotFound");
+        if (!target.IsActive) throw new RuleViolationException("Supplier.ContactInactive", "An inactive contact cannot be primary.");
         PrimaryContactId = target.Id;
     }
     public void DeactivateContact(Guid contactId)
     {
-        FindContact(contactId).Deactivate();
+        EnsureNotSuspended();
+        Find(_contacts, contactId, "Supplier.ContactNotFound").Deactivate();
         if (PrimaryContactId == contactId) PrimaryContactId = null;
     }
     public void AddProductTerms(Guid productId, DateTime effectiveFromUtc, DateTime? effectiveToUtc = null, string? termsPayload = null)
     {
+        EnsureNotSuspended();
         var terms = SupplierProductTerms.Create(Id, productId, effectiveFromUtc, effectiveToUtc, termsPayload);
         if (_productTerms.Any(x => x.IsActive && x.Overlaps(terms))) throw new InvalidOperationException("Active supplier/product terms periods cannot overlap.");
         _productTerms.Add(terms);
     }
-    public void DeactivateProductTerms(Guid termsId) => Find(_productTerms, termsId, "Terms").Deactivate();
-    public void AddProductPrice(Guid productId, Guid productUnitId, decimal unitPurchasePrice, DateTime effectiveFromUtc, DateTime? effectiveToUtc = null)
+    public void DeactivateProductTerms(Guid termsId)
     {
-        var price = SupplierProductPrice.Create(Id, productId, productUnitId, unitPurchasePrice, effectiveFromUtc, effectiveToUtc);
-        if (_productPrices.Any(x => x.IsActive && x.Overlaps(price))) throw new InvalidOperationException("Active supplier/product/unit price periods cannot overlap.");
-        _productPrices.Add(price);
+        EnsureNotSuspended();
+        Find(_productTerms, termsId, "Supplier.ProductTermsNotFound").Deactivate();
     }
-    public void DeactivateProductPrice(Guid priceId) => Find(_productPrices, priceId, "Price").Deactivate();
-    public void AddProductIdentifier(Guid productId, Guid? productUnitId, string? supplierProductCode, string? supplierBarcode)
-        => _productIdentifiers.Add(SupplierProductIdentifier.Create(Id, productId, productUnitId, supplierProductCode, supplierBarcode));
-    public void DeactivateProductIdentifier(Guid identifierId) => Find(_productIdentifiers, identifierId, "Identifier").Deactivate();
-    public void AddReturnTerms(int version, string? acceptedReasons, int? returnWindowDays, string? goodsRequirements,
-        string? packagingRequirements, string? expiryRequirements, SupplierReturnTransportCostResponsibility? transport,
-        SupplierReturnCompensationMethod? compensation, DateTime effectiveFromUtc, DateTime? effectiveToUtc,
-        DateTime recordedAtUtc, Guid actorId)
+    public void AddProductPrice(Guid productId, Guid productUnitId, decimal unitPurchasePrice, DateTime effectiveFromUtc, DateTime? effectiveToUtc, DateTime changedAtUtc)
     {
-        if (_returnTerms.Any(x => x.Version == version)) throw new InvalidOperationException("Supplier return-terms version already exists.");
-        _returnTerms.Add(SupplierReturnTerms.Create(Id, version, acceptedReasons, returnWindowDays, goodsRequirements,
-            packagingRequirements, expiryRequirements, transport, compensation, effectiveFromUtc, effectiveToUtc, recordedAtUtc, actorId));
+        EnsureNotSuspended();
+        var price = SupplierProductPrice.Create(Id, productId, productUnitId, unitPurchasePrice, effectiveFromUtc, effectiveToUtc);
+        if (_productPrices.Any(x => x.IsActive && x.Overlaps(price)))
+            throw new RuleViolationException("Supplier.PricePeriodOverlap", "Active supplier/product/unit price periods cannot overlap.");
+        // The start of a cancelled price stays reserved, as its unique index requires.
+        if (_productPrices.Any(x => x.IsForSameUnit(price) && x.EffectiveFromUtc == effectiveFromUtc))
+            throw new RuleViolationException("Supplier.PriceStartUsed", "A cancelled price already uses this start time.");
+        _productPrices.Add(price);
+        TouchPrices(changedAtUtc);
+    }
+    /// <summary>Closes an open price, so that the next one can start at or after this time.</summary>
+    public void EndProductPrice(Guid priceId, DateTime effectiveToUtc, DateTime changedAtUtc)
+    {
+        EnsureNotSuspended();
+        Find(_productPrices, priceId, "Supplier.PriceNotFound").EndAt(effectiveToUtc);
+        TouchPrices(changedAtUtc);
+    }
+    public void DeactivateProductPrice(Guid priceId, DateTime changedAtUtc)
+    {
+        EnsureNotSuspended();
+        Find(_productPrices, priceId, "Supplier.PriceNotFound").Deactivate();
+        TouchPrices(changedAtUtc);
+    }
+    public void AddProductIdentifier(Guid productId, Guid? productUnitId, string? supplierProductCode, string? supplierBarcode)
+    {
+        EnsureNotSuspended();
+        _productIdentifiers.Add(SupplierProductIdentifier.Create(Id, productId, productUnitId, supplierProductCode, supplierBarcode));
+    }
+    public void DeactivateProductIdentifier(Guid identifierId)
+    {
+        EnsureNotSuspended();
+        Find(_productIdentifiers, identifierId, "Supplier.IdentifierNotFound").Deactivate();
+    }
+    /// <summary>
+    /// Records the next version and ends the previous one when it starts. It is allowed for a suspended supplier.
+    /// </summary>
+    public void AddReturnTerms(IReadOnlyCollection<SupplierReturnReason>? acceptedReasons, int? returnWindowDays, string? goodsRequirements,
+        string? packagingRequirements, string? expiryRequirements, SupplierReturnTransportCostResponsibility? transport,
+        SupplierReturnCompensationMethod? compensation, DateTime effectiveFromUtc, DateTime recordedAtUtc, Guid actorId)
+    {
+        var previous = _returnTerms.MaxBy(x => x.Version);
+        var terms = SupplierReturnTerms.Create(Id, (previous?.Version ?? 0) + 1, acceptedReasons, returnWindowDays, goodsRequirements,
+            packagingRequirements, expiryRequirements, transport, compensation, effectiveFromUtc, recordedAtUtc, actorId);
+        if (previous is not null)
+        {
+            if (effectiveFromUtc <= previous.EffectiveFromUtc)
+                throw new RuleViolationException("Supplier.ReturnTermsNotLater", "New return terms must start after the latest version.");
+            previous.EndAt(effectiveFromUtc);
+        }
+        _returnTerms.Add(terms);
     }
     public void Approve(Guid actorId, DateTime atUtc)
     {
-        if (Status != SupplierStatus.Pending) throw new InvalidOperationException("Only a pending supplier can be approved.");
-        Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); Status = SupplierStatus.Approved; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
+        if (Status != SupplierStatus.Pending) throw new RuleViolationException("Supplier.NotPending", "Only a pending supplier can be approved.");
+        SupplierInput.Identity(actorId, nameof(actorId)); SupplierInput.Utc(atUtc, nameof(atUtc));
+        Status = SupplierStatus.Approved; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
     }
     public void Suspend(Guid actorId, DateTime atUtc, string reason)
     {
-        if (Status != SupplierStatus.Approved) throw new InvalidOperationException("Only an approved supplier can be suspended.");
-        Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); ArgumentException.ThrowIfNullOrWhiteSpace(reason);
-        if (reason.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
+        if (Status != SupplierStatus.Approved) throw new RuleViolationException("Supplier.NotApproved", "Only an approved supplier can be suspended.");
+        SupplierInput.Identity(actorId, nameof(actorId)); SupplierInput.Utc(atUtc, nameof(atUtc)); SupplierInput.Required(reason, 500, nameof(reason));
         Status = SupplierStatus.Suspended; SuspendedByUserId = actorId; SuspendedAtUtc = atUtc; SuspensionReason = reason;
     }
     public void Reactivate()
     {
-        if (Status != SupplierStatus.Suspended) throw new InvalidOperationException("Only a suspended supplier can be reactivated.");
+        if (Status != SupplierStatus.Suspended) throw new RuleViolationException("Supplier.NotSuspended", "Only a suspended supplier can be reactivated.");
         Status = SupplierStatus.Approved; SuspendedAtUtc = null; SuspendedByUserId = null; SuspensionReason = null;
     }
-    private SupplierContact FindContact(Guid id) => id == Guid.Empty ? throw new ArgumentException("Contact identity cannot be empty.", nameof(id)) :
-        _contacts.SingleOrDefault(x => x.Id == id) ?? throw new InvalidOperationException("Contact does not belong to this supplier.");
-    private static T Find<T>(IEnumerable<T> collection, Guid id, string name) where T : EntityBase => id == Guid.Empty
-        ? throw new ArgumentException($"{name} identity cannot be empty.", nameof(id))
-        : collection.SingleOrDefault(x => x.Id == id) ?? throw new InvalidOperationException($"{name} does not belong to this supplier.");
-    private void EnsureNotSuspended() { if (Status == SupplierStatus.Suspended) throw new InvalidOperationException("A suspended supplier cannot be modified."); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    // Two parallel price changes would each miss the period of the other, so every price change also changes the
+    // supplier row and the second save conflicts.
+    private void TouchPrices(DateTime atUtc) { SupplierInput.Utc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private static T Find<T>(IEnumerable<T> collection, Guid id, string notFoundCode) where T : EntityBase
+        => collection.SingleOrDefault(x => x.Id == id)
+            ?? throw new RuleViolationException(notFoundCode, "The item does not belong to this supplier.");
+    private static void Details(string legalName, string? email, string? phone, string? address)
+    {
+        SupplierInput.Required(legalName, 200, nameof(legalName)); SupplierInput.Optional(email, 254, nameof(email));
+        SupplierInput.Optional(phone, 32, nameof(phone)); SupplierInput.Optional(address, 500, nameof(address));
+    }
+    private void EnsureNotSuspended() { if (Status == SupplierStatus.Suspended) throw new RuleViolationException("Supplier.Suspended", "A suspended supplier cannot be modified."); }
 }

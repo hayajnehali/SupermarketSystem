@@ -87,7 +87,8 @@ public sealed class EmployeeCredentials(
         user.MustChangePassword = true;
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
-        EnsureUpdated(await users.RemovePasswordAsync(user));
+        // AddPasswordAsync needs an account without a password, and it updates and validates the account once.
+        user.PasswordHash = null;
         EnsureUpdated(await users.AddPasswordAsync(user, password));
         return password;
     }

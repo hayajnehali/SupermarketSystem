@@ -1,3 +1,4 @@
+using Central.Application.ProductCatalog.ProductCategories.Models;
 using Central.Domain.ProductCatalog.ProductCategories;
 
 namespace Central.Application.ProductCatalog.ProductCategories.Repositories;
@@ -6,7 +7,9 @@ namespace Central.Application.ProductCatalog.ProductCategories.Repositories;
 public interface IProductCategoryRepository
 {
     Task<ProductCategory?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken);
-    Task<bool> ExistsByCodeAsync(string categoryCode, CancellationToken cancellationToken);
+    /// <summary>Checks the code and the optional parent of a new category in one query.</summary>
+    Task<NewProductCategoryChecks> CheckNewCategoryAsync(
+        string categoryCode, Guid? parentCategoryId, CancellationToken cancellationToken);
     Task<bool> IsActiveByIdAsync(Guid categoryId, CancellationToken cancellationToken);
     void Add(ProductCategory category);
 }

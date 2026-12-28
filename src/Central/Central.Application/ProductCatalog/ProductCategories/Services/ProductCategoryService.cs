@@ -37,14 +37,13 @@ public sealed class ProductCategoryService(
                 ValidationMessageKeys.SurroundingWhitespace, "Category code cannot contain leading or trailing whitespace.", nameof(request.CategoryCode)));
         }
 
-        if (await categories.ExistsByCodeAsync(categoryCode, cancellationToken))
+        var checks = await categories.CheckNewCategoryAsync(categoryCode, request.ParentCategoryId, cancellationToken);
+        if (checks.CodeExists)
             return Result<Guid>.Failure(ProductCategoryErrors.CodeInUse(categoryCode));
 
-        if (request.ParentCategoryId is { } parentId
-            && !await categories.IsActiveByIdAsync(parentId, cancellationToken))
-        {
+        if (request.ParentCategoryId is { } parentId && !checks.ParentIsAvailable)
             return Result<Guid>.Failure(ProductCategoryErrors.ParentNotAvailable(parentId));
-        }
+
 
         var created = ApplicationResults.FromDomain(ProductCategoryErrors.RuleViolation, () => ProductCategory.Create(
             request.ParentCategoryId,

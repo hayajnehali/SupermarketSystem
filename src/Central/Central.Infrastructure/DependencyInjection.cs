@@ -11,6 +11,8 @@ using Central.Application.Organization.Permissions.Repositories;
 using Central.Application.Organization.Roles.ReadServices;
 using Central.Application.Organization.Roles.Repositories;
 using Central.Application.Organization.Security;
+using Central.Application.Procurement.Suppliers.ReadServices;
+using Central.Application.Procurement.Suppliers.Repositories;
 using Central.Application.ProductCatalog.Brands.ReadServices;
 using Central.Application.ProductCatalog.Brands.Repositories;
 using Central.Application.ProductCatalog.Countries.ReadServices;
@@ -33,6 +35,8 @@ using Central.Infrastructure.Organization.Roles.ReadServices;
 using Central.Infrastructure.Organization.Roles.Repositories;
 using Central.Infrastructure.Persistence;
 using Central.Infrastructure.Persistence.Repositories;
+using Central.Infrastructure.Procurement.Suppliers.ReadServices;
+using Central.Infrastructure.Procurement.Suppliers.Repositories;
 using Central.Infrastructure.ProductCatalog.Brands.ReadServices;
 using Central.Infrastructure.ProductCatalog.Brands.Repositories;
 using Central.Infrastructure.ProductCatalog.Countries.ReadServices;
@@ -92,6 +96,8 @@ public static class DependencyInjection
         services.AddScoped<IRoleReadService, RoleReadService>();
         services.AddScoped<IPermissionReadService, PermissionReadService>();
         services.AddScoped<IEmployeeReadService, EmployeeReadService>();
+        services.AddScoped<ISupplierRepository, SupplierRepository>();
+        services.AddScoped<ISupplierReadService, SupplierReadService>();
         AddIdentity(services);
         services.AddScoped<ICentralUnitOfWork>(provider => provider.GetRequiredService<CentralDbContext>());
 

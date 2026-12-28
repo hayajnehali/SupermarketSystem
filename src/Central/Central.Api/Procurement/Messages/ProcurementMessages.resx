@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Supplier.CodeInUse" xml:space="preserve">
+    <value>رمز المورد «{0}» مستخدم.</value>
+  </data>
+  <data name="Supplier.ContactAlreadyInactive" xml:space="preserve">
+    <value>جهة الاتصال موقوفة من قبل.</value>
+  </data>
+  <data name="Supplier.ContactInactive" xml:space="preserve">
+    <value>لا يمكن أن تكون جهة اتصال موقوفة هي الأساسية.</value>
+  </data>
+  <data name="Supplier.ContactNotFound" xml:space="preserve">
+    <value>جهة الاتصال لا تتبع هذا المورد.</value>
+  </data>
+  <data name="Supplier.IdentifierAlreadyInactive" xml:space="preserve">
+    <value>رمز المنتج لدى المورد موقوف من قبل.</value>
+  </data>
+  <data name="Supplier.IdentifierNotFound" xml:space="preserve">
+    <value>رمز المنتج لا يتبع هذا المورد.</value>
+  </data>
+  <data name="Supplier.IdentifierRequired" xml:space="preserve">
+    <value>أدخل رمز المنتج لدى المورد أو باركوده.</value>
+  </data>
+  <data name="Supplier.NotApproved" xml:space="preserve">
+    <value>تتطلب هذه العملية مورداً معتمداً.</value>
+  </data>
+  <data name="Supplier.NotFound" xml:space="preserve">
+    <value>المورد غير موجود.</value>
+  </data>
+  <data name="Supplier.NotPending" xml:space="preserve">
+    <value>المورد معتمد من قبل.</value>
+  </data>
+  <data name="Supplier.NotSuspended" xml:space="preserve">
+    <value>المورد ليس موقوفاً.</value>
+  </data>
+  <data name="Supplier.PriceAlreadyEnded" xml:space="preserve">
+    <value>لهذا السعر تاريخ نهاية من قبل.</value>
+  </data>
+  <data name="Supplier.PriceAlreadyInactive" xml:space="preserve">
+    <value>هذا السعر ملغى من قبل.</value>
+  </data>
+  <data name="Supplier.PriceNotFound" xml:space="preserve">
+    <value>السعر لا يتبع هذا المورد والمنتج.</value>
+  </data>
+  <data name="Supplier.PricePeriodOverlap" xml:space="preserve">
+    <value>تتداخل الفترة مع سعر آخر للوحدة نفسها. أنهِ السعر الحالي أولاً.</value>
+  </data>
+  <data name="Supplier.PriceStartUsed" xml:space="preserve">
+    <value>يوجد سعر ملغى يبدأ في الوقت نفسه. اختر وقت بداية آخر.</value>
+  </data>
+  <data name="Supplier.PrimaryContactExists" xml:space="preserve">
+    <value>للمورد جهة اتصال أساسية من قبل.</value>
+  </data>
+  <data name="Supplier.ProductBarcodeInUse" xml:space="preserve">
+    <value>الباركود «{0}» مستخدم لدى هذا المورد.</value>
+  </data>
+  <data name="Supplier.ProductCodeInUse" xml:space="preserve">
+    <value>رمز المنتج «{0}» مستخدم لدى هذا المورد.</value>
+  </data>
+  <data name="Supplier.ProductNotFound" xml:space="preserve">
+    <value>المنتج غير موجود، أو الوحدة لا تتبعه.</value>
+  </data>
+  <data name="Supplier.ReturnTermsNotLater" xml:space="preserve">
+    <value>يجب أن تبدأ شروط الإرجاع الجديدة بعد بداية آخر إصدار.</value>
+  </data>
+  <data name="Supplier.Suspended" xml:space="preserve">
+    <value>المورد موقوف. أعد تفعيله أولاً.</value>
+  </data>
+  <data name="Supplier.ProductTermsNotFound" xml:space="preserve">
+    <value>شروط المنتج لا تتبع هذا المورد.</value>
+  </data>
+</root>

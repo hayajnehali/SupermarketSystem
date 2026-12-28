@@ -8,11 +8,14 @@ namespace Central.Infrastructure.Organization.Employees;
 /// </summary>
 internal static class EmployeeBranchQueries
 {
+    /// <param name="branches">Every branch.</param>
+    /// <param name="employee">The query that selects the one employee.</param>
+    /// <param name="atUtc">The moment at which the assignment must apply.</param>
     public static IQueryable<Branch> AvailableTo(
-        this IQueryable<Branch> branches, IQueryable<Employee> employees, Guid employeeId, DateTime atUtc)
+        this IQueryable<Branch> branches, IQueryable<Employee> employee, DateTime atUtc)
     {
-        var assigned = employees
-            .Where(x => x.Id == employeeId && x.Status == EmployeeStatus.Active)
+        var assigned = employee
+            .Where(x => x.Status == EmployeeStatus.Active)
             .SelectMany(x => x.Assignments)
             .Where(x => x.EffectiveFromUtc <= atUtc && (x.EffectiveToUtc == null || x.EffectiveToUtc > atUtc))
             .Select(x => x.BranchId);

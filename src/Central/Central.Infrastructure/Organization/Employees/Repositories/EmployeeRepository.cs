@@ -1,3 +1,4 @@
+using Central.Application.Organization.Employees.Models;
 using Central.Application.Organization.Employees.Repositories;
 using Central.Application.Organization.EmployeeSessions.Models;
 using Central.Domain.Organization.Branches;
@@ -18,15 +19,30 @@ public sealed class EmployeeRepository(
     IBaseRepository<UserRole> userRoles,
     IBaseRepository<Role> roles) : IEmployeeRepository
 {
-    public Task<Employee?> GetByIdAsync(Guid employeeId, CancellationToken cancellationToken)
-        => repository.Query()
-            .Include(x => x.Assignments)
-            .Include(x => x.PermissionGrants)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
+    public Task<Employee?> GetByIdAsync(Guid employeeId, EmployeeParts parts, CancellationToken cancellationToken)
+    {
+        var query = repository.Query();
+        if (parts.HasFlag(EmployeeParts.Assignments))
+            query = query.Include(x => x.Assignments);
+        if (parts.HasFlag(EmployeeParts.PermissionGrants))
+            query = query.Include(x => x.PermissionGrants);
+        // Both lists of one employee are short, so one joined query costs less than several round trips.
+        return query.AsSingleQuery().FirstOrDefaultAsync(x => x.Id == employeeId, cancellationToken);
+    }
 
-    public Task<bool> ExistsByNumberAsync(string employeeNumber, CancellationToken cancellationToken)
-        => repository.ExistsAsync(x => x.EmployeeNumber == employeeNumber, cancellationToken);
+    public Task<NewEmployeeChecks?> CheckNewEmployeeAsync(
+        string employeeNumber, Guid roleId, Guid? branchId, CancellationToken cancellationToken)
+    {
+        var allBranches = branches.Query();
+        var allEmployees = repository.Query();
+        return roles.Query().AsNoTracking()
+            .Where(x => x.Id == roleId && x.IsActive)
+            .Select(x => new NewEmployeeChecks(
+                x.RoleCode,
+                branchId == null || allBranches.Any(b => b.Id == branchId && b.Status == BranchStatus.Active),
+                allEmployees.Any(e => e.EmployeeNumber == employeeNumber)))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
     public Task<bool> IsCentralAdminAsync(Guid userId, CancellationToken cancellationToken)
         => userRoles.Query().CentralAdminUserIds(roles.Query()).ContainsAsync(userId, cancellationToken);
@@ -39,28 +55,21 @@ public sealed class EmployeeRepository(
             cancellationToken);
     }
 
-    public async Task<SignInProfile?> GetSignInProfileAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken)
+    public Task<SignInProfile?> GetSignInProfileAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken)
     {
         var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
-        var employee = await repository.Query().AsNoTracking()
-            .Where(x => x.UserId == userId)
-            .Select(x => new { x.Id, x.Status, IsCentralAdmin = centralAdmins.Contains(x.UserId) })
+        var employee = repository.Query().AsNoTracking().Where(x => x.UserId == userId);
+        var available = branches.Query().AvailableTo(employee, atUtc);
+        return employee
+            .Select(x => new SignInProfile(
+                x.Id, x.Status == EmployeeStatus.Active, centralAdmins.Contains(x.UserId),
+                available.OrderBy(b => b.BranchCode).Select(b => b.Id).ToList()))
             .FirstOrDefaultAsync(cancellationToken);
-        if (employee is null)
-            return null;
-
-        var branchIds = await branches.Query().AsNoTracking()
-            .AvailableTo(repository.Query(), employee.Id, atUtc)
-            .OrderBy(x => x.BranchCode)
-            .Select(x => x.Id)
-            .ToListAsync(cancellationToken);
-        return new SignInProfile(
-            employee.Id, employee.Status == EmployeeStatus.Active, employee.IsCentralAdmin, branchIds);
     }
 
     public Task<bool> CanWorkInBranchAsync(
         Guid employeeId, Guid branchId, DateTime atUtc, CancellationToken cancellationToken)
-        => branches.Query().AvailableTo(repository.Query(), employeeId, atUtc)
+        => branches.Query().AvailableTo(repository.Query().Where(x => x.Id == employeeId), atUtc)
             .AnyAsync(x => x.Id == branchId, cancellationToken);
 
     public void Add(Employee employee) => repository.Add(employee);
