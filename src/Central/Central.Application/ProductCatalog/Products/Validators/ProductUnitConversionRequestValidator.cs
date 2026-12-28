@@ -12,10 +12,12 @@ public sealed class ProductUnitConversionRequestValidator : AbstractValidator<Pr
 {
     public ProductUnitConversionRequestValidator()
     {
+        RuleFor(x => x.FromProductUnitId).NotEmpty();
+        RuleFor(x => x.ToProductUnitId).NotEmpty();
         RuleFor(x => x.ConversionFactor).GreaterThan(0)
             .Must(x => decimal.Round(x, 6) == x).WithMessageKey(ValidationMessageKeys.TooManyDecimals, "The conversion factor cannot exceed six decimal places.", 6);
-        RuleFor(x => x.EffectiveFromUtc).MustBeUtc();
-        RuleFor(x => x.EffectiveToUtc).MustBeUtc().GreaterThan(x => x.EffectiveFromUtc)
+        RuleFor(x => x.EffectiveFromUtc).NotEmpty();
+        RuleFor(x => x.EffectiveToUtc).GreaterThan(x => x.EffectiveFromUtc)
             .WithMessageKey(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.");
     }
 }

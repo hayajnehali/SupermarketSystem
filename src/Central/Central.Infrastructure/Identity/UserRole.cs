@@ -3,7 +3,7 @@ using Supermarket.Domain.Shared.Entities;
 namespace Central.Infrastructure.Identity;
 
 /// <summary>
-/// عضوية حساب الموظف في دور من أدوار النظام (TD-29)؛ سجل مستقل يربط الحساب بالدور ولا يملكه أي منهما.
+/// عضوية حساب الموظف في دوره الأساسي الوحيد (TD-58)؛ سجل مستقل يربط الحساب بالدور ولا يملكه أي منهما.
 /// </summary>
 public sealed class UserRole : AggregateRoot
 {
@@ -17,4 +17,6 @@ public sealed class UserRole : AggregateRoot
 
     public Guid UserId { get; private set; }
     public Guid RoleId { get; private set; }
+
+    public void ChangeTo(Guid roleId) => RoleId = roleId;
 }

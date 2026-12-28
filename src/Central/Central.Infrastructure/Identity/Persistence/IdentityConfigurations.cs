@@ -23,13 +23,13 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 }
 
 /// <summary>
-/// يمنع تكرار الدور نفسه للحساب الواحد.
+/// يضمن دوراً أساسياً واحداً لكل حساب.
 /// </summary>
 public sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
 {
     public void Configure(EntityTypeBuilder<UserRole> builder)
     {
-        builder.HasIndex(x => new { x.UserId, x.RoleId }).IsUnique();
+        builder.HasIndex(x => x.UserId).IsUnique();
         builder.HasOne<User>().WithMany().HasForeignKey(x => x.UserId);
         builder.HasOne<Role>().WithMany().HasForeignKey(x => x.RoleId);
     }

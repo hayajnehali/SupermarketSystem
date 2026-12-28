@@ -1,6 +1,7 @@
 using Central.Application.ProductCatalog.Products.DTOs;
 using Central.Application.ProductCatalog.Products.Filters;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.ProductCatalog.Products.ReadServices;
 
@@ -9,7 +10,7 @@ namespace Central.Application.ProductCatalog.Products.ReadServices;
 /// </summary>
 public interface IProductReadService
 {
-    Task<PagedResult<ProductSummaryResponse>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken);
-    Task<ProductResponse?> GetProductAsync(Guid productId, CancellationToken cancellationToken);
-    Task<ProductResponse?> GetProductByActiveBarcodeAsync(string barcode, CancellationToken cancellationToken);
+    Task<Result<PagedResult<ProductSummaryResponse>>> SearchAsync(ProductFilter filter, CancellationToken cancellationToken);
+    Task<Result<ProductResponse>> GetAsync(Guid productId, CancellationToken cancellationToken);
+    Task<Result<ProductResponse>> GetByBarcodeAsync(string barcode, CancellationToken cancellationToken);
 }

@@ -1,6 +1,7 @@
 using Central.Api.Security.Permissions;
 using Central.Application.ProductCatalog.Countries.DTOs;
 using Central.Application.ProductCatalog.Countries.Filters;
+using Central.Application.ProductCatalog.Countries.ReadServices;
 using Central.Application.ProductCatalog.Countries.Requests;
 using Central.Application.ProductCatalog.Countries.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,7 @@ namespace Central.Api.ProductCatalog.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public sealed class CountriesController(CountryService countries, CountryReadService reads) : ControllerBase
+public sealed class CountriesController(CountryService countries, ICountryReadService reads) : ControllerBase
 {
     [HttpGet]
     [Authorize(Policy = CentralPermissions.Countries.View)]

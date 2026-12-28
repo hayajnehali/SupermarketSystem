@@ -1,3 +1,5 @@
+using Central.Domain.Organization.Roles;
+
 namespace Central.Application.Organization.Roles;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Central.Application.Organization.Roles;
 /// </summary>
 public static class SystemRoles
 {
-    public const string CentralAdmin = "CENTRAL_ADMIN";
+    public const string CentralAdmin = Role.CentralAdminCode;
 
     /// <summary>Role codes with their display names.</summary>
     public static readonly IReadOnlyList<(string Code, string Name)> All =

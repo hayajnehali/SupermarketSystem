@@ -37,12 +37,120 @@
     <value>انتهت الجلسة. سجّل الدخول مرة أخرى.</value>
   </data>
   <data name="EmployeeSession.Revoked" xml:space="preserve">
-    <value>أُلغيت الجلسة. سجّل الدخول مرة أخرى.</value>
+    <value>الجلسة ملغاة.</value>
   </data>
   <data name="EmployeeSession.SameBranch" xml:space="preserve">
     <value>هذا هو الفرع الفعّال الآن.</value>
   </data>
   <data name="EmployeeSession.VerificationExpired" xml:space="preserve">
     <value>انتهت مدة التحقق. سجّل الدخول مرة أخرى.</value>
+  </data>
+  <data name="Branch.CodeInUse" xml:space="preserve">
+    <value>رمز الفرع «{0}» مستخدم.</value>
+  </data>
+  <data name="Branch.NotFound" xml:space="preserve">
+    <value>الفرع غير موجود.</value>
+  </data>
+  <data name="Branch.NotSuspended" xml:space="preserve">
+    <value>الفرع فعّال من قبل.</value>
+  </data>
+  <data name="Branch.Suspended" xml:space="preserve">
+    <value>الفرع موقوف. أعد تفعيله أولاً.</value>
+  </data>
+  <data name="Branch.UnknownTimeZone" xml:space="preserve">
+    <value>المنطقة الزمنية غير معروفة.</value>
+  </data>
+  <data name="Employee.AdministratorPermissionsFixed" xml:space="preserve">
+    <value>لا يمكن سحب صلاحية من مدير مركزي.</value>
+  </data>
+  <data name="Employee.AssignmentEnded" xml:space="preserve">
+    <value>لهذا التعيين تاريخ نهاية من قبل.</value>
+  </data>
+  <data name="Employee.AssignmentNotFound" xml:space="preserve">
+    <value>التعيين لا يتبع هذا الموظف.</value>
+  </data>
+  <data name="Employee.AssignmentOverlap" xml:space="preserve">
+    <value>للموظف تعيين على هذا الفرع في الفترة نفسها.</value>
+  </data>
+  <data name="Employee.BranchNotAvailable" xml:space="preserve">
+    <value>الفرع غير موجود أو موقوف.</value>
+  </data>
+  <data name="Employee.BranchRequired" xml:space="preserve">
+    <value>اختر فرعاً للموظف. المدير المركزي وحده يعمل دون فرع.</value>
+  </data>
+  <data name="Employee.DecisionEnded" xml:space="preserve">
+    <value>انتهى هذا القرار من قبل.</value>
+  </data>
+  <data name="Employee.DecisionNotFound" xml:space="preserve">
+    <value>القرار لا يتبع هذا الموظف.</value>
+  </data>
+  <data name="Employee.EffectiveInPast" xml:space="preserve">
+    <value>لا يمكن أن يكون وقت السريان في الماضي.</value>
+  </data>
+  <data name="Employee.EndBeforeHire" xml:space="preserve">
+    <value>لا يمكن أن يسبق تاريخ الانتهاء تاريخ التعيين.</value>
+  </data>
+  <data name="Employee.EndDateInFuture" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ الانتهاء في المستقبل.</value>
+  </data>
+  <data name="Employee.Ended" xml:space="preserve">
+    <value>انتهت خدمة هذا الموظف ولا يمكن تعديل سجله.</value>
+  </data>
+  <data name="Employee.NotActive" xml:space="preserve">
+    <value>تتطلب هذه العملية موظفاً فعّالاً.</value>
+  </data>
+  <data name="Employee.NotFound" xml:space="preserve">
+    <value>الموظف غير موجود.</value>
+  </data>
+  <data name="Employee.NotSuspended" xml:space="preserve">
+    <value>الموظف ليس موقوفاً.</value>
+  </data>
+  <data name="Employee.NumberInUse" xml:space="preserve">
+    <value>رقم الموظف «{0}» مستخدم.</value>
+  </data>
+  <data name="Employee.OwnAccount" xml:space="preserve">
+    <value>لا يمكنك تنفيذ هذه العملية على حسابك.</value>
+  </data>
+  <data name="Employee.PermissionNotAvailable" xml:space="preserve">
+    <value>الصلاحية غير موجودة أو موقوفة.</value>
+  </data>
+  <data name="Employee.RoleNotAvailable" xml:space="preserve">
+    <value>الدور غير موجود أو موقوف.</value>
+  </data>
+  <data name="Employee.SameBranch" xml:space="preserve">
+    <value>الموظف معيّن على هذا الفرع من قبل.</value>
+  </data>
+  <data name="EmployeeAccount.InvalidUserName" xml:space="preserve">
+    <value>يُسمح في اسم المستخدم بالحروف الإنجليزية والأرقام والرموز - . _ @ + فقط.</value>
+  </data>
+  <data name="EmployeeAccount.SamePassword" xml:space="preserve">
+    <value>يجب أن تختلف كلمة السر الجديدة عن الحالية.</value>
+  </data>
+  <data name="EmployeeAccount.UserNameInUse" xml:space="preserve">
+    <value>اسم المستخدم «{0}» مستخدم.</value>
+  </data>
+  <data name="EmployeeSession.NotFound" xml:space="preserve">
+    <value>الجلسة غير موجودة.</value>
+  </data>
+  <data name="Role.FixedPermissions" xml:space="preserve">
+    <value>لا يمكن تقليل صلاحيات دور المدير المركزي.</value>
+  </data>
+  <data name="Role.Inactive" xml:space="preserve">
+    <value>لا يمكن تعديل دور موقوف.</value>
+  </data>
+  <data name="Role.LastAdministrator" xml:space="preserve">
+    <value>هذا آخر مدير مركزي فعّال، فلا يمكن سحب وصوله.</value>
+  </data>
+  <data name="Role.NotFound" xml:space="preserve">
+    <value>الدور غير موجود.</value>
+  </data>
+  <data name="Role.PermissionNotAvailable" xml:space="preserve">
+    <value>إحدى الصلاحيات غير موجودة أو موقوفة.</value>
+  </data>
+  <data name="Role.PermissionExists" xml:space="preserve">
+    <value>الصلاحية ممنوحة لهذا الدور من قبل.</value>
+  </data>
+  <data name="Role.PermissionNotGranted" xml:space="preserve">
+    <value>الصلاحية غير ممنوحة لهذا الدور.</value>
   </data>
 </root>

@@ -1,0 +1,69 @@
+using Central.Application.Abstractions;
+using Central.Application.Organization.Employees.Errors;
+using Central.Application.Organization.Employees.Repositories;
+using Central.Application.Organization.Employees.Requests;
+using Central.Application.Organization.EmployeeSessions.Services;
+using Central.Application.Results;
+using Central.Application.Validation;
+using Central.Domain.Organization.Employees;
+using Supermarket.BuildingBlocks.Identity;
+using Supermarket.BuildingBlocks.Results;
+using Supermarket.BuildingBlocks.Time;
+
+namespace Central.Application.Organization.Employees.Services;
+
+/// <summary>
+/// ينسّق إيقاف الموظف وإعادته وإنهاء خدمته؛ الإيقاف والإنهاء يلغيان جلساته في الحفظ نفسه (BRS-ORG-009).
+/// </summary>
+public sealed class EmployeeStatusService(
+    IEmployeeRepository employees,
+    AdministratorGuard administrators,
+    SessionRevocation sessions,
+    ICentralUnitOfWork unitOfWork,
+    IClock clock,
+    ICurrentActor actor,
+    RequestValidator validator)
+{
+    public Task<Result> SuspendAsync(Guid employeeId, CancellationToken cancellationToken = default)
+        => RemoveAccessAsync(employeeId, (employee, _) => employee.Suspend(), "Employee suspended.", cancellationToken);
+
+    public async Task<Result> EndEmploymentAsync(
+        Guid employeeId, EndEmploymentRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var validation = await validator.CheckAsync(request, cancellationToken);
+        return validation.IsSuccess
+            ? await RemoveAccessAsync(employeeId, (employee, now) => employee.EndEmployment(request.EndDate, now),
+                "Employment ended.", cancellationToken)
+            : validation;
+    }
+
+    public async Task<Result> ReactivateAsync(Guid employeeId, CancellationToken cancellationToken = default)
+    {
+        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+            return Result.Failure(EmployeeErrors.NotFound(employeeId));
+
+        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => employee.Reactivate());
+        return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
+    }
+
+    private async Task<Result> RemoveAccessAsync(
+        Guid employeeId, Action<Employee, DateTime> change, string sessionReason, CancellationToken cancellationToken)
+    {
+        if (await employees.GetByIdAsync(employeeId, cancellationToken) is not { } employee)
+            return Result.Failure(EmployeeErrors.NotFound(employeeId));
+        if (actor.EmployeeId == employeeId)
+            return Result.Failure(EmployeeErrors.OwnAccount);
+
+        var now = clock.UtcNow.UtcDateTime;
+        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => change(employee, now));
+        if (!changed.IsSuccess)
+            return changed;
+        var released = await administrators.ReleaseAsync(employee, cancellationToken);
+        if (!released.IsSuccess)
+            return released;
+
+        await sessions.RevokeAllAsync(employee.UserId, sessionReason, now, cancellationToken);
+        return await unitOfWork.CommitAsync(cancellationToken);
+    }
+}

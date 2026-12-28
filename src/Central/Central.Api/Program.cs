@@ -29,6 +29,12 @@ if (args is [InitialSetupCommand.Name, ..])
     return;
 }
 
+if (args is [PermissionSyncCommand.Name, ..])
+{
+    Environment.ExitCode = await PermissionSyncCommand.RunAsync(app.Services);
+    return;
+}
+
 app.UseApiLocalization();
 app.UseApiErrorResponses();
 app.UseHttpsRedirection();
@@ -36,6 +42,7 @@ app.UseCrossOriginProtection();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseUtcTimestamps();
 app.MapControllers();
 app.EnsureEndpointsDeclareAuthorization();
 

@@ -1,6 +1,7 @@
 using Central.Application.ProductCatalog.Countries.DTOs;
 using Central.Application.ProductCatalog.Countries.Filters;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.ProductCatalog.Countries.ReadServices;
 
@@ -9,6 +10,6 @@ namespace Central.Application.ProductCatalog.Countries.ReadServices;
 /// </summary>
 public interface ICountryReadService
 {
-    Task<PagedResult<CountryResponse>> SearchAsync(CountryFilter filter, CancellationToken cancellationToken);
-    Task<CountryResponse?> GetCountryAsync(Guid countryId, CancellationToken cancellationToken);
+    Task<Result<PagedResult<CountryResponse>>> SearchAsync(CountryFilter filter, CancellationToken cancellationToken);
+    Task<Result<CountryResponse>> GetAsync(Guid countryId, CancellationToken cancellationToken);
 }

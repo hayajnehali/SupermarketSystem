@@ -55,6 +55,7 @@ public sealed class CentralDbContext(
     {
         base.ConfigureConventions(configurationBuilder);
         configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.ComplexProperties<LocalizedString>();
         configurationBuilder.ComplexProperties<ProductAttributeValue>();
     }

@@ -1,4 +1,3 @@
-using Central.Application.ProductCatalog.Validators;
 using Central.Application.ProductCatalog.Countries.Requests;
 using FluentValidation;
 using Central.Application.Validation;

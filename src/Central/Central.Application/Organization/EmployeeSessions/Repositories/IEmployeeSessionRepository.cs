@@ -6,7 +6,6 @@ namespace Central.Application.Organization.EmployeeSessions.Repositories;
 public interface IEmployeeSessionRepository
 {
     Task<EmployeeSession?> GetByIdAsync(Guid sessionId, CancellationToken cancellationToken);
-    Task<EmployeeSession?> GetByIdNoTrackingAsync(Guid sessionId, CancellationToken cancellationToken);
     Task<List<EmployeeSession>> GetOpenByUserAsync(Guid userId, DateTime atUtc, CancellationToken cancellationToken);
     void Add(EmployeeSession session);
 }

@@ -1,6 +1,7 @@
 using Central.Api.Security.Permissions;
 using Central.Application.ProductCatalog.ProductCategories.DTOs;
 using Central.Application.ProductCatalog.ProductCategories.Filters;
+using Central.Application.ProductCatalog.ProductCategories.ReadServices;
 using Central.Application.ProductCatalog.ProductCategories.Requests;
 using Central.Application.ProductCatalog.ProductCategories.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -16,7 +17,7 @@ namespace Central.Api.ProductCatalog.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public sealed class ProductCategoriesController(ProductCategoryService categories, ProductCategoryReadService reads) : ControllerBase
+public sealed class ProductCategoriesController(ProductCategoryService categories, IProductCategoryReadService reads) : ControllerBase
 {
     [HttpGet]
     [Authorize(Policy = CentralPermissions.ProductCategories.View)]

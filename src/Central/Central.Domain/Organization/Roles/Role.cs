@@ -1,4 +1,6 @@
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Central.Domain.Organization.Roles;
 
@@ -19,6 +21,9 @@ public sealed class RolePermission : EntityBase
 /// </summary>
 public sealed class Role : AggregateRoot
 {
+    /// <summary>The role that manages the system; its permissions never shrink and it always has an active holder.</summary>
+    public const string CentralAdminCode = "CENTRAL_ADMIN";
+
     private readonly List<RolePermission> _permissions = [];
     private Role() { }
     public string RoleCode { get; private set; } = string.Empty;
@@ -44,22 +49,53 @@ public sealed class Role : AggregateRoot
     }
     public void GrantPermission(Guid permissionId)
     {
-        EnsureActive(); if (permissionId == Guid.Empty) throw new ArgumentException("Permission identity cannot be empty.", nameof(permissionId));
-        if (_permissions.Any(x => x.PermissionId == permissionId)) throw new InvalidOperationException("Permission is already granted to this role.");
+        EnsureActive(); if (permissionId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Permission identity cannot be empty.", nameof(permissionId));
+        if (_permissions.Any(x => x.PermissionId == permissionId)) throw new RuleViolationException("Role.PermissionExists", "Permission is already granted to this role.");
         _permissions.Add(RolePermission.Create(Id, permissionId));
     }
     public void RevokePermission(Guid permissionId)
     {
         EnsureActive();
+        if (RoleCode == CentralAdminCode)
+            throw new RuleViolationException("Role.FixedPermissions", "The permissions of the Central Admin role cannot be reduced.");
         _permissions.Remove(_permissions.SingleOrDefault(x => x.PermissionId == permissionId)
-            ?? throw new InvalidOperationException("Permission is not granted to this role."));
+            ?? throw new RuleViolationException("Role.PermissionNotGranted", "Permission is not granted to this role."));
     }
+    /// <summary>Replaces the permissions of the role with this set.</summary>
+    public void SetPermissions(IReadOnlySet<Guid> permissionIds, DateTime changedAtUtc)
+    {
+        ArgumentNullException.ThrowIfNull(permissionIds);
+        EnsureActive();
+        foreach (var removed in _permissions.Select(x => x.PermissionId).Where(x => !permissionIds.Contains(x)).ToList())
+            RevokePermission(removed);
+        foreach (var added in permissionIds.Where(x => _permissions.All(p => p.PermissionId != x)).ToList())
+            GrantPermission(added);
+        Touch(changedAtUtc);
+    }
+
+    /// <summary>
+    /// Allows an administrator to lose the role or their access (BRS-ORG-020). It changes the role row, so two
+    /// administrators who remove each other at the same moment conflict instead of both succeeding.
+    /// </summary>
+    public void ReleaseAdministrator(int otherActiveAdministrators, DateTime changedAtUtc)
+    {
+        if (RoleCode != CentralAdminCode) throw new InvalidOperationException("Only the Central Admin role has administrators.");
+        if (otherActiveAdministrators < 1)
+            throw new RuleViolationException("Role.LastAdministrator", "The last active central administrator cannot lose access.");
+        Touch(changedAtUtc);
+    }
+
     public void Deactivate()
     {
         EnsureActive(); if (IsSystemRole) throw new InvalidOperationException("A system role cannot be deactivated.");
         IsActive = false;
     }
-    private void EnsureActive() { if (!IsActive) throw new InvalidOperationException("An inactive role cannot be modified."); }
+    private void Touch(DateTime atUtc)
+    {
+        if (atUtc.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", nameof(atUtc));
+        UpdatedAtUtc = atUtc;
+    }
+    private void EnsureActive() { if (!IsActive) throw new RuleViolationException("Role.Inactive", "An inactive role cannot be modified."); }
     private static void Required(string value, int max, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);

@@ -1,5 +1,5 @@
+using Central.Application.Validation;
 using Central.Application.ProductCatalog.Brands.Requests;
-using Central.Application.ProductCatalog.Validators;
 using FluentValidation;
 
 namespace Central.Application.ProductCatalog.Brands.Validators;

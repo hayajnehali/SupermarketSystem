@@ -1,11 +1,13 @@
 using Central.Application.ProductCatalog.Countries.DTOs;
+using Central.Application.ProductCatalog.Countries.Errors;
 using Central.Application.ProductCatalog.Countries.Filters;
 using Central.Application.ProductCatalog.Countries.ReadServices;
 using Central.Domain.ProductCatalog.Countries;
 using Central.Infrastructure.Persistence.Repositories;
-using Central.Infrastructure.ProductCatalog.ReadServices;
+using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
+using Supermarket.BuildingBlocks.Results;
 using Supermarket.Infrastructure.Shared.Persistence;
 using System.Linq.Expressions;
 
@@ -19,7 +21,7 @@ public sealed class CountryReadService(IBaseRepository<Country> countries) : ICo
     private static readonly Expression<Func<Country, CountryResponse>> ToCountry = x =>
         new CountryResponse(x.Id, x.CountryCode, x.Name, x.IsActive);
 
-    public Task<PagedResult<CountryResponse>> SearchAsync(CountryFilter filter, CancellationToken cancellationToken)
+    public async Task<Result<PagedResult<CountryResponse>>> SearchAsync(CountryFilter filter, CancellationToken cancellationToken)
     {
         var query = countries.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
@@ -27,10 +29,13 @@ public sealed class CountryReadService(IBaseRepository<Country> countries) : ICo
         if (SearchTerm.Normalize(filter.Search) is { } term)
             query = query.Where(x => x.CountryCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
 
-        return query.OrderBy(x => x.CountryCode).Select(ToCountry).ToPagedResultAsync(filter, cancellationToken);
+        var page = await query.OrderBy(x => x.CountryCode).Select(ToCountry).ToPagedResultAsync(filter, cancellationToken);
+        return Result<PagedResult<CountryResponse>>.Success(page);
     }
 
-    public Task<CountryResponse?> GetCountryAsync(Guid countryId, CancellationToken cancellationToken)
-        => countries.Query().AsNoTracking().Where(x => x.Id == countryId).Select(ToCountry)
-            .FirstOrDefaultAsync(cancellationToken);
+    public async Task<Result<CountryResponse>> GetAsync(Guid countryId, CancellationToken cancellationToken)
+        => await countries.Query().AsNoTracking().Where(x => x.Id == countryId).Select(ToCountry)
+            .FirstOrDefaultAsync(cancellationToken) is { } found
+            ? Result<CountryResponse>.Success(found)
+            : Result<CountryResponse>.Failure(CountryErrors.NotFound(countryId));
 }
