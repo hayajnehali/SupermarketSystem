@@ -8,6 +8,12 @@ public static class BranchPermissionNames
     /// <summary>Permission names by the module code stored with them.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> ByModule => new Dictionary<string, IReadOnlyCollection<string>>
     {
+        ["inventory"] =
+        [
+            "branch.warehouses.view", "branch.warehouses.manage",
+            "branch.stock.view", "branch.stock.view-costs", "branch.stock.enter-opening", "branch.stock.transfer",
+            "branch.quarantines.create", "branch.quarantines.release"
+        ],
         ["procurement"] = ["branch.purchase-orders.view", "branch.purchase-orders.view-prices"],
         ["product-catalog"] = ["branch.products.view"]
     };

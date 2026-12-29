@@ -1,7 +1,7 @@
 using Central.Application.Organization.Employees.Repositories;
 using Central.Application.Organization.Roles.Errors;
 using Central.Application.Organization.Roles.Repositories;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Central.Domain.Organization.Employees;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;

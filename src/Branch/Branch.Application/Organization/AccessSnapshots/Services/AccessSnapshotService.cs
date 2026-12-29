@@ -76,7 +76,7 @@ public sealed class AccessSnapshotService(
         if (active is not null && published.Version <= active.SourceVersion)
             throw new InvalidOperationException("Central sent an access version that is not newer than the active one.");
 
-        var snapshot = BranchAccessSnapshot.Receive(content.BranchId, published.Version, published.VerifiedAtUtc,
+        var snapshot = BranchAccessSnapshot.Receive(content.BranchId, content.TimeZoneId, published.Version, published.VerifiedAtUtc,
             published.VerifiedAtUtc, appliedAtUtc, published.ValidUntilUtc, payload, published.PayloadHash);
         foreach (var employee in content.Employees)
             snapshot.AddEmployee(employee.EmployeeId, employee.EmployeeNumber, employee.FullName,

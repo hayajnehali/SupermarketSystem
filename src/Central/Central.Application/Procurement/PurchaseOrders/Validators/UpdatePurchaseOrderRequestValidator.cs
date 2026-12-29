@@ -1,5 +1,5 @@
 using Central.Application.Procurement.PurchaseOrders.Requests;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 using FluentValidation;
 
 namespace Central.Application.Procurement.PurchaseOrders.Validators;

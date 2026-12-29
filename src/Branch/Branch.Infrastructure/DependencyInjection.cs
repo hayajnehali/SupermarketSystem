@@ -1,6 +1,15 @@
 using System.Net.Http.Headers;
 using Branch.Application.Abstractions;
 using Branch.Application.CentralConnection;
+using Branch.Application.Inventory.InventoryBalances.Repositories;
+using Branch.Application.Inventory.InventoryBatches.Repositories;
+using Branch.Application.Inventory.InventoryMovements.ReadServices;
+using Branch.Application.Inventory.InventoryMovements.Repositories;
+using Branch.Application.Inventory.InventoryQuarantines.ReadServices;
+using Branch.Application.Inventory.InventoryQuarantines.Repositories;
+using Branch.Application.Inventory.Stock.ReadServices;
+using Branch.Application.Inventory.Warehouses.ReadServices;
+using Branch.Application.Inventory.Warehouses.Repositories;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
 using Branch.Application.Organization.EmployeeSessions.ReadServices;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
@@ -11,6 +20,15 @@ using Branch.Application.ProductCatalog.BranchProducts.Repositories;
 using Branch.Application.Synchronization.SyncCheckpoints.Repositories;
 using Branch.Application.Synchronization.SyncRejections.Repositories;
 using Branch.Infrastructure.CentralConnection;
+using Branch.Infrastructure.Inventory.InventoryBalances.Repositories;
+using Branch.Infrastructure.Inventory.InventoryBatches.Repositories;
+using Branch.Infrastructure.Inventory.InventoryMovements.ReadServices;
+using Branch.Infrastructure.Inventory.InventoryMovements.Repositories;
+using Branch.Infrastructure.Inventory.InventoryQuarantines.ReadServices;
+using Branch.Infrastructure.Inventory.InventoryQuarantines.Repositories;
+using Branch.Infrastructure.Inventory.Stock.ReadServices;
+using Branch.Infrastructure.Inventory.Warehouses.ReadServices;
+using Branch.Infrastructure.Inventory.Warehouses.Repositories;
 using Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
 using Branch.Infrastructure.Organization.EmployeeSessions.ReadServices;
 using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
@@ -65,6 +83,15 @@ public static class DependencyInjection
         services.AddScoped<IBranchProductReadService, BranchProductReadService>();
         services.AddScoped<IBranchPurchaseOrderRepository, BranchPurchaseOrderRepository>();
         services.AddScoped<IBranchPurchaseOrderReadService, BranchPurchaseOrderReadService>();
+        services.AddScoped<IWarehouseRepository, WarehouseRepository>();
+        services.AddScoped<IWarehouseReadService, WarehouseReadService>();
+        services.AddScoped<IInventoryBatchRepository, InventoryBatchRepository>();
+        services.AddScoped<IInventoryBalanceRepository, InventoryBalanceRepository>();
+        services.AddScoped<IInventoryMovementRepository, InventoryMovementRepository>();
+        services.AddScoped<IInventoryMovementReadService, InventoryMovementReadService>();
+        services.AddScoped<IInventoryQuarantineRepository, InventoryQuarantineRepository>();
+        services.AddScoped<IInventoryQuarantineReadService, InventoryQuarantineReadService>();
+        services.AddScoped<IStockReadService, StockReadService>();
 
         services.AddOptions<CentralConnectionOptions>()
             .Bind(configuration.GetSection(CentralConnectionOptions.Section))

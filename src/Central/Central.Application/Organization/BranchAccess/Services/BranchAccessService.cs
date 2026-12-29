@@ -3,7 +3,7 @@ using Central.Application.Abstractions;
 using Central.Application.Organization.BranchAccess.ReadServices;
 using Central.Application.Organization.BranchConnections.Errors;
 using Central.Application.Organization.BranchConnections.Repositories;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;

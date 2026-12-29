@@ -1,6 +1,6 @@
 # TD-61 — Branch Connection, Branch Sign-in and Offline Operation
 
-**Status:** Owner-approved decisions (2026-12-28 and 2026-12-29); stages 1 to 3 implemented
+**Status:** Owner-approved decisions (2026-12-28 and 2026-12-29); stages 1 to 4 implemented
 **Depends on:** TD-05, TD-06, TD-09, TD-29, TD-30.1, TD-41, TD-56 and TD-58
 **Scope:** How a branch proves its identity to Central, how its devices are registered, how employees sign in at the branch, what continues without internet, and the order of the work up to branch inventory and receiving.
 
@@ -86,7 +86,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 | 1. Connection (done) | Branch key, device registration, and employees with permissions arriving at the branch | One |
 | 2. Branch sign-in (done) | An employee signs in on an active device, with internet | One |
 | 3. Reference data (done) | Products, units, barcodes and approved purchase orders arrive at the branch | One |
-| 4. Inventory | Warehouses, locations, batches, balances, movements and quarantine | One or more |
+| 4. Inventory (done) | Warehouses, locations, batches, balances, movements and quarantine: [TD-62](62-branch-inventory.md) | One |
 | 5. Receiving | Receiving against an order, with batches, expiry and excess quantities | One |
 | Before the point of sale | Offline sign-in | After its security review |
 

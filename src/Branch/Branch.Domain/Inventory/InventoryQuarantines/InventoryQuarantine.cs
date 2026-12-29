@@ -1,5 +1,6 @@
 using Branch.Domain.Inventory.InventoryDisposals;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Inventory.InventoryQuarantines;
 
@@ -113,7 +114,7 @@ public sealed class InventoryQuarantine : AggregateRoot
     private void EnsureStatus(InventoryQuarantineStatus expected)
     {
         if (Status != expected)
-            throw new InvalidOperationException($"Quarantine must be in {expected} status to perform this operation.");
+            throw new RuleViolationException("InventoryQuarantine.WrongStatus", $"Quarantine must be in {expected} status to perform this operation.");
     }
 
     private static void EnsureIdentity(Guid value, string parameterName)

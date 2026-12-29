@@ -1,4 +1,5 @@
 using Central.Application.Organization.BranchAccess.ReadServices;
+using Central.Domain.Organization.Branches;
 using Central.Domain.Organization.Employees;
 using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.RegisteredDevices;
@@ -14,6 +15,7 @@ namespace Central.Infrastructure.Organization.BranchAccess.ReadServices;
 /// يجمع محتوى الوصول المنشور لفرع واحد: موظفوه الحاليون وصلاحياتهم في الفرع وأجهزته الفعّالة.
 /// </summary>
 public sealed class BranchAccessReadService(
+    IBaseRepository<Branch> branches,
     IBaseRepository<Employee> employees,
     IBaseRepository<Permission> permissions,
     IBaseRepository<Role> roles,
@@ -24,6 +26,8 @@ public sealed class BranchAccessReadService(
 
     public async Task<BranchAccessContent> GetContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken)
     {
+        var timeZoneId = await branches.Query().AsNoTracking()
+            .Where(x => x.Id == branchId).Select(x => x.TimeZoneId).SingleAsync(cancellationToken);
         var assigned = employees.Query().AsNoTracking()
             .Where(x => x.Status == EmployeeStatus.Active)
             .SelectMany(
@@ -58,6 +62,6 @@ public sealed class BranchAccessReadService(
             .Select(x => new BranchAccessDevice(
                 x.Id, x.DeviceCode, (byte)x.DeviceType, x.CredentialThumbprint!, x.ActivatedAtUtc!.Value))
             .ToListAsync(cancellationToken);
-        return new BranchAccessContent(BranchAccessSerializer.SchemaVersion, branchId, people, held, active);
+        return new BranchAccessContent(BranchAccessSerializer.SchemaVersion, branchId, timeZoneId, people, held, active);
     }
 }

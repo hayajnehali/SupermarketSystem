@@ -7,5 +7,5 @@ public static partial class BranchPermissions
 {
     public const string Prefix = "branch.";
 
-    public static IReadOnlyCollection<string> All => [.. ProductCatalog, .. Procurement];
+    public static IReadOnlyCollection<string> All => [.. ProductCatalog, .. Procurement, .. Inventory];
 }

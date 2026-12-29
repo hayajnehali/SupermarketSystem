@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InventoryBalance.NotEnoughAvailable" xml:space="preserve">
+    <value>The quantity is higher than the available stock. Available: {0}.</value>
+  </data>
+  <data name="InventoryMovement.AlreadyRecorded" xml:space="preserve">
+    <value>This operation is already recorded.</value>
+  </data>
+  <data name="InventoryMovement.NotFound" xml:space="preserve">
+    <value>The inventory movement does not exist.</value>
+  </data>
+  <data name="InventoryQuarantine.NotFound" xml:space="preserve">
+    <value>The quarantine does not exist.</value>
+  </data>
+  <data name="InventoryQuarantine.WrongStatus" xml:space="preserve">
+    <value>The status of the quarantine does not allow this operation.</value>
+  </data>
+  <data name="Stock.BatchNotFound" xml:space="preserve">
+    <value>The batch has no stock in this location.</value>
+  </data>
+  <data name="Stock.ExpiryDateRequired" xml:space="preserve">
+    <value>This product needs an expiry date.</value>
+  </data>
+  <data name="Stock.LocationNotAvailable" xml:space="preserve">
+    <value>The location does not exist, is not active or belongs to another warehouse.</value>
+  </data>
+  <data name="Stock.OpeningStockClosed" xml:space="preserve">
+    <value>The product already has stock movements, so its opening stock can no longer be entered.</value>
+  </data>
+  <data name="Stock.ProductNotAvailable" xml:space="preserve">
+    <value>The product does not exist in this branch or is not active.</value>
+  </data>
+  <data name="Stock.RuleViolation" xml:space="preserve">
+    <value>This stock operation is not possible.</value>
+  </data>
+  <data name="Stock.WholeQuantityRequired" xml:space="preserve">
+    <value>This unit accepts whole quantities only.</value>
+  </data>
+  <data name="Warehouse.CodeInUse" xml:space="preserve">
+    <value>Warehouse code '{0}' is already in use.</value>
+  </data>
+  <data name="Warehouse.DefaultExists" xml:space="preserve">
+    <value>The branch already has a default warehouse.</value>
+  </data>
+  <data name="Warehouse.HasStock" xml:space="preserve">
+    <value>The place still holds stock, so it cannot be deactivated.</value>
+  </data>
+  <data name="Warehouse.Inactive" xml:space="preserve">
+    <value>The warehouse is not active.</value>
+  </data>
+  <data name="Warehouse.LocationCodeExists" xml:space="preserve">
+    <value>Location code '{0}' already exists in this warehouse.</value>
+  </data>
+  <data name="Warehouse.LocationNotFound" xml:space="preserve">
+    <value>The location does not exist in this warehouse.</value>
+  </data>
+  <data name="Warehouse.NotFound" xml:space="preserve">
+    <value>The warehouse does not exist.</value>
+  </data>
+  <data name="Warehouse.ParentLocationNotFound" xml:space="preserve">
+    <value>The parent location does not exist or is not active in this warehouse.</value>
+  </data>
+  <data name="Warehouse.RuleViolation" xml:space="preserve">
+    <value>This operation on the warehouse is not possible.</value>
+  </data>
+</root>

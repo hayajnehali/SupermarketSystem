@@ -1,6 +1,6 @@
 using Central.Application.ProductCatalog.Countries.Requests;
 using FluentValidation;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 
 namespace Central.Application.ProductCatalog.Countries.Validators;
 

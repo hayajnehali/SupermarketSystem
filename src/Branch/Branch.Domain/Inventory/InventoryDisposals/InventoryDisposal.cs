@@ -1,6 +1,6 @@
 using Branch.Domain.Inventory.InventoryDisposalRequests;
 using Branch.Domain.Inventory.InventoryQuarantines;
-using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.InventoryBatches;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.InventoryDisposals;

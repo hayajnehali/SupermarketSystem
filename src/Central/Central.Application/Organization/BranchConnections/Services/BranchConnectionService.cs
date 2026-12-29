@@ -3,7 +3,7 @@ using Central.Application.Organization.BranchConnections.DTOs;
 using Central.Application.Organization.BranchConnections.Errors;
 using Central.Application.Organization.BranchConnections.Repositories;
 using Central.Application.Organization.Branches.Repositories;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Central.Domain.Organization.BranchConnections;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Results;

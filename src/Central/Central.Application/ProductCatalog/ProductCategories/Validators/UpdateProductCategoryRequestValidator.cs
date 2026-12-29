@@ -1,4 +1,4 @@
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 using Central.Application.ProductCatalog.ProductCategories.Requests;
 using FluentValidation;
 
