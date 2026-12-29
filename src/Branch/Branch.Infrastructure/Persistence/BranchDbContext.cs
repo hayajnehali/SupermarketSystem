@@ -5,6 +5,7 @@ using Branch.Domain.Inventory.Warehouses;
 using Branch.Domain.Operations.ExpenseExecutions;
 using Branch.Domain.Operations.ExpenseRequests;
 using Branch.Domain.Organization.BranchAccessSnapshots;
+using Branch.Domain.Organization.BranchEmployeeSessions;
 using Branch.Domain.Procurement.PurchaseReceipts;
 using Branch.Domain.Procurement.PurchaseRequests;
 using Branch.Application.Abstractions;
@@ -29,6 +30,7 @@ public sealed class BranchDbContext(
         x => x.CreatedAtUtc, x => x.CreatedByUserId, x => x.UpdatedAtUtc, x => x.UpdatedByUserId);
 
     public DbSet<BranchAccessSnapshot> BranchAccessSnapshots => Set<BranchAccessSnapshot>();
+    public DbSet<BranchEmployeeSession> BranchEmployeeSessions => Set<BranchEmployeeSession>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
@@ -59,11 +61,18 @@ public sealed class BranchDbContext(
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
-    public override Task<int> SaveChangesAsync(
+    public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         Audit.Apply(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (SaveConflicts.Find(exception) is { } conflict)
+        {
+            throw conflict;
+        }
     }
 }

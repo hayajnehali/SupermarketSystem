@@ -14,9 +14,7 @@ using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.PurchaseOrderSequences;
 using Central.Domain.Procurement.Suppliers;
 using Central.Infrastructure.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Supermarket.BuildingBlocks.Errors;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
 using Supermarket.Domain.Shared.Entities;
@@ -37,9 +35,6 @@ public sealed class CentralDbContext(
     private static readonly AuditFields<EntityBase> Audit = new(
         x => x.CreatedAtUtc, x => x.CreatedByUserId, x => x.UpdatedAtUtc, x => x.UpdatedByUserId);
 
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-    private const int ConstraintViolation = 547;
 
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Product> Products => Set<Product>();
@@ -91,24 +86,9 @@ public sealed class CentralDbContext(
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
-        catch (DbUpdateConcurrencyException exception)
+        catch (DbUpdateException exception) when (SaveConflicts.Find(exception) is { } conflict)
         {
-            throw new PersistenceConflictException(
-                PersistenceConflictException.ConcurrentChange,
-                "The record was changed by another operation. Reload it and try again.", exception);
-        }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
-        {
-            throw new PersistenceConflictException(
-                PersistenceConflictException.DuplicateValue, "A record with the same unique value already exists.", exception);
-        }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is SqlException { Number: ConstraintViolation })
-        {
-            throw new PersistenceConflictException(
-                PersistenceConflictException.InvalidReference,
-                "The change refers to a record that does not exist or is in use.", exception);
+            throw conflict;
         }
     }
 

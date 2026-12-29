@@ -1,4 +1,5 @@
 using Supermarket.BuildingBlocks.Results;
+using Supermarket.Contracts.Integration.BranchAccess;
 
 namespace Central.Application.Organization.RegisteredDevices.Errors;
 
@@ -13,7 +14,7 @@ public static class RegisteredDeviceErrors
         "RegisteredDevice.BranchNotAvailable", "The branch does not exist or is suspended.");
 
     public static readonly Error InvalidActivationCode = Error.Conflict(
-        "RegisteredDevice.InvalidActivationCode", "The activation code is wrong, used or expired.");
+        DeviceActivationErrorCodes.InvalidActivationCode, "The activation code is wrong, used or expired.");
 
     public static Error NotFound(Guid deviceId)
         => Error.NotFound("RegisteredDevice.NotFound", $"Device '{deviceId}' does not exist.");

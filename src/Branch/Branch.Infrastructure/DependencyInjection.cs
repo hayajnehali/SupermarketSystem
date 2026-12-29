@@ -1,16 +1,24 @@
+using System.Net.Http.Headers;
 using Branch.Application.Abstractions;
 using Branch.Application.CentralConnection;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
+using Branch.Application.Organization.EmployeeSessions.ReadServices;
+using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Infrastructure.CentralConnection;
 using Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
+using Branch.Infrastructure.Organization.EmployeeSessions.ReadServices;
+using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
 using Branch.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
+using Supermarket.Contracts.Integration.BranchAccess;
 using Supermarket.Infrastructure.Shared.Configuration;
 using Supermarket.Infrastructure.Shared.Execution;
+using Supermarket.Infrastructure.Shared.Http;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Branch.Infrastructure;
@@ -37,12 +45,22 @@ public static class DependencyInjection
         services.AddScoped<DbContext>(provider => provider.GetRequiredService<BranchDbContext>());
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IBranchAccessSnapshotRepository, BranchAccessSnapshotRepository>();
+        services.AddScoped<IBranchEmployeeSessionRepository, BranchEmployeeSessionRepository>();
+        services.AddScoped<IEmployeeSessionReadService, EmployeeSessionReadService>();
 
         services.AddOptions<CentralConnectionOptions>()
             .Bind(configuration.GetSection(CentralConnectionOptions.Section))
             .Validate(x => x.HasSafeAddress, "CentralConnection:BaseAddress must be an https address.")
-            .Validate(x => !string.IsNullOrWhiteSpace(x.BranchKey), "CentralConnection:BranchKey is missing. Issue a key in Central and store it as a secret.");
-        services.AddHttpClient<ICentralConnection, CentralConnectionClient>(http => http.Timeout = TimeSpan.FromSeconds(20));
+            .Validate(x => !string.IsNullOrWhiteSpace(x.BranchKey), "CentralConnection:BranchKey is missing. Issue a key in Central and store it as a secret.")
+            .Validate(x => x.Timeout > TimeSpan.Zero, "CentralConnection:Timeout must be greater than zero.");
+        services.AddHttpClient<ApiClient>((provider, http) =>
+        {
+            var central = provider.GetRequiredService<IOptions<CentralConnectionOptions>>().Value;
+            http.BaseAddress = central.BaseAddress;
+            http.Timeout = central.Timeout;
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(BranchSynchronizationApi.KeyScheme, central.BranchKey);
+        });
+        services.AddScoped<ICentralConnection, CentralConnectionClient>();
 
         return services;
     }

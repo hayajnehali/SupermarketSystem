@@ -61,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<ProductCategoryService>();
         services.AddScoped<BrandService>();
         services.AddScoped<CountryService>();
+        services.AddScoped<SignInVerification>();
         services.AddScoped<EmployeeSessionService>();
         services.AddScoped<EmployeeAccountService>();
         services.AddScoped<InitialSetupService>();
@@ -76,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<BranchConnectionService>();
         services.AddScoped<RegisteredDeviceService>();
         services.AddScoped<BranchAccessService>();
+        services.AddScoped<BranchSignInService>();
         services.AddScoped<AdministratorGuard>();
         services.AddScoped<SessionRevocation>();
 

@@ -5,6 +5,7 @@ using Central.Domain.Organization.Branches;
 using Central.Domain.Organization.Employees;
 using Central.Domain.Organization.Roles;
 using Central.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
@@ -17,7 +18,8 @@ public sealed class EmployeeRepository(
     IBaseRepository<Employee> repository,
     IBaseRepository<Branch> branches,
     IBaseRepository<UserRole> userRoles,
-    IBaseRepository<Role> roles) : IEmployeeRepository
+    IBaseRepository<Role> roles,
+    UserManager<User> users) : IEmployeeRepository
 {
     public Task<Employee?> GetByIdAsync(Guid employeeId, EmployeeParts parts, CancellationToken cancellationToken)
     {
@@ -60,9 +62,11 @@ public sealed class EmployeeRepository(
         var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
         var employee = repository.Query().AsNoTracking().Where(x => x.UserId == userId);
         var available = branches.Query().AvailableTo(employee, atUtc);
+        var allUsers = users.Users;
         return employee
             .Select(x => new SignInProfile(
                 x.Id, x.Status == EmployeeStatus.Active, centralAdmins.Contains(x.UserId),
+                allUsers.Any(u => u.Id == x.UserId && u.MustChangePassword),
                 available.OrderBy(b => b.BranchCode).Select(b => b.Id).ToList()))
             .FirstOrDefaultAsync(cancellationToken);
     }

@@ -24,7 +24,31 @@
   <data name="CentralConnection.ClockDifference" xml:space="preserve">
     <value>وقت خادم الفرع غير صحيح. اضبطه ثم حاول مرة أخرى.</value>
   </data>
-  <data name="Device.InvalidActivationCode" xml:space="preserve">
+  <data name="RegisteredDevice.InvalidActivationCode" xml:space="preserve">
     <value>رمز التفعيل غير صحيح أو مستخدم أو انتهت مدته.</value>
+  </data>
+  <data name="CentralConnection.TooManyAttempts" xml:space="preserve">
+    <value>محاولات كثيرة من هذا الفرع. حاول مرة أخرى بعد دقيقة.</value>
+  </data>
+  <data name="EmployeeSession.InvalidCredentials" xml:space="preserve">
+    <value>اسم المستخدم أو كلمة السر غير صحيحة، أو الحساب مقفل مؤقتاً.</value>
+  </data>
+  <data name="EmployeeSession.EmployeeNotActive" xml:space="preserve">
+    <value>حساب الموظف غير فعّال.</value>
+  </data>
+  <data name="EmployeeSession.BranchNotAvailable" xml:space="preserve">
+    <value>ليس لديك تعيين حالي على هذا الفرع.</value>
+  </data>
+  <data name="EmployeeSession.PasswordChangeRequired" xml:space="preserve">
+    <value>استبدل كلمة السر المؤقتة في نظام المركز قبل العمل في الفرع.</value>
+  </data>
+  <data name="EmployeeSession.DeviceNotActive" xml:space="preserve">
+    <value>هذا الجهاز غير مفعّل في الفرع. إذا فعّلته الآن فانتظر دقيقة، وإلا ففعّله برمز من الإدارة المركزية.</value>
+  </data>
+  <data name="EmployeeSession.AccessNotReceived" xml:space="preserve">
+    <value>لم تصل صلاحياتك من المركز بعد، أو انتهت مدتها. حاول مرة أخرى بعد دقيقة.</value>
+  </data>
+  <data name="EmployeeSession.NotSignedIn" xml:space="preserve">
+    <value>انتهت الجلسة. سجّل الدخول مرة أخرى.</value>
   </data>
 </root>

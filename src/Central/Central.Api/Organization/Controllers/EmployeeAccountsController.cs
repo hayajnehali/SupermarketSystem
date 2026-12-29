@@ -4,6 +4,7 @@ using Central.Application.Organization.EmployeeAccounts.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Security;
 
 namespace Central.Api.Organization.Controllers;
 

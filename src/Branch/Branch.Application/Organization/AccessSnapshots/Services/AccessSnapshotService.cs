@@ -1,6 +1,7 @@
 using Branch.Application.Abstractions;
 using Branch.Application.CentralConnection;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
+using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;
@@ -17,24 +18,22 @@ namespace Branch.Application.Organization.AccessSnapshots.Services;
 public sealed class AccessSnapshotService(
     ICentralConnection central,
     IBranchAccessSnapshotRepository snapshots,
+    IBranchEmployeeSessionRepository sessions,
     IBranchUnitOfWork unitOfWork,
     IClock clock)
 {
-    /// <summary>A larger difference would make every time limit of the branch wrong.</summary>
-    private static readonly TimeSpan MaxClockDifference = TimeSpan.FromMinutes(5);
-
     public async Task<Result<AccessSnapshotOutcome>> SynchronizeAsync(CancellationToken cancellationToken = default)
     {
-        var active = await snapshots.GetActiveAsync(cancellationToken);
+        var active = await snapshots.GetActiveAsync(BranchAccessParts.None, cancellationToken);
         var answer = await central.GetAccessSnapshotAsync(
             new BranchAccessSnapshotRequest(active?.SourceVersion, active?.PayloadHash), cancellationToken);
         if (!answer.IsSuccess)
             return Result<AccessSnapshotOutcome>.Failure(answer.Errors);
 
-        var published = answer.Data;
         var now = clock.UtcNow.UtcDateTime;
-        if ((now - published.VerifiedAtUtc).Duration() > MaxClockDifference)
+        if ((now - answer.Data.VerifiedAtUtc).Duration() > CentralClock.MaxDifference)
             return Result<AccessSnapshotOutcome>.Failure(CentralConnectionErrors.ClockDifference);
+        var published = InLocalTime(answer.Data, now);
 
         if (published.Payload is null)
         {
@@ -44,18 +43,27 @@ public sealed class AccessSnapshotService(
         }
         else
         {
-            // The clock of the branch can be slightly behind the clock of Central.
-            var appliedAt = now > published.VerifiedAtUtc ? now : published.VerifiedAtUtc;
-            var next = Receive(published, published.Payload, active, appliedAt);
-            active?.Deactivate(appliedAt);
-            next.Activate(appliedAt);
+            var next = Receive(published, published.Payload, active, now);
+            active?.Deactivate(now);
+            next.Activate(now);
             snapshots.Add(next);
+            // One save for both, so that no open session is left on a snapshot that is no longer active (TD-41).
+            foreach (var session in await sessions.GetNotRevokedAsync(cancellationToken))
+                session.ContinueWith(next, now);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AccessSnapshotOutcome>.Success(
             published.Payload is null ? AccessSnapshotOutcome.Confirmed : AccessSnapshotOutcome.Activated);
     }
+
+    // The clock of Central can be slightly ahead. A verification in the future would make every session invalid until
+    // the branch reaches it, so both times move back by the difference.
+    private static BranchAccessSnapshotResponse InLocalTime(BranchAccessSnapshotResponse published, DateTime now)
+        => published.VerifiedAtUtc <= now ? published : published with
+        {
+            VerifiedAtUtc = now, ValidUntilUtc = published.ValidUntilUtc - (published.VerifiedAtUtc - now)
+        };
 
     private static BranchAccessSnapshot Receive(
         BranchAccessSnapshotResponse published, byte[] payload, BranchAccessSnapshot? active, DateTime appliedAtUtc)

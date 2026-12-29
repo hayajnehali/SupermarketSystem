@@ -16,6 +16,8 @@ builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages));
 builder.Services.AddApiConventions(exception =>
     Error.Validation(Error.ValidationCode, exception.MessageWithoutParameter(), exception.ParamName));
 builder.Services.AddDeviceActivationRateLimit();
+builder.Services.AddSignInRateLimit();
+builder.Services.AddSessionAuthentication();
 builder.Services.AddAuthorization();
 builder.Services.AddBranchApplication();
 builder.Services.AddBranchInfrastructure(builder.Configuration);
@@ -27,6 +29,7 @@ app.UseApiErrorResponses();
 app.UseHttpsRedirection();
 app.UseCrossOriginProtection();
 app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.UseUtcTimestamps();
 app.MapControllers();
