@@ -4,6 +4,7 @@
     <ProjectReference Include="../Central.Domain/Central.Domain.csproj" />
     <ProjectReference Include="../../BuildingBlocks/Supermarket.BuildingBlocks/Supermarket.BuildingBlocks.csproj" />
     <ProjectReference Include="../../Contracts/Supermarket.Contracts/Supermarket.Contracts.csproj" />
+    <ProjectReference Include="../../Shared/Supermarket.Application.Shared/Supermarket.Application.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FluentValidation" />

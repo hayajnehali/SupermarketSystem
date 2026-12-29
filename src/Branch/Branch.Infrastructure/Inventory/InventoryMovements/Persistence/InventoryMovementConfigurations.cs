@@ -1,5 +1,5 @@
 using Branch.Domain.Inventory.InventoryMovements;
-using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.InventoryBatches;
 using Branch.Domain.Inventory.Warehouses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Branch.Infrastructure.Inventory.InventoryMovements.Persistence;
 
 /// <summary>
-/// يضبط أطوال حركة المخزون ويمنع عكس الحركة نفسها أكثر من مرة.
+/// يضبط أطوال حركة المخزون ويمنع تكرار العملية نفسها أو عكس الحركة أكثر من مرة.
 /// </summary>
 public sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<InventoryMovement>
 {
@@ -19,6 +19,8 @@ public sealed class InventoryMovementConfiguration : IEntityTypeConfiguration<In
         builder.Property(x => x.ReasonDescription).HasMaxLength(500);
         builder.HasOne<InventoryMovement>().WithMany().HasForeignKey(x => x.ReversesInventoryMovementId);
         builder.HasIndex(x => x.ReversesInventoryMovementId).IsUnique();
+        // A repeated operation cannot change the stock twice (TD-05, section 4.3).
+        builder.HasIndex(x => x.OperationId).IsUnique();
     }
 }
 
@@ -29,6 +31,10 @@ public sealed class InventoryMovementLineConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<InventoryMovementLine> builder)
     {
+        // Costs keep six decimals, because one piece of a box rarely has a round cost. The value of a line is exact.
+        builder.Property(x => x.UnitCostSnapshot).HasPrecision(18, 6);
+        builder.Property(x => x.LineValue).HasPrecision(28, 9);
+        builder.HasIndex(x => x.ProductId);
         builder.HasIndex(x => x.SourceStocktakeVarianceDecisionAllocationId).IsUnique();
         builder.HasOne<InventoryBatch>().WithMany()
             .HasForeignKey(x => new { x.InventoryBatchId, x.ProductId, x.ProductUnitId })

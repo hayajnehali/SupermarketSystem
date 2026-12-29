@@ -1,4 +1,4 @@
-using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.InventoryBatches;
 using Branch.Domain.Inventory.Warehouses;
 using Supermarket.Domain.Shared.Entities;
 

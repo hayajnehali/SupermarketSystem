@@ -17,4 +17,10 @@ public static class CurrentActorExtensions
         => actor is { IsAuthenticated: true, BranchId: { } branchId } && branchId != Guid.Empty
             ? branchId
             : throw new InvalidOperationException("The operation needs an authenticated branch.");
+
+    /// <summary>The signed-in employee who carries out an operation.</summary>
+    public static Guid RequireEmployeeId(this ICurrentActor actor)
+        => actor is { IsAuthenticated: true, EmployeeId: { } employeeId } && employeeId != Guid.Empty
+            ? employeeId
+            : throw new InvalidOperationException("The operation needs a signed-in employee.");
 }

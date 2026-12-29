@@ -3,7 +3,7 @@ using Central.Application.Organization.InitialSetup.Errors;
 using Central.Application.Organization.InitialSetup.Models;
 using Central.Application.Organization.Permissions.Repositories;
 using Central.Application.Organization.Roles.Repositories;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Central.Domain.Organization.Permissions;
 using Supermarket.BuildingBlocks.Results;
 

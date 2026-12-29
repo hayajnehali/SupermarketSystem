@@ -1,5 +1,5 @@
 using Central.Application.Organization.Branches.Requests;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 using FluentValidation;
 
 namespace Central.Application.Organization.Branches.Validators;

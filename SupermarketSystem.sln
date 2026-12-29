@@ -11,6 +11,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.Domain.Shared",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.Infrastructure.Shared", "src\Shared\Supermarket.Infrastructure.Shared\Supermarket.Infrastructure.Shared.csproj", "{B2000002-2222-4222-8222-222222222222}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.Application.Shared", "src\Shared\Supermarket.Application.Shared\Supermarket.Application.Shared.csproj", "{B2000003-2222-4222-8222-222222222222}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Central.Domain", "src\Central\Central.Domain\Central.Domain.csproj", "{A1000003-1111-4111-8111-111111111111}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Central.Application", "src\Central\Central.Application\Central.Application.csproj", "{A1000004-1111-4111-8111-111111111111}"
@@ -53,6 +55,10 @@ Global
 		{B2000002-2222-4222-8222-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B2000002-2222-4222-8222-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B2000002-2222-4222-8222-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2000003-2222-4222-8222-222222222222}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2000003-2222-4222-8222-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2000003-2222-4222-8222-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2000003-2222-4222-8222-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
 		{A1000003-1111-4111-8111-111111111111}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A1000003-1111-4111-8111-111111111111}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A1000003-1111-4111-8111-111111111111}.Release|Any CPU.ActiveCfg = Release|Any CPU

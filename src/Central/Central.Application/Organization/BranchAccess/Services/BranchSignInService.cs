@@ -3,7 +3,7 @@ using Central.Application.Organization.EmployeeSessions.Errors;
 using Central.Application.Organization.EmployeeSessions.Requests;
 using Central.Application.Organization.EmployeeSessions.Services;
 using Central.Application.Organization.Security;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;

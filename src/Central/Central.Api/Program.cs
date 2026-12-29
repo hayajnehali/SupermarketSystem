@@ -5,7 +5,7 @@ using Central.Api.Security.Authentication;
 using Central.Api.Security.Permissions;
 using Central.Api.Setup;
 using Central.Application;
-using Central.Application.Results;
+using Supermarket.Application.Shared.Results;
 using Central.Infrastructure;
 using Supermarket.Infrastructure.Shared.Api;
 using Supermarket.Infrastructure.Shared.Localization;

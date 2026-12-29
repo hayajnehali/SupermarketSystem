@@ -118,6 +118,8 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     private BranchAccessSnapshot() { }
 
     public Guid BranchId { get; private set; }
+    /// <summary>The time zone that decides the business day of the branch.</summary>
+    public string TimeZoneId { get; private set; } = string.Empty;
     public long SourceVersion { get; private set; }
     public DateTime GeneratedAtUtc { get; private set; }
     public DateTime LastCentralVerifiedAtUtc { get; private set; }
@@ -132,11 +134,12 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     public IReadOnlyCollection<BranchAccessSnapshotPermission> Permissions => _permissions.AsReadOnly();
     public IReadOnlyCollection<BranchAccessSnapshotDevice> Devices => _devices.AsReadOnly();
 
-    public static BranchAccessSnapshot Receive(Guid branchId, long sourceVersion, DateTime generatedAtUtc,
+    public static BranchAccessSnapshot Receive(Guid branchId, string timeZoneId, long sourceVersion, DateTime generatedAtUtc,
         DateTime lastCentralVerifiedAtUtc, DateTime appliedAtUtc, DateTime validUntilUtc,
         ReadOnlySpan<byte> exactPayloadBytes, string advertisedSha256)
     {
         if (branchId == Guid.Empty) throw new ArgumentException("Branch identity cannot be empty.", nameof(branchId));
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _)) throw new ArgumentException("The time zone of the branch is unknown on this server.", nameof(timeZoneId));
         if (sourceVersion <= 0) throw new ArgumentOutOfRangeException(nameof(sourceVersion));
         Utc(generatedAtUtc, nameof(generatedAtUtc)); Utc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc));
         Utc(appliedAtUtc, nameof(appliedAtUtc)); Utc(validUntilUtc, nameof(validUntilUtc));
@@ -147,9 +150,16 @@ public sealed class BranchAccessSnapshot : AggregateRoot
         if (appliedAtUtc < generatedAtUtc || appliedAtUtc < lastCentralVerifiedAtUtc)
             throw new ArgumentOutOfRangeException(nameof(appliedAtUtc));
 
-        return new() { BranchId = branchId, SourceVersion = sourceVersion, GeneratedAtUtc = generatedAtUtc,
+        return new() { BranchId = branchId, TimeZoneId = timeZoneId, SourceVersion = sourceVersion, GeneratedAtUtc = generatedAtUtc,
             LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, AppliedAtUtc = appliedAtUtc,
             ValidUntilUtc = validUntilUtc, PayloadHash = actualHash };
+    }
+
+    /// <summary>The calendar day in the branch at a UTC time.</summary>
+    public DateOnly LocalDateAt(DateTime atUtc)
+    {
+        Utc(atUtc, nameof(atUtc));
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(atUtc, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)));
     }
 
     public void AddEmployee(Guid employeeId, string employeeNumber, string displayName, SnapshotEmploymentStatus status, DateTime effectiveAtUtc)

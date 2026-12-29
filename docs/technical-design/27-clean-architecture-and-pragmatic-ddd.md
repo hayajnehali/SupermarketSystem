@@ -48,9 +48,10 @@ The initial solution should preserve strong boundaries without creating one proj
 
 - `Supermarket.BuildingBlocks`: minimal technical primitives only (clock, current actor/operation context, result/error abstractions and similarly stable technical code). It must not contain business concepts, Domain entities or Value Objects.
 - `Supermarket.Domain.Shared`: the dependency-free shared Domain kernel for genuinely common Domain primitives whose meaning, invariants, and behavior are identical in Central and Branch. It may contain immutable identity-free Value Objects (for example `LocalizedString`) and foundational identity abstractions (`EntityBase` and `AggregateRoot`) when their identity/equality semantics are exactly the same in both Domains. It must never reference Central, Branch, EF Core, persistence, or outer layers. It must not contain business Aggregates, concrete business Entities, repositories, host-specific policies, feature workflows, or concepts whose rules differ by host. Add a type here only after verifying that both Domains use the same semantics and that sharing does not couple their business models.
+- `Supermarket.Application.Shared`: request validation and result helpers that both Application projects use in the same way. No business rules and no use cases.
 - `Supermarket.Contracts`: versioned API/integration/synchronization contracts. No EF Core entities and no references to Central/Branch implementation projects.
 
-`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for approved common primitives. `Supermarket.Infrastructure.Shared` may reference it for generic persistence code only. Sharing foundational identity behavior does not create a shared Central/Branch business model: concrete Aggregates, Entities, business rules and data ownership remain independent.
+`Central.Domain` and `Branch.Domain` may reference `Supermarket.Domain.Shared` for approved common primitives. `Supermarket.Infrastructure.Shared` may reference it for generic persistence code only. `Supermarket.Application.Shared` may reference it to turn Domain rejections into results and to validate input. Sharing foundational identity behavior does not create a shared Central/Branch business model: concrete Aggregates, Entities, business rules and data ownership remain independent.
 
 ### Central application
 

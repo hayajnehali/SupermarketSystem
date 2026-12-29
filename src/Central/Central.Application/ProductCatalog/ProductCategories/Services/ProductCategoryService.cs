@@ -2,8 +2,8 @@ using Central.Application.Abstractions;
 using Central.Application.ProductCatalog.ProductCategories.Errors;
 using Central.Application.ProductCatalog.ProductCategories.Repositories;
 using Central.Application.ProductCatalog.ProductCategories.Requests;
-using Central.Application.Results;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Results;
+using Supermarket.Application.Shared.Validation;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Supermarket.BuildingBlocks.Results;
 

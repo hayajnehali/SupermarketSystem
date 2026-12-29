@@ -2,8 +2,8 @@ using Central.Application.Abstractions;
 using Central.Application.ProductCatalog.Countries.Errors;
 using Central.Application.ProductCatalog.Countries.Repositories;
 using Central.Application.ProductCatalog.Countries.Requests;
-using Central.Application.Results;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Results;
+using Supermarket.Application.Shared.Validation;
 using Central.Domain.ProductCatalog.Countries;
 using Supermarket.BuildingBlocks.Results;
 

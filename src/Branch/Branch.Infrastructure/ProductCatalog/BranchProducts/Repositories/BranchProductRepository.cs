@@ -1,3 +1,4 @@
+using Branch.Application.ProductCatalog.BranchProducts.Models;
 using Branch.Application.ProductCatalog.BranchProducts.Repositories;
 using Branch.Domain.ProductCatalog.BranchProducts;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,13 @@ public sealed class BranchProductRepository(IBaseRepository<BranchProduct> repos
             .Where(x => productIds.Contains(x.ProductId))
             .AsSplitQuery()
             .ToDictionaryAsync(x => x.ProductId, cancellationToken);
+
+    public Task<StockProduct?> FindStockProductAsync(Guid productId, CancellationToken cancellationToken)
+        => repository.Query().AsNoTracking()
+            .Where(x => x.ProductId == productId)
+            .SelectMany(x => x.Units.Where(u => u.IsInventoryBaseUnit), (x, u) => new StockProduct(
+                x.ProductId, x.IsActive, x.RequiresExpiryTracking, u.ProductUnitId, u.QuantityPrecision))
+            .FirstOrDefaultAsync(cancellationToken);
 
     public void Add(BranchProduct product) => repository.Add(product);
 }

@@ -40,7 +40,7 @@ using Central.Application.ProductCatalog.ProductCategories.Validators;
 using Central.Application.ProductCatalog.Products.Requests;
 using Central.Application.ProductCatalog.Products.Services;
 using Central.Application.ProductCatalog.Products.Validators;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Supermarket.Contracts.Integration.BranchAccess;

@@ -6,7 +6,7 @@ using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Application.Organization.EmployeeSessions.Requests;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Organization.BranchEmployeeSessions;
-using Supermarket.BuildingBlocks.Errors;
+using Supermarket.Application.Shared.Results;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Security;
 using Supermarket.BuildingBlocks.Time;
@@ -59,7 +59,7 @@ public sealed class EmployeeSessionService(
         var session = BranchEmployeeSession.Create(
             employeeId, deviceId, snapshot.BranchId, snapshot, now, verifiedAt, verifiedAt + AbsoluteLifetime);
         sessions.Add(session);
-        var saved = await SaveAsync(cancellationToken);
+        var saved = await unitOfWork.CommitAsync(cancellationToken);
         return saved.IsSuccess ? Result<Guid>.Success(session.Id) : Result<Guid>.Failure(saved.Errors);
     }
 
@@ -68,7 +68,7 @@ public sealed class EmployeeSessionService(
         if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { IsRevoked: false } session)
             return Result.Failure(EmployeeSessionErrors.NotSignedIn);
         session.Revoke(clock.UtcNow.UtcDateTime, "Signed out.");
-        return await SaveAsync(cancellationToken);
+        return await unitOfWork.CommitAsync(cancellationToken);
     }
 
     /// <summary>Extends the idle limit. A failure means that a parallel request or a new snapshot already changed the session.</summary>
@@ -79,12 +79,12 @@ public sealed class EmployeeSessionService(
             || await snapshots.GetActiveAsync(BranchAccessParts.Employees | BranchAccessParts.Devices, cancellationToken) is not { } snapshot
             || !session.IsValidAt(snapshot, now))
             return Result.Failure(EmployeeSessionErrors.NotSignedIn);
+        // A parallel request that started later was saved first. Its activity already covers this one.
+        if (session.LastActivityAtUtc >= now)
+            return Result.Success();
         session.RecordActivity(snapshot, now);
-        return await SaveAsync(cancellationToken);
+        return await unitOfWork.CommitAsync(cancellationToken);
     }
-
-    private Task<Result> SaveAsync(CancellationToken cancellationToken)
-        => PersistenceConflicts.ToResultAsync(() => unitOfWork.SaveChangesAsync(cancellationToken));
 
     private static Error[] MissingInput(SignInRequest request)
         => [.. new[] { (request.UserName, nameof(request.UserName)), (request.Password, nameof(request.Password)) }

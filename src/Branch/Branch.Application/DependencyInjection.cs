@@ -1,10 +1,25 @@
+using Branch.Application.Inventory.InventoryMovements.Services;
+using Branch.Application.Inventory.InventoryQuarantines.Requests;
+using Branch.Application.Inventory.InventoryQuarantines.Services;
+using Branch.Application.Inventory.InventoryQuarantines.Validators;
+using Branch.Application.Inventory.LocationTransfers.Requests;
+using Branch.Application.Inventory.LocationTransfers.Services;
+using Branch.Application.Inventory.LocationTransfers.Validators;
+using Branch.Application.Inventory.OpeningStock.Requests;
+using Branch.Application.Inventory.OpeningStock.Services;
+using Branch.Application.Inventory.OpeningStock.Validators;
+using Branch.Application.Inventory.Warehouses.Requests;
+using Branch.Application.Inventory.Warehouses.Services;
+using Branch.Application.Inventory.Warehouses.Validators;
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.Devices.Services;
 using Branch.Application.Organization.EmployeeSessions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.ProductCatalog.BranchProducts.Services;
 using Branch.Application.Synchronization.SyncCheckpoints.Services;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Supermarket.Application.Shared.Validation;
 
 namespace Branch.Application;
 
@@ -16,11 +31,27 @@ public static class DependencyInjection
     public static IServiceCollection AddBranchApplication(this IServiceCollection services)
     {
         services.AddScoped<AccessSnapshotService>();
+        services.AddScoped<BranchCalendar>();
         services.AddScoped<DeviceActivationService>();
         services.AddScoped<EmployeeSessionService>();
         services.AddScoped<ChangeReceiver>();
         services.AddScoped<BranchProductSyncService>();
         services.AddScoped<BranchPurchaseOrderSyncService>();
+
+        services.AddScoped<InventoryMovementRecorder>();
+        services.AddScoped<WarehouseService>();
+        services.AddScoped<OpeningStockService>();
+        services.AddScoped<LocationTransferService>();
+        services.AddScoped<InventoryQuarantineService>();
+
+        services.AddScoped<RequestValidator>();
+        services.AddScoped<IValidator<CreateWarehouseRequest>, CreateWarehouseRequestValidator>();
+        services.AddScoped<IValidator<WarehouseLocationRequest>, WarehouseLocationRequestValidator>();
+        services.AddScoped<IValidator<OpeningStockRequest>, OpeningStockRequestValidator>();
+        services.AddScoped<IValidator<OpeningStockLineRequest>, OpeningStockLineRequestValidator>();
+        services.AddScoped<IValidator<LocationTransferRequest>, LocationTransferRequestValidator>();
+        services.AddScoped<IValidator<InventoryQuarantineRequest>, InventoryQuarantineRequestValidator>();
+        services.AddScoped<IValidator<QuarantineReleaseRequest>, QuarantineReleaseRequestValidator>();
         return services;
     }
 }

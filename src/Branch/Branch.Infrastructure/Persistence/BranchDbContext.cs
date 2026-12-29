@@ -1,5 +1,6 @@
 using Branch.Domain.Inventory.InventoryBalances;
 using Branch.Domain.Inventory.InventoryMovements;
+using Branch.Domain.Inventory.InventoryQuarantines;
 using Branch.Domain.Inventory.StockIncreaseRequests;
 using Branch.Domain.Inventory.Warehouses;
 using Branch.Domain.Operations.ExpenseExecutions;
@@ -43,6 +44,7 @@ public sealed class BranchDbContext(
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
+    public DbSet<InventoryQuarantine> InventoryQuarantines => Set<InventoryQuarantine>();
     public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
     public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<ExpenseRequest> ExpenseRequests => Set<ExpenseRequest>();

@@ -1,10 +1,11 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Inventory.Warehouses;
 
 /// <summary>
 /// يمثّل Aggregate المستودع في الفرع؛ يدير بيانات المستودع ومواقع التخزين التابعة له ويحافظ على حدود ملكية المواقع.
-/// قواعد التفرد بين المستودعات تُفرض لاحقاً بفهارس قاعدة بيانات الفرع، ولا ينشئ هذا الكلاس أي اتصال بقاعدة بيانات أخرى.
+/// قواعد التفرد بين المستودعات تفرضها فهارس قاعدة بيانات الفرع، ولا ينشئ هذا الكلاس أي اتصال بقاعدة بيانات أخرى.
 /// </summary>
 public sealed class Warehouse : AggregateRoot
 {
@@ -51,11 +52,14 @@ public sealed class Warehouse : AggregateRoot
         EnsureActive();
 
         if (parentLocationId is { } parentId
-            && _locations.All(x => x.Id != parentId))
+            && _locations.All(x => x.Id != parentId || !x.IsActive))
         {
-            throw new InvalidOperationException(
-                "Parent location must already exist in the same warehouse.");
+            throw new RuleViolationException("Warehouse.ParentLocationNotFound",
+                "Parent location must already exist and be active in the same warehouse.");
         }
+
+        if (_locations.Any(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase)))
+            throw new RuleViolationException("Warehouse.LocationCodeExists", "The location code already exists in this warehouse.", code);
 
         var location = WarehouseLocation.Create(
             Id,
@@ -80,10 +84,14 @@ public sealed class Warehouse : AggregateRoot
             throw new ArgumentException("Location ID cannot be empty.", nameof(locationId));
 
         var location = _locations.SingleOrDefault(x => x.Id == locationId)
-            ?? throw new InvalidOperationException("Location does not belong to this warehouse.");
+            ?? throw new RuleViolationException("Warehouse.LocationNotFound", "Location does not belong to this warehouse.");
 
         location.Deactivate();
     }
+
+    /// <summary>The location, when it can take stock; null when it is missing or it or the warehouse is inactive.</summary>
+    public WarehouseLocation? FindActiveLocation(Guid locationId)
+        => IsActive ? _locations.SingleOrDefault(x => x.Id == locationId && x.IsActive) : null;
 
     /// <summary>
     /// يعطّل المستودع دون حذف بياناته أو مواقعه التاريخية.
@@ -97,6 +105,6 @@ public sealed class Warehouse : AggregateRoot
     private void EnsureActive()
     {
         if (!IsActive)
-            throw new InvalidOperationException("An inactive warehouse cannot be modified.");
+            throw new RuleViolationException("Warehouse.Inactive", "An inactive warehouse cannot be modified.");
     }
 }

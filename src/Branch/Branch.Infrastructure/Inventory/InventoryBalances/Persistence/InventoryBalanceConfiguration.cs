@@ -1,5 +1,5 @@
 using Branch.Domain.Inventory.InventoryBalances;
-using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.InventoryBatches;
 using Branch.Domain.Inventory.Warehouses;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

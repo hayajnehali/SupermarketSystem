@@ -1,5 +1,5 @@
 using Branch.Domain.Inventory.InventoryMovements;
-using Branch.Domain.Inventory.Stock;
+using Branch.Domain.Inventory.InventoryBatches;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Inventory.StockTransferReceiptLines;

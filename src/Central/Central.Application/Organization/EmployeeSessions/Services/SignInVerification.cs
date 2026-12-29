@@ -5,8 +5,8 @@ using Central.Application.Organization.EmployeeSessions.Errors;
 using Central.Application.Organization.EmployeeSessions.Models;
 using Central.Application.Organization.EmployeeSessions.Requests;
 using Central.Application.Organization.Security;
-using Central.Application.Results;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Results;
+using Supermarket.Application.Shared.Validation;
 using Supermarket.BuildingBlocks.Results;
 
 namespace Central.Application.Organization.EmployeeSessions.Services;

@@ -1,5 +1,5 @@
 using Central.Application.Procurement.Suppliers.Requests;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Validation;
 using FluentValidation;
 using Supermarket.BuildingBlocks.Results;
 

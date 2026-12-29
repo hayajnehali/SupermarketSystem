@@ -3,8 +3,8 @@ using Central.Application.Organization.Permissions.Repositories;
 using Central.Application.Organization.Roles.Errors;
 using Central.Application.Organization.Roles.Repositories;
 using Central.Application.Organization.Roles.Requests;
-using Central.Application.Results;
-using Central.Application.Validation;
+using Supermarket.Application.Shared.Results;
+using Supermarket.Application.Shared.Validation;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Time;
 

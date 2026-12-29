@@ -1,4 +1,5 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Inventory.InventoryBalances;
 
@@ -203,7 +204,7 @@ public sealed class InventoryBalance : AggregateRoot
     private void EnsureAvailable(decimal quantity)
     {
         if (quantity > AvailableQuantity)
-            throw new InvalidOperationException("Requested quantity exceeds available inventory.");
+            throw new RuleViolationException("InventoryBalance.NotEnoughAvailable", "Requested quantity exceeds available inventory.", AvailableQuantity);
     }
 
     private static void EnsureIdentity(Guid value, string parameterName)

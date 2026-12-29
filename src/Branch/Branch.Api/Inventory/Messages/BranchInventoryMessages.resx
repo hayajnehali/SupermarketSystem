@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="InventoryBalance.NotEnoughAvailable" xml:space="preserve">
+    <value>الكمية المطلوبة أكبر من المتاح. المتاح: {0}.</value>
+  </data>
+  <data name="InventoryMovement.AlreadyRecorded" xml:space="preserve">
+    <value>هذه العملية مسجّلة مسبقاً.</value>
+  </data>
+  <data name="InventoryMovement.NotFound" xml:space="preserve">
+    <value>حركة المخزون غير موجودة.</value>
+  </data>
+  <data name="InventoryQuarantine.NotFound" xml:space="preserve">
+    <value>سجل العزل غير موجود.</value>
+  </data>
+  <data name="InventoryQuarantine.WrongStatus" xml:space="preserve">
+    <value>حالة سجل العزل لا تسمح بهذه العملية.</value>
+  </data>
+  <data name="Stock.BatchNotFound" xml:space="preserve">
+    <value>لا يوجد لهذه الدفعة رصيد في هذا الموقع.</value>
+  </data>
+  <data name="Stock.ExpiryDateRequired" xml:space="preserve">
+    <value>تاريخ الانتهاء مطلوب لهذا المنتج.</value>
+  </data>
+  <data name="Stock.LocationNotAvailable" xml:space="preserve">
+    <value>الموقع غير موجود أو موقوف أو يتبع مستودعاً آخر.</value>
+  </data>
+  <data name="Stock.OpeningStockClosed" xml:space="preserve">
+    <value>للمنتج حركات مخزون سابقة، فلا يمكن إدخال رصيد افتتاحي له.</value>
+  </data>
+  <data name="Stock.ProductNotAvailable" xml:space="preserve">
+    <value>المنتج غير موجود في الفرع أو غير مفعّل.</value>
+  </data>
+  <data name="Stock.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على المخزون.</value>
+  </data>
+  <data name="Stock.WholeQuantityRequired" xml:space="preserve">
+    <value>هذه الوحدة لا تقبل كميات كسرية.</value>
+  </data>
+  <data name="Warehouse.CodeInUse" xml:space="preserve">
+    <value>رمز المستودع «{0}» مستخدم.</value>
+  </data>
+  <data name="Warehouse.DefaultExists" xml:space="preserve">
+    <value>يوجد مستودع افتراضي للفرع.</value>
+  </data>
+  <data name="Warehouse.HasStock" xml:space="preserve">
+    <value>المكان ما زال يحتوي على بضاعة، فلا يمكن إيقافه.</value>
+  </data>
+  <data name="Warehouse.Inactive" xml:space="preserve">
+    <value>المستودع موقوف.</value>
+  </data>
+  <data name="Warehouse.LocationCodeExists" xml:space="preserve">
+    <value>رمز الموقع «{0}» مستخدم في هذا المستودع.</value>
+  </data>
+  <data name="Warehouse.LocationNotFound" xml:space="preserve">
+    <value>الموقع غير موجود في هذا المستودع.</value>
+  </data>
+  <data name="Warehouse.NotFound" xml:space="preserve">
+    <value>المستودع غير موجود.</value>
+  </data>
+  <data name="Warehouse.ParentLocationNotFound" xml:space="preserve">
+    <value>الموقع الأب غير موجود أو موقوف في هذا المستودع.</value>
+  </data>
+  <data name="Warehouse.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على المستودع.</value>
+  </data>
+</root>
