@@ -14,4 +14,8 @@ public interface ICentralConnection
 
     Task<Result<DeviceActivationResponse>> ActivateDeviceAsync(
         DeviceActivationRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Checks the password in Central. The branch never stores or logs it.</summary>
+    Task<Result<EmployeeVerificationResponse>> VerifyEmployeeAsync(
+        EmployeeVerificationRequest request, CancellationToken cancellationToken);
 }

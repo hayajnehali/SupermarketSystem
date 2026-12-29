@@ -12,5 +12,5 @@ public static class DeviceErrors
         ValidationMessageKeys.Required, "The activation code is required.", nameof(DeviceActivationRequest.ActivationCode));
 
     public static readonly Error InvalidActivationCode = Error.Conflict(
-        "Device.InvalidActivationCode", "The activation code is wrong, used or expired.");
+        DeviceActivationErrorCodes.InvalidActivationCode, "The activation code is wrong, used or expired.");
 }

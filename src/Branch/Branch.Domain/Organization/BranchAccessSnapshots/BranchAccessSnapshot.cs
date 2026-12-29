@@ -215,6 +215,13 @@ public sealed class BranchAccessSnapshot : AggregateRoot
             string.Equals(x.PermissionCode, permissionCode, StringComparison.Ordinal))?.Allows(atUtc) == true;
     }
 
+    /// <summary>The permissions that the employee may use now; an absent permission is denied.</summary>
+    public IReadOnlyList<string> PermissionsOf(Guid employeeId, DateTime atUtc)
+    {
+        Utc(atUtc, nameof(atUtc));
+        return [.. _permissions.Where(x => x.EmployeeId == employeeId && x.Allows(atUtc)).Select(x => x.PermissionCode).Order(StringComparer.Ordinal)];
+    }
+
     public bool ContainsActiveEmployeeAndDevice(Guid employeeId, Guid deviceId, DateTime atUtc)
     {
         if (employeeId == Guid.Empty || deviceId == Guid.Empty) return false;

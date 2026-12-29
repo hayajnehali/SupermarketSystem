@@ -4,6 +4,7 @@ using Central.Application.Organization.BranchConnections.ReadServices;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Supermarket.BuildingBlocks.Security;
+using Supermarket.Contracts.Integration.BranchAccess;
 
 namespace Central.Api.Security.Authentication;
 
@@ -18,7 +19,7 @@ internal sealed class BranchKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     IBranchConnectionReadService connections) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    private const string Prefix = BranchKeyAuthentication.HeaderScheme + " ";
+    private const string Prefix = BranchSynchronizationApi.KeyScheme + " ";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -48,17 +49,15 @@ internal sealed class BranchKeyAuthenticationHandler(
 /// </summary>
 public static class BranchKeyAuthentication
 {
-    public const string HeaderScheme = "BranchKey";
-
     /// <summary>A connected branch; for the synchronization endpoints only.</summary>
     public const string Policy = "branch-connection";
 
     public static IServiceCollection AddBranchKeyAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication()
-            .AddScheme<AuthenticationSchemeOptions, BranchKeyAuthenticationHandler>(HeaderScheme, null);
+            .AddScheme<AuthenticationSchemeOptions, BranchKeyAuthenticationHandler>(BranchSynchronizationApi.KeyScheme, null);
         services.AddAuthorizationBuilder().AddPolicy(Policy, policy => policy
-            .AddAuthenticationSchemes(HeaderScheme)
+            .AddAuthenticationSchemes(BranchSynchronizationApi.KeyScheme)
             .RequireAuthenticatedUser());
         return services;
     }

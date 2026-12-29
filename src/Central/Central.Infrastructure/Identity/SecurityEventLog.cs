@@ -16,6 +16,9 @@ public sealed class SecurityEventLog(
     public void SignedIn(Guid userId, Guid sessionId)
         => logger.LogInformation("Signed in. User {UserId}, session {SessionId}, address {Address}.", userId, sessionId, Address);
 
+    public void VerifiedForBranch(Guid userId, Guid branchId)
+        => logger.LogInformation("Verified for a branch. User {UserId}, branch {BranchId}, address {Address}.", userId, branchId, Address);
+
     public void SignInRejected(Guid? userId, string reason)
         => logger.LogWarning("Sign-in rejected: {Reason}. User {UserId}, address {Address}.", reason, userId, Address);
 

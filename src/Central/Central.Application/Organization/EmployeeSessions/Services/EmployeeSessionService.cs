@@ -1,5 +1,4 @@
 using Central.Application.Abstractions;
-using Central.Application.Organization.EmployeeAccounts.Credentials;
 using Central.Application.Organization.Employees.Repositories;
 using Central.Application.Organization.EmployeeSessions.Errors;
 using Central.Application.Organization.EmployeeSessions.Repositories;
@@ -18,7 +17,7 @@ namespace Central.Application.Organization.EmployeeSessions.Services;
 /// ينسّق فتح جلسة الموظف وإغلاقها وتغيير فرعها الفعّال وتسجيل نشاطها.
 /// </summary>
 public sealed class EmployeeSessionService(
-    IEmployeeCredentials credentials,
+    SignInVerification verification,
     IEmployeeRepository employees,
     IEmployeeSessionRepository sessions,
     ICentralUnitOfWork unitOfWork,
@@ -33,36 +32,14 @@ public sealed class EmployeeSessionService(
     public async Task<Result<Guid>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var validation = await validator.CheckAsync(request, cancellationToken);
-        if (!validation.IsSuccess)
-            return Result<Guid>.Failure(validation.Errors);
-
-        if (await credentials.VerifyAsync(request.UserName, request.Password) is not { } userId)
-        {
-            // Stores the failed attempt. A lost race with another attempt still ends as a rejected sign-in.
-            // It is never cancelled, or a client could avoid the count by disconnecting.
-            await unitOfWork.CommitAsync(CancellationToken.None);
-            return Result<Guid>.Failure(EmployeeSessionErrors.InvalidCredentials);
-        }
-
         var now = clock.UtcNow.UtcDateTime;
-        var profile = await employees.GetSignInProfileAsync(userId, now, cancellationToken);
-        if (profile is not { IsActive: true })
-        {
-            securityEvents.SignInRejected(userId, "EmployeeNotActive");
-            return Result<Guid>.Failure(EmployeeSessionErrors.EmployeeNotActive);
-        }
+        var verified = await verification.VerifyAsync(request, now, cancellationToken);
+        if (!verified.IsSuccess)
+            return Result<Guid>.Failure(verified.Errors);
 
-        // Without a requested branch, central administration works in none; everyone else needs one.
-        Guid? branchId = request.BranchId ?? (profile.IsCentralAdmin ? null : profile.BranchIds.FirstOrDefault());
-        if (branchId is { } chosen && !profile.BranchIds.Contains(chosen))
-        {
-            securityEvents.SignInRejected(userId, "BranchNotAvailable");
-            return Result<Guid>.Failure(EmployeeSessionErrors.BranchNotAvailable);
-        }
-
-        var session = EmployeeSession.Issue(profile.EmployeeId, userId, deviceId: null,
-            branchId, now, now, now + AbsoluteLifetime);
+        var userId = verified.Data.UserId;
+        var session = EmployeeSession.Issue(verified.Data.EmployeeId, userId, deviceId: null,
+            verified.Data.BranchId, now, now, now + AbsoluteLifetime);
         sessions.Add(session);
         var commit = await unitOfWork.CommitAsync(cancellationToken);
         if (!commit.IsSuccess)

@@ -45,6 +45,7 @@ Activity is stored at most once a minute. It runs in its own scope, so two paral
 ## Protection
 
 - The cookie is `__Host-central-session`: HttpOnly, Secure, SameSite=Strict and not persistent.
+- `SessionCookie` in `Supermarket.Infrastructure.Shared` holds the cookie mechanics. Central.Api and Branch.Api use it, and each supplies only its own session check (TD-61).
 - `CrossOriginProtection` rejects a state-changing request that a browser sends from any other origin. The Angular application must reach Central.Api through its own origin, for example a proxy. A separate origin needs an approved allowlist first.
 - Sign-in accepts 20 attempts a minute from one address, then returns 429.
 - Passwords need 12 to 128 characters, without composition rules. ASP.NET Core Identity hashes them.

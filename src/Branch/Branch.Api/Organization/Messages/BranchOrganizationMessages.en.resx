@@ -24,7 +24,31 @@
   <data name="CentralConnection.ClockDifference" xml:space="preserve">
     <value>The clock of the branch server is wrong. Set it and try again.</value>
   </data>
-  <data name="Device.InvalidActivationCode" xml:space="preserve">
+  <data name="RegisteredDevice.InvalidActivationCode" xml:space="preserve">
     <value>The activation code is wrong, already used or expired.</value>
+  </data>
+  <data name="CentralConnection.TooManyAttempts" xml:space="preserve">
+    <value>Too many attempts from this branch. Try again in a minute.</value>
+  </data>
+  <data name="EmployeeSession.InvalidCredentials" xml:space="preserve">
+    <value>The user name or password is incorrect, or the account is temporarily locked.</value>
+  </data>
+  <data name="EmployeeSession.EmployeeNotActive" xml:space="preserve">
+    <value>This employee account is not active.</value>
+  </data>
+  <data name="EmployeeSession.BranchNotAvailable" xml:space="preserve">
+    <value>You have no current assignment to this branch.</value>
+  </data>
+  <data name="EmployeeSession.PasswordChangeRequired" xml:space="preserve">
+    <value>Replace the temporary password in Central before working in the branch.</value>
+  </data>
+  <data name="EmployeeSession.DeviceNotActive" xml:space="preserve">
+    <value>This device is not active in the branch. If you have just activated it, wait a minute. Otherwise activate it with a code from central administration.</value>
+  </data>
+  <data name="EmployeeSession.AccessNotReceived" xml:space="preserve">
+    <value>Your access has not arrived from Central yet, or it has expired. Try again in a minute.</value>
+  </data>
+  <data name="EmployeeSession.NotSignedIn" xml:space="preserve">
+    <value>The session has ended. Sign in again.</value>
   </data>
 </root>

@@ -1,5 +1,6 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.Devices.Services;
+using Branch.Application.Organization.EmployeeSessions.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Branch.Application;
@@ -13,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddScoped<AccessSnapshotService>();
         services.AddScoped<DeviceActivationService>();
+        services.AddScoped<EmployeeSessionService>();
         return services;
     }
 }

@@ -192,4 +192,7 @@
   <data name="RegisteredDevice.NotUsable" xml:space="preserve">
     <value>لا يمكن تفعيل جهاز موقوف أو ملغى.</value>
   </data>
+  <data name="EmployeeSession.PasswordChangeRequired" xml:space="preserve">
+    <value>استبدل كلمة السر المؤقتة في نظام المركز قبل العمل في الفرع.</value>
+  </data>
 </root>

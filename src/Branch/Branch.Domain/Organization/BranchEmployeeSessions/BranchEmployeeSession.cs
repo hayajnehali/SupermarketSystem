@@ -24,29 +24,27 @@ public sealed class BranchEmployeeSession : AggregateRoot
     public bool IsRevoked => RevokedAtUtc.HasValue;
 
     public static BranchEmployeeSession Create(Guid employeeId, Guid deviceId, Guid branchId,
-        BranchAccessSnapshot snapshot, DateTime issuedAtUtc, DateTime lastActivityAtUtc,
-        DateTime lastCentralVerifiedAtUtc, DateTime expiresAtUtc)
+        BranchAccessSnapshot snapshot, DateTime issuedAtUtc, DateTime lastCentralVerifiedAtUtc, DateTime expiresAtUtc)
     {
         Identity(employeeId, nameof(employeeId)); Identity(deviceId, nameof(deviceId)); Identity(branchId, nameof(branchId));
         ArgumentNullException.ThrowIfNull(snapshot);
-        Utc(issuedAtUtc, nameof(issuedAtUtc)); Utc(lastActivityAtUtc, nameof(lastActivityAtUtc));
+        Utc(issuedAtUtc, nameof(issuedAtUtc));
         Utc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc)); Utc(expiresAtUtc, nameof(expiresAtUtc));
         if (snapshot.BranchId != branchId || !snapshot.ContainsActiveEmployeeAndDevice(employeeId, deviceId, issuedAtUtc))
             throw new InvalidOperationException("Session employee and device must be active in the approved snapshot for this Branch.");
-        if (lastActivityAtUtc != issuedAtUtc || lastCentralVerifiedAtUtc > issuedAtUtc || expiresAtUtc <= issuedAtUtc ||
+        if (lastCentralVerifiedAtUtc > issuedAtUtc || expiresAtUtc <= issuedAtUtc ||
             expiresAtUtc > lastCentralVerifiedAtUtc + BranchAccessSnapshot.MaximumOfflineValidity)
             throw new ArgumentOutOfRangeException(nameof(expiresAtUtc), "Session timestamps exceed the approved validity window.");
+        // The employee signs in, so the session itself names its creator; the branch knows employees and no Central accounts.
         return new() { EmployeeId = employeeId, DeviceId = deviceId, BranchId = branchId,
-            BranchAccessSnapshotId = snapshot.Id, IssuedAtUtc = issuedAtUtc, LastActivityAtUtc = lastActivityAtUtc,
-            LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, ExpiresAtUtc = expiresAtUtc };
+            BranchAccessSnapshotId = snapshot.Id, IssuedAtUtc = issuedAtUtc, LastActivityAtUtc = issuedAtUtc,
+            LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, ExpiresAtUtc = expiresAtUtc, CreatedByUserId = employeeId };
     }
 
     public bool IsValidAt(BranchAccessSnapshot activeSnapshot, DateTime atUtc)
     {
         ArgumentNullException.ThrowIfNull(activeSnapshot); Utc(atUtc, nameof(atUtc));
-        return !IsRevoked && atUtc >= IssuedAtUtc && atUtc < ExpiresAtUtc &&
-            atUtc < LastCentralVerifiedAtUtc + BranchAccessSnapshot.MaximumOfflineValidity &&
-            atUtc < LastActivityAtUtc + IdleTimeout && activeSnapshot.BranchId == BranchId &&
+        return !IsRevoked && IsWithinLimitsAt(atUtc) && activeSnapshot.BranchId == BranchId &&
             activeSnapshot.Id == BranchAccessSnapshotId && activeSnapshot.ContainsActiveEmployeeAndDevice(EmployeeId, DeviceId, atUtc);
     }
 
@@ -60,12 +58,27 @@ public sealed class BranchEmployeeSession : AggregateRoot
     public void RebindTo(BranchAccessSnapshot newActiveSnapshot, DateTime atUtc)
     {
         ArgumentNullException.ThrowIfNull(newActiveSnapshot); Utc(atUtc, nameof(atUtc));
-        if (IsRevoked || atUtc < IssuedAtUtc || atUtc >= ExpiresAtUtc || atUtc >= LastCentralVerifiedAtUtc + BranchAccessSnapshot.MaximumOfflineValidity ||
-            atUtc >= LastActivityAtUtc + IdleTimeout)
+        if (IsRevoked || !IsWithinLimitsAt(atUtc))
             throw new InvalidOperationException("An expired or revoked session cannot be rebound.");
         if (newActiveSnapshot.BranchId != BranchId || !newActiveSnapshot.ContainsActiveEmployeeAndDevice(EmployeeId, DeviceId, atUtc))
             throw new InvalidOperationException("The new snapshot does not contain this active employee and device for the same Branch.");
         BranchAccessSnapshotId = newActiveSnapshot.Id;
+    }
+
+    /// <summary>
+    /// Moves the session to a newly activated snapshot, or ends it when it is over or its employee or device is no
+    /// longer active (TD-41, section 3.4). No time limit is extended.
+    /// </summary>
+    public void ContinueWith(BranchAccessSnapshot newActiveSnapshot, DateTime atUtc)
+    {
+        ArgumentNullException.ThrowIfNull(newActiveSnapshot); Utc(atUtc, nameof(atUtc));
+        var revokedAt = atUtc < IssuedAtUtc ? IssuedAtUtc : atUtc;
+        if (!IsWithinLimitsAt(atUtc))
+            Revoke(revokedAt, "The session ended.");
+        else if (newActiveSnapshot.BranchId != BranchId || !newActiveSnapshot.ContainsActiveEmployeeAndDevice(EmployeeId, DeviceId, atUtc))
+            Revoke(revokedAt, "The employee or the device is no longer active in the branch.");
+        else
+            RebindTo(newActiveSnapshot, atUtc);
     }
 
     public void Revoke(DateTime atUtc, string reason)
@@ -76,6 +89,11 @@ public sealed class BranchEmployeeSession : AggregateRoot
         if (atUtc < IssuedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         RevokedAtUtc = atUtc; RevocationReason = reason;
     }
+
+    private bool IsWithinLimitsAt(DateTime atUtc)
+        => atUtc >= IssuedAtUtc && atUtc < ExpiresAtUtc &&
+            atUtc < LastCentralVerifiedAtUtc + BranchAccessSnapshot.MaximumOfflineValidity &&
+            atUtc < LastActivityAtUtc + IdleTimeout;
 
     private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }

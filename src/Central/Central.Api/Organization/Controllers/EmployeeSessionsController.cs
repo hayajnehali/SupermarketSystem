@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.Contracts.Api;
 using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Security;
 
 namespace Central.Api.Organization.Controllers;
 

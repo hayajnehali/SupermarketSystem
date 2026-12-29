@@ -1,6 +1,6 @@
 # TD-61 — Branch Connection, Branch Sign-in and Offline Operation
 
-**Status:** Owner-approved decisions (2026-12-28); stage 1 implemented
+**Status:** Owner-approved decisions (2026-12-28); stages 1 and 2 implemented
 **Depends on:** TD-05, TD-06, TD-09, TD-29, TD-30.1, TD-41, TD-56 and TD-58
 **Scope:** How a branch proves its identity to Central, how its devices are registered, how employees sign in at the branch, what continues without internet, and the order of the work up to branch inventory and receiving.
 
@@ -81,7 +81,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 | Stage | Result | Pull request |
 |---|---|---|
 | 1. Connection (done) | Branch key, device registration, and employees with permissions arriving at the branch | One |
-| 2. Branch sign-in | An employee signs in on an active device, with internet | One |
+| 2. Branch sign-in (done) | An employee signs in on an active device, with internet | One |
 | 3. Reference data | Products, units, barcodes and approved purchase orders arrive at the branch | One |
 | 4. Inventory | Warehouses, locations, batches, balances, movements and quarantine | One or more |
 | 5. Receiving | Receiving against an order, with batches, expiry and excess quantities | One |
@@ -105,13 +105,42 @@ The quantity rule (decision 8) is added to purchase orders in stage 1 and applie
 - **Branch:** `AccessSnapshotService` checks the answer, then replaces the active snapshot in one save. When nothing changed, only the verification time and the end of validity change, and no row is added.
 - **Failures:** without Central, or with a rejected key or a damaged answer, the active snapshot stays as it is until its validity ends. The worker writes the reason to its log and tries again after a minute.
 - **A key of another branch** on this server is refused, because the server already holds the data of its own branch.
-- **Settings of a branch server:** `CentralConnection:BaseAddress` must use https, except for an address on the same machine. `CentralConnection:BranchKey` comes from User Secrets or the secret storage of the server.
+- **Settings of a branch server:** `CentralConnection:BaseAddress` must use https, except for an address on the same machine. `CentralConnection:BranchKey` comes from User Secrets or the secret storage of the server. `CentralConnection:Timeout` is optional and starts at 20 seconds.
 - **Branch permissions:** the content includes every permission that starts with `branch.`. None exists yet: each one is added with its first operation, starting with inventory.
+
+## Stage 2 as built
+
+| Subject | Value |
+|---|---|
+| Endpoints | `POST`, `GET` and `DELETE` on `api/EmployeeSessions` of Branch.Api; the last two on `/current` |
+| Session | `BranchEmployeeSession` in the branch database. The cookie `__Host-branch-session` holds only its identifier |
+| Idle limit | 30 minutes (TD-41) |
+| Longest session | 24 hours after the password check (OFF-003). Activity does not extend it |
+| Attempts | Ten in a minute from one device address, next to the account lock in Central |
+
+Sign-in runs in this order:
+
+1. The branch finds the active device that holds the credential from the device cookie. An unknown device is refused before the password leaves the branch.
+2. Central checks the password, the lock, the employee and the current assignment to the branch of the key. A temporary password is refused.
+3. The branch opens the session, if its active snapshot contains the employee and the device.
+
+- **Every request** needs both cookies. `EmployeeSessionReadService` loads the session and only its rows of the active snapshot, and the Domain rules decide. The session cookie alone, or on another device, is refused.
+- **A new snapshot** moves the open sessions to it in the same save. It ends those whose employee or device is no longer active, and those whose time is over (TD-41 section 3.4). A changed permission applies without a new sign-in.
+- **Without Central**, open sessions continue until their own limits or the end of the snapshot. Nobody can sign in.
+- **Clocks:** when Central is ahead, the branch moves the verification times back to its own clock. Otherwise a session would be refused until the branch clock catches up.
+- **Recorded user:** the branch knows employees and no Central accounts, so its audit fields hold the employee identity.
+- **Shared with Central:** the session cookie (`SessionCookie`), the detection of save conflicts (`SaveConflicts`, `PersistenceConflicts`) and the address limit exist once. In Central, `SignInVerification` serves both its own sign-in and the branch.
+- **Calls to Central:** `ApiClient` in `Supermarket.Infrastructure.Shared` sends any request that uses the shared response envelope. `CentralConnectionClient` only chooses the address and gives each rejection its meaning. The addresses and the key scheme are constants in `BranchSynchronizationApi`, which Central uses too, because both sides must change them together.
 
 ### Known limits
 
 - Branch.Api and Branch.Worker each need the branch key.
 - If the answer to an activation is lost on the way, the code is already used. Central issues a new code.
 - The branch keeps all earlier snapshots. Their number grows only when the content changes, and no cleanup exists.
+- A device can sign in from the snapshot after its activation, so within about a minute. The same applies to a new employee.
+- A temporary password is replaced in Central only. Branch.Api has no action for it.
+- A password reset in Central ends the Central sessions only. An open branch session continues until its limits, or until the employee is suspended.
+- Central does not see the sessions of the branch and cannot end a single one. Suspending the employee or the device ends them with the next snapshot. BRS-ORG-022 and BRS-ORG-023 are therefore not complete for branch sessions.
+- The Data Protection keys that encrypt the cookie need protected, lasting storage on the branch server (TD-56).
 
 The owner decided not to have a general audit log. Keys, devices and sessions therefore keep who acted and when on their own records, and nothing more.

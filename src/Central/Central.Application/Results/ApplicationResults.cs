@@ -38,16 +38,6 @@ internal static class ApplicationResults
         });
 
     /// <summary>Commits the use case once and reports a rejected save as a conflict.</summary>
-    public static async Task<Result> CommitAsync(this ICentralUnitOfWork unitOfWork, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-            return Result.Success();
-        }
-        catch (PersistenceConflictException exception)
-        {
-            return Result.Failure(Error.Conflict(exception.Code, exception.Message));
-        }
-    }
+    public static Task<Result> CommitAsync(this ICentralUnitOfWork unitOfWork, CancellationToken cancellationToken)
+        => PersistenceConflicts.ToResultAsync(() => unitOfWork.SaveChangesAsync(cancellationToken));
 }
