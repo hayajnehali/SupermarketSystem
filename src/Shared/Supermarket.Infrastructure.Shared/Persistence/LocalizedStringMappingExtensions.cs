@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Supermarket.Domain.Shared.ValueObjects;
 
-namespace Central.Infrastructure.Persistence;
+namespace Supermarket.Infrastructure.Shared.Persistence;
 
 /// <summary>
 /// يوحّد ضبط الطول الأقصى للنص العربي والإنجليزي معاً في إعدادات الكيانات.
 /// </summary>
-internal static class LocalizedStringMappingExtensions
+public static class LocalizedStringMappingExtensions
 {
     public static void HasMaxLength(this ComplexPropertyBuilder<LocalizedString> builder, int maxLength)
     {

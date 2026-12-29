@@ -6,13 +6,18 @@ using Branch.Domain.Operations.ExpenseExecutions;
 using Branch.Domain.Operations.ExpenseRequests;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Organization.BranchEmployeeSessions;
+using Branch.Domain.Procurement.BranchPurchaseOrders;
 using Branch.Domain.Procurement.PurchaseReceipts;
 using Branch.Domain.Procurement.PurchaseRequests;
+using Branch.Domain.ProductCatalog.BranchProducts;
+using Branch.Domain.Synchronization.SyncCheckpoints;
+using Branch.Domain.Synchronization.SyncRejections;
 using Branch.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.ValueObjects;
 using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Branch.Infrastructure.Persistence;
@@ -31,6 +36,10 @@ public sealed class BranchDbContext(
 
     public DbSet<BranchAccessSnapshot> BranchAccessSnapshots => Set<BranchAccessSnapshot>();
     public DbSet<BranchEmployeeSession> BranchEmployeeSessions => Set<BranchEmployeeSession>();
+    public DbSet<SyncCheckpoint> SyncCheckpoints => Set<SyncCheckpoint>();
+    public DbSet<SyncRejection> SyncRejections => Set<SyncRejection>();
+    public DbSet<BranchProduct> BranchProducts => Set<BranchProduct>();
+    public DbSet<BranchPurchaseOrder> BranchPurchaseOrders => Set<BranchPurchaseOrder>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
@@ -45,6 +54,7 @@ public sealed class BranchDbContext(
         base.ConfigureConventions(configurationBuilder);
         configurationBuilder.Properties<decimal>().HavePrecision(18, 3);
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.ComplexProperties<LocalizedString>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

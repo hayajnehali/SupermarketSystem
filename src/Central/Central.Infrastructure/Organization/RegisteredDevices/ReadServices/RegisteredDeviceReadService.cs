@@ -4,7 +4,6 @@ using Central.Application.Organization.RegisteredDevices.Filters;
 using Central.Application.Organization.RegisteredDevices.ReadServices;
 using Central.Domain.Organization.Branches;
 using Central.Domain.Organization.RegisteredDevices;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;

@@ -4,11 +4,23 @@ using Branch.Application.CentralConnection;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
 using Branch.Application.Organization.EmployeeSessions.ReadServices;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
+using Branch.Application.Procurement.BranchPurchaseOrders.ReadServices;
+using Branch.Application.Procurement.BranchPurchaseOrders.Repositories;
+using Branch.Application.ProductCatalog.BranchProducts.ReadServices;
+using Branch.Application.ProductCatalog.BranchProducts.Repositories;
+using Branch.Application.Synchronization.SyncCheckpoints.Repositories;
+using Branch.Application.Synchronization.SyncRejections.Repositories;
 using Branch.Infrastructure.CentralConnection;
 using Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
 using Branch.Infrastructure.Organization.EmployeeSessions.ReadServices;
 using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
 using Branch.Infrastructure.Persistence;
+using Branch.Infrastructure.Procurement.BranchPurchaseOrders.ReadServices;
+using Branch.Infrastructure.Procurement.BranchPurchaseOrders.Repositories;
+using Branch.Infrastructure.ProductCatalog.BranchProducts.ReadServices;
+using Branch.Infrastructure.ProductCatalog.BranchProducts.Repositories;
+using Branch.Infrastructure.Synchronization.SyncCheckpoints.Repositories;
+using Branch.Infrastructure.Synchronization.SyncRejections.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +59,12 @@ public static class DependencyInjection
         services.AddScoped<IBranchAccessSnapshotRepository, BranchAccessSnapshotRepository>();
         services.AddScoped<IBranchEmployeeSessionRepository, BranchEmployeeSessionRepository>();
         services.AddScoped<IEmployeeSessionReadService, EmployeeSessionReadService>();
+        services.AddScoped<ISyncCheckpointRepository, SyncCheckpointRepository>();
+        services.AddScoped<ISyncRejectionRepository, SyncRejectionRepository>();
+        services.AddScoped<IBranchProductRepository, BranchProductRepository>();
+        services.AddScoped<IBranchProductReadService, BranchProductReadService>();
+        services.AddScoped<IBranchPurchaseOrderRepository, BranchPurchaseOrderRepository>();
+        services.AddScoped<IBranchPurchaseOrderReadService, BranchPurchaseOrderReadService>();
 
         services.AddOptions<CentralConnectionOptions>()
             .Bind(configuration.GetSection(CentralConnectionOptions.Section))

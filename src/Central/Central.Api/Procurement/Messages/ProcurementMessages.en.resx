@@ -109,7 +109,7 @@
     <value>Enter a price, because the supplier has no current price for this unit.</value>
   </data>
   <data name="PurchaseOrder.ProductNotAvailable" xml:space="preserve">
-    <value>The product or its unit does not exist or is inactive.</value>
+    <value>The product or its unit does not exist or is not active.</value>
   </data>
   <data name="PurchaseOrder.RevisionNotFound" xml:space="preserve">
     <value>This revision of the purchase order does not exist.</value>

@@ -1,7 +1,7 @@
 using Central.Domain.Organization.Branches;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.Organization.Branches.Persistence;
 

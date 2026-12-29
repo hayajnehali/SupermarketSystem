@@ -57,6 +57,11 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `PurchaseRequest`, `PurchaseReceipt`, `SupplierInvoice`, `ExpenseRequest`, `ExpenseExecution`, `ProductRequest` | Restricted Delete | Financial and approval history |
 | `PromotionRedemption`, `CouponRedemption` | Restricted Delete; reversed when needed | Redemption history |
 | `BranchEmployeeSession` | Restricted Delete | Access history |
+| `BranchProduct` and its units, barcodes and conversions | Deactivation, decided in Central | Stock refers to them (TD-61) |
+| `BranchPurchaseOrder` | Restricted Delete; cancelled in Central | Receipts refer to it |
+| `BranchPurchaseOrderLine` | Hard Delete when a new revision arrives | Central keeps every approved revision (TD-60) |
+| `SyncCheckpoint` | Restricted Delete | State of the synchronization (TD-10) |
+| `SyncRejection` | Restricted Delete; marked as resolved | It shows what was refused, and why |
 
 A child entity that is not listed follows its Aggregate Root.
 
@@ -72,7 +77,7 @@ These rules describe the current EF Core model:
 
 - Do not add a delete endpoint, or expose `BaseRepository.Remove` through an aggregate repository, for an entity classified as Deactivation or Restricted Delete.
 - Do not add deletion fields to `EntityBase` or a global query filter for deleted rows.
-- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, `PurchaseOrder` for its lines, and `Cart` needs the same when it is mapped.
+- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, `PurchaseOrder` and `BranchPurchaseOrder` for their lines, and `Cart` needs the same when it is mapped.
 
 ## Open questions
 

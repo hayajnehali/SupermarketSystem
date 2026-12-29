@@ -12,6 +12,8 @@ public static class BranchSynchronizationApi
     public const string AccessSnapshot = "access-snapshot";
     public const string DeviceActivations = "device-activations";
     public const string EmployeeVerifications = "employee-verifications";
+    public const string ProductChanges = "product-changes";
+    public const string PurchaseOrderChanges = "purchase-order-changes";
 
     /// <summary>The address of the controller below the address of Central; it ends with a slash, so that the names above follow it.</summary>
     public const string BasePath = "api/BranchSynchronization/";

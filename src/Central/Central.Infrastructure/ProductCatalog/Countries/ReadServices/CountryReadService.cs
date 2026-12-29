@@ -3,7 +3,6 @@ using Central.Application.ProductCatalog.Countries.Errors;
 using Central.Application.ProductCatalog.Countries.Filters;
 using Central.Application.ProductCatalog.Countries.ReadServices;
 using Central.Domain.ProductCatalog.Countries;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;

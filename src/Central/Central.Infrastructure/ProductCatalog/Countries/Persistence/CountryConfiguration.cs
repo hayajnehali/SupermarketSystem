@@ -1,7 +1,7 @@
 using Central.Domain.ProductCatalog.Countries;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.ProductCatalog.Countries.Persistence;
 

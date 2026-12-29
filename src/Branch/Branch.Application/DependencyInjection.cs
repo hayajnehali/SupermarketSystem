@@ -1,6 +1,9 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.Devices.Services;
 using Branch.Application.Organization.EmployeeSessions.Services;
+using Branch.Application.Procurement.BranchPurchaseOrders.Services;
+using Branch.Application.ProductCatalog.BranchProducts.Services;
+using Branch.Application.Synchronization.SyncCheckpoints.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Branch.Application;
@@ -15,6 +18,9 @@ public static class DependencyInjection
         services.AddScoped<AccessSnapshotService>();
         services.AddScoped<DeviceActivationService>();
         services.AddScoped<EmployeeSessionService>();
+        services.AddScoped<ChangeReceiver>();
+        services.AddScoped<BranchProductSyncService>();
+        services.AddScoped<BranchPurchaseOrderSyncService>();
         return services;
     }
 }

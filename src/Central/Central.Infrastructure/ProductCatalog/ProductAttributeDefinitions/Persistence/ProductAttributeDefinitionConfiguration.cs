@@ -1,8 +1,8 @@
 using Central.Domain.ProductCatalog.ProductAttributeDefinitions;
 using Central.Domain.ProductCatalog.ProductCategories;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.ProductCatalog.ProductAttributeDefinitions.Persistence;
 
