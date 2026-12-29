@@ -4,6 +4,7 @@ using Branch.Application.Organization.Devices.Errors;
 using Branch.Application.Organization.EmployeeSessions.Errors;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Contracts.Integration.BranchReferenceData;
 using Supermarket.Infrastructure.Shared.Http;
 
 namespace Branch.Infrastructure.CentralConnection;
@@ -27,6 +28,16 @@ internal sealed class CentralConnectionClient(ApiClient api) : ICentralConnectio
         EmployeeVerificationRequest request, CancellationToken cancellationToken)
         => SendAsync<EmployeeVerificationRequest, EmployeeVerificationResponse>(
             BranchSynchronizationApi.EmployeeVerifications, request, cancellationToken);
+
+    public Task<Result<ChangesResponse<ProductContent>>> GetProductChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken)
+        => SendAsync<ChangesRequest, ChangesResponse<ProductContent>>(
+            BranchSynchronizationApi.ProductChanges, request, cancellationToken);
+
+    public Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken)
+        => SendAsync<ChangesRequest, ChangesResponse<PurchaseOrderContent>>(
+            BranchSynchronizationApi.PurchaseOrderChanges, request, cancellationToken);
 
     private async Task<Result<TResponse>> SendAsync<TRequest, TResponse>(
         string endpoint, TRequest request, CancellationToken cancellationToken)

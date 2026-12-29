@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved decision (2026-12-28); the backend is implemented
 **Depends on:** TD-54, TD-55, TD-57 and TD-59
-**Scope:** Creating, changing, approving, amending and cancelling purchase orders, through Central.Api. Branch requests, sending the order to the branch, receiving, invoices and returns are separate slices.
+**Scope:** Creating, changing, approving, amending and cancelling purchase orders, through Central.Api. Sending the order to the branch is in TD-61. Branch requests, receiving, invoices and returns are separate slices.
 
 ## Requirements
 
@@ -11,7 +11,7 @@
 | BRS-PUR-008, Central creates and approves orders | Done, with separate permissions |
 | BRS-PUR-009, supplier, items, quantities, prices and terms | Done |
 | BRS-PUR-010, status, date, creator and approver | Done; every approved revision is kept |
-| BRS-PRD-006, no new transaction for a deactivated product | Done for orders |
+| BRS-PRD-006, no new transaction for a deactivated product | Done for orders; a draft product is refused too |
 | Supplier decisions 32.1 and 32.2, only an approved supplier | Checked at creation, approval and amendment |
 | BRS-PUR-006 and 007, branch requests | Need the synchronization slice; `PurchaseRequestId` stays empty |
 | BRS-PUR-011 to 019, receiving | Need branch inventory and synchronization |
@@ -25,6 +25,7 @@
 5. **Amendment.** An approved order can be amended until receiving starts. An amendment is approved at once, as a new revision.
 6. **Cancellation.** A draft or an approved order that is not received yet can be cancelled. The actor, the time and a required reason are kept.
 7. **Terms.** The order has optional free text for its terms.
+8. **Products (2026-12-29).** Every ordered product must be active. A draft product is refused when lines are entered, at approval and in an amendment, also while the order itself is a draft.
 
 A user with both permissions may approve an order that they created.
 
@@ -56,5 +57,5 @@ Run `sync-permissions` once after deployment to store the new permissions.
 
 ## Not covered
 
-- Publishing the approved order to the branch (`procurement.purchase-order.approved`).
+- Receiving at the branch. The approved order already arrives there (TD-61, stage 3).
 - User interface.

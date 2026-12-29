@@ -14,7 +14,7 @@ public interface IPurchaseOrderRepository
 
     /// <summary>
     /// Reads everything an order refers to in one query; null means that the supplier does not exist. A unit that is
-    /// missing or inactive, or whose product is deactivated (BRS-PRD-006), is left out.
+    /// missing or inactive, or whose product is a draft or deactivated (BRS-PRD-006), is left out.
     /// </summary>
     Task<PurchaseOrderReferences?> GetReferencesAsync(
         Guid supplierId, Guid branchId, IReadOnlyCollection<Guid> productUnitIds, DateTime atUtc,

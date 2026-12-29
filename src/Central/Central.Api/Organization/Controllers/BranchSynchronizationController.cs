@@ -1,11 +1,15 @@
 using Central.Api.Security.Authentication;
 using Central.Application.Organization.BranchAccess.Services;
 using Central.Application.Organization.RegisteredDevices.Services;
+using Central.Application.Procurement.PurchaseOrders.ReadServices;
+using Central.Application.ProductCatalog.Products.ReadServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Supermarket.BuildingBlocks.Identity;
 using Supermarket.Contracts.Api;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Contracts.Integration.BranchReferenceData;
 using Supermarket.Infrastructure.Shared.Api;
 
 namespace Central.Api.Organization.Controllers;
@@ -16,7 +20,8 @@ namespace Central.Api.Organization.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public sealed class BranchSynchronizationController(
-    BranchAccessService access, RegisteredDeviceService devices, BranchSignInService signIns) : ControllerBase
+    BranchAccessService access, RegisteredDeviceService devices, BranchSignInService signIns,
+    IProductChangeReadService products, IPurchaseOrderChangeReadService orders, ICurrentActor actor) : ControllerBase
 {
     [HttpPost(BranchSynchronizationApi.AccessSnapshot)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
@@ -36,4 +41,16 @@ public sealed class BranchSynchronizationController(
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<EmployeeVerificationResponse>>> VerifyEmployee(EmployeeVerificationRequest request, CancellationToken cancellationToken)
         => this.ToOk(await signIns.VerifyAsync(request, cancellationToken));
+
+    [HttpPost(BranchSynchronizationApi.ProductChanges)]
+    [Authorize(Policy = BranchKeyAuthentication.Policy)]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ApiResponse<ChangesResponse<ProductContent>>>> GetProductChanges(ChangesRequest request, CancellationToken cancellationToken)
+        => this.ToOk(await products.GetChangesAsync(actor.RequireBranchId(), request, cancellationToken));
+
+    [HttpPost(BranchSynchronizationApi.PurchaseOrderChanges)]
+    [Authorize(Policy = BranchKeyAuthentication.Policy)]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ApiResponse<ChangesResponse<PurchaseOrderContent>>>> GetPurchaseOrderChanges(ChangesRequest request, CancellationToken cancellationToken)
+        => this.ToOk(await orders.GetChangesAsync(actor.RequireBranchId(), request, cancellationToken));
 }

@@ -1,8 +1,8 @@
 using Central.Domain.ProductCatalog.Brands;
-using Central.Infrastructure.Persistence;
 using Central.Infrastructure.ProductCatalog.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.ProductCatalog.Brands.Persistence;
 

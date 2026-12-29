@@ -109,7 +109,7 @@
     <value>أدخل السعر، فلا يوجد للمورد سعر حالي لهذه الوحدة.</value>
   </data>
   <data name="PurchaseOrder.ProductNotAvailable" xml:space="preserve">
-    <value>المنتج أو وحدته غير موجود أو موقوف.</value>
+    <value>المنتج أو وحدته غير موجود أو غير مفعّل.</value>
   </data>
   <data name="PurchaseOrder.RevisionNotFound" xml:space="preserve">
     <value>هذه النسخة من أمر الشراء غير موجودة.</value>

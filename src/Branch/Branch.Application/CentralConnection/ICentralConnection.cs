@@ -1,5 +1,6 @@
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Contracts.Integration.BranchReferenceData;
 
 namespace Branch.Application.CentralConnection;
 
@@ -18,4 +19,12 @@ public interface ICentralConnection
     /// <summary>Checks the password in Central. The branch never stores or logs it.</summary>
     Task<Result<EmployeeVerificationResponse>> VerifyEmployeeAsync(
         EmployeeVerificationRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The products that changed after the known sequence, one page at a time.</summary>
+    Task<Result<ChangesResponse<ProductContent>>> GetProductChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken);
+
+    /// <summary>The approved orders of this branch that changed after the known sequence, one page at a time.</summary>
+    Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken);
 }

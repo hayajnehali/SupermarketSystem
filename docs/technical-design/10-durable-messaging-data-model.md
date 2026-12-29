@@ -34,6 +34,8 @@ Do not use MessageId as a substitute for OperationId. One operation may produce 
 
 ## 3. Outbox table
 
+**Exception (owner decision, 2026-12-29):** products and approved purchase orders reach the branch by change number, without Outbox rows (TD-61, stage 3). Every other message follows this section.
+
 **Primary-key convention:** `OutboxMessageId` is `Guid` in application code. All other primary keys in this document follow the same system-wide Guid rule.
 
 Create an Outbox in every database that originates durable messages: Central and each Branch database.

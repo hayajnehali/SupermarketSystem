@@ -69,6 +69,7 @@ public sealed class CentralDbContext(
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CentralDbContext).Assembly);
 
         modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
+        RowVersions.Register(modelBuilder);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

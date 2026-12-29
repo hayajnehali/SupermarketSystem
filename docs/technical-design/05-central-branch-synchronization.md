@@ -87,7 +87,7 @@ The receiver must validate message type/version, source identity, branch scope, 
 
 Examples include:
 
-- Approved product/catalogue changes.
+- Approved product/catalogue changes (by change number, without an Outbox: TD-61, stage 3).
 - Approved unit/barcode/composition changes.
 - Approved base prices and promotions, including effective dates and expiry.
 - Employee/role/permission and device authorization snapshots.

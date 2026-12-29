@@ -1,5 +1,8 @@
 using Branch.Api.Organization.Messages;
+using Branch.Api.Procurement.Messages;
+using Branch.Api.ProductCatalog.Messages;
 using Branch.Api.Security;
+using Branch.Api.Security.Permissions;
 using Branch.Application;
 using Branch.Infrastructure;
 using Supermarket.BuildingBlocks.Errors;
@@ -11,14 +14,14 @@ using Supermarket.Infrastructure.Shared.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages));
+builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages), typeof(BranchProductCatalogMessages), typeof(BranchProcurementMessages));
 // No Branch request carries a Domain value object yet, so a rejected value has only the general message.
 builder.Services.AddApiConventions(exception =>
     Error.Validation(Error.ValidationCode, exception.MessageWithoutParameter(), exception.ParamName));
 builder.Services.AddDeviceActivationRateLimit();
 builder.Services.AddSignInRateLimit();
 builder.Services.AddSessionAuthentication();
-builder.Services.AddAuthorization();
+builder.Services.AddPermissionPolicies(BranchPermissions.Prefix, BranchPermissions.All);
 builder.Services.AddBranchApplication();
 builder.Services.AddBranchInfrastructure(builder.Configuration);
 

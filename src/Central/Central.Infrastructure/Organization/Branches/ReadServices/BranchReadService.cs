@@ -4,7 +4,6 @@ using Central.Application.Organization.Branches.Errors;
 using Central.Application.Organization.Branches.Filters;
 using Central.Application.Organization.Branches.ReadServices;
 using Central.Domain.Organization.Branches;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;

@@ -5,7 +5,6 @@ using Central.Application.Organization.BranchConnections.Models;
 using Central.Application.Organization.BranchConnections.ReadServices;
 using Central.Domain.Organization.BranchConnections;
 using Central.Domain.Organization.Branches;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;

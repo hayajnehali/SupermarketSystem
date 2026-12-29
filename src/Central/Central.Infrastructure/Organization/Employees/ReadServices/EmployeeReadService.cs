@@ -7,7 +7,6 @@ using Central.Domain.Organization.Employees;
 using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.Roles;
 using Central.Infrastructure.Identity;
-using Central.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;

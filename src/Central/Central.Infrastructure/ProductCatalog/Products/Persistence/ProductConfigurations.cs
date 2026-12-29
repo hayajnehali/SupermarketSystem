@@ -3,11 +3,11 @@ using Central.Domain.ProductCatalog.Countries;
 using Central.Domain.ProductCatalog.ProductAttributeDefinitions;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence;
 using Central.Infrastructure.ProductCatalog.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 namespace Central.Infrastructure.ProductCatalog.Products.Persistence;
 

@@ -26,7 +26,7 @@ public static class PurchaseOrderErrors
 
     public static Error ProductNotAvailable(int lineIndex)
         => Error.Conflict("PurchaseOrder.ProductNotAvailable",
-            "The product or its unit does not exist or is inactive.") with { Field = $"Lines[{lineIndex}].ProductUnitId" };
+            "The product or its unit does not exist or is not active.") with { Field = $"Lines[{lineIndex}].ProductUnitId" };
 
     public static Error QuantityTooPrecise(int lineIndex, int decimals)
         => Error.Validation(decimals == 0 ? "PurchaseOrder.WholeQuantityRequired" : ValidationMessageKeys.TooManyDecimals,

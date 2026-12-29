@@ -11,8 +11,8 @@ var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddBranchApplication();
 builder.Services.AddBranchInfrastructure(builder.Configuration);
 // The worker has no HTTP request, so this actor replaces the one that reads the signed-in employee.
-builder.Services.AddSingleton<ICurrentActor>(new ServiceActor(AccessSnapshotWorker.ActorId));
-builder.Services.AddHostedService<AccessSnapshotWorker>();
+builder.Services.AddSingleton<ICurrentActor>(new ServiceActor(SynchronizationWorker.ActorId));
+builder.Services.AddHostedService<SynchronizationWorker>();
 
 var host = builder.Build();
 await host.RunAsync();

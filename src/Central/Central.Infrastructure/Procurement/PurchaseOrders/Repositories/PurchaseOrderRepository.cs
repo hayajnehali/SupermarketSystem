@@ -30,7 +30,7 @@ public sealed class PurchaseOrderRepository(
     {
         var allBranches = branches.Query();
         var units = products.Query()
-            .Where(x => x.Status != ProductStatus.Inactive)
+            .Where(x => x.Status == ProductStatus.Active)
             .SelectMany(x => x.Units)
             .Where(x => x.IsActive && productUnitIds.Contains(x.Id));
         return suppliers.Query().AsNoTracking()

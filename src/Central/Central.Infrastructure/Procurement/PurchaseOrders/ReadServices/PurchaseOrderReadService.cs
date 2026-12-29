@@ -6,7 +6,6 @@ using Central.Domain.Organization.Branches;
 using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.Suppliers;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;

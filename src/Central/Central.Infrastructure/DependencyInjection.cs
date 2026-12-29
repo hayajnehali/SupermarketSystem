@@ -100,6 +100,7 @@ public static class DependencyInjection
         services.AddScoped<IBrandRepository, BrandRepository>();
         services.AddScoped<ICountryRepository, CountryRepository>();
         services.AddScoped<IProductReadService, ProductReadService>();
+        services.AddScoped<IProductChangeReadService, ProductChangeReadService>();
         services.AddScoped<IProductCategoryReadService, ProductCategoryReadService>();
         services.AddScoped<IBrandReadService, BrandReadService>();
         services.AddScoped<ICountryReadService, CountryReadService>();
@@ -118,6 +119,7 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
         services.AddScoped<IPurchaseOrderSequenceRepository, PurchaseOrderSequenceRepository>();
         services.AddScoped<IPurchaseOrderReadService, PurchaseOrderReadService>();
+        services.AddScoped<IPurchaseOrderChangeReadService, PurchaseOrderChangeReadService>();
         services.AddScoped<IBranchConnectionRepository, BranchConnectionRepository>();
         services.AddScoped<IBranchConnectionReadService, BranchConnectionReadService>();
         services.AddScoped<IRegisteredDeviceRepository, RegisteredDeviceRepository>();

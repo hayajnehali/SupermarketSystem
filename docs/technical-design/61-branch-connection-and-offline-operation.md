@@ -1,6 +1,6 @@
 # TD-61 — Branch Connection, Branch Sign-in and Offline Operation
 
-**Status:** Owner-approved decisions (2026-12-28); stages 1 and 2 implemented
+**Status:** Owner-approved decisions (2026-12-28 and 2026-12-29); stages 1 to 3 implemented
 **Depends on:** TD-05, TD-06, TD-09, TD-29, TD-30.1, TD-41, TD-56 and TD-58
 **Scope:** How a branch proves its identity to Central, how its devices are registered, how employees sign in at the branch, what continues without internet, and the order of the work up to branch inventory and receiving.
 
@@ -24,6 +24,9 @@ Domain has the inventory rules, but a branch cannot use them yet:
 | 6 | Offline sign-in | Required before the first real sale at a point of sale. It stays blocked until the security review below is closed |
 | 7 | Longest offline operation | Starts at 24 hours. Central can change it for all branches together (OFF-002) |
 | 8 | Fractional quantities | A quantity cannot have more decimals than its unit allows (`QuantityPrecision`): 1.5 kg is valid, 1.5 boxes is not |
+| 9 | Products and orders (2026-12-29) | The branch asks for what changed after the last number it stored. No Outbox is needed for this data |
+| 10 | Which products (2026-12-29) | Every product except drafts. A deactivated product arrives as inactive |
+| 11 | Purchase price (2026-12-29) | Arrives with the order, because it becomes the cost of the batch. Seeing it needs its own permission |
 
 ## Branch identity
 
@@ -82,7 +85,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 |---|---|---|
 | 1. Connection (done) | Branch key, device registration, and employees with permissions arriving at the branch | One |
 | 2. Branch sign-in (done) | An employee signs in on an active device, with internet | One |
-| 3. Reference data | Products, units, barcodes and approved purchase orders arrive at the branch | One |
+| 3. Reference data (done) | Products, units, barcodes and approved purchase orders arrive at the branch | One |
 | 4. Inventory | Warehouses, locations, batches, balances, movements and quarantine | One or more |
 | 5. Receiving | Receiving against an order, with batches, expiry and excess quantities | One |
 | Before the point of sale | Offline sign-in | After its security review |
@@ -106,7 +109,7 @@ The quantity rule (decision 8) is added to purchase orders in stage 1 and applie
 - **Failures:** without Central, or with a rejected key or a damaged answer, the active snapshot stays as it is until its validity ends. The worker writes the reason to its log and tries again after a minute.
 - **A key of another branch** on this server is refused, because the server already holds the data of its own branch.
 - **Settings of a branch server:** `CentralConnection:BaseAddress` must use https, except for an address on the same machine. `CentralConnection:BranchKey` comes from User Secrets or the secret storage of the server. `CentralConnection:Timeout` is optional and starts at 20 seconds.
-- **Branch permissions:** the content includes every permission that starts with `branch.`. None exists yet: each one is added with its first operation, starting with inventory.
+- **Branch permissions:** the content includes every permission that starts with `branch.`. Each one is added with its first operation; stage 3 added the first three.
 
 ## Stage 2 as built
 
@@ -132,6 +135,36 @@ Sign-in runs in this order:
 - **Shared with Central:** the session cookie (`SessionCookie`), the detection of save conflicts (`SaveConflicts`, `PersistenceConflicts`) and the address limit exist once. In Central, `SignInVerification` serves both its own sign-in and the branch.
 - **Calls to Central:** `ApiClient` in `Supermarket.Infrastructure.Shared` sends any request that uses the shared response envelope. `CentralConnectionClient` only chooses the address and gives each rejection its meaning. The addresses and the key scheme are constants in `BranchSynchronizationApi`, which Central uses too, because both sides must change them together.
 
+## Stage 3 as built
+
+| Subject | Value |
+|---|---|
+| What arrives | Products with units, barcodes and unit conversions, and approved purchase orders of the branch |
+| Central endpoints, branch key only | `product-changes` and `purchase-order-changes` on `api/BranchSynchronization` |
+| Branch endpoints, read only | `GET api/Products`, `{id}` and `by-barcode/{barcode}`; `GET api/PurchaseOrders` and `{id}` |
+| Permissions | `branch.products.view`, `branch.purchase-orders.view`, `branch.purchase-orders.view-prices` |
+| Page | 200 changes. `Branch.Worker` asks every minute and reads all waiting pages at once |
+
+**How Central finds the changes.** SQL Server gives every saved row a `RowVersion`, and the number grows with each change in the whole database. The branch sends the last number it stored, and Central returns what changed after it. Example: the branch knows 500, a barcode was added at 510, so Central sends that product complete and the branch stores 510.
+
+- **Nothing is missed.** A transaction that is still open can hold a lower number than one that is already saved. `ChangeFeed` stops before the first open transaction, so its change arrives in a later page.
+- **Nothing is applied by half.** The branch stores the records of a page and the new number in one save (`ChangeReceiver`, `SyncCheckpoint` of TD-10). A repeated page changes nothing, because each record arrives complete.
+- **After Central is restored from a backup** the branch can know a higher number than Central. Central then sends everything again.
+- **No table is added in Central.** This replaces the Outbox of TD-05 and TD-10 for reference data only. Operations such as stock reservations still need it.
+
+**At the branch.** `BranchProduct` and `BranchPurchaseOrder` are copies that only Central changes. They keep the Central identities, because stock and receipts will refer to them.
+
+- A deactivated unit or barcode stays in the copy and is marked inactive.
+- An amended order replaces its lines. Central keeps every revision (TD-60).
+- A cancelled order arrives as cancelled. A draft never arrives.
+- Reading works without internet. A user without `view-prices` gets an empty price.
+
+**Permissions of the branch.** Central stores and grants them, and Branch.Api enforces them. Each host defines its own list (AGENTS.md section 13), so a new name must be added to `BranchPermissions` in Branch.Api and to `BranchPermissionNames` in Central.Api. Run `sync-permissions` after deployment.
+
+**One bad record does not stop the others.** The branch refuses a record that breaks its rules, keeps the last valid state of it, and stores the reason in `SyncRejection`. The worker also writes it to its log. Correcting the record in Central sends it again, and the rejection is then marked as resolved. A page that cannot be read at all, or that cannot be saved, still stops its stream.
+
+**One worker.** `SynchronizationWorker` runs access, products and orders in this order every minute. A failed step does not stop the others.
+
 ### Known limits
 
 - Branch.Api and Branch.Worker each need the branch key.
@@ -142,5 +175,8 @@ Sign-in runs in this order:
 - A password reset in Central ends the Central sessions only. An open branch session continues until its limits, or until the employee is suspended.
 - Central does not see the sessions of the branch and cannot end a single one. Suspending the employee or the device ends them with the next snapshot. BRS-ORG-022 and BRS-ORG-023 are therefore not complete for branch sessions.
 - The Data Protection keys that encrypt the cookie need protected, lasting storage on the branch server (TD-56).
+- Refused records are visible in the log of the worker and in the table `SyncRejections`. No screen shows them yet.
+- A field that is added to a contract later reaches the stored records only after a full resend. A new stream name does this.
+- Composite products, attributes, prices and the branches where a product may be sold do not arrive yet. The point of sale needs them.
 
 The owner decided not to have a general audit log. Keys, devices and sessions therefore keep who acted and when on their own records, and nothing more.
