@@ -22,6 +22,9 @@ using Central.Application.Organization.RegisteredDevices.Validators;
 using Central.Application.Organization.Roles.Requests;
 using Central.Application.Organization.Roles.Services;
 using Central.Application.Organization.Roles.Validators;
+using Central.Application.Procurement.BranchPurchaseReceipts.Requests;
+using Central.Application.Procurement.BranchPurchaseReceipts.Services;
+using Central.Application.Procurement.BranchPurchaseReceipts.Validators;
 using Central.Application.Procurement.PurchaseOrders.Requests;
 using Central.Application.Procurement.PurchaseOrders.Services;
 using Central.Application.Procurement.PurchaseOrders.Validators;
@@ -74,6 +77,8 @@ public static class DependencyInjection
         services.AddScoped<SupplierService>();
         services.AddScoped<SupplierProductService>();
         services.AddScoped<PurchaseOrderService>();
+        services.AddScoped<BranchPurchaseReceiptUploadService>();
+        services.AddScoped<ExcessDecisionService>();
         services.AddScoped<BranchConnectionService>();
         services.AddScoped<RegisteredDeviceService>();
         services.AddScoped<BranchAccessService>();
@@ -115,6 +120,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<UpdatePurchaseOrderRequest>, UpdatePurchaseOrderRequestValidator>();
         services.AddScoped<IValidator<PurchaseOrderAmendmentRequest>, PurchaseOrderAmendmentRequestValidator>();
         services.AddScoped<IValidator<PurchaseOrderCancellationRequest>, PurchaseOrderCancellationRequestValidator>();
+        services.AddScoped<IValidator<ExcessDecisionRequest>, ExcessDecisionRequestValidator>();
+        services.AddScoped<IValidator<ExcessDecisionLineRequest>, ExcessDecisionLineRequestValidator>();
         services.AddScoped<IValidator<CreateSupplierRequest>, CreateSupplierRequestValidator>();
         services.AddScoped<IValidator<UpdateSupplierRequest>, UpdateSupplierRequestValidator>();
         services.AddScoped<IValidator<SupplierSuspensionRequest>, SupplierSuspensionRequestValidator>();

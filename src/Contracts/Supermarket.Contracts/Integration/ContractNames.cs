@@ -8,6 +8,7 @@ public static class ContractNames
     public const string BranchAccessSnapshotPublished = "branch.access-snapshot.published";
     public const string CatalogProductProjectionPublished = "catalog.product-projection.published";
     public const string PurchaseOrderApproved = "procurement.purchase-order.approved";
+    public const string PurchaseReceiptSubmitted = "procurement.purchase-receipt.submitted";
     public const string PurchaseReceiptDecisionIssued = "procurement.purchase-receipt.decision-issued";
     public const string StockReservationRequested = "inventory.stock-reservation.requested";
     public const string StockReservationResult = "inventory.stock-reservation.result";

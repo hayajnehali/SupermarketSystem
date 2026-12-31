@@ -1,5 +1,6 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
+using Branch.Application.Procurement.PurchaseReceipts.Services;
 using Branch.Application.ProductCatalog.BranchProducts.Services;
 using Branch.Application.Synchronization.SyncCheckpoints.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ using Supermarket.BuildingBlocks.Results;
 namespace Branch.Worker.Synchronization;
 
 /// <summary>
-/// يسأل المركز كل دقيقة عن وصول الموظفين، ثم المنتجات، ثم أوامر الشراء؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
+/// يستلم من المركز كل دقيقة وصول الموظفين والمنتجات وأوامر الشراء، ثم يرسل إليه الاستلامات ويستلم قراراته فيها؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
 /// </summary>
 internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger<SynchronizationWorker> logger) : BackgroundService
 {
@@ -27,18 +28,22 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
         {
             // Access comes first, because it tells this server which branch it is. Products come before the orders
             // that refer to them.
-            await RunAsync("access snapshots", ReceiveAccessAsync, stoppingToken);
-            await RunAsync("products", (services, token) =>
-                services.GetRequiredService<BranchProductSyncService>().SynchronizeAsync(token), stoppingToken);
-            await RunAsync("purchase orders", (services, token) =>
-                services.GetRequiredService<BranchPurchaseOrderSyncService>().SynchronizeAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("access snapshots", CopyAccessFromCentralAsync, stoppingToken);
+            await RunStepUntilNoMorePagesAsync("products", (services, token) =>
+                services.GetRequiredService<BranchProductSyncService>().CopyProductsFromCentralAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("purchase orders", (services, token) =>
+                services.GetRequiredService<BranchPurchaseOrderSyncService>().CopyPurchaseOrdersFromCentralAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("purchase receipts", (services, token) =>
+                services.GetRequiredService<PurchaseReceiptSyncService>().SendReceiptsToCentralAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("receipt decisions", (services, token) =>
+                services.GetRequiredService<PurchaseReceiptSyncService>().CopyExcessDecisionsFromCentralAsync(token), stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>Runs a step until it has nothing more to receive.</summary>
-    private async Task RunAsync(
-        string subject, Func<IServiceProvider, CancellationToken, Task<Result<ReceivedChanges>>> step, CancellationToken cancellationToken)
+    /// <summary>Runs a step until it has nothing more to exchange.</summary>
+    private async Task RunStepUntilNoMorePagesAsync(
+        string subject, Func<IServiceProvider, CancellationToken, Task<Result<SyncPageResult>>> step, CancellationToken cancellationToken)
     {
         try
         {
@@ -49,12 +54,12 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
                 await using var scope = scopes.CreateAsyncScope();
                 var result = await step(scope.ServiceProvider, cancellationToken);
                 if (!result.IsSuccess)
-                    logger.LogWarning("The {Subject} were not updated: {Reason}", subject, result.Errors[0].Description);
+                    logger.LogWarning("The {Subject} were not synchronized: {Reason}", subject, result.Errors[0].Description);
                 else if (result.Data.Count > 0)
-                    logger.LogInformation("Received {Count} changed {Subject}.", result.Data.Count, subject);
+                    logger.LogInformation("Synchronized {Count} changed {Subject}.", result.Data.Count, subject);
                 if (result.IsSuccess)
                     foreach (var rejected in result.Data.Rejected)
-                        logger.LogError("One of the {Subject} was refused until Central corrects it. Record {RecordId}: {Reason}", subject, rejected.RecordId, rejected.Reason);
+                        logger.LogError("One of the {Subject} was refused until it is corrected. Record {RecordId}: {Reason}", subject, rejected.RecordId, rejected.Reason);
                 hasMore = result.IsSuccess && result.Data.HasMore;
             }
             while (hasMore);
@@ -66,11 +71,11 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
         }
     }
 
-    private static async Task<Result<ReceivedChanges>> ReceiveAccessAsync(IServiceProvider services, CancellationToken cancellationToken)
+    private static async Task<Result<SyncPageResult>> CopyAccessFromCentralAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
-        var result = await services.GetRequiredService<AccessSnapshotService>().SynchronizeAsync(cancellationToken);
+        var result = await services.GetRequiredService<AccessSnapshotService>().CopyAccessSnapshotFromCentralAsync(cancellationToken);
         return result.IsSuccess
-            ? Result<ReceivedChanges>.Success(new ReceivedChanges(result.Data == AccessSnapshotOutcome.Activated ? 1 : 0, false, []))
-            : Result<ReceivedChanges>.Failure(result.Errors);
+            ? Result<SyncPageResult>.Success(new SyncPageResult(result.Data == AccessSnapshotOutcome.Activated ? 1 : 0, false, []))
+            : Result<SyncPageResult>.Failure(result.Errors);
     }
 }

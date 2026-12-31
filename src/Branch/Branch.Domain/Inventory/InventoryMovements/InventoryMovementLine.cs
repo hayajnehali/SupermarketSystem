@@ -77,6 +77,7 @@ public sealed class InventoryMovementLine : EntityBase
             case InventoryMovementType.SaleIssue:
             case InventoryMovementType.BranchTransferOut:
             case InventoryMovementType.Disposal:
+            case InventoryMovementType.ExcessReturn:
                 if (!hasSource || hasDestination)
                     throw new ArgumentException("This movement type requires only a source location.", nameof(input));
                 break;

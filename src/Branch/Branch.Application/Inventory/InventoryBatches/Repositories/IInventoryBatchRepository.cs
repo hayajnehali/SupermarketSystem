@@ -6,5 +6,9 @@ namespace Branch.Application.Inventory.InventoryBatches.Repositories;
 public interface IInventoryBatchRepository
 {
     Task<InventoryBatch?> GetByIdAsync(Guid inventoryBatchId, CancellationToken cancellationToken);
+
+    /// <summary>The batches that came from these receipt lines, by receipt line.</summary>
+    Task<IReadOnlyDictionary<Guid, InventoryBatch>> GetByReceiptLineIdsAsync(
+        IReadOnlyCollection<Guid> receiptLineIds, CancellationToken cancellationToken);
     void Add(InventoryBatch batch);
 }

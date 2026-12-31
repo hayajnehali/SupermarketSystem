@@ -179,6 +179,19 @@ public sealed class InventoryBalance : AggregateRoot
     }
 
     /// <summary>
+    /// يخرج كمية غير متاحة أُعيدت فعلياً إلى المورد، مثل زيادة استلام رفضها المركز؛ يخفض الكمية الفعلية وغير المتاحة معاً.
+    /// </summary>
+    public void RemoveUnavailableReturnedToSupplier(decimal quantity, DateTime occurredAtUtc)
+    {
+        EnsurePositive(quantity, nameof(quantity));
+        EnsureUtc(occurredAtUtc, nameof(occurredAtUtc));
+        EnsureAtMost(quantity, OtherUnavailableQuantity, nameof(quantity), "Returned quantity exceeds unavailable quantity.");
+        OtherUnavailableQuantity -= quantity;
+        OnHandQuantity -= quantity;
+        UpdatedAtUtc = occurredAtUtc;
+    }
+
+    /// <summary>
     /// يضيف كمية زيادة جرد معتمدة إلى الرصيد الفعلي؛ يجب أن يكون سطر الحركة وربط قرار Central قد تحققا في طبقة التطبيق.
     /// </summary>
     public void ApplyStocktakeIncrease(decimal quantity, DateTime occurredAtUtc)

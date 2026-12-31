@@ -1,5 +1,6 @@
 using Branch.Application.Inventory.InventoryBatches.Repositories;
 using Branch.Domain.Inventory.InventoryBatches;
+using Microsoft.EntityFrameworkCore;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Branch.Infrastructure.Inventory.InventoryBatches.Repositories;
@@ -11,6 +12,12 @@ public sealed class InventoryBatchRepository(IBaseRepository<InventoryBatch> rep
 {
     public Task<InventoryBatch?> GetByIdAsync(Guid inventoryBatchId, CancellationToken cancellationToken)
         => repository.GetByIdAsync(inventoryBatchId, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, InventoryBatch>> GetByReceiptLineIdsAsync(
+        IReadOnlyCollection<Guid> receiptLineIds, CancellationToken cancellationToken)
+        => await repository.Query()
+            .Where(x => x.SourcePurchaseReceiptLineId != null && receiptLineIds.Contains(x.SourcePurchaseReceiptLineId.Value))
+            .ToDictionaryAsync(x => x.SourcePurchaseReceiptLineId!.Value, cancellationToken);
 
     public void Add(InventoryBatch batch) => repository.Add(batch);
 }

@@ -22,7 +22,7 @@ public sealed class AccessSnapshotService(
     IBranchUnitOfWork unitOfWork,
     IClock clock)
 {
-    public async Task<Result<AccessSnapshotOutcome>> SynchronizeAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<AccessSnapshotOutcome>> CopyAccessSnapshotFromCentralAsync(CancellationToken cancellationToken = default)
     {
         var active = await snapshots.GetActiveAsync(BranchAccessParts.None, cancellationToken);
         var answer = await central.GetAccessSnapshotAsync(
@@ -43,7 +43,7 @@ public sealed class AccessSnapshotService(
         }
         else
         {
-            var next = Receive(published, published.Payload, active, now);
+            var next = CreateFromCentral(published, published.Payload, active, now);
             active?.Deactivate(now);
             next.Activate(now);
             snapshots.Add(next);
@@ -65,7 +65,7 @@ public sealed class AccessSnapshotService(
             VerifiedAtUtc = now, ValidUntilUtc = published.ValidUntilUtc - (published.VerifiedAtUtc - now)
         };
 
-    private static BranchAccessSnapshot Receive(
+    private static BranchAccessSnapshot CreateFromCentral(
         BranchAccessSnapshotResponse published, byte[] payload, BranchAccessSnapshot? active, DateTime appliedAtUtc)
     {
         var content = BranchAccessSerializer.Read(payload);
@@ -76,7 +76,7 @@ public sealed class AccessSnapshotService(
         if (active is not null && published.Version <= active.SourceVersion)
             throw new InvalidOperationException("Central sent an access version that is not newer than the active one.");
 
-        var snapshot = BranchAccessSnapshot.Receive(content.BranchId, content.TimeZoneId, published.Version, published.VerifiedAtUtc,
+        var snapshot = BranchAccessSnapshot.CreateFromCentral(content.BranchId, content.TimeZoneId, published.Version, published.VerifiedAtUtc,
             published.VerifiedAtUtc, appliedAtUtc, published.ValidUntilUtc, payload, published.PayloadHash);
         foreach (var employee in content.Employees)
             snapshot.AddEmployee(employee.EmployeeId, employee.EmployeeNumber, employee.FullName,

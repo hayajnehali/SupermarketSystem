@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Branch.Infrastructure.Inventory.InventoryBatches.Persistence;
 
 /// <summary>
-/// يضبط دفعة المخزون وتفرّد مصدرها وعلاقتها بالمستودع وبند الاستلام للمنتج والوحدة نفسيهما.
+/// يضبط دفعة المخزون وتفرّد مصدرها وعلاقتها بالمستودع وبند الاستلام للمنتج نفسه.
 /// </summary>
 public sealed class InventoryBatchConfiguration : IEntityTypeConfiguration<InventoryBatch>
 {
@@ -20,8 +20,9 @@ public sealed class InventoryBatchConfiguration : IEntityTypeConfiguration<Inven
         builder.HasIndex(x => x.SourceStockTransferReceiptLineId).IsUnique();
         builder.HasIndex(x => x.SourceStocktakeVarianceDecisionAllocationId).IsUnique();
         builder.HasOne<Warehouse>().WithMany().HasForeignKey(x => x.WarehouseId);
+        // The unit is not part of this key: goods arrive in the unit of the order, and stock is counted in the base unit.
         builder.HasOne<PurchaseReceiptLine>().WithMany()
-            .HasForeignKey(x => new { x.SourcePurchaseReceiptLineId, x.ProductId, x.ProductUnitId })
-            .HasPrincipalKey(x => new { x.Id, x.ProductId, x.ProductUnitId });
+            .HasForeignKey(x => new { x.SourcePurchaseReceiptLineId, x.ProductId })
+            .HasPrincipalKey(x => new { x.Id, x.ProductId });
     }
 }

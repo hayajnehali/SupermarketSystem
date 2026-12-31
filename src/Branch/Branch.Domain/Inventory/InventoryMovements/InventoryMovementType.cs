@@ -17,5 +17,6 @@ public enum InventoryMovementType : byte
     ManualAdjustment = 10,
     Reversal = 11,
     QuarantineRelease = 12,
-    OpeningStock = 13
+    OpeningStock = 13,
+    ExcessReturn = 14
 }

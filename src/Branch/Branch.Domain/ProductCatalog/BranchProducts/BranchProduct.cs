@@ -111,7 +111,7 @@ public sealed class BranchProduct : AggregateRoot
     public IReadOnlyCollection<BranchProductBarcode> Barcodes => _barcodes.AsReadOnly();
     public IReadOnlyCollection<BranchProductUnitConversion> UnitConversions => _unitConversions.AsReadOnly();
 
-    public static BranchProduct Receive(Guid productId, BranchProductDetails details)
+    public static BranchProduct CreateFromCentral(Guid productId, BranchProductDetails details)
     {
         Identity(productId, nameof(productId));
         var product = new BranchProduct { ProductId = productId };
@@ -137,6 +137,16 @@ public sealed class BranchProduct : AggregateRoot
         foreach (var conversion in details.UnitConversions)
             if (_unitConversions.SingleOrDefault(x => x.ProductUnitConversionId == conversion.ProductUnitConversionId) is { } known) known.Update(conversion);
             else _unitConversions.Add(BranchProductUnitConversion.Create(Id, conversion));
+    }
+
+    /// <summary>How many inventory base units one of these units holds at a time; null when no conversion applies.</summary>
+    public decimal? GetFactorToBaseUnit(Guid productUnitId, DateTime atUtc)
+    {
+        var baseUnitId = _units.Single(x => x.IsInventoryBaseUnit).ProductUnitId;
+        return productUnitId == baseUnitId ? 1m : _unitConversions
+            .Where(x => x.FromProductUnitId == productUnitId && x.ToProductUnitId == baseUnitId
+                && x.EffectiveFromUtc <= atUtc && (x.EffectiveToUtc is null || x.EffectiveToUtc > atUtc))
+            .Select(x => (decimal?)x.ConversionFactor).SingleOrDefault();
     }
 
     // The whole content is checked before the first change, so a refused product stays as it was.

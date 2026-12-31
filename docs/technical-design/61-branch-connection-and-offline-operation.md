@@ -1,6 +1,6 @@
 # TD-61 — Branch Connection, Branch Sign-in and Offline Operation
 
-**Status:** Owner-approved decisions (2026-12-28 and 2026-12-29); stages 1 to 4 implemented
+**Status:** Owner-approved decisions (2026-12-28 and 2026-12-29); stages 1 to 5 implemented
 **Depends on:** TD-05, TD-06, TD-09, TD-29, TD-30.1, TD-41, TD-56 and TD-58
 **Scope:** How a branch proves its identity to Central, how its devices are registered, how employees sign in at the branch, what continues without internet, and the order of the work up to branch inventory and receiving.
 
@@ -87,7 +87,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 | 2. Branch sign-in (done) | An employee signs in on an active device, with internet | One |
 | 3. Reference data (done) | Products, units, barcodes and approved purchase orders arrive at the branch | One |
 | 4. Inventory (done) | Warehouses, locations, batches, balances, movements and quarantine: [TD-62](62-branch-inventory.md) | One |
-| 5. Receiving | Receiving against an order, with batches, expiry and excess quantities | One |
+| 5. Receiving (done) | Receiving against an order, with batches, expiry and excess quantities: [TD-63](63-purchase-receiving.md) | One |
 | Before the point of sale | Offline sign-in | After its security review |
 
 The quantity rule (decision 8) is added to purchase orders in stage 1 and applies to receiving and inventory from their first version.
@@ -133,7 +133,7 @@ Sign-in runs in this order:
 - **Clocks:** when Central is ahead, the branch moves the verification times back to its own clock. Otherwise a session would be refused until the branch clock catches up.
 - **Recorded user:** the branch knows employees and no Central accounts, so its audit fields hold the employee identity.
 - **Shared with Central:** the session cookie (`SessionCookie`), the detection of save conflicts (`SaveConflicts`, `PersistenceConflicts`) and the address limit exist once. In Central, `SignInVerification` serves both its own sign-in and the branch.
-- **Calls to Central:** `ApiClient` in `Supermarket.Infrastructure.Shared` sends any request that uses the shared response envelope. `CentralConnectionClient` only chooses the address and gives each rejection its meaning. The addresses and the key scheme are constants in `BranchSynchronizationApi`, which Central uses too, because both sides must change them together.
+- **Calls to Central:** `ApiClient` in `Supermarket.Infrastructure.Shared` sends any request that uses the shared response envelope. `CentralConnectionClient` only chooses the address and gives each rejection its meaning. The addresses and the key scheme are constants in `CentralEndpointsForBranch`, which Central uses too, because both sides must change them together.
 
 ## Stage 3 as built
 
@@ -148,7 +148,7 @@ Sign-in runs in this order:
 **How Central finds the changes.** SQL Server gives every saved row a `RowVersion`, and the number grows with each change in the whole database. The branch sends the last number it stored, and Central returns what changed after it. Example: the branch knows 500, a barcode was added at 510, so Central sends that product complete and the branch stores 510.
 
 - **Nothing is missed.** A transaction that is still open can hold a lower number than one that is already saved. `ChangeFeed` stops before the first open transaction, so its change arrives in a later page.
-- **Nothing is applied by half.** The branch stores the records of a page and the new number in one save (`ChangeReceiver`, `SyncCheckpoint` of TD-10). A repeated page changes nothing, because each record arrives complete.
+- **Nothing is applied by half.** The branch stores the records of a page and the new number in one save (`CentralToBranchSync`, `SyncCheckpoint` of TD-10). A repeated page changes nothing, because each record arrives complete.
 - **After Central is restored from a backup** the branch can know a higher number than Central. Central then sends everything again.
 - **No table is added in Central.** This replaces the Outbox of TD-05 and TD-10 for reference data only. Operations such as stock reservations still need it.
 

@@ -1,10 +1,10 @@
 using Central.Application.Procurement.PurchaseOrders.ReadServices;
 using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.Suppliers;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchReferenceData;
+using Supermarket.Infrastructure.Shared.Persistence;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Procurement.PurchaseOrders.ReadServices;
@@ -22,7 +22,7 @@ public sealed class PurchaseOrderChangeReadService(
         var approved = orders.Query().AsNoTracking().Where(x => x.BranchId == branchId && x.CurrentRevisionNumber != null);
         // Approval, amendment and cancellation all change the row of the order itself.
         var changes = approved.Select(x => new ChangedRow { AggregateId = x.Id, Sequence = RowVersions.ToNumber(x.RowVersion) });
-        var page = await ChangeFeed.ReadAsync(approved, changes, request.KnownSequence, cancellationToken);
+        var page = await ChangeFeed.ReadChangedPageAsync(approved, changes, request.KnownSequence, cancellationToken);
 
         // The lines of an order that is no longer a draft are those of its last approved revision.
         var items = page.AggregateIds.Count == 0 ? [] : await approved

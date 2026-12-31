@@ -4,6 +4,7 @@ using Branch.Application.Organization.Devices.Errors;
 using Branch.Application.Organization.EmployeeSessions.Errors;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Contracts.Integration.BranchOperations;
 using Supermarket.Contracts.Integration.BranchReferenceData;
 using Supermarket.Infrastructure.Shared.Http;
 
@@ -17,34 +18,44 @@ internal sealed class CentralConnectionClient(ApiClient api) : ICentralConnectio
     public Task<Result<BranchAccessSnapshotResponse>> GetAccessSnapshotAsync(
         BranchAccessSnapshotRequest request, CancellationToken cancellationToken)
         => SendAsync<BranchAccessSnapshotRequest, BranchAccessSnapshotResponse>(
-            BranchSynchronizationApi.AccessSnapshot, request, cancellationToken);
+            CentralEndpointsForBranch.GetEmployeesAndPermissions, request, cancellationToken);
 
     public Task<Result<DeviceActivationResponse>> ActivateDeviceAsync(
         DeviceActivationRequest request, CancellationToken cancellationToken)
         => SendAsync<DeviceActivationRequest, DeviceActivationResponse>(
-            BranchSynchronizationApi.DeviceActivations, request, cancellationToken);
+            CentralEndpointsForBranch.ActivateDevice, request, cancellationToken);
 
     public Task<Result<EmployeeVerificationResponse>> VerifyEmployeeAsync(
         EmployeeVerificationRequest request, CancellationToken cancellationToken)
         => SendAsync<EmployeeVerificationRequest, EmployeeVerificationResponse>(
-            BranchSynchronizationApi.EmployeeVerifications, request, cancellationToken);
+            CentralEndpointsForBranch.VerifyEmployeePassword, request, cancellationToken);
 
     public Task<Result<ChangesResponse<ProductContent>>> GetProductChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken)
         => SendAsync<ChangesRequest, ChangesResponse<ProductContent>>(
-            BranchSynchronizationApi.ProductChanges, request, cancellationToken);
+            CentralEndpointsForBranch.GetChangedProducts, request, cancellationToken);
 
     public Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken)
         => SendAsync<ChangesRequest, ChangesResponse<PurchaseOrderContent>>(
-            BranchSynchronizationApi.PurchaseOrderChanges, request, cancellationToken);
+            CentralEndpointsForBranch.GetChangedPurchaseOrders, request, cancellationToken);
+
+    public Task<Result<UploadResponse>> SendPurchaseReceiptsAsync(
+        UploadRequest<PurchaseReceiptContent> request, CancellationToken cancellationToken)
+        => SendAsync<UploadRequest<PurchaseReceiptContent>, UploadResponse>(
+            CentralEndpointsForBranch.SendPurchaseReceipts, request, cancellationToken);
+
+    public Task<Result<ChangesResponse<PurchaseReceiptDecisionContent>>> GetPurchaseReceiptDecisionChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken)
+        => SendAsync<ChangesRequest, ChangesResponse<PurchaseReceiptDecisionContent>>(
+            CentralEndpointsForBranch.GetExcessQuantityDecisions, request, cancellationToken);
 
     private async Task<Result<TResponse>> SendAsync<TRequest, TResponse>(
         string endpoint, TRequest request, CancellationToken cancellationToken)
         where TResponse : class
     {
         var answer = await api.PostAsync<TRequest, TResponse>(
-            BranchSynchronizationApi.BasePath + endpoint, request, cancellationToken);
+            CentralEndpointsForBranch.BasePath + endpoint, request, cancellationToken);
         return answer.IsSuccess
             ? Result<TResponse>.Success(answer.Data)
             : Result<TResponse>.Failure(ToError(answer.Failure));

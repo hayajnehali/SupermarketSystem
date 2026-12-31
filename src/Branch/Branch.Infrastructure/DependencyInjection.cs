@@ -15,6 +15,8 @@ using Branch.Application.Organization.EmployeeSessions.ReadServices;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Application.Procurement.BranchPurchaseOrders.ReadServices;
 using Branch.Application.Procurement.BranchPurchaseOrders.Repositories;
+using Branch.Application.Procurement.PurchaseReceipts.ReadServices;
+using Branch.Application.Procurement.PurchaseReceipts.Repositories;
 using Branch.Application.ProductCatalog.BranchProducts.ReadServices;
 using Branch.Application.ProductCatalog.BranchProducts.Repositories;
 using Branch.Application.Synchronization.SyncCheckpoints.Repositories;
@@ -35,6 +37,8 @@ using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
 using Branch.Infrastructure.Persistence;
 using Branch.Infrastructure.Procurement.BranchPurchaseOrders.ReadServices;
 using Branch.Infrastructure.Procurement.BranchPurchaseOrders.Repositories;
+using Branch.Infrastructure.Procurement.PurchaseReceipts.ReadServices;
+using Branch.Infrastructure.Procurement.PurchaseReceipts.Repositories;
 using Branch.Infrastructure.ProductCatalog.BranchProducts.ReadServices;
 using Branch.Infrastructure.ProductCatalog.BranchProducts.Repositories;
 using Branch.Infrastructure.Synchronization.SyncCheckpoints.Repositories;
@@ -92,6 +96,9 @@ public static class DependencyInjection
         services.AddScoped<IInventoryQuarantineRepository, InventoryQuarantineRepository>();
         services.AddScoped<IInventoryQuarantineReadService, InventoryQuarantineReadService>();
         services.AddScoped<IStockReadService, StockReadService>();
+        services.AddScoped<IPurchaseReceiptRepository, PurchaseReceiptRepository>();
+        services.AddScoped<IPurchaseReceiptReadService, PurchaseReceiptReadService>();
+        services.AddScoped<IPurchaseReceiptChangeReadService, PurchaseReceiptChangeReadService>();
 
         services.AddOptions<CentralConnectionOptions>()
             .Bind(configuration.GetSection(CentralConnectionOptions.Section))
@@ -103,7 +110,7 @@ public static class DependencyInjection
             var central = provider.GetRequiredService<IOptions<CentralConnectionOptions>>().Value;
             http.BaseAddress = central.BaseAddress;
             http.Timeout = central.Timeout;
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(BranchSynchronizationApi.KeyScheme, central.BranchKey);
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(CentralEndpointsForBranch.KeyScheme, central.BranchKey);
         });
         services.AddScoped<ICentralConnection, CentralConnectionClient>();
 

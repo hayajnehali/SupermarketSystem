@@ -126,4 +126,19 @@
   <data name="PurchaseOrder.WholeQuantityRequired" xml:space="preserve">
     <value>هذه الوحدة لا تقبل الكسور. أدخل عدداً صحيحاً.</value>
   </data>
+  <data name="PurchaseReceipt.DecisionIncomplete" xml:space="preserve">
+    <value>يجب أن يشمل القرار كل بند فيه زيادة، ولا يشمل غيرها.</value>
+  </data>
+  <data name="PurchaseReceipt.ExcessAlreadyDecided" xml:space="preserve">
+    <value>سُجّل قرار الزيادة لهذا الاستلام مسبقاً.</value>
+  </data>
+  <data name="PurchaseReceipt.NoExcess" xml:space="preserve">
+    <value>لا توجد زيادة في هذا الاستلام.</value>
+  </data>
+  <data name="PurchaseReceipt.NotFound" xml:space="preserve">
+    <value>الاستلام غير موجود.</value>
+  </data>
+  <data name="PurchaseReceipt.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على الاستلام.</value>
+  </data>
 </root>

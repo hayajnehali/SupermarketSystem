@@ -8,7 +8,8 @@ public static partial class CentralPermissions
     private static readonly string[] Procurement =
     [
         Suppliers.View, Suppliers.Create, Suppliers.Update, Suppliers.Approve, Suppliers.Suspend, Suppliers.ManagePrices,
-        PurchaseOrders.View, PurchaseOrders.Create, PurchaseOrders.Approve, PurchaseOrders.Cancel
+        PurchaseOrders.View, PurchaseOrders.Create, PurchaseOrders.Approve, PurchaseOrders.Cancel,
+        PurchaseReceipts.View, PurchaseReceipts.DecideExcess
     ];
 
     // Suspend also covers reactivation; Update covers contacts, product identifiers and return terms.
@@ -29,5 +30,12 @@ public static partial class CentralPermissions
         public const string Create = Prefix + "purchase-orders.create";
         public const string Approve = Prefix + "purchase-orders.approve";
         public const string Cancel = Prefix + "purchase-orders.cancel";
+    }
+
+    // Receipts are recorded in the branches; Central only decides on their excess.
+    public static class PurchaseReceipts
+    {
+        public const string View = Prefix + "purchase-receipts.view";
+        public const string DecideExcess = Prefix + "purchase-receipts.decide-excess";
     }
 }

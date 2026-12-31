@@ -3,6 +3,7 @@ using Central.Application.Procurement.PurchaseOrders.Errors;
 using Central.Application.Procurement.PurchaseOrders.Filters;
 using Central.Application.Procurement.PurchaseOrders.ReadServices;
 using Central.Domain.Organization.Branches;
+using Central.Domain.Procurement.BranchPurchaseReceipts;
 using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.Suppliers;
 using Central.Domain.ProductCatalog.Products;
@@ -21,7 +22,8 @@ public sealed class PurchaseOrderReadService(
     IBaseRepository<PurchaseOrder> orders,
     IBaseRepository<Supplier> suppliers,
     IBaseRepository<Branch> branches,
-    IBaseRepository<Product> products) : IPurchaseOrderReadService
+    IBaseRepository<Product> products,
+    IBaseRepository<BranchPurchaseReceipt> receipts) : IPurchaseOrderReadService
 {
     public async Task<Result<PagedResult<PurchaseOrderSummaryResponse>>> SearchAsync(
         PurchaseOrderFilter filter, CancellationToken cancellationToken)
@@ -53,6 +55,7 @@ public sealed class PurchaseOrderReadService(
     public async Task<Result<PurchaseOrderResponse>> GetAsync(Guid purchaseOrderId, CancellationToken cancellationToken)
     {
         var allProducts = products.Query();
+        var receivedLines = receipts.Query().SelectMany(x => x.Lines);
         return await orders.Query().AsNoTracking()
             .Where(x => x.Id == purchaseOrderId)
             .Join(suppliers.Query(), x => x.SupplierId, s => s.Id, (x, s) => new { Order = x, Supplier = s })
@@ -69,7 +72,9 @@ public sealed class PurchaseOrderReadService(
                     .Select(l => new PurchaseOrderLineResponse(
                         l.Line.Id, l.Product.Id, l.Product.Sku, l.Product.Name, l.Line.ProductUnitId,
                         l.Product.Units.Where(u => u.Id == l.Line.ProductUnitId).Select(u => u.Code).First(),
-                        l.Line.SupplierProductCodeSnapshot, l.Line.OrderedQuantity, l.Line.UnitPurchasePrice, l.Line.LineTotal))
+                        l.Line.SupplierProductCodeSnapshot, l.Line.OrderedQuantity,
+                        receivedLines.Where(r => r.PurchaseOrderLineId == l.Line.Id).Sum(r => r.ReceivedQuantity - r.ExcessQuantity),
+                        l.Line.UnitPurchasePrice, l.Line.LineTotal))
                     .ToList(),
                 x.Order.Revisions.OrderByDescending(r => r.RevisionNumber)
                     .Select(r => new PurchaseOrderRevisionSummaryResponse(
@@ -85,6 +90,7 @@ public sealed class PurchaseOrderReadService(
         Guid purchaseOrderId, int revisionNumber, CancellationToken cancellationToken)
     {
         var allProducts = products.Query();
+        var receivedLines = receipts.Query().SelectMany(x => x.Lines);
         return await orders.Query().AsNoTracking()
             .Where(x => x.Id == purchaseOrderId)
             .SelectMany(x => x.Revisions)
@@ -97,7 +103,9 @@ public sealed class PurchaseOrderReadService(
                     .Select(l => new PurchaseOrderLineResponse(
                         l.Line.PurchaseOrderLineId, l.Product.Id, l.Product.Sku, l.Product.Name, l.Line.ProductUnitId,
                         l.Product.Units.Where(u => u.Id == l.Line.ProductUnitId).Select(u => u.Code).First(),
-                        l.Line.SupplierProductCodeSnapshot, l.Line.OrderedQuantity, l.Line.UnitPurchasePrice, l.Line.LineTotal))
+                        l.Line.SupplierProductCodeSnapshot, l.Line.OrderedQuantity,
+                        receivedLines.Where(r => r.PurchaseOrderLineId == l.Line.PurchaseOrderLineId).Sum(r => r.ReceivedQuantity - r.ExcessQuantity),
+                        l.Line.UnitPurchasePrice, l.Line.LineTotal))
                     .ToList()))
             .FirstOrDefaultAsync(cancellationToken) is { } found
             ? Result<PurchaseOrderRevisionResponse>.Success(found)
