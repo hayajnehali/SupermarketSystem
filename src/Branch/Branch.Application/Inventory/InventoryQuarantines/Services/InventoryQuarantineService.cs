@@ -51,21 +51,21 @@ public sealed class InventoryQuarantineService(
             return Result<Guid>.Failure(validation.Errors);
         if (await movements.OperationExistsAsync(request.OperationId, cancellationToken))
             return Result<Guid>.Failure(InventoryMovementErrors.AlreadyRecorded);
-        if (await FindStockAsync(request.InventoryBatchId, request.WarehouseLocationId, cancellationToken) is not { } stock)
+        if (await FindBatchWithBalancesAsync(request.InventoryBatchId, request.WarehouseLocationId, cancellationToken) is not { } stock)
             return Result<Guid>.Failure(StockErrors.BatchNotFound);
         if (await products.FindStockProductAsync(stock.Batch.ProductId, cancellationToken) is not { } product)
             return Result<Guid>.Failure(StockErrors.ProductNotAvailable);
-        if (!product.Allows(request.Quantity))
+        if (!product.HasAllowedPrecision(request.Quantity))
             return Result<Guid>.Failure(StockErrors.QuantityTooPrecise(nameof(request.Quantity), product.QuantityPrecision));
 
         var now = clock.UtcNow.UtcDateTime;
-        var created = ApplicationResults.FromDomain(StockErrors.RuleViolation, () =>
+        var created = ApplicationResults.RunDomainAction(StockErrors.RuleViolation, () =>
         {
             stock.Balance.Quarantine(request.Quantity, now);
             var quarantine = InventoryQuarantine.Create(stock.Batch.Id, stock.Location.Id, request.Quantity, request.Reason,
                 actor.RequireEmployeeId(), now, request.Description);
-            recorder.Record(InventoryMovementType.Quarantine, InventorySources.Quarantine, quarantine.Id, request.OperationId,
-                [stock.Line(request.Quantity)], request.Description);
+            recorder.RecordMovement(InventoryMovementType.Quarantine, InventorySources.Quarantine, quarantine.Id, request.OperationId,
+                [stock.CreateMovementLine(request.Quantity)], request.Description);
             if (stock.Batch.Status == InventoryBatchStatus.Active && stock.IsFullyQuarantined)
                 stock.Batch.MarkFullyQuarantined(stock.OnHand, stock.Reserved, stock.Quarantined, stock.OtherUnavailable);
             return quarantine;
@@ -87,24 +87,24 @@ public sealed class InventoryQuarantineService(
             return validation;
         if (await quarantines.GetByIdAsync(quarantineId, cancellationToken) is not { } quarantine)
             return Result.Failure(InventoryQuarantineErrors.NotFound(quarantineId));
-        if (await FindStockAsync(quarantine.InventoryBatchId, quarantine.WarehouseLocationId, cancellationToken) is not { } stock)
+        if (await FindBatchWithBalancesAsync(quarantine.InventoryBatchId, quarantine.WarehouseLocationId, cancellationToken) is not { } stock)
             return Result.Failure(StockErrors.BatchNotFound);
 
-        var today = await calendar.TodayAsync(cancellationToken);
-        var released = ApplicationResults.FromDomain(StockErrors.RuleViolation, () =>
+        var today = await calendar.GetBranchDateAsync(cancellationToken);
+        var released = ApplicationResults.RunDomainAction(StockErrors.RuleViolation, () =>
         {
             quarantine.ReleaseToSellable();
             stock.Balance.ReleaseQuarantine(quarantine.Quantity, clock.UtcNow.UtcDateTime);
             // The status of the quarantine already prevents a second release, so the operation needs no identity from the client.
-            recorder.Record(InventoryMovementType.QuarantineRelease, InventorySources.Quarantine, quarantine.Id, Guid.NewGuid(),
-                [stock.Line(quarantine.Quantity)], request.Reason);
+            recorder.RecordMovement(InventoryMovementType.QuarantineRelease, InventorySources.Quarantine, quarantine.Id, Guid.NewGuid(),
+                [stock.CreateMovementLine(quarantine.Quantity)], request.Reason);
             if (stock.Batch.Status == InventoryBatchStatus.Quarantined)
                 stock.Batch.RestoreAfterQuarantineRelease(stock.OnHand, stock.Quarantined, today);
         });
         return released.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : released;
     }
 
-    private async Task<LocatedStock?> FindStockAsync(Guid batchId, Guid locationId, CancellationToken cancellationToken)
+    private async Task<LocatedStock?> FindBatchWithBalancesAsync(Guid batchId, Guid locationId, CancellationToken cancellationToken)
     {
         var all = await balances.GetByBatchAsync(batchId, cancellationToken);
         return all.SingleOrDefault(x => x.WarehouseLocationId == locationId) is { } balance
@@ -125,6 +125,6 @@ public sealed class InventoryQuarantineService(
         public bool IsFullyQuarantined => Quarantined == OnHand;
 
         // A quarantine does not move the goods, so both locations of the movement are the same.
-        public InventoryMovementLineInput Line(decimal quantity) => new(Batch, quantity, Location, Location);
+        public InventoryMovementLineInput CreateMovementLine(decimal quantity) => new(Batch, quantity, Location, Location);
     }
 }

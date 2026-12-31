@@ -23,7 +23,7 @@ public sealed class EmployeeSessionReadService(
     // Storing activity on every request would write on every read and make parallel requests conflict.
     private static readonly TimeSpan ActivityInterval = TimeSpan.FromMinutes(1);
 
-    public async Task<Result<SessionAccess>> GetAccessAsync(
+    public async Task<Result<SessionAccess>> GetSessionAccessAsync(
         Guid sessionId, string? deviceCredential, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow.UtcDateTime;

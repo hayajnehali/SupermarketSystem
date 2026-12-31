@@ -21,14 +21,14 @@ public sealed class SignInVerification(
     ISecurityEventLog securityEvents,
     RequestValidator validator)
 {
-    public async Task<Result<VerifiedSignIn>> VerifyAsync(
+    public async Task<Result<VerifiedSignIn>> VerifySignInAsync(
         SignInRequest request, DateTime atUtc, CancellationToken cancellationToken)
     {
         var validation = await validator.CheckAsync(request, cancellationToken);
         if (!validation.IsSuccess)
             return Result<VerifiedSignIn>.Failure(validation.Errors);
 
-        if (await credentials.VerifyAsync(request.UserName, request.Password) is not { } userId)
+        if (await credentials.VerifyPasswordAsync(request.UserName, request.Password) is not { } userId)
         {
             // Stores the failed attempt. A lost race with another attempt still ends as a rejected sign-in.
             // It is never cancelled, or a client could avoid the count by disconnecting.

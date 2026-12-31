@@ -9,16 +9,16 @@ namespace Central.Application.Organization.EmployeeAccounts.Credentials;
 public interface IEmployeeCredentials
 {
     /// <summary>The account whose password matches, or null. The reason for a rejection is logged, not returned.</summary>
-    Task<Guid?> VerifyAsync(string userName, string password);
+    Task<Guid?> VerifyPasswordAsync(string userName, string password);
 
     Task<Result> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 
     Task<bool> AnyAccountExistsAsync(CancellationToken cancellationToken);
 
-    Task<Result<Guid>> CreateAsync(string userName, string password);
+    Task<Result<Guid>> CreateAccountAsync(string userName, string password);
 
     /// <summary>Creates an account with a generated password that must be replaced at the first sign-in.</summary>
-    Task<Result<TemporaryAccount>> CreateTemporaryAsync(string userName);
+    Task<Result<TemporaryAccount>> CreateAccountWithTemporaryPasswordAsync(string userName);
 
     /// <summary>Replaces the password with a generated one, ends a temporary lock and returns the new password.</summary>
     Task<string> ResetPasswordAsync(Guid userId);

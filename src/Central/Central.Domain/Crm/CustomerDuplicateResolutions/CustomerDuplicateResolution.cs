@@ -34,7 +34,7 @@ public sealed class CustomerDuplicateResolution : AggregateRoot
     public void Complete(DateTime atUtc)
     {
         if (Status != CustomerDuplicateResolutionStatus.Approved) throw new InvalidOperationException("Only an approved duplicate resolution can be completed.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < DecidedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         CompletedAtUtc = atUtc; Status = CustomerDuplicateResolutionStatus.Completed;
     }
@@ -42,7 +42,7 @@ public sealed class CustomerDuplicateResolution : AggregateRoot
     {
         if (Status != CustomerDuplicateResolutionStatus.Proposed) throw new InvalidOperationException("Only a proposed resolution can be decided.");
         if (actorId == Guid.Empty) throw new ArgumentException("Actor identity cannot be empty.", nameof(actorId));
-        Utc(atUtc, nameof(atUtc)); DecidedByUserId = actorId; DecidedAtUtc = atUtc; Status = next;
+        EnsureUtc(atUtc, nameof(atUtc)); DecidedByUserId = actorId; DecidedAtUtc = atUtc; Status = next;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

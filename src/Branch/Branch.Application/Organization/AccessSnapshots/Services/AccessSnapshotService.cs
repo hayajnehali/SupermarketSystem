@@ -33,7 +33,7 @@ public sealed class AccessSnapshotService(
         var now = clock.UtcNow.UtcDateTime;
         if ((now - answer.Data.VerifiedAtUtc).Duration() > CentralClock.MaxDifference)
             return Result<AccessSnapshotOutcome>.Failure(CentralConnectionErrors.ClockDifference);
-        var published = InLocalTime(answer.Data, now);
+        var published = AlignTimesWithBranchClock(answer.Data, now);
 
         if (published.Payload is null)
         {
@@ -43,7 +43,7 @@ public sealed class AccessSnapshotService(
         }
         else
         {
-            var next = CreateFromCentral(published, published.Payload, active, now);
+            var next = CreateSnapshotFromCentral(published, published.Payload, active, now);
             active?.Deactivate(now);
             next.Activate(now);
             snapshots.Add(next);
@@ -59,16 +59,16 @@ public sealed class AccessSnapshotService(
 
     // The clock of Central can be slightly ahead. A verification in the future would make every session invalid until
     // the branch reaches it, so both times move back by the difference.
-    private static BranchAccessSnapshotResponse InLocalTime(BranchAccessSnapshotResponse published, DateTime now)
+    private static BranchAccessSnapshotResponse AlignTimesWithBranchClock(BranchAccessSnapshotResponse published, DateTime now)
         => published.VerifiedAtUtc <= now ? published : published with
         {
             VerifiedAtUtc = now, ValidUntilUtc = published.ValidUntilUtc - (published.VerifiedAtUtc - now)
         };
 
-    private static BranchAccessSnapshot CreateFromCentral(
+    private static BranchAccessSnapshot CreateSnapshotFromCentral(
         BranchAccessSnapshotResponse published, byte[] payload, BranchAccessSnapshot? active, DateTime appliedAtUtc)
     {
-        var content = BranchAccessSerializer.Read(payload);
+        var content = BranchAccessSerializer.Deserialize(payload);
         if (content.SchemaVersion != BranchAccessSerializer.SchemaVersion)
             throw new InvalidOperationException($"Access schema version {content.SchemaVersion} is not supported.");
         if (active is not null && active.BranchId != content.BranchId)

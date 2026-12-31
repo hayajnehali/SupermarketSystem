@@ -15,7 +15,7 @@ public sealed partial class ApiMessages(
     private readonly IStringLocalizer[] _localizers = [.. sources.Select(localizers.Create)];
 
     /// <summary>The translated message, or null when no message has this key.</summary>
-    public string? Find(string key, params IReadOnlyList<object> arguments)
+    public string? FindMessage(string key, params IReadOnlyList<object> arguments)
     {
         foreach (var localizer in _localizers)
         {
@@ -28,12 +28,12 @@ public sealed partial class ApiMessages(
 
     /// <summary>A message that every host has; a missing one is a programming error.</summary>
     public string Get(string key, params IReadOnlyList<object> arguments)
-        => Find(key, arguments) ?? throw new InvalidOperationException($"The message '{key}' does not exist.");
+        => FindMessage(key, arguments) ?? throw new InvalidOperationException($"The message '{key}' does not exist.");
 
     /// <summary>Shows the general message and logs the English text when the specific message does not exist yet.</summary>
     public string FindOrGeneral(string key, IReadOnlyList<object> arguments, string generalKey, string englishText)
     {
-        if (Find(key, arguments) is { } message)
+        if (FindMessage(key, arguments) is { } message)
             return message;
 
         logger.LogWarning("No translated message for '{MessageKey}': {EnglishText}", key, englishText);
@@ -47,8 +47,8 @@ public sealed partial class ApiMessages(
         foreach (var source in sources)
         {
             var resources = new ResourceManager(source);
-            var arabic = Read(resources, source, CultureInfo.InvariantCulture);
-            var english = Read(resources, source, new CultureInfo(ApiLocalizationExtensions.English));
+            var arabic = ReadResources(resources, source, CultureInfo.InvariantCulture);
+            var english = ReadResources(resources, source, new CultureInfo(ApiLocalizationExtensions.English));
             if (arabic.Keys.ToHashSet().SetEquals(english.Keys) is false)
                 throw new InvalidOperationException(
                     $"{source.Name}: messages in one language only: {string.Join(", ", arabic.Keys.Except(english.Keys).Union(english.Keys.Except(arabic.Keys)))}.");
@@ -63,7 +63,7 @@ public sealed partial class ApiMessages(
         }
     }
 
-    private static Dictionary<string, string> Read(ResourceManager resources, Type source, CultureInfo culture)
+    private static Dictionary<string, string> ReadResources(ResourceManager resources, Type source, CultureInfo culture)
         => (resources.GetResourceSet(culture, createIfNotExists: true, tryParents: false)
                 ?? throw new InvalidOperationException($"{source.Name} has no messages for '{culture.Name}'."))
             .Cast<System.Collections.DictionaryEntry>()

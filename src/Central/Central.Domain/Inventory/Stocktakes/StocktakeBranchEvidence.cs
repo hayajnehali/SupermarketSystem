@@ -25,12 +25,12 @@ public sealed class StocktakeFreezeAcknowledgement : EntityBase
     public string? RejectionCode { get; private set; }
     public DateTime? ReleasedAtUtc { get; private set; }
     internal static StocktakeFreezeAcknowledgement Create(Guid branchId, Guid operationId) { if (branchId == Guid.Empty || operationId == Guid.Empty) throw new ArgumentException("Branch and operation identities are required."); return new() { BranchId = branchId, BranchOperationId = operationId, Status = StocktakeFreezeAcknowledgementStatus.Pending }; }
-    internal void RecordFrozen(DateTime atUtc, string snapshotHash) { EnsurePending(); Utc(atUtc); Required(snapshotHash, 128); Status = StocktakeFreezeAcknowledgementStatus.Frozen; AcknowledgedAtUtc = atUtc; SnapshotHash = snapshotHash; }
-    internal void RecordFailure(DateTime atUtc, string rejectionCode) { EnsurePending(); Utc(atUtc); Required(rejectionCode, 100); Status = StocktakeFreezeAcknowledgementStatus.Failed; AcknowledgedAtUtc = atUtc; RejectionCode = rejectionCode; }
-    internal void RecordReleased(DateTime atUtc) { if (Status != StocktakeFreezeAcknowledgementStatus.Frozen) throw new InvalidOperationException("Only a frozen branch can be released."); Utc(atUtc); if (atUtc < AcknowledgedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = StocktakeFreezeAcknowledgementStatus.Released; ReleasedAtUtc = atUtc; }
+    internal void RecordFrozen(DateTime atUtc, string snapshotHash) { EnsurePending(); EnsureUtc(atUtc); EnsureRequiredText(snapshotHash, 128); Status = StocktakeFreezeAcknowledgementStatus.Frozen; AcknowledgedAtUtc = atUtc; SnapshotHash = snapshotHash; }
+    internal void RecordFailure(DateTime atUtc, string rejectionCode) { EnsurePending(); EnsureUtc(atUtc); EnsureRequiredText(rejectionCode, 100); Status = StocktakeFreezeAcknowledgementStatus.Failed; AcknowledgedAtUtc = atUtc; RejectionCode = rejectionCode; }
+    internal void RecordReleased(DateTime atUtc) { if (Status != StocktakeFreezeAcknowledgementStatus.Frozen) throw new InvalidOperationException("Only a frozen branch can be released."); EnsureUtc(atUtc); if (atUtc < AcknowledgedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = StocktakeFreezeAcknowledgementStatus.Released; ReleasedAtUtc = atUtc; }
     private void EnsurePending() { if (Status != StocktakeFreezeAcknowledgementStatus.Pending) throw new InvalidOperationException("Freeze acknowledgement is already final."); }
-    private static void Utc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
-    private static void Required(string s, int max) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > max) throw new ArgumentOutOfRangeException(nameof(s)); }
+    private static void EnsureUtc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
+    private static void EnsureRequiredText(string s, int max) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > max) throw new ArgumentOutOfRangeException(nameof(s)); }
 }
 
 /// <summary>

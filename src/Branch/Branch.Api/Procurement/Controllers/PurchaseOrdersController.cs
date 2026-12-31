@@ -27,5 +27,5 @@ public sealed class PurchaseOrdersController(IBranchPurchaseOrderReadService rea
     [Authorize(Policy = BranchPermissions.PurchaseOrders.View)]
     public async Task<ActionResult<ApiResponse<BranchPurchaseOrderResponse>>> Get(Guid purchaseOrderId, CancellationToken cancellationToken)
         => this.ToOk(await reads.GetAsync(
-            purchaseOrderId, User.Permissions().Contains(BranchPermissions.PurchaseOrders.ViewPrices), cancellationToken));
+            purchaseOrderId, User.GetPermissions().Contains(BranchPermissions.PurchaseOrders.ViewPrices), cancellationToken));
 }

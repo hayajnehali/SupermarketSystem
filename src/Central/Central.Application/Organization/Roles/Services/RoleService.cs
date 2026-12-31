@@ -34,7 +34,7 @@ public sealed class RoleService(
         if (!await permissions.AreActiveAsync(permissionIds, cancellationToken))
             return Result.Failure(RoleErrors.PermissionNotAvailable);
 
-        var changed = ApplicationResults.FromDomain(RoleErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(RoleErrors.RuleViolation,
             () => role.SetPermissions(permissionIds, clock.UtcNow.UtcDateTime));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }

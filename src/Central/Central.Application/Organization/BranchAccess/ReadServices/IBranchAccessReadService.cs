@@ -9,5 +9,5 @@ public interface IBranchAccessReadService
     /// The active employees with a current assignment to the branch, their permissions whose code starts with
     /// "branch.", and the active devices.
     /// </summary>
-    Task<BranchAccessContent> GetContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken);
+    Task<BranchAccessContent> GetAccessContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken);
 }

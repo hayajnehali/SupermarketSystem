@@ -30,7 +30,7 @@ public sealed class BranchService(
         if (!IsKnownTimeZone(request.TimeZoneId))
             return Result<Guid>.Failure(BranchErrors.UnknownTimeZone(request.TimeZoneId));
 
-        var created = ApplicationResults.FromDomain(BranchErrors.RuleViolation, () => Branch.Create(
+        var created = ApplicationResults.RunDomainAction(BranchErrors.RuleViolation, () => Branch.Create(
             request.BranchCode, request.Name, request.TimeZoneId, actor.RequireUserId(), clock.UtcNow.UtcDateTime,
             request.Phone, request.Email, request.Address));
         if (!created.IsSuccess)
@@ -53,22 +53,22 @@ public sealed class BranchService(
         if (!IsKnownTimeZone(request.TimeZoneId))
             return Result.Failure(BranchErrors.UnknownTimeZone(request.TimeZoneId));
 
-        return await ChangeAsync(branchId, branch => branch.UpdateContact(
+        return await LoadChangeAndSaveAsync(branchId, branch => branch.UpdateContact(
             request.Name, request.TimeZoneId, request.Phone, request.Email, request.Address), cancellationToken);
     }
 
     public Task<Result> SuspendAsync(Guid branchId, CancellationToken cancellationToken = default)
-        => ChangeAsync(branchId, branch => branch.Suspend(), cancellationToken);
+        => LoadChangeAndSaveAsync(branchId, branch => branch.Suspend(), cancellationToken);
 
     public Task<Result> ReactivateAsync(Guid branchId, CancellationToken cancellationToken = default)
-        => ChangeAsync(branchId, branch => branch.Reactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(branchId, branch => branch.Reactivate(), cancellationToken);
 
-    private async Task<Result> ChangeAsync(Guid branchId, Action<Branch> change, CancellationToken cancellationToken)
+    private async Task<Result> LoadChangeAndSaveAsync(Guid branchId, Action<Branch> change, CancellationToken cancellationToken)
     {
         if (await branches.GetByIdAsync(branchId, cancellationToken) is not { } branch)
             return Result.Failure(BranchErrors.NotFound(branchId));
 
-        var changed = ApplicationResults.FromDomain(BranchErrors.RuleViolation, () => change(branch));
+        var changed = ApplicationResults.RunDomainAction(BranchErrors.RuleViolation, () => change(branch));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 

@@ -41,7 +41,7 @@ public sealed class ProductService(
         if (request.CountryOfOriginId is { } countryId && !checks.CountryIsAvailable)
             return Result<Guid>.Failure(ProductErrors.CountryNotAvailable(countryId));
 
-        var created = ApplicationResults.FromDomain(ProductErrors.RuleViolation, () => Build(request));
+        var created = ApplicationResults.RunDomainAction(ProductErrors.RuleViolation, () => CreateProductWithUnits(request));
         if (!created.IsSuccess)
             return Result<Guid>.Failure(created.Errors);
 
@@ -70,16 +70,16 @@ public sealed class ProductService(
             return Result.Failure(ProductErrors.CategoryNotAvailable(request.CategoryId));
         }
 
-        var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(ProductErrors.RuleViolation,
             () => product.UpdateDetails(request.Name, request.Description, request.CategoryId));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
     public Task<Result> ActivateAsync(Guid productId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, ProductParts.Units, product => product.Activate(), cancellationToken);
+        => LoadChangeAndSaveAsync(productId, ProductParts.Units, product => product.Activate(), cancellationToken);
 
     public Task<Result> DeactivateAsync(Guid productId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, ProductParts.None, product => product.Deactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(productId, ProductParts.None, product => product.Deactivate(), cancellationToken);
 
     public async Task<Result> AddUnitAsync(
         Guid productId, ProductUnitRequest request, CancellationToken cancellationToken = default)
@@ -87,12 +87,12 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(productId, ProductParts.Units, product => AddUnit(product, request), cancellationToken)
+            ? await LoadChangeAndSaveAsync(productId, ProductParts.Units, product => AddUnitToProduct(product, request), cancellationToken)
             : validation;
     }
 
     public Task<Result> DeactivateUnitAsync(Guid productId, Guid unitId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, ProductParts.Units, product => product.DeactivateUnit(unitId), cancellationToken);
+        => LoadChangeAndSaveAsync(productId, ProductParts.Units, product => product.DeactivateUnit(unitId), cancellationToken);
 
     public async Task<Result> AddBarcodeAsync(
         Guid productId, ProductBarcodeRequest request, CancellationToken cancellationToken = default)
@@ -105,7 +105,7 @@ public sealed class ProductService(
         if (await products.GetByIdAsync(productId, ProductParts.Units | ProductParts.Barcodes, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
 
-        var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(ProductErrors.RuleViolation,
             () => product.AddBarcode(request.Value, request.Type, request.ProductUnitId, request.IsPrimary));
         if (!changed.IsSuccess)
             return changed;
@@ -116,7 +116,7 @@ public sealed class ProductService(
     }
 
     public Task<Result> DeactivateBarcodeAsync(Guid productId, Guid barcodeId, CancellationToken cancellationToken = default)
-        => ChangeAsync(productId, ProductParts.Barcodes, product => product.DeactivateBarcode(barcodeId, clock.UtcNow.UtcDateTime), cancellationToken);
+        => LoadChangeAndSaveAsync(productId, ProductParts.Barcodes, product => product.DeactivateBarcode(barcodeId, clock.UtcNow.UtcDateTime), cancellationToken);
 
     public async Task<Result> AddUnitConversionAsync(
         Guid productId, ProductUnitConversionRequest request, CancellationToken cancellationToken = default)
@@ -124,7 +124,7 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(productId, ProductParts.Units | ProductParts.UnitConversions, product => product.AddUnitConversion(
+            ? await LoadChangeAndSaveAsync(productId, ProductParts.Units | ProductParts.UnitConversions, product => product.AddUnitConversion(
                 request.FromProductUnitId,
                 request.ToProductUnitId,
                 request.ConversionFactor,
@@ -139,7 +139,7 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(
+            ? await LoadChangeAndSaveAsync(
                 productId, ProductParts.UnitConversions, product => product.EndUnitConversion(conversionId, request.EffectiveToUtc), cancellationToken)
             : validation;
     }
@@ -160,7 +160,7 @@ public sealed class ProductService(
             return Result.Failure(ProductErrors.ComponentNotAvailable);
         }
 
-        var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation, () => product.AddCompositeComponent(
+        var changed = ApplicationResults.RunDomainAction(ProductErrors.RuleViolation, () => product.AddCompositeComponent(
             request.ComponentProductId,
             request.ComponentProductUnitId,
             request.ComponentQuantity,
@@ -175,22 +175,22 @@ public sealed class ProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(
+            ? await LoadChangeAndSaveAsync(
                 productId, ProductParts.Components, product => product.EndCompositeComponent(componentId, request.EffectiveToUtc), cancellationToken)
             : validation;
     }
 
-    private async Task<Result> ChangeAsync(
+    private async Task<Result> LoadChangeAndSaveAsync(
         Guid productId, ProductParts parts, Action<Product> change, CancellationToken cancellationToken)
     {
         if (await products.GetByIdAsync(productId, parts, cancellationToken) is not { } product)
             return Result.Failure(ProductErrors.NotFound(productId));
 
-        var changed = ApplicationResults.FromDomain(ProductErrors.RuleViolation, () => change(product));
+        var changed = ApplicationResults.RunDomainAction(ProductErrors.RuleViolation, () => change(product));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
-    private static Product Build(CreateProductRequest request)
+    private static Product CreateProductWithUnits(CreateProductRequest request)
     {
         var product = Product.Create(
             request.Sku,
@@ -201,13 +201,13 @@ public sealed class ProductService(
             request.RequiresExpiryTracking,
             request.Description);
         foreach (var unit in request.Units)
-            AddUnit(product, unit);
+            AddUnitToProduct(product, unit);
         if (request.Activate)
             product.Activate();
         return product;
     }
 
-    private static void AddUnit(Product product, ProductUnitRequest unit)
+    private static void AddUnitToProduct(Product product, ProductUnitRequest unit)
         => product.AddUnit(
             unit.Code,
             unit.Name,

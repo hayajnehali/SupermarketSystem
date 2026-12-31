@@ -109,9 +109,9 @@ public sealed class SupplierReturn : AggregateRoot
     public static SupplierReturn Create(Guid supplierId, Guid sourceBranchId, Guid purchaseReceiptId, Guid requestedByEmployeeId,
         DateTime requestedAtUtc)
     {
-        Identity(supplierId, nameof(supplierId)); Identity(sourceBranchId, nameof(sourceBranchId));
-        Identity(purchaseReceiptId, nameof(purchaseReceiptId)); Identity(requestedByEmployeeId, nameof(requestedByEmployeeId));
-        Utc(requestedAtUtc, nameof(requestedAtUtc));
+        EnsureIdentity(supplierId, nameof(supplierId)); EnsureIdentity(sourceBranchId, nameof(sourceBranchId));
+        EnsureIdentity(purchaseReceiptId, nameof(purchaseReceiptId)); EnsureIdentity(requestedByEmployeeId, nameof(requestedByEmployeeId));
+        EnsureUtc(requestedAtUtc, nameof(requestedAtUtc));
         return new SupplierReturn { SupplierId = supplierId, SourceBranchId = sourceBranchId, PurchaseReceiptId = purchaseReceiptId,
             RequestedByEmployeeId = requestedByEmployeeId, RequestedAtUtc = requestedAtUtc };
     }
@@ -130,7 +130,7 @@ public sealed class SupplierReturn : AggregateRoot
     public void Approve(Guid actorUserId, DateTime atUtc, string? supplierAgreementReference = null)
     {
         if (Status != SupplierReturnStatus.UnderReview) throw new InvalidOperationException("Only a return under review can be approved.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         if (supplierAgreementReference?.Length > 200) throw new ArgumentOutOfRangeException(nameof(supplierAgreementReference));
         ApprovedByUserId = actorUserId; ApprovedAtUtc = atUtc; CentralSupplierAgreementReference = supplierAgreementReference;
@@ -139,7 +139,7 @@ public sealed class SupplierReturn : AggregateRoot
     public void Reject(Guid actorUserId, DateTime atUtc, string reason)
     {
         if (Status != SupplierReturnStatus.UnderReview) throw new InvalidOperationException("Only a return under review can be rejected.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc)); EnsureRequiredText(reason, 1000, nameof(reason));
         if (atUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = SupplierReturnStatus.Rejected;
     }
@@ -186,7 +186,7 @@ public sealed class SupplierReturn : AggregateRoot
         if (Status != SupplierReturnStatus.Settled) throw new InvalidOperationException("Only a settled supplier return can be closed.");
         Status = SupplierReturnStatus.Closed;
     }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

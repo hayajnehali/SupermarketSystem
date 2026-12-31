@@ -26,7 +26,7 @@ public sealed class RuntimePolicy : AggregateRoot
         using (var document = JsonDocument.Parse(policyValue))
             if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("PolicyValue must be a JSON object.", nameof(policyValue));
         if (publishedByUserId == Guid.Empty) throw new ArgumentException("Publishing actor identity cannot be empty.", nameof(publishedByUserId));
-        Utc(effectiveFromUtc, nameof(effectiveFromUtc)); Utc(publishedAtUtc, nameof(publishedAtUtc));
+        EnsureUtc(effectiveFromUtc, nameof(effectiveFromUtc)); EnsureUtc(publishedAtUtc, nameof(publishedAtUtc));
         return new RuntimePolicy { PolicyCode = policyCode, PolicyVersion = version, PolicyValue = policyValue,
             EffectiveFromUtc = effectiveFromUtc, PublishedAtUtc = publishedAtUtc, PublishedByUserId = publishedByUserId, IsActive = true };
     }
@@ -35,5 +35,5 @@ public sealed class RuntimePolicy : AggregateRoot
         if (!IsActive) throw new InvalidOperationException("Runtime policy version is already inactive.");
         IsActive = false;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

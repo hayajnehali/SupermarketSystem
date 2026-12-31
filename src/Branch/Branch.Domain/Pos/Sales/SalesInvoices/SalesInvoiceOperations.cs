@@ -54,6 +54,6 @@ public sealed class InvoicePrintRecord : EntityBase
     public int CopySequence { get; private set; }
     public Guid? DeviceId { get; private set; }
     internal static InvoicePrintRecord Create(Guid invoiceId, Guid employeeId, DateTime atUtc, InvoicePrintType type, int sequence, Guid? deviceId)
-    { if (invoiceId == Guid.Empty || employeeId == Guid.Empty || deviceId == Guid.Empty) throw new ArgumentException("Optional and required print identities cannot be empty."); Utc(atUtc); if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); if (sequence <= 0) throw new ArgumentOutOfRangeException(nameof(sequence)); return new() { SalesInvoiceId = invoiceId, PrintedByEmployeeId = employeeId, PrintedAtUtc = atUtc, Type = type, CopySequence = sequence, DeviceId = deviceId }; }
-    private static void Utc(DateTime value) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(value)); }
+    { if (invoiceId == Guid.Empty || employeeId == Guid.Empty || deviceId == Guid.Empty) throw new ArgumentException("Optional and required print identities cannot be empty."); EnsureUtc(atUtc); if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); if (sequence <= 0) throw new ArgumentOutOfRangeException(nameof(sequence)); return new() { SalesInvoiceId = invoiceId, PrintedByEmployeeId = employeeId, PrintedAtUtc = atUtc, Type = type, CopySequence = sequence, DeviceId = deviceId }; }
+    private static void EnsureUtc(DateTime value) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(value)); }
 }

@@ -25,9 +25,9 @@ public sealed class ProductRequestLine : EntityBase
     internal static ProductRequestLine Create(string? sku, string nameAr, string nameEn, string? descriptionAr, string? descriptionEn,
         Guid? categoryId, string? brandAr, string? brandEn, string? countryCode, string? unitAr, string? unitEn, string? additionalInfo)
     {
-        Required(nameAr, 200, nameof(nameAr)); Required(nameEn, 200, nameof(nameEn));
-        Pair(descriptionAr, descriptionEn, 2000, nameof(descriptionAr)); Pair(brandAr, brandEn, 150, nameof(brandAr));
-        Pair(unitAr, unitEn, 300, nameof(unitAr)); Optional(sku, 60, nameof(sku)); Optional(countryCode, 2, nameof(countryCode));
+        EnsureRequiredText(nameAr, 200, nameof(nameAr)); EnsureRequiredText(nameEn, 200, nameof(nameEn));
+        EnsureCompletePair(descriptionAr, descriptionEn, 2000, nameof(descriptionAr)); EnsureCompletePair(brandAr, brandEn, 150, nameof(brandAr));
+        EnsureCompletePair(unitAr, unitEn, 300, nameof(unitAr)); EnsureMaxLength(sku, 60, nameof(sku)); EnsureMaxLength(countryCode, 2, nameof(countryCode));
         if (categoryId == Guid.Empty) throw new ArgumentException("Category identity cannot be empty when supplied.", nameof(categoryId));
         if (countryCode is not null && countryCode.Length != 2) throw new ArgumentException("Country code must contain two characters.", nameof(countryCode));
         if (additionalInfo is not null && System.Text.Encoding.Unicode.GetByteCount(additionalInfo) > 16384)
@@ -37,12 +37,12 @@ public sealed class ProductRequestLine : EntityBase
             ProposedBrandNameAr = brandAr, ProposedBrandNameEn = brandEn, ProposedCountryCode = countryCode,
             ProposedUnitDescriptionAr = unitAr, ProposedUnitDescriptionEn = unitEn, ProposedAdditionalInfo = additionalInfo };
     }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Pair(string? first, string? second, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureMaxLength(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureCompletePair(string? first, string? second, int max, string name)
     {
         if ((first is null) != (second is null)) throw new ArgumentException("Localized values must be supplied as a complete pair.", name);
-        Optional(first, max, name); Optional(second, max, name);
+        EnsureMaxLength(first, max, name); EnsureMaxLength(second, max, name);
         if (first is not null && (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second)))
             throw new ArgumentException("Optional localized values cannot be whitespace-only.", name);
     }

@@ -31,7 +31,7 @@ public sealed class EmployeeSessionService(
         SignInRequest request, string? deviceCredential, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var missing = MissingInput(request);
+        var missing = FindMissingFields(request);
         if (missing.Length > 0)
             return Result<Guid>.Failure(missing);
 
@@ -86,7 +86,7 @@ public sealed class EmployeeSessionService(
         return await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private static Error[] MissingInput(SignInRequest request)
+    private static Error[] FindMissingFields(SignInRequest request)
         => [.. new[] { (request.UserName, nameof(request.UserName)), (request.Password, nameof(request.Password)) }
             .Where(x => string.IsNullOrWhiteSpace(x.Item1))
             .Select(x => Error.Validation(ValidationMessageKeys.Required, "The value is required.", x.Item2))];

@@ -31,7 +31,7 @@ public sealed class SupplierProductService(
         if (!await products.ExistsWithUnitAsync(productId, request.ProductUnitId, cancellationToken))
             return Result.Failure(SupplierErrors.ProductNotFound);
 
-        return await ChangePricesAsync(supplierId, productId, supplier => supplier.AddProductPrice(
+        return await ChangePricesAndSaveAsync(supplierId, productId, supplier => supplier.AddProductPrice(
             productId, request.ProductUnitId, request.UnitPurchasePrice, request.EffectiveFromUtc,
             request.EffectiveToUtc, clock.UtcNow.UtcDateTime), cancellationToken);
     }
@@ -43,14 +43,14 @@ public sealed class SupplierProductService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangePricesAsync(supplierId, productId, supplier => supplier.EndProductPrice(
+            ? await ChangePricesAndSaveAsync(supplierId, productId, supplier => supplier.EndProductPrice(
                 priceId, request.EffectiveToUtc, clock.UtcNow.UtcDateTime), cancellationToken)
             : validation;
     }
 
     public Task<Result> DeactivatePriceAsync(
         Guid supplierId, Guid productId, Guid priceId, CancellationToken cancellationToken = default)
-        => ChangePricesAsync(supplierId, productId,
+        => ChangePricesAndSaveAsync(supplierId, productId,
             supplier => supplier.DeactivateProductPrice(priceId, clock.UtcNow.UtcDateTime), cancellationToken);
 
     public async Task<Result> AddIdentifierAsync(
@@ -69,31 +69,31 @@ public sealed class SupplierProductService(
         if (request.SupplierBarcode is { } barcode && checks.BarcodeIsUsed)
             return Result.Failure(SupplierErrors.ProductBarcodeInUse(barcode));
 
-        return await ChangeIdentifiersAsync(supplierId, productId, supplier => supplier.AddProductIdentifier(
+        return await ChangeIdentifiersAndSaveAsync(supplierId, productId, supplier => supplier.AddProductIdentifier(
             productId, request.ProductUnitId, request.SupplierProductCode, request.SupplierBarcode), cancellationToken);
     }
 
     public Task<Result> DeactivateIdentifierAsync(
         Guid supplierId, Guid productId, Guid identifierId, CancellationToken cancellationToken = default)
-        => ChangeIdentifiersAsync(supplierId, productId, supplier => supplier.DeactivateProductIdentifier(identifierId), cancellationToken);
+        => ChangeIdentifiersAndSaveAsync(supplierId, productId, supplier => supplier.DeactivateProductIdentifier(identifierId), cancellationToken);
 
-    private async Task<Result> ChangePricesAsync(
+    private async Task<Result> ChangePricesAndSaveAsync(
         Guid supplierId, Guid productId, Action<Supplier> change, CancellationToken cancellationToken)
-        => await ChangeAsync(
+        => await ChangeAndSaveAsync(
             supplierId, await suppliers.GetWithPricesAsync(supplierId, productId, cancellationToken), change, cancellationToken);
 
-    private async Task<Result> ChangeIdentifiersAsync(
+    private async Task<Result> ChangeIdentifiersAndSaveAsync(
         Guid supplierId, Guid productId, Action<Supplier> change, CancellationToken cancellationToken)
-        => await ChangeAsync(
+        => await ChangeAndSaveAsync(
             supplierId, await suppliers.GetWithIdentifiersAsync(supplierId, productId, cancellationToken), change, cancellationToken);
 
-    private async Task<Result> ChangeAsync(
+    private async Task<Result> ChangeAndSaveAsync(
         Guid supplierId, Supplier? supplier, Action<Supplier> change, CancellationToken cancellationToken)
     {
         if (supplier is null)
             return Result.Failure(SupplierErrors.NotFound(supplierId));
 
-        var changed = ApplicationResults.FromDomain(SupplierErrors.RuleViolation, () => change(supplier));
+        var changed = ApplicationResults.RunDomainAction(SupplierErrors.RuleViolation, () => change(supplier));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

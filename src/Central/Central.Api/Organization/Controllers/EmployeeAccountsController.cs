@@ -18,5 +18,5 @@ public sealed class EmployeeAccountsController(EmployeeAccountService accounts) 
     [HttpPut("current/password")]
     [Authorize]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
-        => this.ToNoContent(await accounts.ChangePasswordAsync(User.SessionId(), request, cancellationToken));
+        => this.ToNoContent(await accounts.ChangePasswordAsync(User.GetSessionId(), request, cancellationToken));
 }

@@ -25,7 +25,7 @@ public sealed class ProductAttributeDefinition : AggregateRoot
         Guid? categoryId = null, LocalizedString? description = null, LocalizedString? unitLabel = null,
         bool isSearchable = false, bool isVisibleOnStore = true, int displayOrder = 0)
     {
-        Required(code, 80, nameof(code)); ArgumentNullException.ThrowIfNull(name);
+        EnsureRequiredText(code, 80, nameof(code)); ArgumentNullException.ThrowIfNull(name);
         if (name.Arabic.Length > 120 || name.English.Length > 120) throw new ArgumentOutOfRangeException(nameof(name));
         if (description is not null && (description.Arabic.Length > 500 || description.English.Length > 500)) throw new ArgumentOutOfRangeException(nameof(description));
         if (unitLabel is not null && (unitLabel.Arabic.Length > 40 || unitLabel.English.Length > 40)) throw new ArgumentOutOfRangeException(nameof(unitLabel));
@@ -43,7 +43,7 @@ public sealed class ProductAttributeDefinition : AggregateRoot
         IsActive = false;
     }
 
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > max) throw new ArgumentOutOfRangeException(name);

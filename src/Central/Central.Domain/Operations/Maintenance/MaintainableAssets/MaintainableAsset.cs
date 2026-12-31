@@ -25,9 +25,9 @@ public sealed class MaintainableAsset : AggregateRoot
     public MaintainableAssetStatus Status { get; private set; }
     public DateTime RegisteredAtUtc { get; private set; }
     public static MaintainableAsset Register(Guid branchId, string code, MaintainableAssetType type, string name, string location, DateTime atUtc)
-    { if (branchId == Guid.Empty) throw new ArgumentException("Branch identity is required.", nameof(branchId)); Required(code, 50, nameof(code)); Required(name, 150, nameof(name)); Required(location, 300, nameof(location)); if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); Utc(atUtc); return new() { BranchId = branchId, AssetCode = code, Type = type, Name = name, LocationDescription = location, RegisteredAtUtc = atUtc, Status = MaintainableAssetStatus.Active }; }
+    { if (branchId == Guid.Empty) throw new ArgumentException("Branch identity is required.", nameof(branchId)); EnsureRequiredText(code, 50, nameof(code)); EnsureRequiredText(name, 150, nameof(name)); EnsureRequiredText(location, 300, nameof(location)); if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); EnsureUtc(atUtc); return new() { BranchId = branchId, AssetCode = code, Type = type, Name = name, LocationDescription = location, RegisteredAtUtc = atUtc, Status = MaintainableAssetStatus.Active }; }
     public void SetOutOfService() { if (Status != MaintainableAssetStatus.Active) throw new InvalidOperationException("Only an active asset can be taken out of service."); Status = MaintainableAssetStatus.OutOfService; }
     public void Retire() { if (Status == MaintainableAssetStatus.Retired) throw new InvalidOperationException("Asset is already retired."); Status = MaintainableAssetStatus.Retired; }
-    private static void Required(string s, int max, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > max) throw new ArgumentOutOfRangeException(n); }
-    private static void Utc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
+    private static void EnsureRequiredText(string s, int max, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > max) throw new ArgumentOutOfRangeException(n); }
+    private static void EnsureUtc(DateTime at) { if (at.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(at)); }
 }

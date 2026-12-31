@@ -141,7 +141,7 @@ public sealed class Product : AggregateRoot
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         var canonicalValue = value.Trim();
-        ProductBarcode.Validate(canonicalValue, type);
+        ProductBarcode.EnsureValidBarcode(canonicalValue, type);
         if (productUnitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(productUnitId));
         if (productUnitId.HasValue && !_units.Any(x => x.Id == productUnitId.Value))
             throw new RuleViolationException("Product.UnitNotFound", "The barcode unit does not belong to this product.");

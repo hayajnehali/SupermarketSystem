@@ -40,7 +40,7 @@ public sealed class PurchaseRequest : AggregateRoot
 
     public static PurchaseRequest CreateDraft(Guid branchId, Guid employeeId, string? reason = null)
     {
-        Identity(branchId, nameof(branchId)); Identity(employeeId, nameof(employeeId)); if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
+        EnsureIdentity(branchId, nameof(branchId)); EnsureIdentity(employeeId, nameof(employeeId)); if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
         return new PurchaseRequest { SourceBranchId = branchId, RequestedByEmployeeId = employeeId, RequestReason = reason };
     }
     public void AddLine(Guid productId, Guid unitId, decimal quantity, string? reason = null)
@@ -50,7 +50,7 @@ public sealed class PurchaseRequest : AggregateRoot
     public void Submit(DateTime submittedAtUtc)
     {
         EnsureDraft(); if (_lines.Count == 0) throw new InvalidOperationException("A purchase request requires at least one line.");
-        Utc(submittedAtUtc, nameof(submittedAtUtc)); SubmittedAtUtc = submittedAtUtc; Status = PurchaseRequestStatus.Submitted;
+        EnsureUtc(submittedAtUtc, nameof(submittedAtUtc)); SubmittedAtUtc = submittedAtUtc; Status = PurchaseRequestStatus.Submitted;
     }
     public void MarkUnderReview()
     {
@@ -65,6 +65,6 @@ public sealed class PurchaseRequest : AggregateRoot
         Status = decision;
     }
     private void EnsureDraft() { if (Status.HasValue) throw new InvalidOperationException("A submitted purchase request cannot be structurally changed."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

@@ -36,16 +36,16 @@ public sealed class BranchAccessSnapshotEmployee : EntityBase
     internal static BranchAccessSnapshotEmployee Create(Guid snapshotId, Guid employeeId, string employeeNumber, string displayName,
         SnapshotEmploymentStatus status, DateTime effectiveAtUtc)
     {
-        Identity(employeeId, nameof(employeeId)); Required(employeeNumber, 30, nameof(employeeNumber));
-        Required(displayName, 200, nameof(displayName));
+        EnsureIdentity(employeeId, nameof(employeeId)); EnsureRequiredText(employeeNumber, 30, nameof(employeeNumber));
+        EnsureRequiredText(displayName, 200, nameof(displayName));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
-        Utc(effectiveAtUtc, nameof(effectiveAtUtc));
+        EnsureUtc(effectiveAtUtc, nameof(effectiveAtUtc));
         return new() { BranchAccessSnapshotId = snapshotId, EmployeeId = employeeId, EmployeeNumber = employeeNumber, DisplayName = displayName,
             EmploymentStatus = status, SnapshotEffectiveAtUtc = effectiveAtUtc };
     }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -69,12 +69,12 @@ public sealed class BranchAccessSnapshotPermission : EntityBase
         ArgumentException.ThrowIfNullOrWhiteSpace(permissionCode);
         if (permissionCode.Length > 100) throw new ArgumentOutOfRangeException(nameof(permissionCode));
         if (!Enum.IsDefined(effect)) throw new ArgumentOutOfRangeException(nameof(effect));
-        Utc(fromUtc, nameof(fromUtc)); if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
+        EnsureUtc(fromUtc, nameof(fromUtc)); if (toUtc.HasValue) { EnsureUtc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
         return new() { BranchAccessSnapshotId = snapshotId, EmployeeId = employeeId, BranchId = branchId, PermissionCode = permissionCode,
             Effect = effect, EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
-    internal bool Allows(DateTime atUtc) => Effect == SnapshotPermissionEffect.Granted && atUtc >= EffectiveFromUtc && (!EffectiveToUtc.HasValue || atUtc < EffectiveToUtc.Value);
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    internal bool IsGrantedAt(DateTime atUtc) => Effect == SnapshotPermissionEffect.Granted && atUtc >= EffectiveFromUtc && (!EffectiveToUtc.HasValue || atUtc < EffectiveToUtc.Value);
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -99,11 +99,11 @@ public sealed class BranchAccessSnapshotDevice : EntityBase
         if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
         if (thumbprint?.Length > 128) throw new ArgumentOutOfRangeException(nameof(thumbprint));
-        Utc(effectiveAtUtc, nameof(effectiveAtUtc));
+        EnsureUtc(effectiveAtUtc, nameof(effectiveAtUtc));
         return new() { BranchAccessSnapshotId = snapshotId, DeviceId = deviceId, DeviceCode = deviceCode, DeviceType = type, DeviceStatus = status,
             CredentialThumbprint = thumbprint, SnapshotEffectiveAtUtc = effectiveAtUtc };
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -141,8 +141,8 @@ public sealed class BranchAccessSnapshot : AggregateRoot
         if (branchId == Guid.Empty) throw new ArgumentException("Branch identity cannot be empty.", nameof(branchId));
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _)) throw new ArgumentException("The time zone of the branch is unknown on this server.", nameof(timeZoneId));
         if (sourceVersion <= 0) throw new ArgumentOutOfRangeException(nameof(sourceVersion));
-        Utc(generatedAtUtc, nameof(generatedAtUtc)); Utc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc));
-        Utc(appliedAtUtc, nameof(appliedAtUtc)); Utc(validUntilUtc, nameof(validUntilUtc));
+        EnsureUtc(generatedAtUtc, nameof(generatedAtUtc)); EnsureUtc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc));
+        EnsureUtc(appliedAtUtc, nameof(appliedAtUtc)); EnsureUtc(validUntilUtc, nameof(validUntilUtc));
         var actualHash = Convert.ToHexString(SHA256.HashData(exactPayloadBytes));
         if (!string.Equals(actualHash, advertisedSha256, StringComparison.Ordinal))
             throw new ArgumentException("Payload hash does not match the exact received payload bytes.", nameof(advertisedSha256));
@@ -158,7 +158,7 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     /// <summary>The calendar day in the branch at a UTC time.</summary>
     public DateOnly LocalDateAt(DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(atUtc, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)));
     }
 
@@ -188,14 +188,14 @@ public sealed class BranchAccessSnapshot : AggregateRoot
 
     public void Activate(DateTime atUtc)
     {
-        EnsureStaging(); Utc(atUtc, nameof(atUtc));
+        EnsureStaging(); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < AppliedAtUtc || atUtc >= ValidUntilUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         IsActive = true; ActivatedAtUtc = atUtc;
     }
 
     public void Deactivate(DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (!IsActive) throw new InvalidOperationException("Only the active access snapshot can be deactivated.");
         if (atUtc < AppliedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         IsActive = false; DeactivatedAtUtc = atUtc;
@@ -208,7 +208,7 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     public void ConfirmVerified(DateTime verifiedAtUtc, DateTime validUntilUtc)
     {
         if (!IsActive) throw new InvalidOperationException("Only the active access snapshot can be confirmed.");
-        Utc(verifiedAtUtc, nameof(verifiedAtUtc)); Utc(validUntilUtc, nameof(validUntilUtc));
+        EnsureUtc(verifiedAtUtc, nameof(verifiedAtUtc)); EnsureUtc(validUntilUtc, nameof(validUntilUtc));
         if (verifiedAtUtc < LastCentralVerifiedAtUtc) throw new ArgumentOutOfRangeException(nameof(verifiedAtUtc), "Verification time cannot move backwards.");
         EnsureValidity(verifiedAtUtc, validUntilUtc);
         LastCentralVerifiedAtUtc = verifiedAtUtc; ValidUntilUtc = validUntilUtc;
@@ -217,25 +217,25 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     public bool Authorizes(Guid employeeId, Guid deviceId, string permissionCode, DateTime atUtc)
     {
         if (employeeId == Guid.Empty || deviceId == Guid.Empty || string.IsNullOrWhiteSpace(permissionCode)) return false;
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (!IsActive || atUtc < LastCentralVerifiedAtUtc || atUtc >= ValidUntilUtc) return false;
         if (!_employees.Any(x => x.EmployeeId == employeeId && x.EmploymentStatus == SnapshotEmploymentStatus.Active) ||
             !_devices.Any(x => x.DeviceId == deviceId && x.DeviceStatus == SnapshotDeviceStatus.Active)) return false;
         return _permissions.SingleOrDefault(x => x.EmployeeId == employeeId &&
-            string.Equals(x.PermissionCode, permissionCode, StringComparison.Ordinal))?.Allows(atUtc) == true;
+            string.Equals(x.PermissionCode, permissionCode, StringComparison.Ordinal))?.IsGrantedAt(atUtc) == true;
     }
 
     /// <summary>The permissions that the employee may use now; an absent permission is denied.</summary>
     public IReadOnlyList<string> PermissionsOf(Guid employeeId, DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc));
-        return [.. _permissions.Where(x => x.EmployeeId == employeeId && x.Allows(atUtc)).Select(x => x.PermissionCode).Order(StringComparer.Ordinal)];
+        EnsureUtc(atUtc, nameof(atUtc));
+        return [.. _permissions.Where(x => x.EmployeeId == employeeId && x.IsGrantedAt(atUtc)).Select(x => x.PermissionCode).Order(StringComparer.Ordinal)];
     }
 
     public bool ContainsActiveEmployeeAndDevice(Guid employeeId, Guid deviceId, DateTime atUtc)
     {
         if (employeeId == Guid.Empty || deviceId == Guid.Empty) return false;
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         return IsActive && atUtc >= LastCentralVerifiedAtUtc && atUtc < ValidUntilUtc &&
             _employees.Any(x => x.EmployeeId == employeeId && x.EmploymentStatus == SnapshotEmploymentStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc) &&
             _devices.Any(x => x.DeviceId == deviceId && x.DeviceStatus == SnapshotDeviceStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc);
@@ -247,5 +247,5 @@ public sealed class BranchAccessSnapshot : AggregateRoot
             throw new ArgumentOutOfRangeException(nameof(validUntilUtc), "Snapshot validity must end within 24 hours of Central verification.");
     }
     private void EnsureStaging() { if (ActivatedAtUtc.HasValue) throw new InvalidOperationException("An activated access snapshot is immutable."); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

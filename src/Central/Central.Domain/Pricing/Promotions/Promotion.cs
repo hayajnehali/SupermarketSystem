@@ -129,10 +129,10 @@ public sealed class Promotion : AggregateRoot
         bool canCombineWithCoupons = false, decimal? maxPerOrder = null, decimal? maxPerCustomer = null, int? maxUsesPerCustomer = null)
     {
         if (versionId == Guid.Empty) throw new ArgumentException("Promotion version identity cannot be empty.", nameof(versionId));
-        Required(code, 60, nameof(code)); Required(name, 160, nameof(name)); if (description?.Length > 1000) throw new ArgumentOutOfRangeException(nameof(description));
+        EnsureRequiredText(code, 60, nameof(code)); EnsureRequiredText(name, 160, nameof(name)); if (description?.Length > 1000) throw new ArgumentOutOfRangeException(nameof(description));
         if (version <= 0) throw new ArgumentOutOfRangeException(nameof(version));
         if (!Enum.IsDefined(scope) || !Enum.IsDefined(combinationMode)) throw new ArgumentOutOfRangeException(nameof(scope));
-        Utc(fromUtc, nameof(fromUtc)); Utc(toUtc, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc));
+        EnsureUtc(fromUtc, nameof(fromUtc)); EnsureUtc(toUtc, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc));
         if (maxPerOrder < 0 || maxPerCustomer < 0 || maxUsesPerCustomer < 0) throw new ArgumentOutOfRangeException(nameof(maxPerOrder));
         return new Promotion { PromotionVersionId = versionId, PromotionCode = code, Version = version, Name = name, Description = description,
             Scope = scope, EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc, CombinationMode = combinationMode, Priority = priority,
@@ -154,28 +154,28 @@ public sealed class Promotion : AggregateRoot
     public void Approve(Guid actorId, DateTime approvedAtUtc)
     {
         EnsureDraft(); if (_rewards.Count == 0) throw new InvalidOperationException("A promotion requires at least one reward.");
-        Identity(actorId, nameof(actorId)); Utc(approvedAtUtc, nameof(approvedAtUtc));
+        EnsureIdentity(actorId, nameof(actorId)); EnsureUtc(approvedAtUtc, nameof(approvedAtUtc));
         if (approvedAtUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(approvedAtUtc));
         ApprovedAtUtc = approvedAtUtc; ApprovedByUserId = actorId; Status = PromotionStatus.Approved;
     }
     public void Schedule(DateTime atUtc)
     {
         if (Status != PromotionStatus.Approved) throw new InvalidOperationException("Only an approved promotion can be scheduled.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc >= EffectiveFromUtc || atUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = PromotionStatus.Scheduled;
     }
     public void Activate(DateTime atUtc)
     {
         if (Status is not (PromotionStatus.Approved or PromotionStatus.Scheduled)) throw new InvalidOperationException("Only an approved or scheduled promotion can be activated.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < EffectiveFromUtc || atUtc >= EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = PromotionStatus.Active;
     }
     public void Expire(DateTime atUtc)
     {
         if (Status is not (PromotionStatus.Approved or PromotionStatus.Active or PromotionStatus.Scheduled)) throw new InvalidOperationException("Only an approved, active or scheduled promotion can expire.");
-        Utc(atUtc, nameof(atUtc)); if (atUtc < EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < EffectiveToUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         Status = PromotionStatus.Expired;
     }
     public void Deactivate()
@@ -184,7 +184,7 @@ public sealed class Promotion : AggregateRoot
         Status = PromotionStatus.Deactivated;
     }
     private void EnsureDraft() { if (Status != PromotionStatus.Draft) throw new InvalidOperationException("Approved promotion versions are immutable."); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

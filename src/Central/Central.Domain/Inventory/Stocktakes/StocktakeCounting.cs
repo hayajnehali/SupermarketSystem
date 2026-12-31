@@ -55,7 +55,7 @@ public sealed class StocktakeScopeLineBatchSnapshot : EntityBase
         if (unitCost < 0) throw new ArgumentOutOfRangeException(nameof(unitCost));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
         if (sourceBalanceVersion.Length != 8) throw new ArgumentException("Source balance version must contain exactly eight bytes.", nameof(sourceBalanceVersion));
-        StocktakeAssignment.Utc(capturedAtUtc, nameof(capturedAtUtc));
+        StocktakeAssignment.EnsureUtc(capturedAtUtc, nameof(capturedAtUtc));
         return new StocktakeScopeLineBatchSnapshot { ScopeLineId = scopeLineId, CentralInventoryBatchId = batchId,
             CentralWarehouseLocationId = locationId, OnHandQuantitySnapshot = onHand,
             ReservedQuantitySnapshot = reserved, QuarantinedQuantitySnapshot = quarantined,
@@ -81,13 +81,13 @@ public sealed class StocktakeAssignment : EntityBase
     internal static StocktakeAssignment Create(Guid employeeId, Guid? scopeLineId, DateTime atUtc, Guid assignedByUserId)
     {
         if (employeeId == Guid.Empty || scopeLineId == Guid.Empty || assignedByUserId == Guid.Empty) throw new ArgumentException("Assignment identities must be valid.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         return new StocktakeAssignment { AssignedEmployeeId = employeeId, StocktakeScopeLineId = scopeLineId, AssignedAtUtc = atUtc, AssignedByUserId = assignedByUserId };
     }
-    internal void Complete(DateTime atUtc) { EnsureActive(); Utc(atUtc, nameof(atUtc)); if (atUtc < AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); CompletedAtUtc = atUtc; Status = StocktakeAssignmentStatus.Completed; }
-    internal void Revoke(DateTime atUtc) { EnsureActive(); Utc(atUtc, nameof(atUtc)); if (atUtc < AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); CompletedAtUtc = atUtc; Status = StocktakeAssignmentStatus.Revoked; }
+    internal void Complete(DateTime atUtc) { EnsureActive(); EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); CompletedAtUtc = atUtc; Status = StocktakeAssignmentStatus.Completed; }
+    internal void Revoke(DateTime atUtc) { EnsureActive(); EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); CompletedAtUtc = atUtc; Status = StocktakeAssignmentStatus.Revoked; }
     private void EnsureActive() { if (Status != StocktakeAssignmentStatus.Active) throw new InvalidOperationException("Only an active assignment can change state."); }
-    internal static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    internal static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -127,7 +127,7 @@ public sealed class StocktakeLine : EntityBase
     {
         if (entered < 0 || normalized < 0) throw new ArgumentOutOfRangeException(nameof(entered));
         if (factor <= 0) throw new ArgumentOutOfRangeException(nameof(factor));
-        StocktakeAssignment.Utc(atUtc, nameof(atUtc));
+        StocktakeAssignment.EnsureUtc(atUtc, nameof(atUtc));
         if (enteredUnitId == baseUnitId)
         {
             if (factor != 1m || effectiveFrom.HasValue) throw new ArgumentException("Base-unit counts require factor 1 and no conversion timestamp.");
@@ -135,7 +135,7 @@ public sealed class StocktakeLine : EntityBase
         else
         {
             if (!effectiveFrom.HasValue) throw new ArgumentException("Converted-unit counts require the conversion effective timestamp.", nameof(effectiveFrom));
-            StocktakeAssignment.Utc(effectiveFrom.Value, nameof(effectiveFrom));
+            StocktakeAssignment.EnsureUtc(effectiveFrom.Value, nameof(effectiveFrom));
             if (effectiveFrom.Value > atUtc) throw new ArgumentOutOfRangeException(nameof(effectiveFrom));
         }
         if (decimal.Round(entered * factor, 3, MidpointRounding.AwayFromZero) != normalized)
@@ -210,7 +210,7 @@ public sealed class StocktakeVarianceCase : EntityBase
         if (reasonCode != StocktakeVarianceReasonCode.Other && otherDescription is not null)
             throw new ArgumentException("Other reason description is allowed only for the Other code.", nameof(otherDescription));
         if (otherDescription?.Length > 1000 || notes?.Length > 2000) throw new ArgumentOutOfRangeException(nameof(otherDescription));
-        StocktakeAssignment.Utc(createdAtUtc, nameof(createdAtUtc));
+        StocktakeAssignment.EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new StocktakeVarianceCase { ScopeLineId = scopeLineId, FinalCountQuantity = finalCount,
             SystemQuantitySnapshot = systemQuantity, VarianceQuantity = variance, ReasonCode = reasonCode,
             OtherReasonDescription = otherDescription, InvestigationNotes = notes, CreatedAtUtc = createdAtUtc };
@@ -288,7 +288,7 @@ public sealed class StocktakeVarianceDecision : EntityBase
         }
         else if (approvedQuantity.HasValue) throw new ArgumentException("Rejected decisions cannot include an approved quantity.", nameof(approvedQuantity));
         if (actorId == Guid.Empty || operationId == Guid.Empty) throw new ArgumentException("Decision identities are required.");
-        StocktakeAssignment.Utc(atUtc, nameof(atUtc));
+        StocktakeAssignment.EnsureUtc(atUtc, nameof(atUtc));
         return new StocktakeVarianceDecision { DecisionSequence = sequence, Decision = decision,
             ApprovedAdjustmentQuantity = approvedQuantity, Reason = reason, DecidedByUserId = actorId,
             DecidedAtUtc = atUtc, OperationId = operationId };

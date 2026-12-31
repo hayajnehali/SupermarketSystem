@@ -32,12 +32,12 @@ public sealed class PurchaseOrderService(
         if (!validation.IsSuccess)
             return Result<Guid>.Failure(validation.Errors);
 
-        var resolved = await ResolveAsync(request.SupplierId, request.BranchId, request.Lines, cancellationToken);
+        var resolved = await ValidateAndBuildLinesAsync(request.SupplierId, request.BranchId, request.Lines, cancellationToken);
         if (!resolved.IsSuccess)
             return Result<Guid>.Failure(resolved.Errors);
 
         var sequence = await sequences.GetByYearAsync(request.OrderDate.Year, cancellationToken);
-        var created = ApplicationResults.FromDomain(PurchaseOrderErrors.RuleViolation, () =>
+        var created = ApplicationResults.RunDomainAction(PurchaseOrderErrors.RuleViolation, () =>
         {
             if (sequence is null)
             {
@@ -59,12 +59,12 @@ public sealed class PurchaseOrderService(
 
     public Task<Result> UpdateAsync(
         Guid purchaseOrderId, UpdatePurchaseOrderRequest request, CancellationToken cancellationToken = default)
-        => ReplaceLinesAsync(purchaseOrderId, request, x => x.Lines, (order, resolved) => order.UpdateDraft(
+        => ReplaceLinesAndSaveAsync(purchaseOrderId, request, x => x.Lines, (order, resolved) => order.UpdateDraft(
             request.ExpectedDeliveryDate, request.Terms, resolved.Items, clock.UtcNow.UtcDateTime), cancellationToken);
 
     public Task<Result> AmendAsync(
         Guid purchaseOrderId, PurchaseOrderAmendmentRequest request, CancellationToken cancellationToken = default)
-        => ReplaceLinesAsync(purchaseOrderId, request, x => x.Lines, (order, resolved) => order.Amend(
+        => ReplaceLinesAndSaveAsync(purchaseOrderId, request, x => x.Lines, (order, resolved) => order.Amend(
             actor.RequireUserId(), clock.UtcNow.UtcDateTime, resolved.SupplierIsApproved, resolved.Items), cancellationToken);
 
     /// <summary>A draft can wait for days, so its supplier, branch and products are checked again.</summary>
@@ -78,7 +78,7 @@ public sealed class PurchaseOrderService(
         if (await orders.GetReferencesAsync(order.SupplierId, order.BranchId, unitIds, now, cancellationToken) is not { } references)
             return Result.Failure(PurchaseOrderErrors.SupplierNotFound);
 
-        var changed = ApplicationResults.FromDomain(PurchaseOrderErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(PurchaseOrderErrors.RuleViolation,
             () => order.Approve(actor.RequireUserId(), now, references.SupplierIsApproved));
         if (!changed.IsSuccess)
             return changed;
@@ -100,12 +100,12 @@ public sealed class PurchaseOrderService(
         if (await orders.GetByIdAsync(purchaseOrderId, cancellationToken) is not { } order)
             return Result.Failure(PurchaseOrderErrors.NotFound(purchaseOrderId));
 
-        var changed = ApplicationResults.FromDomain(PurchaseOrderErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(PurchaseOrderErrors.RuleViolation,
             () => order.Cancel(actor.RequireUserId(), clock.UtcNow.UtcDateTime, request.Reason));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
-    private async Task<Result> ReplaceLinesAsync<TRequest>(
+    private async Task<Result> ReplaceLinesAndSaveAsync<TRequest>(
         Guid purchaseOrderId, TRequest request, Func<TRequest, IReadOnlyList<PurchaseOrderLineRequest>> lines,
         Action<PurchaseOrder, ResolvedLines> change, CancellationToken cancellationToken)
     {
@@ -116,15 +116,15 @@ public sealed class PurchaseOrderService(
         if (await orders.GetWithLinesAsync(purchaseOrderId, cancellationToken) is not { } order)
             return Result.Failure(PurchaseOrderErrors.NotFound(purchaseOrderId));
 
-        var resolved = await ResolveAsync(order.SupplierId, order.BranchId, lines(request), cancellationToken);
+        var resolved = await ValidateAndBuildLinesAsync(order.SupplierId, order.BranchId, lines(request), cancellationToken);
         if (!resolved.IsSuccess)
             return resolved;
 
-        var changed = ApplicationResults.FromDomain(PurchaseOrderErrors.RuleViolation, () => change(order, resolved.Data));
+        var changed = ApplicationResults.RunDomainAction(PurchaseOrderErrors.RuleViolation, () => change(order, resolved.Data));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
-    private async Task<Result<ResolvedLines>> ResolveAsync(
+    private async Task<Result<ResolvedLines>> ValidateAndBuildLinesAsync(
         Guid supplierId, Guid branchId, IReadOnlyList<PurchaseOrderLineRequest> lines, CancellationToken cancellationToken)
     {
         var unitIds = lines.Select(x => x.ProductUnitId).ToHashSet();

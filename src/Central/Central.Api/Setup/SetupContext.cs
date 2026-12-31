@@ -14,14 +14,14 @@ internal static class SetupContext
         => [.. CentralPermissions.ByModule.Concat(BranchPermissionNames.ByModule).SelectMany(module => module.Value.Select(code => ToDefinition(module.Key, code)))];
 
     /// <summary>The terminal has no signed-in user, so the command names the actor of the saved records.</summary>
-    public static void ActAs(IServiceProvider services, Guid actorId)
+    public static void SetActor(IServiceProvider services, Guid actorId)
         => services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", actorId.ToString())], "terminal"))
         };
 
     /// <summary>Prints the result and returns the process exit code.</summary>
-    public static int Report(Result result, string success)
+    public static int PrintResultAndGetExitCode(Result result, string success)
     {
         foreach (var error in result.Errors)
             Console.Error.WriteLine($"{error.Field}{(error.Field is null ? "" : ": ")}{error.Description}");

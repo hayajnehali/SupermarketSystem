@@ -50,7 +50,7 @@ public sealed class EmployeeAccessService(
 
         var now = clock.UtcNow.UtcDateTime;
         var becomesAdministrator = role.RoleCode == Role.CentralAdminCode;
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () =>
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () =>
         {
             if (becomesAdministrator)
                 employee.BecomeCentralAdministrator(now);
@@ -58,7 +58,7 @@ public sealed class EmployeeAccessService(
                 employee.RecordAccountChange(now);
         });
         if (changed.IsSuccess && !becomesAdministrator)
-            changed = await administrators.ReleaseAsync(employee, cancellationToken);
+            changed = await administrators.EnsureAnotherAdministratorRemainsAsync(employee, cancellationToken);
         if (!changed.IsSuccess)
             return changed;
 
@@ -84,7 +84,7 @@ public sealed class EmployeeAccessService(
             return Result.Failure(EmployeeErrors.AdministratorPermissionsFixed);
         }
 
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => employee.DecidePermission(
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () => employee.DecidePermission(
             request.PermissionId, request.Effect, request.Reason, actor.RequireUserId(), clock.UtcNow.UtcDateTime));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
@@ -95,7 +95,7 @@ public sealed class EmployeeAccessService(
         if (await employees.GetByIdAsync(employeeId, EmployeeParts.PermissionGrants, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation,
             () => employee.EndPermissionDecision(decisionId, clock.UtcNow.UtcDateTime));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
@@ -109,12 +109,12 @@ public sealed class EmployeeAccessService(
             return Result<TemporaryPasswordResponse>.Failure(EmployeeErrors.OwnAccount);
 
         var now = clock.UtcNow.UtcDateTime;
-        var allowed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => employee.RecordAccountChange(now));
+        var allowed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () => employee.RecordAccountChange(now));
         if (!allowed.IsSuccess)
             return Result<TemporaryPasswordResponse>.Failure(allowed.Errors);
 
         var password = await credentials.ResetPasswordAsync(employee.UserId);
-        await sessions.RevokeAllAsync(employee.UserId, "Password reset.", now, cancellationToken);
+        await sessions.RevokeAllSessionsOfUserAsync(employee.UserId, "Password reset.", now, cancellationToken);
         var commit = await unitOfWork.CommitAsync(cancellationToken);
         return commit.IsSuccess
             ? Result<TemporaryPasswordResponse>.Success(new TemporaryPasswordResponse(password))
@@ -126,7 +126,7 @@ public sealed class EmployeeAccessService(
         if (await employees.GetByIdAsync(employeeId, EmployeeParts.None, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
-        await sessions.RevokeAllAsync(
+        await sessions.RevokeAllSessionsOfUserAsync(
             employee.UserId, "Revoked by central administration.", clock.UtcNow.UtcDateTime, cancellationToken);
         return await unitOfWork.CommitAsync(cancellationToken);
     }

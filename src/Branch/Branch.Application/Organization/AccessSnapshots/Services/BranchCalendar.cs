@@ -8,7 +8,7 @@ namespace Branch.Application.Organization.AccessSnapshots.Services;
 /// </summary>
 public sealed class BranchCalendar(IBranchAccessSnapshotRepository snapshots, IClock clock)
 {
-    public async Task<DateOnly> TodayAsync(CancellationToken cancellationToken)
+    public async Task<DateOnly> GetBranchDateAsync(CancellationToken cancellationToken)
         => await snapshots.GetActiveAsync(BranchAccessParts.None, cancellationToken) is { } access
             ? access.LocalDateAt(clock.UtcNow.UtcDateTime)
             : throw new InvalidOperationException("The branch has no active access snapshot, so its time zone is unknown.");

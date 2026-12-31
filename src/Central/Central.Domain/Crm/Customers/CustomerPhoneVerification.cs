@@ -30,7 +30,7 @@ public sealed class CustomerPhoneVerification : EntityBase
         if (phoneNumber.Length > 32) throw new ArgumentOutOfRangeException(nameof(phoneNumber));
         if (otpHash.IsEmpty || otpHash.Length > 64) throw new ArgumentOutOfRangeException(nameof(otpHash));
         if (providerReference?.Length > 150) throw new ArgumentOutOfRangeException(nameof(providerReference));
-        Utc(issuedAtUtc, nameof(issuedAtUtc)); Utc(expiresAtUtc, nameof(expiresAtUtc));
+        EnsureUtc(issuedAtUtc, nameof(issuedAtUtc)); EnsureUtc(expiresAtUtc, nameof(expiresAtUtc));
         if (expiresAtUtc <= issuedAtUtc) throw new ArgumentOutOfRangeException(nameof(expiresAtUtc));
         return new CustomerPhoneVerification { PhoneNumber = phoneNumber, _otpHash = otpHash.ToArray(),
             ProviderReference = providerReference, IssuedAtUtc = issuedAtUtc, ExpiresAtUtc = expiresAtUtc };
@@ -42,18 +42,18 @@ public sealed class CustomerPhoneVerification : EntityBase
     }
     internal void MarkVerified(DateTime atUtc)
     {
-        EnsurePending(); Utc(atUtc, nameof(atUtc));
+        EnsurePending(); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < IssuedAtUtc || atUtc >= ExpiresAtUtc) throw new InvalidOperationException("Verification is outside its validity period.");
         VerifiedAtUtc = atUtc; Status = CustomerPhoneVerificationStatus.Verified;
     }
     internal void MarkExpired(DateTime atUtc)
     {
-        EnsurePending(); Utc(atUtc, nameof(atUtc));
+        EnsurePending(); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < ExpiresAtUtc) throw new InvalidOperationException("A verification cannot expire before its expiry time.");
         Status = CustomerPhoneVerificationStatus.Expired;
     }
     internal void MarkFailed() { EnsurePending(); Status = CustomerPhoneVerificationStatus.Failed; }
     internal void Lock() { EnsurePending(); Status = CustomerPhoneVerificationStatus.Locked; }
     private void EnsurePending() { if (Status != CustomerPhoneVerificationStatus.Pending) throw new InvalidOperationException("Only a pending verification can change state."); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

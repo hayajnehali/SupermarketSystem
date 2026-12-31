@@ -21,22 +21,22 @@ public sealed class EmployeeCredentials(
     private static readonly User Nobody = new("nobody", AccountType.Employee);
     private static readonly string NobodyHash = new PasswordHasher<User>().HashPassword(Nobody, Guid.NewGuid().ToString());
 
-    public async Task<Guid?> VerifyAsync(string userName, string password)
+    public async Task<Guid?> VerifyPasswordAsync(string userName, string password)
     {
         var user = await users.FindByNameAsync(userName);
         if (user is not { AccountType: AccountType.Employee })
-            return Reject(null, "UnknownUser", password);
+            return RejectSignIn(null, "UnknownUser", password);
         if (await users.IsLockedOutAsync(user))
-            return Reject(user.Id, "LockedOut", password);
+            return RejectSignIn(user.Id, "LockedOut", password);
 
         if (!await users.CheckPasswordAsync(user, password))
         {
-            await CountFailureAsync(user);
+            await RecordFailedPasswordAsync(user);
             securityEvents.SignInRejected(user.Id, "WrongPassword");
             return null;
         }
 
-        EnsureUpdated(await users.ResetAccessFailedCountAsync(user));
+        EnsureSucceeded(await users.ResetAccessFailedCountAsync(user));
         return user.Id;
     }
 
@@ -60,20 +60,20 @@ public sealed class EmployeeCredentials(
         if (changed.Errors.All(x => x.Code != nameof(IdentityErrorDescriber.PasswordMismatch)))
             return Result.Failure(ToErrors(changed, "NewPassword"));
 
-        await CountFailureAsync(user);
+        await RecordFailedPasswordAsync(user);
         return Result.Failure(WrongCurrentPassword);
     }
 
     public Task<bool> AnyAccountExistsAsync(CancellationToken cancellationToken)
         => users.Users.AnyAsync(cancellationToken);
 
-    public Task<Result<Guid>> CreateAsync(string userName, string password)
-        => CreateAsync(userName, password, mustChangePassword: false);
+    public Task<Result<Guid>> CreateAccountAsync(string userName, string password)
+        => CreateAccountAsync(userName, password, mustChangePassword: false);
 
-    public async Task<Result<TemporaryAccount>> CreateTemporaryAsync(string userName)
+    public async Task<Result<TemporaryAccount>> CreateAccountWithTemporaryPasswordAsync(string userName)
     {
-        var password = NewTemporaryPassword();
-        var created = await CreateAsync(userName, password, mustChangePassword: true);
+        var password = GenerateTemporaryPassword();
+        var created = await CreateAccountAsync(userName, password, mustChangePassword: true);
         return created.IsSuccess
             ? Result<TemporaryAccount>.Success(new TemporaryAccount(created.Data, password))
             : Result<TemporaryAccount>.Failure(created.Errors);
@@ -83,13 +83,13 @@ public sealed class EmployeeCredentials(
     {
         var user = await users.FindByIdAsync(userId.ToString())
             ?? throw new InvalidOperationException("The employee has no account.");
-        var password = NewTemporaryPassword();
+        var password = GenerateTemporaryPassword();
         user.MustChangePassword = true;
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
         // AddPasswordAsync needs an account without a password, and it updates and validates the account once.
         user.PasswordHash = null;
-        EnsureUpdated(await users.AddPasswordAsync(user, password));
+        EnsureSucceeded(await users.AddPasswordAsync(user, password));
         return password;
     }
 
@@ -103,7 +103,7 @@ public sealed class EmployeeCredentials(
             AssignRole(userId, roleId);
     }
 
-    private async Task<Result<Guid>> CreateAsync(string userName, string password, bool mustChangePassword)
+    private async Task<Result<Guid>> CreateAccountAsync(string userName, string password, bool mustChangePassword)
     {
         var user = new User(userName, AccountType.Employee) { MustChangePassword = mustChangePassword };
         var created = await users.CreateAsync(user, password);
@@ -115,7 +115,7 @@ public sealed class EmployeeCredentials(
             : Result<Guid>.Failure(ToErrors(created, field: null));
     }
 
-    private static string NewTemporaryPassword()
+    private static string GenerateTemporaryPassword()
         => RandomNumberGenerator.GetString(TemporaryPasswordCharacters, TemporaryPasswordLength);
 
     private static Error SamePassword => Error.Validation(
@@ -125,16 +125,16 @@ public sealed class EmployeeCredentials(
         "EmployeeAccount.WrongCurrentPassword", "The current password is incorrect.", "CurrentPassword");
 
     // Hashing anyway keeps the response time from telling which accounts exist or are locked.
-    private Guid? Reject(Guid? userId, string reason, string password)
+    private Guid? RejectSignIn(Guid? userId, string reason, string password)
     {
         users.PasswordHasher.VerifyHashedPassword(Nobody, NobodyHash, password);
         securityEvents.SignInRejected(userId, reason);
         return null;
     }
 
-    private async Task CountFailureAsync(User user) => EnsureUpdated(await users.AccessFailedAsync(user));
+    private async Task RecordFailedPasswordAsync(User user) => EnsureSucceeded(await users.AccessFailedAsync(user));
 
-    private static void EnsureUpdated(IdentityResult result)
+    private static void EnsureSucceeded(IdentityResult result)
     {
         if (!result.Succeeded)
             throw new InvalidOperationException(

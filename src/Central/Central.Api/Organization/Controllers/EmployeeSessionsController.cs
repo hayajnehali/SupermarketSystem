@@ -37,13 +37,13 @@ public sealed class EmployeeSessionsController(
     [HttpGet("current")]
     [Authorize]
     public async Task<ActionResult<ApiResponse<EmployeeSessionResponse>>> GetCurrent(CancellationToken cancellationToken)
-        => this.ToOk(await reads.GetCurrentAsync(User.SessionId(), User.EffectiveAccess(), cancellationToken));
+        => this.ToOk(await reads.GetCurrentAsync(User.GetSessionId(), User.GetEffectiveAccess(), cancellationToken));
 
     [HttpDelete("current")]
     [Authorize]
     public async Task<IActionResult> SignOutCurrent(CancellationToken cancellationToken)
     {
-        var result = await sessions.SignOutAsync(User.SessionId(), cancellationToken);
+        var result = await sessions.SignOutAsync(User.GetSessionId(), cancellationToken);
         if (result.IsSuccess)
             await HttpContext.EndSessionAsync();
         return this.ToNoContent(result);
@@ -52,7 +52,7 @@ public sealed class EmployeeSessionsController(
     [HttpPut("current/active-branch")]
     [Authorize(Policy = SessionAuthentication.OwnPasswordPolicy)]
     public async Task<IActionResult> ChangeActiveBranch(ActiveBranchRequest request, CancellationToken cancellationToken)
-        => this.ToNoContent(await sessions.ChangeActiveBranchAsync(User.SessionId(), request, cancellationToken));
+        => this.ToNoContent(await sessions.ChangeActiveBranchAsync(User.GetSessionId(), request, cancellationToken));
 
     [HttpGet]
     [Authorize(Policy = CentralPermissions.EmployeeSessions.View)]

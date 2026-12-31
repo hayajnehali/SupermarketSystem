@@ -27,7 +27,7 @@ public sealed class RegisteredDevice : AggregateRoot
     public static RegisteredDevice Register(Guid branchId, string deviceCode, string displayName, RegisteredDeviceType type)
     {
         if (branchId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Branch identity cannot be empty.", nameof(branchId));
-        Required(deviceCode, 50, nameof(deviceCode)); Required(displayName, 120, nameof(displayName));
+        EnsureRequiredText(deviceCode, 50, nameof(deviceCode)); EnsureRequiredText(displayName, 120, nameof(displayName));
         if (deviceCode != deviceCode.Trim())
             throw new InvalidInputException(ValidationMessageKeys.SurroundingWhitespace, "Device code cannot contain leading or trailing whitespace.", nameof(deviceCode));
         if (!Enum.IsDefined(type)) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Unknown device type.", nameof(type));
@@ -42,14 +42,14 @@ public sealed class RegisteredDevice : AggregateRoot
     {
         if (Status is not (RegisteredDeviceStatus.Pending or RegisteredDeviceStatus.Active))
             throw new RuleViolationException("RegisteredDevice.NotUsable", "A suspended or revoked device cannot be activated.");
-        Utc(expiresAtUtc, nameof(expiresAtUtc));
+        EnsureUtc(expiresAtUtc, nameof(expiresAtUtc));
         ActivationCodeHash = codeHash; ActivationCodeExpiresAtUtc = expiresAtUtc;
     }
 
     /// <summary>Uses the code once and gives the device its credential.</summary>
     public void Activate(string codeHash, string credentialThumbprint, DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (Status is not (RegisteredDeviceStatus.Pending or RegisteredDeviceStatus.Active)
             || ActivationCodeHash is null || ActivationCodeHash != codeHash || atUtc >= ActivationCodeExpiresAtUtc)
             throw new RuleViolationException("RegisteredDevice.InvalidActivationCode", "The activation code is wrong, used or expired.");
@@ -75,16 +75,16 @@ public sealed class RegisteredDevice : AggregateRoot
     {
         if (Status == RegisteredDeviceStatus.Revoked) throw new RuleViolationException("RegisteredDevice.AlreadyRevoked", "The device is already revoked.");
         if (actorUserId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Revoking actor identity cannot be empty.", nameof(actorUserId));
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         Status = RegisteredDeviceStatus.Revoked; RevokedAtUtc = atUtc; RevokedByUserId = actorUserId; CredentialThumbprint = null;
         ClearActivationCode();
     }
 
     private void ClearActivationCode() { ActivationCodeHash = null; ActivationCodeExpiresAtUtc = null; }
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         if (string.IsNullOrWhiteSpace(value)) throw new InvalidInputException(ValidationMessageKeys.Required, "The value is required.", name);
         if (value.Length > max) throw new InvalidInputException(ValidationMessageKeys.TooLong, $"The value cannot exceed {max} characters.", name, max);
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }

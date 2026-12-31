@@ -35,7 +35,7 @@ public sealed class EmployeeSession : AggregateRoot
     {
         if (employeeId == Guid.Empty || identityUserId == Guid.Empty || activeBranchId == Guid.Empty || deviceId == Guid.Empty)
             throw new ArgumentException("Required employee/user and optional branch/device identities must be valid.");
-        Utc(issuedAtUtc, nameof(issuedAtUtc)); Utc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc)); Utc(expiresAtUtc, nameof(expiresAtUtc));
+        EnsureUtc(issuedAtUtc, nameof(issuedAtUtc)); EnsureUtc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc)); EnsureUtc(expiresAtUtc, nameof(expiresAtUtc));
         if (lastCentralVerifiedAtUtc < issuedAtUtc || expiresAtUtc <= issuedAtUtc || lastCentralVerifiedAtUtc >= expiresAtUtc)
             throw new ArgumentException("Session issue, Central verification and absolute expiry timestamps are inconsistent.");
         // The employee signs in, so the session itself names its creator; no actor is authenticated yet.
@@ -45,7 +45,7 @@ public sealed class EmployeeSession : AggregateRoot
     }
     public void EnsureValidAt(DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc)); EnsureNotRevoked();
+        EnsureUtc(atUtc, nameof(atUtc)); EnsureNotRevoked();
         if (atUtc >= ExpiresAtUtc) throw new RuleViolationException("EmployeeSession.Expired", "Absolute session expiry has been reached.");
         if (atUtc - LastActivityAtUtc >= IdleTimeout) throw new RuleViolationException("EmployeeSession.Idle", "Session idle timeout has been reached.");
         if (atUtc - LastCentralVerifiedAtUtc >= TimeSpan.FromHours(24)) throw new RuleViolationException("EmployeeSession.VerificationExpired", "Central verification validity has expired.");
@@ -76,10 +76,10 @@ public sealed class EmployeeSession : AggregateRoot
         if (actorUserId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Revoking actor identity cannot be empty.", nameof(actorUserId));
         if (string.IsNullOrWhiteSpace(reason)) throw new InvalidInputException(ValidationMessageKeys.Required, "The reason is required.", nameof(reason));
         if (reason.Length > 300) throw new InvalidInputException(ValidationMessageKeys.TooLong, "The reason cannot exceed 300 characters.", nameof(reason), 300);
-        Utc(revokedAtUtc, nameof(revokedAtUtc));
+        EnsureUtc(revokedAtUtc, nameof(revokedAtUtc));
         if (revokedAtUtc < IssuedAtUtc) throw new ArgumentOutOfRangeException(nameof(revokedAtUtc));
         RevokedAtUtc = revokedAtUtc; RevokedByUserId = actorUserId; RevocationReason = reason;
     }
     private void EnsureNotRevoked() { if (RevokedAtUtc.HasValue) throw new RuleViolationException("EmployeeSession.Revoked", "Session has been revoked."); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }

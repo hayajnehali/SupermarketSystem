@@ -24,7 +24,7 @@ public sealed class BranchAccessService(
     /// <summary>The longest time that a branch may rely on one verification (OFF-003).</summary>
     private static readonly TimeSpan Validity = TimeSpan.FromHours(24);
 
-    public async Task<Result<BranchAccessSnapshotResponse>> PublishAsync(
+    public async Task<Result<BranchAccessSnapshotResponse>> PublishAccessSnapshotAsync(
         BranchAccessSnapshotRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -33,7 +33,7 @@ public sealed class BranchAccessService(
             return Result<BranchAccessSnapshotResponse>.Failure(BranchConnectionErrors.NotFound(branchId));
 
         var now = clock.UtcNow.UtcDateTime;
-        var payload = BranchAccessSerializer.Write(await reads.GetContentAsync(branchId, now, cancellationToken));
+        var payload = BranchAccessSerializer.Serialize(await reads.GetAccessContentAsync(branchId, now, cancellationToken));
         var hash = Convert.ToHexString(SHA256.HashData(payload));
         var version = connection.PublishAccess(hash, now);
         var commit = await unitOfWork.CommitAsync(cancellationToken);

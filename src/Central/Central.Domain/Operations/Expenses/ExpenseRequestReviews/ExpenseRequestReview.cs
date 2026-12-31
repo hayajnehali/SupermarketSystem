@@ -20,8 +20,8 @@ public sealed class ExpenseApproval : EntityBase
     public Guid DecidedByUserId { get; private set; }
     public DateTime DecidedAtUtc { get; private set; }
     internal static ExpenseApproval Create(ExpenseDecision decision, int revision, decimal estimate, decimal? approved, string reason, Guid actor, DateTime atUtc)
-    { if (!Enum.IsDefined(decision)) throw new ArgumentOutOfRangeException(nameof(decision)); if (revision <= 0) throw new ArgumentOutOfRangeException(nameof(revision)); if (decision == ExpenseDecision.Approve ? !approved.HasValue || approved <= 0 || approved > estimate : approved.HasValue) throw new ArgumentOutOfRangeException(nameof(approved)); ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 1000) throw new ArgumentOutOfRangeException(nameof(reason)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); Utc(atUtc); return new() { Decision = decision, RequestRevisionNumber = revision, ApprovedAmount = approved, Reason = reason.Trim(), DecidedByUserId = actor, DecidedAtUtc = atUtc }; }
-    private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
+    { if (!Enum.IsDefined(decision)) throw new ArgumentOutOfRangeException(nameof(decision)); if (revision <= 0) throw new ArgumentOutOfRangeException(nameof(revision)); if (decision == ExpenseDecision.Approve ? !approved.HasValue || approved <= 0 || approved > estimate : approved.HasValue) throw new ArgumentOutOfRangeException(nameof(approved)); ArgumentException.ThrowIfNullOrWhiteSpace(reason); if (reason.Length > 1000) throw new ArgumentOutOfRangeException(nameof(reason)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); EnsureUtc(atUtc); return new() { Decision = decision, RequestRevisionNumber = revision, ApprovedAmount = approved, Reason = reason.Trim(), DecidedByUserId = actor, DecidedAtUtc = atUtc }; }
+    private static void EnsureUtc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }
 
 /// <summary>

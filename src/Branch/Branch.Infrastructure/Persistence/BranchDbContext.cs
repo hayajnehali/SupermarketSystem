@@ -70,7 +70,7 @@ public sealed class BranchDbContext(
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
-        Audit.Apply(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
+        Audit.SetAuditFields(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -78,12 +78,12 @@ public sealed class BranchDbContext(
         bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
-        Audit.Apply(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
+        Audit.SetAuditFields(ChangeTracker, currentActor, clock.UtcNow.UtcDateTime);
         try
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
-        catch (DbUpdateException exception) when (SaveConflicts.Find(exception) is { } conflict)
+        catch (DbUpdateException exception) when (SaveConflicts.FindConflict(exception) is { } conflict)
         {
             throw conflict;
         }

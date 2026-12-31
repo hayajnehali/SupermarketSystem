@@ -15,7 +15,7 @@ public sealed record VerifiedSession(IReadOnlyList<Claim> Claims, bool ActivityI
 public interface ISessionVerifier
 {
     /// <summary>The claims of a valid session, or null when it has ended.</summary>
-    Task<VerifiedSession?> VerifyAsync(HttpContext context, Guid sessionId);
+    Task<VerifiedSession?> VerifySessionAsync(HttpContext context, Guid sessionId);
 
     Task RecordActivityAsync(Guid sessionId, CancellationToken cancellationToken);
 }
@@ -43,8 +43,8 @@ public static class SessionCookie
             options.ExpireTimeSpan = lifetime;
             options.SlidingExpiration = false;
             options.Events.OnValidatePrincipal = ValidateAsync;
-            options.Events.OnRedirectToLogin = context => Respond(context.Response, StatusCodes.Status401Unauthorized);
-            options.Events.OnRedirectToAccessDenied = context => Respond(context.Response, StatusCodes.Status403Forbidden);
+            options.Events.OnRedirectToLogin = context => SetStatusCode(context.Response, StatusCodes.Status401Unauthorized);
+            options.Events.OnRedirectToAccessDenied = context => SetStatusCode(context.Response, StatusCodes.Status403Forbidden);
         });
         return services;
     }
@@ -55,7 +55,7 @@ public static class SessionCookie
     public static Task EndSessionAsync(this HttpContext context) => context.SignOutAsync();
 
     /// <summary>The verified session of an authenticated request.</summary>
-    public static Guid SessionId(this ClaimsPrincipal principal)
+    public static Guid GetSessionId(this ClaimsPrincipal principal)
         => ReadSessionId(principal) ?? throw new InvalidOperationException("The request has no verified session.");
 
     private static Guid? ReadSessionId(ClaimsPrincipal? principal)
@@ -65,7 +65,7 @@ public static class SessionCookie
     {
         var http = context.HttpContext;
         if (ReadSessionId(context.Principal) is not { } sessionId
-            || await http.RequestServices.GetRequiredService<ISessionVerifier>().VerifyAsync(http, sessionId) is not { } session)
+            || await http.RequestServices.GetRequiredService<ISessionVerifier>().VerifySessionAsync(http, sessionId) is not { } session)
         {
             context.RejectPrincipal();
             return;
@@ -86,7 +86,7 @@ public static class SessionCookie
     private static ClaimsPrincipal ToPrincipal(Guid sessionId, IReadOnlyList<Claim> claims)
         => new(new ClaimsIdentity([new Claim(SessionIdClaim, sessionId.ToString()), .. claims], nameof(SessionCookie)));
 
-    private static Task Respond(HttpResponse response, int status)
+    private static Task SetStatusCode(HttpResponse response, int status)
     {
         response.StatusCode = status;
         return Task.CompletedTask;

@@ -39,14 +39,14 @@ public sealed class AlertDelivery : EntityBase
     public string? FailureReason { get; private set; }
     internal static AlertDelivery Create(AlertDeliveryChannel channel, int attempt, DateTime atUtc, AlertDeliveryStatus status, bool terminal, DateTime? deliveredAtUtc, string? providerReference, string? failure)
     {
-        if (!Enum.IsDefined(channel) || !Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(channel)); if (attempt <= 0) throw new ArgumentOutOfRangeException(nameof(attempt)); Utc(atUtc);
+        if (!Enum.IsDefined(channel) || !Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(channel)); if (attempt <= 0) throw new ArgumentOutOfRangeException(nameof(attempt)); EnsureUtc(atUtc);
         if (terminal && status != AlertDeliveryStatus.Failed) throw new ArgumentException("Only a failed attempt can be terminal.", nameof(terminal));
         if (status == AlertDeliveryStatus.Sent ? !deliveredAtUtc.HasValue || deliveredAtUtc.Value.Kind != DateTimeKind.Utc || deliveredAtUtc < atUtc : deliveredAtUtc.HasValue) throw new ArgumentException("Delivery timestamp must match the final attempt outcome.", nameof(deliveredAtUtc));
         if (providerReference?.Length > 150 || failure?.Length > 500) throw new ArgumentOutOfRangeException(nameof(providerReference));
         if (status == AlertDeliveryStatus.Failed && string.IsNullOrWhiteSpace(failure)) throw new ArgumentException("Failure reason is required for failed attempts.", nameof(failure));
         return new() { Channel = channel, AttemptNumber = attempt, AttemptedAtUtc = atUtc, Status = status, IsTerminalFailure = terminal, DeliveredAtUtc = deliveredAtUtc, ProviderReference = providerReference, FailureReason = failure };
     }
-    private static void Utc(DateTime v) { if (v.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(v)); }
+    private static void EnsureUtc(DateTime v) { if (v.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(v)); }
 }
 
 /// <summary>
@@ -122,7 +122,7 @@ public sealed class AlertEvent : EntityBase
     internal static AlertEvent Create(Guid eventKey, string sourceType, Guid? sourceId, Guid? branchId, AlertImportance importance, string title, string description, DateTime atUtc, Guid correlationId)
     { if (eventKey == Guid.Empty || sourceId == Guid.Empty || branchId == Guid.Empty || correlationId == Guid.Empty) throw new ArgumentException("Optional and required event identities cannot be empty."); ArgumentException.ThrowIfNullOrWhiteSpace(sourceType); ArgumentException.ThrowIfNullOrWhiteSpace(title); ArgumentException.ThrowIfNullOrWhiteSpace(description); if (sourceType.Length > 80 || title.Length > 200 || description.Length > 1500) throw new ArgumentOutOfRangeException(nameof(title)); if (!Enum.IsDefined(importance)) throw new ArgumentOutOfRangeException(nameof(importance)); if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc)); return new() { EventKey = eventKey, SourceEntityType = sourceType, SourceEntityId = sourceId, BranchId = branchId, ImportanceSnapshot = importance, Title = title, Description = description, CreatedAtUtc = atUtc, CorrelationId = correlationId, Status = AlertEventStatus.New }; }
     internal AlertRecipient AddRecipient(Guid employeeId, string? role, DateTime atUtc) { if (Status is AlertEventStatus.Resolved or AlertEventStatus.Closed) throw new InvalidOperationException("A closed alert cannot receive new recipients."); if (_recipients.Any(x => x.EmployeeId == employeeId)) throw new InvalidOperationException("An employee can be assigned once per alert event."); var item = AlertRecipient.Create(employeeId, role, atUtc); _recipients.Add(item); Status = AlertEventStatus.Assigned; return item; }
-    internal AlertRecipient Recipient(Guid recipientId) => _recipients.SingleOrDefault(x => x.Id == recipientId) ?? throw new ArgumentException("Recipient does not belong to this alert event.", nameof(recipientId));
+    internal AlertRecipient RequireRecipient(Guid recipientId) => _recipients.SingleOrDefault(x => x.Id == recipientId) ?? throw new ArgumentException("Recipient does not belong to this alert event.", nameof(recipientId));
     internal void RefreshStatus() { if (_recipients.Count > 0 && _recipients.All(x => x.IsResolved)) Status = AlertEventStatus.Resolved; else if (_recipients.Any(x => x.Acknowledgement is not null)) Status = AlertEventStatus.Acknowledged; }
     internal void Close() { if (Status != AlertEventStatus.Resolved) throw new InvalidOperationException("Only a resolved alert can be closed."); Status = AlertEventStatus.Closed; }
 }
@@ -145,14 +145,14 @@ public sealed class AlertDefinition : AggregateRoot
     { ArgumentException.ThrowIfNullOrWhiteSpace(code); ArgumentException.ThrowIfNullOrWhiteSpace(name); if (code.Length > 80 || name.Length > 150) throw new ArgumentOutOfRangeException(nameof(code)); if (!Enum.IsDefined(importance)) throw new ArgumentOutOfRangeException(nameof(importance)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); ArgumentNullException.ThrowIfNull(channels); var values = channels.ToArray(); if (values.Length == 0 || values.Any(x => !Enum.IsDefined(x)) || values.Distinct().Count() != values.Length) throw new ArgumentException("At least one unique supported delivery channel is required.", nameof(channels)); var result = new AlertDefinition { AlertCode = code, Name = name, Importance = importance, CreatedByUserId = actor, IsActive = true }; result._channels.AddRange(values); return result; }
     public AlertEvent RecordEvent(Guid eventKey, string sourceType, Guid? sourceId, Guid? branchId, string title, string description, DateTime atUtc, Guid correlationId)
     { if (!IsActive) throw new InvalidOperationException("Inactive alert definitions cannot record events."); if (_events.Any(x => x.EventKey == eventKey)) throw new InvalidOperationException("Event key has already been recorded."); var item = AlertEvent.Create(eventKey, sourceType, sourceId, branchId, Importance, title, description, atUtc, correlationId); _events.Add(item); return item; }
-    public AlertRecipient AssignRecipient(Guid eventId, Guid employeeId, string? role, DateTime atUtc) => Event(eventId).AddRecipient(employeeId, role, atUtc);
+    public AlertRecipient AssignRecipient(Guid eventId, Guid employeeId, string? role, DateTime atUtc) => RequireEvent(eventId).AddRecipient(employeeId, role, atUtc);
     public void RecordDelivery(Guid eventId, Guid recipientId, AlertDeliveryChannel channel, DateTime atUtc, AlertDeliveryStatus status, bool terminalFailure, DateTime? deliveredAtUtc = null, string? providerReference = null, string? failureReason = null)
-    { if (!_channels.Contains(channel)) throw new InvalidOperationException("Delivery channel is not enabled for this alert definition."); var recipient = Event(eventId).Recipient(recipientId); recipient.AddDelivery(channel, atUtc, status, terminalFailure, deliveredAtUtc, providerReference, failureReason); }
+    { if (!_channels.Contains(channel)) throw new InvalidOperationException("Delivery channel is not enabled for this alert definition."); var recipient = RequireEvent(eventId).RequireRecipient(recipientId); recipient.AddDelivery(channel, atUtc, status, terminalFailure, deliveredAtUtc, providerReference, failureReason); }
     public void Acknowledge(Guid eventId, Guid recipientId, Guid actor, DateTime atUtc, string? note = null)
-    { var item = Event(eventId); item.Recipient(recipientId).Acknowledge(actor, atUtc, note); item.RefreshStatus(); }
+    { var item = RequireEvent(eventId); item.RequireRecipient(recipientId).Acknowledge(actor, atUtc, note); item.RefreshStatus(); }
     public void RecordAction(Guid eventId, Guid recipientId, AlertActionType type, string description, Guid actor, DateTime atUtc)
-    { var item = Event(eventId); item.Recipient(recipientId).AddAction(type, description, actor, atUtc); item.RefreshStatus(); }
-    public void CloseEvent(Guid eventId) { var item = Event(eventId); if (item.Status != AlertEventStatus.Resolved) throw new InvalidOperationException("Only a resolved alert event can be closed."); item.Close(); }
+    { var item = RequireEvent(eventId); item.RequireRecipient(recipientId).AddAction(type, description, actor, atUtc); item.RefreshStatus(); }
+    public void CloseEvent(Guid eventId) { var item = RequireEvent(eventId); if (item.Status != AlertEventStatus.Resolved) throw new InvalidOperationException("Only a resolved alert event can be closed."); item.Close(); }
     public void Deactivate(DateTime atUtc) { if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc)); IsActive = false; UpdatedAtUtc = atUtc; }
-    private AlertEvent Event(Guid id) => _events.SingleOrDefault(x => x.Id == id) ?? throw new ArgumentException("Event does not belong to this definition.", nameof(id));
+    private AlertEvent RequireEvent(Guid id) => _events.SingleOrDefault(x => x.Id == id) ?? throw new ArgumentException("Event does not belong to this definition.", nameof(id));
 }

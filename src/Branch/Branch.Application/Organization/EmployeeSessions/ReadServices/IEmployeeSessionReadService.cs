@@ -10,7 +10,7 @@ namespace Branch.Application.Organization.EmployeeSessions.ReadServices;
 public interface IEmployeeSessionReadService
 {
     /// <summary>Runs with every authenticated request.</summary>
-    Task<Result<SessionAccess>> GetAccessAsync(Guid sessionId, string? deviceCredential, CancellationToken cancellationToken);
+    Task<Result<SessionAccess>> GetSessionAccessAsync(Guid sessionId, string? deviceCredential, CancellationToken cancellationToken);
 
     /// <summary>The session of the current request, whose permissions were already verified.</summary>
     Task<Result<EmployeeSessionResponse>> GetCurrentAsync(

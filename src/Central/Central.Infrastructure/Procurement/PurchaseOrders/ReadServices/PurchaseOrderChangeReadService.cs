@@ -15,7 +15,7 @@ namespace Central.Infrastructure.Procurement.PurchaseOrders.ReadServices;
 public sealed class PurchaseOrderChangeReadService(
     IBaseRepository<PurchaseOrder> orders, IBaseRepository<Supplier> suppliers) : IPurchaseOrderChangeReadService
 {
-    public async Task<Result<ChangesResponse<PurchaseOrderContent>>> GetChangesAsync(
+    public async Task<Result<ChangesResponse<PurchaseOrderContent>>> GetChangedPurchaseOrdersAsync(
         Guid branchId, ChangesRequest request, CancellationToken cancellationToken)
     {
         // Only an approval creates a revision, so this leaves out drafts and drafts that were cancelled.

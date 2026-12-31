@@ -16,31 +16,31 @@ internal static class InitialSetupCommand
     {
         Console.WriteLine("Initial setup: first central administrator.");
         var request = new InitialSetupRequest(
-            Ask("Employee number"),
-            Ask("Employee full name"),
-            Ask("User name"),
-            AskPassword("Password (12 characters or more)"));
-        if (AskPassword("Repeat the password") != request.Password)
+            AskForText("Employee number"),
+            AskForText("Employee full name"),
+            AskForText("User name"),
+            AskForPassword("Password (12 characters or more)"));
+        if (AskForPassword("Repeat the password") != request.Password)
         {
             Console.Error.WriteLine("The passwords do not match. Nothing was saved.");
             return 1;
         }
 
         await using var scope = services.CreateAsyncScope();
-        var result = await scope.ServiceProvider.GetRequiredService<InitialSetupService>().RunAsync(
+        var result = await scope.ServiceProvider.GetRequiredService<InitialSetupService>().CreateFirstAdministratorAsync(
             request,
             SetupContext.Permissions,
-            userId => SetupContext.ActAs(scope.ServiceProvider, userId));
-        return SetupContext.Report(result, "Setup is complete.");
+            userId => SetupContext.SetActor(scope.ServiceProvider, userId));
+        return SetupContext.PrintResultAndGetExitCode(result, "Setup is complete.");
     }
 
-    private static string Ask(string label)
+    private static string AskForText(string label)
     {
         Console.Write($"{label}: ");
         return Console.ReadLine()?.Trim() ?? string.Empty;
     }
 
-    private static string AskPassword(string label)
+    private static string AskForPassword(string label)
     {
         Console.Write($"{label}: ");
         if (Console.IsInputRedirected)

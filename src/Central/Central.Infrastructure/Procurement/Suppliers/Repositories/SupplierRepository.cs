@@ -14,7 +14,7 @@ public sealed class SupplierRepository(
     IBaseRepository<Supplier> repository, IBaseRepository<Product> products) : ISupplierRepository
 {
     public Task<Supplier?> GetByIdAsync(Guid supplierId, SupplierParts parts, CancellationToken cancellationToken)
-        => FirstAsync(parts switch
+        => FindSupplierAsync(parts switch
         {
             SupplierParts.Contacts => repository.Query().Include(x => x.Contacts),
             SupplierParts.ReturnTerms => repository.Query().Include(x => x.ReturnTerms),
@@ -22,11 +22,11 @@ public sealed class SupplierRepository(
         }, supplierId, cancellationToken);
 
     public Task<Supplier?> GetWithPricesAsync(Guid supplierId, Guid productId, CancellationToken cancellationToken)
-        => FirstAsync(
+        => FindSupplierAsync(
             repository.Query().Include(x => x.ProductPrices.Where(p => p.ProductId == productId)), supplierId, cancellationToken);
 
     public Task<Supplier?> GetWithIdentifiersAsync(Guid supplierId, Guid productId, CancellationToken cancellationToken)
-        => FirstAsync(
+        => FindSupplierAsync(
             repository.Query().Include(x => x.ProductIdentifiers.Where(i => i.ProductId == productId)), supplierId, cancellationToken);
 
     public Task<bool> ExistsByCodeAsync(string supplierCode, CancellationToken cancellationToken)
@@ -47,6 +47,6 @@ public sealed class SupplierRepository(
 
     public void Add(Supplier supplier) => repository.Add(supplier);
 
-    private static Task<Supplier?> FirstAsync(IQueryable<Supplier> query, Guid supplierId, CancellationToken cancellationToken)
+    private static Task<Supplier?> FindSupplierAsync(IQueryable<Supplier> query, Guid supplierId, CancellationToken cancellationToken)
         => query.FirstOrDefaultAsync(x => x.Id == supplierId, cancellationToken);
 }

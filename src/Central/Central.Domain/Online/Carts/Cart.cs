@@ -52,30 +52,30 @@ public sealed class Cart : AggregateRoot
     public void SelectBranch(Guid? branchId, DateTime updatedAtUtc)
     {
         EnsureActive(); if (branchId == Guid.Empty) throw new ArgumentException("Branch identity cannot be empty when supplied.", nameof(branchId));
-        Touch(updatedAtUtc); SelectedBranchId = branchId;
+        MarkUpdated(updatedAtUtc); SelectedBranchId = branchId;
     }
     public CartLine AddLine(Guid productId, Guid unitId, decimal quantity, DateTime addedAtUtc)
     {
-        EnsureActive(); Touch(addedAtUtc);
+        EnsureActive(); MarkUpdated(addedAtUtc);
         var line = CartLine.Create(productId, unitId, quantity, addedAtUtc); _lines.Add(line); return line;
     }
     public void ChangeLineQuantity(Guid lineId, decimal quantity, DateTime updatedAtUtc)
     {
-        EnsureActive(); Touch(updatedAtUtc); FindLine(lineId).ChangeQuantity(quantity);
+        EnsureActive(); MarkUpdated(updatedAtUtc); FindLine(lineId).ChangeQuantity(quantity);
     }
     public void RemoveLine(Guid lineId, DateTime updatedAtUtc)
     {
-        EnsureActive(); Touch(updatedAtUtc); _lines.Remove(FindLine(lineId));
+        EnsureActive(); MarkUpdated(updatedAtUtc); _lines.Remove(FindLine(lineId));
     }
     public void MarkConvertedToOrder(DateTime updatedAtUtc)
     {
         EnsureActive(); if (_lines.Count == 0) throw new InvalidOperationException("An empty cart cannot become an order.");
-        Touch(updatedAtUtc); Status = CartStatus.ConvertedToOrder;
+        MarkUpdated(updatedAtUtc); Status = CartStatus.ConvertedToOrder;
     }
-    public void Abandon(DateTime updatedAtUtc) { EnsureActive(); Touch(updatedAtUtc); Status = CartStatus.Abandoned; }
+    public void Abandon(DateTime updatedAtUtc) { EnsureActive(); MarkUpdated(updatedAtUtc); Status = CartStatus.Abandoned; }
     private CartLine FindLine(Guid id) => id == Guid.Empty ? throw new ArgumentException("Cart line identity cannot be empty.", nameof(id)) :
         _lines.SingleOrDefault(x => x.Id == id) ?? throw new InvalidOperationException("Cart line does not belong to this cart.");
     private void EnsureActive() { if (Status != CartStatus.Active) throw new InvalidOperationException("Only an active cart can be changed."); }
-    private void Touch(DateTime atUtc) { EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < UpdatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private void MarkUpdated(DateTime atUtc) { EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < UpdatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); UpdatedAtUtc = atUtc; }
     internal static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

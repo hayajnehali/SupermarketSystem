@@ -34,25 +34,25 @@ public sealed class EmployeeService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         if (!validation.IsSuccess)
-            return Failure(validation.Errors);
+            return CreationFailed(validation.Errors);
 
         var checks = await employees.CheckNewEmployeeAsync(
             request.EmployeeNumber, request.RoleId, request.BranchId, cancellationToken);
         if (checks is null)
-            return Failure([EmployeeErrors.RoleNotAvailable]);
+            return CreationFailed([EmployeeErrors.RoleNotAvailable]);
         if (request.BranchId is null && checks.RoleCode != Role.CentralAdminCode)
-            return Failure([EmployeeErrors.BranchRequired]);
+            return CreationFailed([EmployeeErrors.BranchRequired]);
         if (!checks.BranchIsAvailable)
-            return Failure([EmployeeErrors.BranchNotAvailable]);
+            return CreationFailed([EmployeeErrors.BranchNotAvailable]);
         if (checks.NumberExists)
-            return Failure([EmployeeErrors.NumberInUse(request.EmployeeNumber)]);
+            return CreationFailed([EmployeeErrors.NumberInUse(request.EmployeeNumber)]);
 
-        var account = await credentials.CreateTemporaryAsync(request.UserName);
+        var account = await credentials.CreateAccountWithTemporaryPasswordAsync(request.UserName);
         if (!account.IsSuccess)
-            return Failure(account.Errors);
+            return CreationFailed(account.Errors);
 
         var now = clock.UtcNow.UtcDateTime;
-        var created = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () =>
+        var created = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () =>
         {
             var employee = Employee.Create(account.Data.UserId, request.EmployeeNumber, request.FullName,
                 request.HireDate, request.Phone, request.Email);
@@ -61,7 +61,7 @@ public sealed class EmployeeService(
             return employee;
         });
         if (!created.IsSuccess)
-            return Failure(created.Errors);
+            return CreationFailed(created.Errors);
 
         employees.Add(created.Data);
         credentials.AssignRole(account.Data.UserId, request.RoleId);
@@ -69,7 +69,7 @@ public sealed class EmployeeService(
         return commit.IsSuccess
             ? Result<EmployeeAccountCreatedResponse>.Success(new EmployeeAccountCreatedResponse(
                 created.Data.Id, request.UserName, account.Data.Password))
-            : Failure(commit.Errors);
+            : CreationFailed(commit.Errors);
     }
 
     public async Task<Result> UpdateAsync(
@@ -78,19 +78,19 @@ public sealed class EmployeeService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(employeeId, EmployeeParts.None,
+            ? await LoadChangeAndSaveAsync(employeeId, EmployeeParts.None,
                 employee => employee.UpdateProfile(request.FullName, request.Phone, request.Email), cancellationToken)
             : validation;
     }
 
     public Task<Result> AssignToBranchAsync(
         Guid employeeId, BranchAssignmentRequest request, CancellationToken cancellationToken = default)
-        => ChangeBranchAsync(employeeId, request, (employee, fromUtc, actorId, now) =>
+        => ValidateAndChangeBranchAsync(employeeId, request, (employee, fromUtc, actorId, now) =>
             employee.AssignToBranch(request.BranchId, fromUtc, actorId, now, request.Reason), cancellationToken);
 
     public Task<Result> TransferAsync(
         Guid employeeId, Guid assignmentId, BranchAssignmentRequest request, CancellationToken cancellationToken = default)
-        => ChangeBranchAsync(employeeId, request, (employee, fromUtc, actorId, now) =>
+        => ValidateAndChangeBranchAsync(employeeId, request, (employee, fromUtc, actorId, now) =>
             employee.TransferToBranch(assignmentId, request.BranchId, fromUtc, actorId, now, request.Reason), cancellationToken);
 
     public async Task<Result> EndAssignmentAsync(
@@ -100,11 +100,11 @@ public sealed class EmployeeService(
         var now = clock.UtcNow.UtcDateTime;
         if (request.EffectiveToUtc < now)
             return Result.Failure(EmployeeErrors.EffectiveInPast with { Field = nameof(request.EffectiveToUtc) });
-        return await ChangeAsync(employeeId, EmployeeParts.Assignments,
+        return await LoadChangeAndSaveAsync(employeeId, EmployeeParts.Assignments,
             employee => employee.EndBranchAssignment(assignmentId, request.EffectiveToUtc ?? now, now), cancellationToken);
     }
 
-    private async Task<Result> ChangeBranchAsync(
+    private async Task<Result> ValidateAndChangeBranchAsync(
         Guid employeeId, BranchAssignmentRequest request, Action<Employee, DateTime, Guid, DateTime> change,
         CancellationToken cancellationToken)
     {
@@ -119,20 +119,20 @@ public sealed class EmployeeService(
         if (!await branches.IsActiveByIdAsync(request.BranchId, cancellationToken))
             return Result.Failure(EmployeeErrors.BranchNotAvailable);
 
-        return await ChangeAsync(employeeId, EmployeeParts.Assignments,
+        return await LoadChangeAndSaveAsync(employeeId, EmployeeParts.Assignments,
             employee => change(employee, request.EffectiveFromUtc ?? now, actor.RequireUserId(), now), cancellationToken);
     }
 
-    private async Task<Result> ChangeAsync(
+    private async Task<Result> LoadChangeAndSaveAsync(
         Guid employeeId, EmployeeParts parts, Action<Employee> change, CancellationToken cancellationToken)
     {
         if (await employees.GetByIdAsync(employeeId, parts, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => change(employee));
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () => change(employee));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
-    private static Result<EmployeeAccountCreatedResponse> Failure(IReadOnlyList<Error> errors)
+    private static Result<EmployeeAccountCreatedResponse> CreationFailed(IReadOnlyList<Error> errors)
         => Result<EmployeeAccountCreatedResponse>.Failure(errors);
 }

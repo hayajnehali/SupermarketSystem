@@ -39,7 +39,7 @@ public sealed class StockReadService(
             .ToPagedResultAsync(filter, cancellationToken);
 
         // The totals of the page come in one second query, instead of five sums for every product row.
-        var today = await calendar.TodayAsync(cancellationToken);
+        var today = await calendar.GetBranchDateAsync(cancellationToken);
         var ids = page.Items.Select(x => x.ProductId).ToArray();
         var totals = ids.Length == 0 ? [] : await stock
             .Where(x => ids.Contains(x.ProductId))
@@ -77,7 +77,7 @@ public sealed class StockReadService(
         if (!await products.ExistsAsync(x => x.ProductId == productId, cancellationToken))
             return Result<IReadOnlyList<BatchStockResponse>>.Failure(BranchProductErrors.NotFound(productId));
 
-        var today = await calendar.TodayAsync(cancellationToken);
+        var today = await calendar.GetBranchDateAsync(cancellationToken);
         // First expired, first out. Batches without an expiry date follow by the time of receipt (BRS-INV-011 and 012).
         var rows = await balances.Query().AsNoTracking()
             .Where(x => x.ProductId == productId && x.OnHandQuantity > 0)

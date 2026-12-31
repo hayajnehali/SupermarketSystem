@@ -22,11 +22,11 @@ public sealed class ProductPrice : EntityBase
         ArgumentException.ThrowIfNullOrWhiteSpace(currency);
         if (currency.Length != 3 || currency.Any(c => !char.IsAsciiLetter(c))) throw new ArgumentException("Currency code must contain three ASCII letters.", nameof(currency));
         if (price < 0) throw new ArgumentOutOfRangeException(nameof(price));
-        Utc(fromUtc, nameof(fromUtc)); if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
+        EnsureUtc(fromUtc, nameof(fromUtc)); if (toUtc.HasValue) { EnsureUtc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
         return new ProductPrice { ProductId = productId, ProductUnitId = unitId, BranchId = branchId, CurrencyCode = currency.ToUpperInvariant(),
             UnitPrice = price, EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -48,9 +48,9 @@ public sealed class PriceVersion : AggregateRoot
     public static PriceVersion Create(long versionNumber, DateTime effectiveFromUtc, DateTime? effectiveToUtc, Guid createdByUserId, DateTime createdAtUtc)
     {
         if (versionNumber <= 0) throw new ArgumentOutOfRangeException(nameof(versionNumber));
-        Utc(effectiveFromUtc, nameof(effectiveFromUtc)); Utc(createdAtUtc, nameof(createdAtUtc));
-        if (effectiveToUtc.HasValue) { Utc(effectiveToUtc.Value, nameof(effectiveToUtc)); if (effectiveToUtc <= effectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(effectiveToUtc)); }
-        Identity(createdByUserId, nameof(createdByUserId));
+        EnsureUtc(effectiveFromUtc, nameof(effectiveFromUtc)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
+        if (effectiveToUtc.HasValue) { EnsureUtc(effectiveToUtc.Value, nameof(effectiveToUtc)); if (effectiveToUtc <= effectiveFromUtc) throw new ArgumentOutOfRangeException(nameof(effectiveToUtc)); }
+        EnsureIdentity(createdByUserId, nameof(createdByUserId));
         return new PriceVersion { VersionNumber = versionNumber, EffectiveFromUtc = effectiveFromUtc, EffectiveToUtc = effectiveToUtc,
             CreatedByUserId = createdByUserId, CreatedAtUtc = createdAtUtc };
     }
@@ -66,13 +66,13 @@ public sealed class PriceVersion : AggregateRoot
     public void Approve(Guid actorId, DateTime atUtc)
     {
         EnsureDraft(); if (_prices.Count == 0) throw new InvalidOperationException("A price version requires at least one price.");
-        Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc));
+        EnsureIdentity(actorId, nameof(actorId)); EnsureUtc(atUtc, nameof(atUtc));
         ApprovedByUserId = actorId; ApprovedAtUtc = atUtc; Status = PriceVersionStatus.Approved;
     }
     public void Publish(DateTime atUtc)
     {
         if (Status != PriceVersionStatus.Approved) throw new InvalidOperationException("Only an approved price version can be published.");
-        Utc(atUtc, nameof(atUtc)); if (ApprovedAtUtc > atUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc)); if (ApprovedAtUtc > atUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         PublishedAtUtc = atUtc; Status = PriceVersionStatus.Published;
     }
     public void Supersede()
@@ -81,6 +81,6 @@ public sealed class PriceVersion : AggregateRoot
         Status = PriceVersionStatus.Superseded;
     }
     private void EnsureDraft() { if (Status != PriceVersionStatus.Draft) throw new InvalidOperationException("Approved price-version snapshots are immutable."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

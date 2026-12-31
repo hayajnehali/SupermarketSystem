@@ -24,7 +24,7 @@ public sealed class LoyaltyPointLot : EntityBase
     {
         if (earnTransactionId == Guid.Empty || accountId == Guid.Empty) throw new ArgumentException("Earn transaction and account identities are required.");
         if (points <= 0) throw new ArgumentOutOfRangeException(nameof(points));
-        Utc(earnedAtUtc, nameof(earnedAtUtc)); Utc(expiresAtUtc, nameof(expiresAtUtc));
+        EnsureUtc(earnedAtUtc, nameof(earnedAtUtc)); EnsureUtc(expiresAtUtc, nameof(expiresAtUtc));
         if (expiresAtUtc <= earnedAtUtc) throw new ArgumentOutOfRangeException(nameof(expiresAtUtc));
         return new LoyaltyPointLot { EarnTransactionId = earnTransactionId, LoyaltyAccountId = accountId, EarnedPoints = points,
             RemainingPoints = points, EarnedAtUtc = earnedAtUtc, ExpiresAtUtc = expiresAtUtc };
@@ -53,7 +53,7 @@ public sealed class LoyaltyPointLot : EntityBase
         RemainingPoints += points;
         LotStatus = RemainingPoints == EarnedPoints ? LoyaltyPointLotStatus.Active : LoyaltyPointLotStatus.PartiallyConsumed;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -138,13 +138,13 @@ public sealed class LoyaltyAccount : AggregateRoot
 
     public static LoyaltyAccount Create(Guid customerId, Guid programRuleId, DateTime createdAtUtc)
     {
-        Identity(customerId, nameof(customerId)); Identity(programRuleId, nameof(programRuleId)); Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureIdentity(customerId, nameof(customerId)); EnsureIdentity(programRuleId, nameof(programRuleId)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new LoyaltyAccount { CustomerId = customerId, LoyaltyProgramRuleId = programRuleId, CreatedAtUtc = createdAtUtc };
     }
     public void Earn(decimal points, LoyaltySourceType sourceType, Guid sourceTransactionId, long ruleVersion,
         DateTime earnedAtUtc, DateTime expiresAtUtc, Guid operationId)
     {
-        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceTransactionId, nameof(sourceTransactionId)); Utc(earnedAtUtc, nameof(earnedAtUtc));
+        EnsureActive(); EnsureNewOperation(operationId); EnsureIdentity(sourceTransactionId, nameof(sourceTransactionId)); EnsureUtc(earnedAtUtc, nameof(earnedAtUtc));
         if (earnedAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(earnedAtUtc));
         if (sourceType is not (LoyaltySourceType.PosInvoice or LoyaltySourceType.OnlineOrder))
             throw new ArgumentOutOfRangeException(nameof(sourceType), "Earn events require a completed sale or approved sales-return source.");
@@ -156,7 +156,7 @@ public sealed class LoyaltyAccount : AggregateRoot
     public void Redeem(decimal points, Guid sourceOrderId, long ruleVersion, decimal? monetaryValue,
         IReadOnlyDictionary<Guid, decimal> lotAllocations, DateTime redeemedAtUtc, Guid operationId)
     {
-        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceOrderId, nameof(sourceOrderId)); Utc(redeemedAtUtc, nameof(redeemedAtUtc));
+        EnsureActive(); EnsureNewOperation(operationId); EnsureIdentity(sourceOrderId, nameof(sourceOrderId)); EnsureUtc(redeemedAtUtc, nameof(redeemedAtUtc));
         if (points <= 0 || points > AvailablePoints) throw new ArgumentOutOfRangeException(nameof(points));
         ArgumentNullException.ThrowIfNull(lotAllocations);
         if (lotAllocations.Count == 0 || lotAllocations.Values.Any(x => x <= 0) || lotAllocations.Values.Sum() != points)
@@ -180,7 +180,7 @@ public sealed class LoyaltyAccount : AggregateRoot
     public void ReverseEarn(decimal points, Guid sourceReturnId, long ruleVersion, string reason,
         IReadOnlyDictionary<Guid, decimal> lotAllocations, DateTime reversedAtUtc, Guid operationId)
     {
-        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceReturnId, nameof(sourceReturnId)); Utc(reversedAtUtc, nameof(reversedAtUtc));
+        EnsureActive(); EnsureNewOperation(operationId); EnsureIdentity(sourceReturnId, nameof(sourceReturnId)); EnsureUtc(reversedAtUtc, nameof(reversedAtUtc));
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (points <= 0 || points > AvailablePoints) throw new ArgumentOutOfRangeException(nameof(points));
         ArgumentNullException.ThrowIfNull(lotAllocations);
@@ -204,7 +204,7 @@ public sealed class LoyaltyAccount : AggregateRoot
     public void RestoreRedeemedPoints(decimal points, Guid sourceReturnId, long ruleVersion, string reason,
         IReadOnlyDictionary<Guid, decimal> lotAllocations, DateTime restoredAtUtc, Guid operationId)
     {
-        EnsureActive(); EnsureNewOperation(operationId); Identity(sourceReturnId, nameof(sourceReturnId)); Utc(restoredAtUtc, nameof(restoredAtUtc));
+        EnsureActive(); EnsureNewOperation(operationId); EnsureIdentity(sourceReturnId, nameof(sourceReturnId)); EnsureUtc(restoredAtUtc, nameof(restoredAtUtc));
         ArgumentException.ThrowIfNullOrWhiteSpace(reason); ArgumentNullException.ThrowIfNull(lotAllocations);
         if (points <= 0 || lotAllocations.Count == 0 || lotAllocations.Values.Any(x => x <= 0) || lotAllocations.Values.Sum() != points)
             throw new ArgumentException("Restore allocations must be positive and total exactly to restored points.", nameof(lotAllocations));
@@ -225,7 +225,7 @@ public sealed class LoyaltyAccount : AggregateRoot
     }
     public void ExpireLot(Guid lotId, DateTime expiredAtUtc, long ruleVersion, Guid operationId)
     {
-        EnsureActive(); EnsureNewOperation(operationId); Utc(expiredAtUtc, nameof(expiredAtUtc));
+        EnsureActive(); EnsureNewOperation(operationId); EnsureUtc(expiredAtUtc, nameof(expiredAtUtc));
         var lot = _lots.SingleOrDefault(x => x.Id == lotId) ?? throw new InvalidOperationException("Lot does not belong to this account.");
         if (expiredAtUtc < lot.ExpiresAtUtc || lot.RemainingPoints <= 0) throw new InvalidOperationException("Lot is not eligible for expiry.");
         var points = lot.RemainingPoints;
@@ -246,9 +246,9 @@ public sealed class LoyaltyAccount : AggregateRoot
     private void EnsureActive() { if (Status != LoyaltyAccountStatus.Active) throw new InvalidOperationException("Loyalty account is not active."); }
     private void EnsureNewOperation(Guid operationId)
     {
-        Identity(operationId, nameof(operationId));
+        EnsureIdentity(operationId, nameof(operationId));
         if (_transactions.Any(x => x.OperationId == operationId)) throw new InvalidOperationException("Loyalty operation identity has already been processed.");
     }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

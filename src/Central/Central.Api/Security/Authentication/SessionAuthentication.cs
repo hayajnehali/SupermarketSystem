@@ -27,7 +27,7 @@ public static class SessionAuthentication
     }
 
     /// <summary>The access that was verified for this request.</summary>
-    public static EffectiveAccess EffectiveAccess(this ClaimsPrincipal principal)
+    public static EffectiveAccess GetEffectiveAccess(this ClaimsPrincipal principal)
         => new(principal.HasClaim(x => x.Type == TemporaryPasswordClaim),
             [.. principal.FindAll(PermissionAuthorizationExtensions.PermissionClaim).Select(x => x.Value)]);
 }
@@ -38,8 +38,8 @@ public static class SessionAuthentication
 internal sealed class CentralSessionVerifier(
     IEmployeeSessionReadService reads, EmployeeSessionService sessions) : ISessionVerifier
 {
-    public async Task<VerifiedSession?> VerifyAsync(HttpContext context, Guid sessionId)
-        => await reads.GetAccessAsync(sessionId, context.RequestAborted) is { IsSuccess: true } access
+    public async Task<VerifiedSession?> VerifySessionAsync(HttpContext context, Guid sessionId)
+        => await reads.GetSessionAccessAsync(sessionId, context.RequestAborted) is { IsSuccess: true } access
             ? new VerifiedSession(ToClaims(access.Data), access.Data.ActivityIsDue)
             : null;
 

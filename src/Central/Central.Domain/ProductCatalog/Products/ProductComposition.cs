@@ -29,12 +29,12 @@ public sealed class ProductBarcode : EntityBase
 
     internal static ProductBarcode Create(Guid productId, string value, ProductBarcodeType type, Guid? productUnitId, bool isPrimary)
     {
-        Validate(value, type);
+        EnsureValidBarcode(value, type);
         if (productUnitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(productUnitId));
         return new() { ProductId = productId, Value = value, Type = type, ProductUnitId = productUnitId, IsPrimary = isPrimary };
     }
 
-    internal static void Validate(string value, ProductBarcodeType type)
+    internal static void EnsureValidBarcode(string value, ProductBarcodeType type)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > 64) throw new ArgumentOutOfRangeException(nameof(value));
@@ -119,7 +119,7 @@ public sealed class ProductUnitConversion : EntityBase
         if (fromId == Guid.Empty || toId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Conversion unit identities are required.");
         if (fromId == toId) throw new InvalidInputException("Product.ConversionUnitsSame", "Conversion units must be different.");
         if (factor <= 0 || decimal.Round(factor, 6) != factor) throw new ArgumentOutOfRangeException(nameof(factor));
-        Utc(fromUtc, nameof(fromUtc)); ValidatePeriod(fromUtc, toUtc);
+        EnsureUtc(fromUtc, nameof(fromUtc)); ValidatePeriod(fromUtc, toUtc);
         return new() { ProductId = productId, FromProductUnitId = fromId, ToProductUnitId = toId, ConversionFactor = factor,
             EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
@@ -131,7 +131,7 @@ public sealed class ProductUnitConversion : EntityBase
     internal void EndAt(DateTime atUtc)
     {
         if (!IsActive || EffectiveToUtc.HasValue) throw new RuleViolationException("Product.ConversionAlreadyEnded", "Conversion is already inactive or closed.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc <= EffectiveFromUtc)
             throw new InvalidInputException(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.", nameof(atUtc));
         EffectiveToUtc = atUtc; IsActive = false;
@@ -139,9 +139,9 @@ public sealed class ProductUnitConversion : EntityBase
 
     private static void ValidatePeriod(DateTime fromUtc, DateTime? toUtc)
     {
-        if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
+        if (toUtc.HasValue) { EnsureUtc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -162,8 +162,8 @@ public sealed class CompositeProductComponent : EntityBase
     {
         if (productId == Guid.Empty || unitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Component product and unit identities are required.");
         if (quantity <= 0 || decimal.Round(quantity, 3) != quantity) throw new ArgumentOutOfRangeException(nameof(quantity));
-        Utc(fromUtc, nameof(fromUtc));
-        if (toUtc.HasValue) { Utc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
+        EnsureUtc(fromUtc, nameof(fromUtc));
+        if (toUtc.HasValue) { EnsureUtc(toUtc.Value, nameof(toUtc)); if (toUtc <= fromUtc) throw new ArgumentOutOfRangeException(nameof(toUtc)); }
         return new() { CompositeProductId = compositeProductId, ComponentProductId = productId, ComponentProductUnitId = unitId, ComponentQuantity = quantity,
             EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
@@ -174,10 +174,10 @@ public sealed class CompositeProductComponent : EntityBase
     internal void EndAt(DateTime atUtc)
     {
         if (!IsActive || EffectiveToUtc.HasValue) throw new RuleViolationException("Product.ComponentAlreadyEnded", "Component is already inactive or closed.");
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc <= EffectiveFromUtc)
             throw new InvalidInputException(ValidationMessageKeys.EndBeforeStart, "The end of the period must be after its start.", nameof(atUtc));
         EffectiveToUtc = atUtc; IsActive = false;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }
