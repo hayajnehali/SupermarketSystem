@@ -134,7 +134,7 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     public IReadOnlyCollection<BranchAccessSnapshotPermission> Permissions => _permissions.AsReadOnly();
     public IReadOnlyCollection<BranchAccessSnapshotDevice> Devices => _devices.AsReadOnly();
 
-    public static BranchAccessSnapshot Receive(Guid branchId, string timeZoneId, long sourceVersion, DateTime generatedAtUtc,
+    public static BranchAccessSnapshot CreateFromCentral(Guid branchId, string timeZoneId, long sourceVersion, DateTime generatedAtUtc,
         DateTime lastCentralVerifiedAtUtc, DateTime appliedAtUtc, DateTime validUntilUtc,
         ReadOnlySpan<byte> exactPayloadBytes, string advertisedSha256)
     {

@@ -65,6 +65,7 @@ public sealed class BranchDbContext(
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BranchDbContext).Assembly);
 
         modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
+        RowVersions.Register(modelBuilder);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

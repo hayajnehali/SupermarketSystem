@@ -14,7 +14,11 @@ public static class BranchPermissionNames
             "branch.stock.view", "branch.stock.view-costs", "branch.stock.enter-opening", "branch.stock.transfer",
             "branch.quarantines.create", "branch.quarantines.release"
         ],
-        ["procurement"] = ["branch.purchase-orders.view", "branch.purchase-orders.view-prices"],
+        ["procurement"] =
+        [
+            "branch.purchase-orders.view", "branch.purchase-orders.view-prices",
+            "branch.purchase-receipts.view", "branch.purchase-receipts.create", "branch.purchase-receipts.return-excess"
+        ],
         ["product-catalog"] = ["branch.products.view"]
     };
 }

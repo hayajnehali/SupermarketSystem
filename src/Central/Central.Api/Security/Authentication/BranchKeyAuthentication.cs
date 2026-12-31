@@ -19,7 +19,7 @@ internal sealed class BranchKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder,
     IBranchConnectionReadService connections) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    private const string Prefix = BranchSynchronizationApi.KeyScheme + " ";
+    private const string Prefix = CentralEndpointsForBranch.KeyScheme + " ";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -55,9 +55,9 @@ public static class BranchKeyAuthentication
     public static IServiceCollection AddBranchKeyAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication()
-            .AddScheme<AuthenticationSchemeOptions, BranchKeyAuthenticationHandler>(BranchSynchronizationApi.KeyScheme, null);
+            .AddScheme<AuthenticationSchemeOptions, BranchKeyAuthenticationHandler>(CentralEndpointsForBranch.KeyScheme, null);
         services.AddAuthorizationBuilder().AddPolicy(Policy, policy => policy
-            .AddAuthenticationSchemes(BranchSynchronizationApi.KeyScheme)
+            .AddAuthenticationSchemes(CentralEndpointsForBranch.KeyScheme)
             .RequireAuthenticatedUser());
         return services;
     }

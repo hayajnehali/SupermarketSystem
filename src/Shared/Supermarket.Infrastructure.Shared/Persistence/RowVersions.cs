@@ -3,12 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query.SqlExpressions;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace Central.Infrastructure.Persistence;
+namespace Supermarket.Infrastructure.Shared.Persistence;
 
 /// <summary>
 /// يتيح مقارنة RowVersion كرقم داخل الاستعلامات؛ SQL Server يزيد هذا الرقم مع كل تعديل في قاعدة البيانات كلها.
 /// </summary>
-internal static class RowVersions
+public static class RowVersions
 {
     /// <summary>The row version as a number, so that a query can compare and order it.</summary>
     public static long ToNumber(byte[] rowVersion) => throw OnlyInQueries();

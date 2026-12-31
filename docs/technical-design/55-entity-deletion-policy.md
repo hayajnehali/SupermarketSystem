@@ -36,6 +36,7 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `PurchaseOrder`, `PurchaseRequestReview`, `PurchaseReceiptReview`, `SupplierInvoiceReview`, `SupplierPayment`, `SupplierReturn` | Restricted Delete | NFR-DAT-003 and TD-04 section 6 |
 | `PurchaseOrderLine` | Hard Delete when the lines are replaced | A draft line has no history, and every approved line stays in its revision (TD-60) |
 | `PurchaseOrderSequence` | Restricted Delete | Order numbering |
+| `BranchPurchaseReceipt` | Restricted Delete | A fact that happened in the branch (TD-63) |
 | `OnlineOrder`, `OrderCancellationRequest`, `FulfillmentTask`, `DeliveryDispute`, `PickupNonCollectionCase` | Restricted Delete | Order history |
 | `OnlinePaymentTransaction`, `PaymentReconciliation`, `RefundMethodExceptionReview`, `CashDeposit`, `ExpenseRequestReview` | Restricted Delete | TD-30.8 financial evidence |
 | `InvoiceCancellationReview`, `SalesReturnExceptionDecision`, `ProductRequest`, `CustomerDuplicateResolution` | Restricted Delete | Approval history, TD-04 section 6 |

@@ -1,5 +1,6 @@
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchAccess;
+using Supermarket.Contracts.Integration.BranchOperations;
 using Supermarket.Contracts.Integration.BranchReferenceData;
 
 namespace Branch.Application.CentralConnection;
@@ -26,5 +27,13 @@ public interface ICentralConnection
 
     /// <summary>The approved orders of this branch that changed after the known sequence, one page at a time.</summary>
     Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
+        ChangesRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Sends receipts of this branch; Central answers after it stored them.</summary>
+    Task<Result<UploadResponse>> SendPurchaseReceiptsAsync(
+        UploadRequest<PurchaseReceiptContent> request, CancellationToken cancellationToken);
+
+    /// <summary>The decisions on excess quantities that changed after the known sequence, one page at a time.</summary>
+    Task<Result<ChangesResponse<PurchaseReceiptDecisionContent>>> GetPurchaseReceiptDecisionChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken);
 }

@@ -15,4 +15,37 @@
   <data name="PurchaseOrder.NotFound" xml:space="preserve">
     <value>أمر الشراء غير موجود في الفرع.</value>
   </data>
+  <data name="PurchaseReceipt.ExcessAlreadyReturned" xml:space="preserve">
+    <value>الكمية الزائدة المرفوضة أُعيدت إلى المورد مسبقاً.</value>
+  </data>
+  <data name="PurchaseReceipt.ExcessNotDecided" xml:space="preserve">
+    <value>لم يقرر المركز بعد في الكمية الزائدة لهذا الاستلام.</value>
+  </data>
+  <data name="PurchaseReceipt.InexactConversion" xml:space="preserve">
+    <value>الكمية لا تتحول إلى كمية صحيحة بوحدة المخزون الأساسية.</value>
+  </data>
+  <data name="PurchaseReceipt.NoConversion" xml:space="preserve">
+    <value>لا يوجد تحويل ساري من وحدة الأمر إلى وحدة المخزون الأساسية. راجع الإدارة المركزية.</value>
+  </data>
+  <data name="PurchaseReceipt.NoRefusedExcess" xml:space="preserve">
+    <value>لا توجد في هذا الاستلام زيادة مرفوضة.</value>
+  </data>
+  <data name="PurchaseReceipt.NotFound" xml:space="preserve">
+    <value>الاستلام غير موجود.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderCancelled" xml:space="preserve">
+    <value>أمر الشراء ملغى.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderChanged" xml:space="preserve">
+    <value>عُدّل الأمر في المركز بعد أن استُلمت منه بضاعة. راجع الإدارة المركزية.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderLineNotFound" xml:space="preserve">
+    <value>البند غير موجود في النسخة الحالية من أمر الشراء.</value>
+  </data>
+  <data name="PurchaseReceipt.ProductNotReceived" xml:space="preserve">
+    <value>لم تصل بيانات المنتج من المركز بعد.</value>
+  </data>
+  <data name="PurchaseReceipt.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على الاستلام.</value>
+  </data>
 </root>

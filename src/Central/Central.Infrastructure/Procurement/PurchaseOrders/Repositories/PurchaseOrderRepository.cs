@@ -58,5 +58,15 @@ public sealed class PurchaseOrderRepository(
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    // Split query: the lines and the revisions are independent lists.
+    public async Task<IReadOnlyDictionary<Guid, PurchaseOrder>> GetWithLinesAndRevisionsAsync(
+        IReadOnlyCollection<Guid> purchaseOrderIds, CancellationToken cancellationToken)
+        => await repository.Query()
+            .Include(x => x.Lines)
+            .Include(x => x.Revisions).ThenInclude(x => x.Lines)
+            .Where(x => purchaseOrderIds.Contains(x.Id))
+            .AsSplitQuery()
+            .ToDictionaryAsync(x => x.Id, cancellationToken);
+
     public void Add(PurchaseOrder order) => repository.Add(order);
 }

@@ -14,7 +14,8 @@
 | BRS-PRD-006, no new transaction for a deactivated product | Done for orders; a draft product is refused too |
 | Supplier decisions 32.1 and 32.2, only an approved supplier | Checked at creation, approval and amendment |
 | BRS-PUR-006 and 007, branch requests | Need the synchronization slice; `PurchaseRequestId` stays empty |
-| BRS-PUR-011 to 019, receiving | Need branch inventory and synchronization |
+| BRS-PUR-012 to 019, receiving | Done (TD-63) |
+| BRS-PUR-011, receiving without an order | Later stage (TD-63) |
 
 ## Owner decisions
 
@@ -57,5 +58,5 @@ Run `sync-permissions` once after deployment to store the new permissions.
 
 ## Not covered
 
-- Receiving at the branch. The approved order already arrives there (TD-61, stage 3).
+- Receiving without an order, and closing an order that never arrives completely (TD-63).
 - User interface.

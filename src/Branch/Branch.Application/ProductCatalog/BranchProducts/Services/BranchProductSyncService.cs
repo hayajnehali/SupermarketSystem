@@ -14,18 +14,18 @@ namespace Branch.Application.ProductCatalog.BranchProducts.Services;
 /// يستلم من المركز المنتجات التي تغيّرت، ويضيفها إلى نسخة الفرع أو يحدّثها.
 /// </summary>
 public sealed class BranchProductSyncService(
-    ICentralConnection central, IBranchProductRepository products, ChangeReceiver receiver)
+    ICentralConnection central, IBranchProductRepository products, CentralToBranchSync centralToBranch)
 {
-    /// <summary>Receives one page.</summary>
-    public Task<Result<ReceivedChanges>> SynchronizeAsync(CancellationToken cancellationToken = default)
-        => receiver.ReceiveAsync(new ChangeStream<ProductContent, BranchProduct>(
-            ContractNames.CatalogProductProjectionPublished,
-            central.GetProductChangesAsync,
-            item => item.ProductId,
-            products.GetByProductIdsAsync,
-            item => BranchProduct.Receive(item.ProductId, ToDetails(item)),
-            (product, item) => product.Update(ToDetails(item)),
-            products.Add), cancellationToken);
+    /// <summary>Copies one page from Central to the branch.</summary>
+    public Task<Result<SyncPageResult>> CopyProductsFromCentralAsync(CancellationToken cancellationToken = default)
+        => centralToBranch.CopyPageAsync(new CentralToBranchInstructions<ProductContent, BranchProduct>(
+            StreamName: ContractNames.CatalogProductProjectionPublished,
+            AskCentral: central.GetProductChangesAsync,
+            GetRecordId: fromCentral => fromCentral.ProductId,
+            FindInBranch: products.GetByProductIdsAsync,
+            CreateForBranch: fromCentral => BranchProduct.CreateFromCentral(fromCentral.ProductId, ToDetails(fromCentral)),
+            UpdateInBranch: (inBranch, fromCentral) => inBranch.Update(ToDetails(fromCentral)),
+            AddToBranch: products.Add), cancellationToken);
 
     private static BranchProductDetails ToDetails(ProductContent item) => new(
         item.Sku, new LocalizedString(item.NameAr, item.NameEn), item.RequiresExpiryTracking, item.IsActive,

@@ -106,7 +106,8 @@ Examples include:
 
 - Completed POS invoices and sale snapshots.
 - POS tender outcomes and locally executed permitted refunds/returns.
-- Stock movements, receiving confirmations, stocktakes, adjustments, and transfer execution evidence.
+- Receiving confirmations (by change number, without an Outbox: TD-63).
+- Stock movements, stocktakes, adjustments, and transfer execution evidence.
 - Fulfillment picking/packing results and delivery attempt evidence.
 - Branch expense and maintenance requests/evidence.
 - Branch audit events and operational status/heartbeat.

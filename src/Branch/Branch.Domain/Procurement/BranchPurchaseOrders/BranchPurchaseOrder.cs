@@ -1,4 +1,5 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Procurement.BranchPurchaseOrders;
 
@@ -65,13 +66,30 @@ public sealed class BranchPurchaseOrder : AggregateRoot
     public string CurrencyCode { get; private set; } = string.Empty;
     public IReadOnlyCollection<BranchPurchaseOrderLine> Lines => _lines.AsReadOnly();
 
-    public static BranchPurchaseOrder Receive(
+    public static BranchPurchaseOrder CreateFromCentral(
         Guid purchaseOrderId, BranchPurchaseOrderDetails details, IReadOnlyCollection<BranchPurchaseOrderItem> items)
     {
         if (purchaseOrderId == Guid.Empty) throw new ArgumentException("Order identity cannot be empty.", nameof(purchaseOrderId));
         var order = new BranchPurchaseOrder { PurchaseOrderId = purchaseOrderId };
         order.Update(details, items);
         return order;
+    }
+
+    /// <summary>
+    /// Allows a receipt against the current revision. It also changes the row, because two parallel receipts would each
+    /// count the same outstanding quantity.
+    /// </summary>
+    /// <param name="receivedRevisions">The revisions that earlier receipts of this order belong to.</param>
+    /// <param name="atUtc">The time of the receipt.</param>
+    public void RegisterReceipt(IEnumerable<int> receivedRevisions, DateTime atUtc)
+    {
+        ArgumentNullException.ThrowIfNull(receivedRevisions);
+        if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
+        if (Status == BranchPurchaseOrderStatus.Cancelled)
+            throw new RuleViolationException("PurchaseReceipt.OrderCancelled", "The purchase order is cancelled.");
+        if (receivedRevisions.Any(x => x != RevisionNumber))
+            throw new RuleViolationException("PurchaseReceipt.OrderChanged", "The order was amended after goods were received for an earlier revision.");
+        UpdatedAtUtc = atUtc;
     }
 
     /// <summary>Takes over the current state in Central. The lines change only with a new revision. Invalid content changes nothing.</summary>

@@ -20,5 +20,9 @@ public interface IPurchaseOrderRepository
         Guid supplierId, Guid branchId, IReadOnlyCollection<Guid> productUnitIds, DateTime atUtc,
         CancellationToken cancellationToken);
 
+
+    /// <summary>The orders with their lines and every approved revision, by order.</summary>
+    Task<IReadOnlyDictionary<Guid, PurchaseOrder>> GetWithLinesAndRevisionsAsync(
+        IReadOnlyCollection<Guid> purchaseOrderIds, CancellationToken cancellationToken);
     void Add(PurchaseOrder order);
 }

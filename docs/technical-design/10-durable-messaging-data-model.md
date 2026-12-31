@@ -34,7 +34,7 @@ Do not use MessageId as a substitute for OperationId. One operation may produce 
 
 ## 3. Outbox table
 
-**Exception (owner decision, 2026-12-29):** products and approved purchase orders reach the branch by change number, without Outbox rows (TD-61, stage 3). Every other message follows this section.
+**Exception (owner decisions, 2026-12-29):** products, purchase orders and decisions on receipts reach the branch by change number, and purchase receipts reach Central in the same way, without Outbox rows (TD-61 stage 3 and TD-63). Every other message follows this section.
 
 **Primary-key convention:** `OutboxMessageId` is `Guid` in application code. All other primary keys in this document follow the same system-wide Guid rule.
 

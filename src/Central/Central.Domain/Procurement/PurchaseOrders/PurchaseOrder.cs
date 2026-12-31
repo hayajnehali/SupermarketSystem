@@ -167,12 +167,20 @@ public sealed class PurchaseOrder : AggregateRoot
         Status = PurchaseOrderStatus.Cancelled; CancelledByUserId = actorId; CancelledAtUtc = atUtc; CancellationReason = reason;
     }
 
-    public void SetReceivingStatus(PurchaseOrderStatus next)
+    /// <summary>
+    /// Follows what the branch received. Returns false, and changes nothing, when the order was cancelled or amended before
+    /// the receipt arrived.
+    /// </summary>
+    /// <param name="revisionNumber">The revision that the branch received against.</param>
+    /// <param name="receivedByLine">Everything received for each order line so far, without excess.</param>
+    public bool UpdateReceivingStatus(int revisionNumber, IReadOnlyDictionary<Guid, decimal> receivedByLine)
     {
-        if (Status is not (PurchaseOrderStatus.Approved or PurchaseOrderStatus.PartiallyReceived) ||
-            next is not (PurchaseOrderStatus.PartiallyReceived or PurchaseOrderStatus.FullyReceived))
-            throw new InvalidOperationException("Invalid receiving transition.");
-        Status = next;
+        ArgumentNullException.ThrowIfNull(receivedByLine);
+        if (Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Cancelled || revisionNumber != CurrentRevisionNumber)
+            return false;
+        Status = _lines.All(x => receivedByLine.GetValueOrDefault(x.Id) >= x.OrderedQuantity)
+            ? PurchaseOrderStatus.FullyReceived : PurchaseOrderStatus.PartiallyReceived;
+        return true;
     }
 
     private void SetDetails(DateOnly? expectedDeliveryDate, string? terms)

@@ -1,9 +1,9 @@
 using Central.Application.ProductCatalog.Products.ReadServices;
 using Central.Domain.ProductCatalog.Products;
-using Central.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Contracts.Integration.BranchReferenceData;
+using Supermarket.Infrastructure.Shared.Persistence;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.ProductCatalog.Products.ReadServices;
@@ -22,7 +22,7 @@ public sealed class ProductChangeReadService(IBaseRepository<Product> products) 
             .Concat(published.SelectMany(x => x.Units, (x, u) => new ChangedRow { AggregateId = x.Id, Sequence = RowVersions.ToNumber(u.RowVersion) }))
             .Concat(published.SelectMany(x => x.Barcodes, (x, b) => new ChangedRow { AggregateId = x.Id, Sequence = RowVersions.ToNumber(b.RowVersion) }))
             .Concat(published.SelectMany(x => x.UnitConversions, (x, c) => new ChangedRow { AggregateId = x.Id, Sequence = RowVersions.ToNumber(c.RowVersion) }));
-        var page = await ChangeFeed.ReadAsync(published, changes, request.KnownSequence, cancellationToken);
+        var page = await ChangeFeed.ReadChangedPageAsync(published, changes, request.KnownSequence, cancellationToken);
 
         // Split query: one joined query would multiply the rows of the three child collections.
         var items = page.AggregateIds.Count == 0 ? [] : await published

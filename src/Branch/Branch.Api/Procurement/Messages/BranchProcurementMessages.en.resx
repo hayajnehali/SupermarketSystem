@@ -15,4 +15,37 @@
   <data name="PurchaseOrder.NotFound" xml:space="preserve">
     <value>The purchase order does not exist in this branch.</value>
   </data>
+  <data name="PurchaseReceipt.ExcessAlreadyReturned" xml:space="preserve">
+    <value>The refused excess is already returned to the supplier.</value>
+  </data>
+  <data name="PurchaseReceipt.ExcessNotDecided" xml:space="preserve">
+    <value>Central has not decided on the excess of this receipt yet.</value>
+  </data>
+  <data name="PurchaseReceipt.InexactConversion" xml:space="preserve">
+    <value>The quantity does not give a valid quantity of the inventory base unit.</value>
+  </data>
+  <data name="PurchaseReceipt.NoConversion" xml:space="preserve">
+    <value>The order unit has no current conversion to the inventory base unit. Contact central administration.</value>
+  </data>
+  <data name="PurchaseReceipt.NoRefusedExcess" xml:space="preserve">
+    <value>This receipt has no refused excess.</value>
+  </data>
+  <data name="PurchaseReceipt.NotFound" xml:space="preserve">
+    <value>The purchase receipt does not exist.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderCancelled" xml:space="preserve">
+    <value>The purchase order is cancelled.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderChanged" xml:space="preserve">
+    <value>The order was amended in Central after goods were received for it. Contact central administration.</value>
+  </data>
+  <data name="PurchaseReceipt.OrderLineNotFound" xml:space="preserve">
+    <value>The line does not belong to the current revision of the order.</value>
+  </data>
+  <data name="PurchaseReceipt.ProductNotReceived" xml:space="preserve">
+    <value>The product has not arrived from Central yet.</value>
+  </data>
+  <data name="PurchaseReceipt.RuleViolation" xml:space="preserve">
+    <value>This operation on the receipt is not possible.</value>
+  </data>
 </root>

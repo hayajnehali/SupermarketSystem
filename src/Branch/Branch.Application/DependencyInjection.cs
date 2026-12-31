@@ -15,8 +15,12 @@ using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.Devices.Services;
 using Branch.Application.Organization.EmployeeSessions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
+using Branch.Application.Procurement.PurchaseReceipts.Requests;
+using Branch.Application.Procurement.PurchaseReceipts.Services;
+using Branch.Application.Procurement.PurchaseReceipts.Validators;
 using Branch.Application.ProductCatalog.BranchProducts.Services;
 using Branch.Application.Synchronization.SyncCheckpoints.Services;
+using Branch.Application.Synchronization.SyncRejections.Services;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Supermarket.Application.Shared.Validation;
@@ -34,7 +38,9 @@ public static class DependencyInjection
         services.AddScoped<BranchCalendar>();
         services.AddScoped<DeviceActivationService>();
         services.AddScoped<EmployeeSessionService>();
-        services.AddScoped<ChangeReceiver>();
+        services.AddScoped<SyncRejectionRecorder>();
+        services.AddScoped<CentralToBranchSync>();
+        services.AddScoped<BranchToCentralSync>();
         services.AddScoped<BranchProductSyncService>();
         services.AddScoped<BranchPurchaseOrderSyncService>();
 
@@ -43,6 +49,8 @@ public static class DependencyInjection
         services.AddScoped<OpeningStockService>();
         services.AddScoped<LocationTransferService>();
         services.AddScoped<InventoryQuarantineService>();
+        services.AddScoped<PurchaseReceiptService>();
+        services.AddScoped<PurchaseReceiptSyncService>();
 
         services.AddScoped<RequestValidator>();
         services.AddScoped<IValidator<CreateWarehouseRequest>, CreateWarehouseRequestValidator>();
@@ -52,6 +60,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<LocationTransferRequest>, LocationTransferRequestValidator>();
         services.AddScoped<IValidator<InventoryQuarantineRequest>, InventoryQuarantineRequestValidator>();
         services.AddScoped<IValidator<QuarantineReleaseRequest>, QuarantineReleaseRequestValidator>();
+        services.AddScoped<IValidator<PurchaseReceiptRequest>, PurchaseReceiptRequestValidator>();
+        services.AddScoped<IValidator<PurchaseReceiptLineRequest>, PurchaseReceiptLineRequestValidator>();
         return services;
     }
 }
