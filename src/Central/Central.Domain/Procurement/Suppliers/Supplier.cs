@@ -22,8 +22,8 @@ public sealed class SupplierContact : EntityBase
     public bool IsActive { get; private set; } = true;
     internal static SupplierContact Create(Guid supplierId, string name, string? position, string? phone, string? email)
     {
-        ProcurementInput.EnsureRequiredText(name, 150, nameof(name)); ProcurementInput.EnsureMaxLength(position, 100, nameof(position));
-        ProcurementInput.EnsureMaxLength(phone, 32, nameof(phone)); ProcurementInput.EnsureMaxLength(email, 254, nameof(email));
+        InputChecks.EnsureRequiredText(name, 150, nameof(name)); InputChecks.EnsureMaxLength(position, 100, nameof(position));
+        InputChecks.EnsureMaxLength(phone, 32, nameof(phone)); InputChecks.EnsureMaxLength(email, 254, nameof(email));
         return new SupplierContact { SupplierId = supplierId, ContactName = name, Position = position, Phone = phone, Email = email };
     }
     internal void Deactivate()
@@ -84,7 +84,7 @@ public sealed class SupplierProductTerms : EntityBase
 public sealed class SupplierProductPrice : EntityBase
 {
     /// <summary>The highest price that can be stored.</summary>
-    public const decimal MaxPrice = ProcurementInput.MaxAmount;
+    public const decimal MaxPrice = InputChecks.MaxAmount;
 
     private SupplierProductPrice() { }
     public Guid SupplierId { get; private set; }
@@ -98,9 +98,9 @@ public sealed class SupplierProductPrice : EntityBase
 
     internal static SupplierProductPrice Create(Guid supplierId, Guid productId, Guid unitId, decimal price, DateTime fromUtc, DateTime? toUtc)
     {
-        ProcurementInput.EnsureIdentity(productId, nameof(productId)); ProcurementInput.EnsureIdentity(unitId, nameof(unitId));
-        ProcurementInput.EnsureValidAmount(price, nameof(price));
-        ProcurementInput.EnsureValidPeriod(fromUtc, toUtc);
+        InputChecks.EnsureIdentity(productId, nameof(productId)); InputChecks.EnsureIdentity(unitId, nameof(unitId));
+        InputChecks.EnsureValidAmount(price, nameof(price));
+        InputChecks.EnsureValidPeriod(fromUtc, toUtc);
         return new() { SupplierId = supplierId, ProductId = productId, ProductUnitId = unitId, UnitPurchasePrice = price,
             EffectiveFromUtc = fromUtc, EffectiveToUtc = toUtc };
     }
@@ -112,7 +112,7 @@ public sealed class SupplierProductPrice : EntityBase
     {
         EnsureActive();
         if (EffectiveToUtc.HasValue) throw new RuleViolationException("Supplier.PriceAlreadyEnded", "Supplier product price already has an end.");
-        ProcurementInput.EnsureValidPeriod(EffectiveFromUtc, atUtc);
+        InputChecks.EnsureValidPeriod(EffectiveFromUtc, atUtc);
         EffectiveToUtc = atUtc;
     }
     internal void Deactivate()
@@ -138,7 +138,7 @@ public sealed class SupplierProductIdentifier : EntityBase
 
     internal static SupplierProductIdentifier Create(Guid supplierId, Guid productId, Guid? unitId, string? supplierCode, string? barcode)
     {
-        ProcurementInput.EnsureIdentity(productId, nameof(productId));
+        InputChecks.EnsureIdentity(productId, nameof(productId));
         if (unitId == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Product unit identity cannot be empty when provided.", nameof(unitId));
         if (supplierCode is null && barcode is null)
             throw new InvalidInputException("Supplier.IdentifierRequired", "At least one supplier product code or barcode is required.");
@@ -151,7 +151,7 @@ public sealed class SupplierProductIdentifier : EntityBase
         IsActive = false;
     }
     // The value is kept exactly as the supplier writes it, so a blank one is rejected instead of being dropped.
-    private static void EnsureValidIdentifier(string? value, int max, string name) { if (value is not null) ProcurementInput.EnsureRequiredText(value, max, name); }
+    private static void EnsureValidIdentifier(string? value, int max, string name) { if (value is not null) InputChecks.EnsureRequiredText(value, max, name); }
 }
 
 /// <summary>
@@ -183,13 +183,13 @@ public sealed class SupplierReturnTerms : EntityBase
         DateTime fromUtc, DateTime recordedAtUtc, Guid actorId)
     {
         if (returnWindowDays < 0) throw new InvalidInputException(ValidationMessageKeys.AtLeast, "The return window cannot be negative.", nameof(returnWindowDays), 0);
-        ProcurementInput.EnsureMaxLength(goodsRequirements, 1000, nameof(goodsRequirements));
-        ProcurementInput.EnsureMaxLength(packagingRequirements, 1000, nameof(packagingRequirements));
-        ProcurementInput.EnsureMaxLength(expiryRequirements, 1000, nameof(expiryRequirements));
+        InputChecks.EnsureMaxLength(goodsRequirements, 1000, nameof(goodsRequirements));
+        InputChecks.EnsureMaxLength(packagingRequirements, 1000, nameof(packagingRequirements));
+        InputChecks.EnsureMaxLength(expiryRequirements, 1000, nameof(expiryRequirements));
         if (transport.HasValue && !Enum.IsDefined(transport.Value)) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Unknown transport cost responsibility.", nameof(transport));
         if (compensation.HasValue && !Enum.IsDefined(compensation.Value)) throw new InvalidInputException(ValidationMessageKeys.InvalidValue, "Unknown compensation method.", nameof(compensation));
-        ProcurementInput.EnsureUtc(fromUtc, nameof(fromUtc)); ProcurementInput.EnsureUtc(recordedAtUtc, nameof(recordedAtUtc));
-        ProcurementInput.EnsureIdentity(actorId, nameof(actorId));
+        InputChecks.EnsureUtc(fromUtc, nameof(fromUtc)); InputChecks.EnsureUtc(recordedAtUtc, nameof(recordedAtUtc));
+        InputChecks.EnsureIdentity(actorId, nameof(actorId));
         return new() { SupplierId = supplierId, Version = version, AcceptedReasons = WriteReasons(acceptedReasons), ReturnWindowDays = returnWindowDays,
             GoodsConditionRequirements = goodsRequirements, PackagingRequirements = packagingRequirements,
             ExpiryRequirements = expiryRequirements, TransportCostResponsibility = transport,
@@ -256,7 +256,7 @@ public sealed class Supplier : AggregateRoot
 
     public static Supplier Create(string supplierCode, string legalName, string? email = null, string? phone = null, string? address = null)
     {
-        ProcurementInput.EnsureRequiredText(supplierCode, 40, nameof(supplierCode));
+        InputChecks.EnsureRequiredText(supplierCode, 40, nameof(supplierCode));
         if (supplierCode != supplierCode.Trim())
             throw new InvalidInputException(ValidationMessageKeys.SurroundingWhitespace, "Supplier code cannot contain leading or trailing whitespace.", nameof(supplierCode));
         EnsureValidDetails(legalName, email, phone, address);
@@ -356,13 +356,13 @@ public sealed class Supplier : AggregateRoot
     public void Approve(Guid actorId, DateTime atUtc)
     {
         if (Status != SupplierStatus.Pending) throw new RuleViolationException("Supplier.NotPending", "Only a pending supplier can be approved.");
-        ProcurementInput.EnsureIdentity(actorId, nameof(actorId)); ProcurementInput.EnsureUtc(atUtc, nameof(atUtc));
+        InputChecks.EnsureIdentity(actorId, nameof(actorId)); InputChecks.EnsureUtc(atUtc, nameof(atUtc));
         Status = SupplierStatus.Approved; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
     }
     public void Suspend(Guid actorId, DateTime atUtc, string reason)
     {
         if (Status != SupplierStatus.Approved) throw new RuleViolationException("Supplier.NotApproved", "Only an approved supplier can be suspended.");
-        ProcurementInput.EnsureIdentity(actorId, nameof(actorId)); ProcurementInput.EnsureUtc(atUtc, nameof(atUtc)); ProcurementInput.EnsureRequiredText(reason, 500, nameof(reason));
+        InputChecks.EnsureIdentity(actorId, nameof(actorId)); InputChecks.EnsureUtc(atUtc, nameof(atUtc)); InputChecks.EnsureRequiredText(reason, 500, nameof(reason));
         Status = SupplierStatus.Suspended; SuspendedByUserId = actorId; SuspendedAtUtc = atUtc; SuspensionReason = reason;
     }
     public void Reactivate()
@@ -372,14 +372,14 @@ public sealed class Supplier : AggregateRoot
     }
     // Two parallel price changes would each miss the period of the other, so every price change also changes the
     // supplier row and the second save conflicts.
-    private void MarkUpdated(DateTime atUtc) { ProcurementInput.EnsureUtc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private void MarkUpdated(DateTime atUtc) { InputChecks.EnsureUtc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
     private static T RequireChild<T>(IEnumerable<T> collection, Guid id, string notFoundCode) where T : EntityBase
         => collection.SingleOrDefault(x => x.Id == id)
             ?? throw new RuleViolationException(notFoundCode, "The item does not belong to this supplier.");
     private static void EnsureValidDetails(string legalName, string? email, string? phone, string? address)
     {
-        ProcurementInput.EnsureRequiredText(legalName, 200, nameof(legalName)); ProcurementInput.EnsureMaxLength(email, 254, nameof(email));
-        ProcurementInput.EnsureMaxLength(phone, 32, nameof(phone)); ProcurementInput.EnsureMaxLength(address, 500, nameof(address));
+        InputChecks.EnsureRequiredText(legalName, 200, nameof(legalName)); InputChecks.EnsureMaxLength(email, 254, nameof(email));
+        InputChecks.EnsureMaxLength(phone, 32, nameof(phone)); InputChecks.EnsureMaxLength(address, 500, nameof(address));
     }
     private void EnsureNotSuspended() { if (Status == SupplierStatus.Suspended) throw new RuleViolationException("Supplier.Suspended", "A suspended supplier cannot be modified."); }
 }

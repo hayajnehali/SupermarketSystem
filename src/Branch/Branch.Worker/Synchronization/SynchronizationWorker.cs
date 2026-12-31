@@ -1,4 +1,5 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
+using Branch.Application.Pricing.BranchPriceVersions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.Procurement.PurchaseReceipts.Services;
 using Branch.Application.ProductCatalog.BranchProducts.Services;
@@ -12,7 +13,7 @@ using Supermarket.BuildingBlocks.Results;
 namespace Branch.Worker.Synchronization;
 
 /// <summary>
-/// يستلم من المركز كل دقيقة وصول الموظفين والمنتجات وأوامر الشراء، ثم يرسل إليه الاستلامات ويستلم قراراته فيها؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
+/// يستلم من المركز كل دقيقة وصول الموظفين والمنتجات والأسعار وأوامر الشراء، ثم يرسل إليه الاستلامات ويستلم قراراته فيها؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
 /// </summary>
 internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger<SynchronizationWorker> logger) : BackgroundService
 {
@@ -31,6 +32,8 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
             await RunStepUntilNoMorePagesAsync("access snapshots", CopyAccessFromCentralAsync, stoppingToken);
             await RunStepUntilNoMorePagesAsync("products", (services, token) =>
                 services.GetRequiredService<BranchProductSyncService>().CopyProductsFromCentralAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("prices", (services, token) =>
+                services.GetRequiredService<BranchPriceSyncService>().CopyPricesFromCentralAsync(token), stoppingToken);
             await RunStepUntilNoMorePagesAsync("purchase orders", (services, token) =>
                 services.GetRequiredService<BranchPurchaseOrderSyncService>().CopyPurchaseOrdersFromCentralAsync(token), stoppingToken);
             await RunStepUntilNoMorePagesAsync("purchase receipts", (services, token) =>

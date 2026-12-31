@@ -25,6 +25,10 @@ public interface ICentralConnection
     Task<Result<ChangesResponse<ProductContent>>> GetProductChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken);
 
+    /// <summary>The price lists that were published after the known sequence, one page at a time.</summary>
+    Task<Result<ChangesResponse<PriceVersionContent>>> GetPublishedPricesAsync(
+        ChangesRequest request, CancellationToken cancellationToken);
+
     /// <summary>The approved orders of this branch that changed after the known sequence, one page at a time.</summary>
     Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken);

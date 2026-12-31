@@ -1,6 +1,7 @@
 using Central.Api.Security.Authentication;
 using Central.Application.Organization.BranchAccess.Services;
 using Central.Application.Organization.RegisteredDevices.Services;
+using Central.Application.Pricing.PriceVersions.ReadServices;
 using Central.Application.Procurement.BranchPurchaseReceipts.ReadServices;
 using Central.Application.Procurement.BranchPurchaseReceipts.Services;
 using Central.Application.Procurement.PurchaseOrders.ReadServices;
@@ -24,7 +25,7 @@ namespace Central.Api.Organization.Controllers;
 [Route("api/[controller]")]
 public sealed class BranchSynchronizationController(
     BranchAccessService access, RegisteredDeviceService devices, BranchSignInService signIns,
-    IProductChangeReadService products, IPurchaseOrderChangeReadService orders,
+    IProductChangeReadService products, IPriceVersionChangeReadService prices, IPurchaseOrderChangeReadService orders,
     BranchPurchaseReceiptUploadService receipts, IBranchPurchaseReceiptReadService receiptReads, ICurrentActor actor) : ControllerBase
 {
     [HttpPost(CentralEndpointsForBranch.GetEmployeesAndPermissions)]
@@ -51,6 +52,12 @@ public sealed class BranchSynchronizationController(
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<ChangesResponse<ProductContent>>>> GetProductChanges(ChangesRequest request, CancellationToken cancellationToken)
         => this.ToOk(await products.GetChangedProductsAsync(actor.RequireBranchId(), request, cancellationToken));
+
+    [HttpPost(CentralEndpointsForBranch.GetPublishedPrices)]
+    [Authorize(Policy = BranchKeyAuthentication.Policy)]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ApiResponse<ChangesResponse<PriceVersionContent>>>> GetPublishedPrices(ChangesRequest request, CancellationToken cancellationToken)
+        => this.ToOk(await prices.GetPublishedPriceVersionsAsync(actor.RequireBranchId(), request, cancellationToken));
 
     [HttpPost(CentralEndpointsForBranch.GetChangedPurchaseOrders)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]

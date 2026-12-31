@@ -11,6 +11,7 @@ public static partial class CentralPermissions
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> ByModule => new Dictionary<string, IReadOnlyCollection<string>>
     {
         ["organization"] = Organization,
+        ["pricing"] = Pricing,
         ["procurement"] = Procurement,
         ["product-catalog"] = ProductCatalog
     };

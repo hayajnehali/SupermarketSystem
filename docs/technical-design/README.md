@@ -35,6 +35,7 @@
 | [TD-61 — Branch Connection, Branch Sign-in and Offline Operation](61-branch-connection-and-offline-operation.md) | Branch key, device activation, branch sign-in, limits without internet and the stages up to receiving | Owner-approved (2026-12-28); stages 1 to 5 implemented |
 | [TD-62 — Branch Inventory](62-branch-inventory.md) | Warehouses and locations, opening stock, batches and balances, movements, location transfers and quarantine | Owner-approved (2026-12-29); backend implemented |
 | [TD-63 — Purchase Receiving](63-purchase-receiving.md) | Receiving in the branch, excess quantities, the decision of Central, returns of refused excess and sending receipts to Central | Owner-approved (2026-12-29); backend implemented |
+| [TD-64 — Selling Prices](64-selling-prices.md) | Price lists, approval and publication, the price that applies, and arrival at the branch | Owner-approved (2026-12-31); backend implemented |
 
 ## Next implementation sequence
 

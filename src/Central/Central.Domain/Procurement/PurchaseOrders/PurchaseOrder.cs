@@ -17,7 +17,7 @@ public sealed record PurchaseOrderItem(
 public sealed class PurchaseOrderLine : EntityBase
 {
     /// <summary>The highest quantity that can be stored.</summary>
-    public const decimal MaxQuantity = ProcurementInput.MaxAmount;
+    public const decimal MaxQuantity = InputChecks.MaxAmount;
 
     private PurchaseOrderLine() { }
     public Guid PurchaseOrderId { get; private set; }
@@ -29,18 +29,18 @@ public sealed class PurchaseOrderLine : EntityBase
     public decimal LineTotal { get; private set; }
     internal static PurchaseOrderLine Create(Guid orderId, PurchaseOrderItem item)
     {
-        ProcurementInput.EnsureIdentity(item.ProductId, nameof(item.ProductId)); ProcurementInput.EnsureIdentity(item.ProductUnitId, nameof(item.ProductUnitId));
+        InputChecks.EnsureIdentity(item.ProductId, nameof(item.ProductId)); InputChecks.EnsureIdentity(item.ProductUnitId, nameof(item.ProductUnitId));
         if (item.Quantity <= 0) throw new InvalidInputException(ValidationMessageKeys.GreaterThan, "The quantity must be positive.", nameof(item.Quantity), 0);
         if (decimal.Round(item.Quantity, item.QuantityPrecision) != item.Quantity) throw new InvalidInputException(ValidationMessageKeys.TooManyDecimals, "The quantity has more decimals than its unit allows.", nameof(item.Quantity), (int)item.QuantityPrecision);
-        ProcurementInput.EnsureValidAmount(item.Quantity, nameof(item.Quantity)); ProcurementInput.EnsureValidAmount(item.UnitPurchasePrice, nameof(item.UnitPurchasePrice));
-        ProcurementInput.EnsureMaxLength(item.SupplierProductCode, 80, nameof(item.SupplierProductCode));
+        InputChecks.EnsureValidAmount(item.Quantity, nameof(item.Quantity)); InputChecks.EnsureValidAmount(item.UnitPurchasePrice, nameof(item.UnitPurchasePrice));
+        InputChecks.EnsureMaxLength(item.SupplierProductCode, 80, nameof(item.SupplierProductCode));
         return new PurchaseOrderLine { PurchaseOrderId = orderId, ProductId = item.ProductId, ProductUnitId = item.ProductUnitId, OrderedQuantity = item.Quantity,
             UnitPurchasePrice = item.UnitPurchasePrice, LineTotal = CalculateLineTotal(item), SupplierProductCodeSnapshot = item.SupplierProductCode };
     }
     // Two storable factors can have a product that cannot be stored, or that even decimal cannot hold.
     private static decimal CalculateLineTotal(PurchaseOrderItem item)
     {
-        if (item.UnitPurchasePrice > 0 && item.Quantity > ProcurementInput.MaxAmount / item.UnitPurchasePrice)
+        if (item.UnitPurchasePrice > 0 && item.Quantity > InputChecks.MaxAmount / item.UnitPurchasePrice)
             throw new InvalidInputException("PurchaseOrder.TotalTooLarge", "The order total is too large.", nameof(item.Quantity));
         return decimal.Round(item.Quantity * item.UnitPurchasePrice, 3, MidpointRounding.AwayFromZero);
     }
@@ -121,8 +121,8 @@ public sealed class PurchaseOrder : AggregateRoot
     public static PurchaseOrder Create(string number, Guid supplierId, bool supplierIsApproved, Guid branchId, DateOnly orderDate,
         DateOnly? expectedDeliveryDate, string? terms, IReadOnlyCollection<PurchaseOrderItem> items)
     {
-        ProcurementInput.EnsureRequiredText(number, 40, nameof(number));
-        ProcurementInput.EnsureIdentity(supplierId, nameof(supplierId)); ProcurementInput.EnsureIdentity(branchId, nameof(branchId));
+        InputChecks.EnsureRequiredText(number, 40, nameof(number));
+        InputChecks.EnsureIdentity(supplierId, nameof(supplierId)); InputChecks.EnsureIdentity(branchId, nameof(branchId));
         EnsureApprovedSupplier(supplierIsApproved);
         var order = new PurchaseOrder { PurchaseOrderNumber = number, SupplierId = supplierId, BranchId = branchId, OrderDate = orderDate };
         order.SetDetails(expectedDeliveryDate, terms);
@@ -163,7 +163,7 @@ public sealed class PurchaseOrder : AggregateRoot
     {
         if (Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved))
             throw new RuleViolationException("PurchaseOrder.NotCancellable", "Only a draft or an approved order that is not received yet can be cancelled.");
-        ProcurementInput.EnsureIdentity(actorId, nameof(actorId)); ProcurementInput.EnsureUtc(atUtc, nameof(atUtc)); ProcurementInput.EnsureRequiredText(reason, 500, nameof(reason));
+        InputChecks.EnsureIdentity(actorId, nameof(actorId)); InputChecks.EnsureUtc(atUtc, nameof(atUtc)); InputChecks.EnsureRequiredText(reason, 500, nameof(reason));
         Status = PurchaseOrderStatus.Cancelled; CancelledByUserId = actorId; CancelledAtUtc = atUtc; CancellationReason = reason;
     }
 
@@ -187,7 +187,7 @@ public sealed class PurchaseOrder : AggregateRoot
     {
         if (expectedDeliveryDate < OrderDate)
             throw new InvalidInputException("PurchaseOrder.DeliveryBeforeOrder", "The expected delivery cannot precede the order date.", nameof(expectedDeliveryDate));
-        ProcurementInput.EnsureMaxLength(terms, 1000, nameof(terms));
+        InputChecks.EnsureMaxLength(terms, 1000, nameof(terms));
         ExpectedDeliveryDate = expectedDeliveryDate; Terms = terms;
     }
 
@@ -197,20 +197,20 @@ public sealed class PurchaseOrder : AggregateRoot
         if (items.Count == 0) throw new InvalidInputException("PurchaseOrder.LinesRequired", "A purchase order requires at least one line.", nameof(items));
         var lines = items.Select(x => PurchaseOrderLine.Create(Id, x)).ToArray();
         var subtotal = lines.Sum(x => x.LineTotal);
-        if (subtotal > ProcurementInput.MaxAmount) throw new InvalidInputException("PurchaseOrder.TotalTooLarge", "The order total is too large.", nameof(items));
+        if (subtotal > InputChecks.MaxAmount) throw new InvalidInputException("PurchaseOrder.TotalTooLarge", "The order total is too large.", nameof(items));
         _lines.Clear(); _lines.AddRange(lines);
         Subtotal = subtotal;
     }
 
     private void AddRevision(Guid actorId, DateTime atUtc)
     {
-        ProcurementInput.EnsureIdentity(actorId, nameof(actorId)); ProcurementInput.EnsureUtc(atUtc, nameof(atUtc));
+        InputChecks.EnsureIdentity(actorId, nameof(actorId)); InputChecks.EnsureUtc(atUtc, nameof(atUtc));
         CurrentRevisionNumber = (CurrentRevisionNumber ?? 0) + 1; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
         _revisions.Add(PurchaseOrderRevision.Create(Id, CurrentRevisionNumber.Value, actorId, atUtc, Subtotal, _lines));
     }
 
     // Lines have their own version, so changing the order row is what makes an edit conflict with a parallel approval.
-    private void MarkUpdated(DateTime atUtc) { ProcurementInput.EnsureUtc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private void MarkUpdated(DateTime atUtc) { InputChecks.EnsureUtc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
     private void EnsureDraft() { if (Status != PurchaseOrderStatus.Draft) throw new RuleViolationException("PurchaseOrder.NotDraft", "Only a draft order can be changed or approved."); }
     private static void EnsureApprovedSupplier(bool supplierIsApproved)
     { if (!supplierIsApproved) throw new RuleViolationException("PurchaseOrder.SupplierNotApproved", "Purchase orders need an approved supplier."); }
