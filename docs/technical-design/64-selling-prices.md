@@ -23,6 +23,9 @@
 3. **Period.** The start is required and the end is optional. After the end the previous price applies again.
 4. **One price** for all branches.
 5. **A unit without a price** is not sold, and Central can list such units. A price of zero is refused.
+6. **Overlap.** Of two effective prices, the one that started last applies, also when it is a normal price that starts during a temporary one.
+7. **Place of the order.** The order of the prices stays in `PublishedPriceQueries` in shared Infrastructure, as a named exception in `AGENTS.md`. A copy in each host could make the price in the branch differ from the price in Central.
+8. **Slow reading of a large list.** It does not block the merge, but it must be solved before the first branch starts (see Known limits).
 
 The owner also moved branch requests, supplier invoices and supplier returns after the first sale.
 
@@ -42,6 +45,9 @@ Among the prices of a unit that are effective now:
 The price is 1.00 in February, 0.90 from 1 to 7 March, 1.00 again from 8 March, and 1.10 from April.
 
 - A normal price that starts during a temporary one replaces it, because it started later.
+- **For users:** to let an offer run to its end, the new normal price starts at the exact time when the offer ends, not only on the same day. In the example the offer ends at the start of 8 March. A price of 1.10 that starts on 5 March ends the offer on that day; with a start at the start of 8 March the offer is complete.
+- The same rule stops a wrong offer: a new list that starts now replaces it, and the wrong one stays in the history.
+- Nothing warns the user yet that a new price cuts a running offer short. This is a recommended addition to the approval.
 - A mistake is corrected with a new list. A list that has not started yet is replaced by a new list with the same start.
 - `PublishedPrice` in `Supermarket.Domain.Shared` states this rule once, and `PublishedPriceQueries` applies it in the queries of both hosts.
 
@@ -87,5 +93,5 @@ Run `sync-permissions` in Central after deployment.
 - A sale does not exist yet, so nothing stops the sale of a unit without a price. The point of sale must do it.
 - Prices of composite products can be entered, but their components do not reach the branch yet.
 - The branch does not show the time of the last price update.
-- In the checks, reading a list of 1000 prices stopped twice after 30 seconds. It took about 0.3 seconds in every later run, and the cause was not found.
+- In the checks, reading a list of 1000 prices stopped twice after 30 seconds. It took less than a second in every later run, and the cause was not found. **Open point before the first branch starts:** repeat the full scenario and watch for locks. A small separate test used a query plan that was made for almost empty tables, and reading 1000 prices took 0.6 seconds, so an outdated plan does not explain it. Low memory was ruled out too.
 - No migration and no user interface.
