@@ -13,6 +13,7 @@ public static class CentralEndpointsForBranch
     public const string ActivateDevice = "device-activations";
     public const string VerifyEmployeePassword = "employee-verifications";
     public const string GetChangedProducts = "product-changes";
+    public const string GetPublishedPrices = "price-changes";
     public const string GetChangedPurchaseOrders = "purchase-order-changes";
     public const string SendPurchaseReceipts = "purchase-receipts";
     public const string GetExcessQuantityDecisions = "purchase-receipt-decision-changes";

@@ -163,7 +163,7 @@ Sign-in runs in this order:
 
 **One bad record does not stop the others.** The branch refuses a record that breaks its rules, keeps the last valid state of it, and stores the reason in `SyncRejection`. The worker also writes it to its log. Correcting the record in Central sends it again, and the rejection is then marked as resolved. A page that cannot be read at all, or that cannot be saved, still stops its stream.
 
-**One worker.** `SynchronizationWorker` runs access, products and orders in this order every minute. A failed step does not stop the others.
+**One worker.** `SynchronizationWorker` runs access, products, prices, orders and receipts in this order every minute. A failed step does not stop the others.
 
 ### Known limits
 
@@ -177,6 +177,6 @@ Sign-in runs in this order:
 - The Data Protection keys that encrypt the cookie need protected, lasting storage on the branch server (TD-56).
 - Refused records are visible in the log of the worker and in the table `SyncRejections`. No screen shows them yet.
 - A field that is added to a contract later reaches the stored records only after a full resend. A new stream name does this.
-- Composite products, attributes, prices and the branches where a product may be sold do not arrive yet. The point of sale needs them.
+- Prices arrive since TD-64. Composite products, attributes and the branches where a product may be sold do not arrive yet. The point of sale needs them.
 
 The owner decided not to have a general audit log. Keys, devices and sessions therefore keep who acted and when on their own records, and nothing more.

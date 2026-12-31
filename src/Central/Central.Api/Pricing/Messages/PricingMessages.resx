@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PriceVersion.DuplicateUnit" xml:space="preserve">
+    <value>لا يمكن أن تتكرر الوحدة نفسها في قائمة الأسعار.</value>
+  </data>
+  <data name="PriceVersion.NotApproved" xml:space="preserve">
+    <value>يمكن نشر قائمة أسعار معتمدة فقط.</value>
+  </data>
+  <data name="PriceVersion.NotDraft" xml:space="preserve">
+    <value>يمكن تعديل قائمة الأسعار أو اعتمادها وهي مسودة فقط.</value>
+  </data>
+  <data name="PriceVersion.NotFound" xml:space="preserve">
+    <value>قائمة الأسعار غير موجودة.</value>
+  </data>
+  <data name="PriceVersion.PeriodEnded" xml:space="preserve">
+    <value>انتهت فترة قائمة الأسعار قبل نشرها.</value>
+  </data>
+  <data name="PriceVersion.PriceNotAvailable" xml:space="preserve">
+    <value>لم يعد أحد منتجات القائمة أو وحداتها متاحاً للبيع.</value>
+  </data>
+  <data name="PriceVersion.PricesRequired" xml:space="preserve">
+    <value>أدخل سعراً واحداً على الأقل.</value>
+  </data>
+  <data name="PriceVersion.TooManyPrices" xml:space="preserve">
+    <value>لا يمكن أن تزيد القائمة على {0} سعر.</value>
+  </data>
+  <data name="PriceVersion.UnitNotSellable" xml:space="preserve">
+    <value>المنتج أو وحدته غير موجودة أو غير فعّالة أو غير معروضة للبيع.</value>
+  </data>
+</root>

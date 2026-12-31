@@ -52,7 +52,7 @@ Run `sync-permissions` once after deployment to store the new permissions.
 - `PurchaseOrderSequence` is its own aggregate, one row for each year. Two orders created at the same moment take the same number, and the second save fails with a conflict, so numbers have no duplicates and no gaps. The user repeats the request.
 - `GetReferencesAsync` reads the supplier status, the branch, the units, the current prices and the supplier's product codes in one query. A code recorded for the unit comes before one recorded for the whole product.
 - Every change of a draft also changes the order row, so an edit conflicts with a parallel approval.
-- `ProcurementInput` holds the input checks that suppliers and orders share.
+- `InputChecks` holds the input checks that suppliers, orders and prices share.
 - A quantity cannot have more decimals than its unit allows (TD-61). The check runs when lines are entered, and an order keeps its lines if the unit changes later.
 - Checked through the real API on a temporary database: 70 checks, including every rule above, the permissions, Arabic messages, three rounds of eight parallel orders and parallel approval with editing.
 

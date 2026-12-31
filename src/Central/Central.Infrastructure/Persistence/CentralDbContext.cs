@@ -10,6 +10,7 @@ using Central.Domain.ProductCatalog.Brands;
 using Central.Domain.ProductCatalog.Countries;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Domain.ProductCatalog.Products;
+using Central.Domain.Pricing.PriceVersions;
 using Central.Domain.Procurement.BranchPurchaseReceipts;
 using Central.Domain.Procurement.PurchaseOrders;
 using Central.Domain.Procurement.PurchaseOrderSequences;
@@ -48,6 +49,7 @@ public sealed class CentralDbContext(
     public DbSet<PurchaseOrderSequence> PurchaseOrderSequences => Set<PurchaseOrderSequence>();
     public DbSet<BranchPurchaseReceipt> BranchPurchaseReceipts => Set<BranchPurchaseReceipt>();
     public DbSet<PurchaseReceiptReview> PurchaseReceiptReviews => Set<PurchaseReceiptReview>();
+    public DbSet<PriceVersion> PriceVersions => Set<PriceVersion>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<BranchConnection> BranchConnections => Set<BranchConnection>();
     public DbSet<RegisteredDevice> RegisteredDevices => Set<RegisteredDevice>();

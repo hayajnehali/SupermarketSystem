@@ -35,6 +35,11 @@ internal sealed class CentralConnectionClient(ApiClient api) : ICentralConnectio
         => SendAsync<ChangesRequest, ChangesResponse<ProductContent>>(
             CentralEndpointsForBranch.GetChangedProducts, request, cancellationToken);
 
+    public Task<Result<ChangesResponse<PriceVersionContent>>> GetPublishedPricesAsync(
+        ChangesRequest request, CancellationToken cancellationToken)
+        => SendAsync<ChangesRequest, ChangesResponse<PriceVersionContent>>(
+            CentralEndpointsForBranch.GetPublishedPrices, request, cancellationToken);
+
     public Task<Result<ChangesResponse<PurchaseOrderContent>>> GetPurchaseOrderChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken)
         => SendAsync<ChangesRequest, ChangesResponse<PurchaseOrderContent>>(

@@ -1,12 +1,12 @@
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.Domain.Shared.Exceptions;
 
-namespace Central.Domain.Procurement;
+namespace Central.Domain;
 
 /// <summary>
-/// فحوص المدخلات المشتركة بين كيانات الموردين والمشتريات.
+/// فحوص المدخلات المشتركة بين كيانات وحدات المركز.
 /// </summary>
-internal static class ProcurementInput
+internal static class InputChecks
 {
     /// <summary>The highest value that an amount with three decimal places can be stored with.</summary>
     public const decimal MaxAmount = 999_999_999_999_999.999m;

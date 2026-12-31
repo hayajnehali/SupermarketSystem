@@ -7,6 +7,7 @@ using Branch.Domain.Operations.ExpenseExecutions;
 using Branch.Domain.Operations.ExpenseRequests;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Organization.BranchEmployeeSessions;
+using Branch.Domain.Pricing.BranchPriceVersions;
 using Branch.Domain.Procurement.BranchPurchaseOrders;
 using Branch.Domain.Procurement.PurchaseReceipts;
 using Branch.Domain.Procurement.PurchaseRequests;
@@ -40,6 +41,7 @@ public sealed class BranchDbContext(
     public DbSet<SyncCheckpoint> SyncCheckpoints => Set<SyncCheckpoint>();
     public DbSet<SyncRejection> SyncRejections => Set<SyncRejection>();
     public DbSet<BranchProduct> BranchProducts => Set<BranchProduct>();
+    public DbSet<BranchPriceVersion> BranchPriceVersions => Set<BranchPriceVersion>();
     public DbSet<BranchPurchaseOrder> BranchPurchaseOrders => Set<BranchPurchaseOrder>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();

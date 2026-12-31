@@ -2,10 +2,13 @@ using Branch.Application.ProductCatalog.BranchProducts.DTOs;
 using Branch.Application.ProductCatalog.BranchProducts.Errors;
 using Branch.Application.ProductCatalog.BranchProducts.Filters;
 using Branch.Application.ProductCatalog.BranchProducts.ReadServices;
+using Branch.Domain.Pricing.BranchPriceVersions;
 using Branch.Domain.ProductCatalog.BranchProducts;
+using Branch.Infrastructure.Pricing.BranchPriceVersions.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.BuildingBlocks.Results;
+using Supermarket.BuildingBlocks.Time;
 using Supermarket.Infrastructure.Shared.Persistence;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
@@ -14,7 +17,8 @@ namespace Branch.Infrastructure.ProductCatalog.BranchProducts.ReadServices;
 /// <summary>
 /// ينفّذ البحث عن منتجات الفرع وقراءتها بالمعرّف أو الباركود بإسقاط مباشر ودون تتبّع.
 /// </summary>
-public sealed class BranchProductReadService(IBaseRepository<BranchProduct> products) : IBranchProductReadService
+public sealed class BranchProductReadService(
+    IBaseRepository<BranchProduct> products, IBaseRepository<BranchPriceVersion> priceVersions, IClock clock) : IBranchProductReadService
 {
     public async Task<Result<PagedResult<BranchProductSummaryResponse>>> SearchAsync(
         BranchProductFilter filter, CancellationToken cancellationToken)
@@ -46,13 +50,16 @@ public sealed class BranchProductReadService(IBaseRepository<BranchProduct> prod
     }
 
     // Split query: one joined query would multiply the rows of the three child collections.
-    private static Task<BranchProductResponse?> FindProductResponseAsync(IQueryable<BranchProduct> query, CancellationToken cancellationToken)
-        => query.AsNoTracking().OrderBy(x => x.Id)
+    private Task<BranchProductResponse?> FindProductResponseAsync(IQueryable<BranchProduct> query, CancellationToken cancellationToken)
+    {
+        var effective = priceVersions.Query().SelectPublishedPrices().EffectiveAt(clock.UtcNow.UtcDateTime);
+        return query.AsNoTracking().OrderBy(x => x.Id)
             .Select(x => new BranchProductResponse(
                 x.ProductId, x.Sku, x.Name, x.RequiresExpiryTracking, x.IsActive,
                 x.Units.OrderBy(u => u.Code).ThenBy(u => u.Id)
                     .Select(u => new BranchProductUnitResponse(u.ProductUnitId, u.Code, u.Name, u.IsInventoryBaseUnit,
-                        u.IsSellable, u.IsOpenPackAllowed, u.IsWeightBased, u.QuantityPrecision, u.IsActive))
+                        u.IsSellable, u.IsOpenPackAllowed, u.IsWeightBased, u.QuantityPrecision, u.IsActive,
+                        effective.Where(e => e.ProductUnitId == u.ProductUnitId).Select(e => (decimal?)e.UnitPrice).FirstOrDefault()))
                     .ToList(),
                 x.Barcodes.OrderBy(b => b.Value).ThenBy(b => b.Id)
                     .Select(b => new BranchProductBarcodeResponse(b.Value, b.ProductUnitId, b.IsActive))
@@ -63,4 +70,5 @@ public sealed class BranchProductReadService(IBaseRepository<BranchProduct> prod
                     .ToList()))
             .AsSplitQuery()
             .FirstOrDefaultAsync(cancellationToken);
+    }
 }

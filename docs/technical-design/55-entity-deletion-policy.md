@@ -28,13 +28,15 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `Brand`, `ProductCategory`, `Country`, `ProductAttributeDefinition` | Deactivation | Products refer to them |
 | `Supplier` and its contacts, terms, prices and identifiers | Deactivation; the supplier itself is suspended | BRS-PUR-001 |
 | `ExpenseCategory`, `AlertDefinition`, `DeliveryCity`, `Promotion`, `PaymentProvider`, `MaintainableAsset` | Deactivation | Transactions and history refer to them |
-| `OnlineStorePolicy`, `PickupRetentionPolicy`, `RuntimePolicy`, `PriceVersion`, `LoyaltyProgramRules` | Deactivation, or replacement by a new version | The version that applied at a given time must stay known |
+| `OnlineStorePolicy`, `PickupRetentionPolicy`, `RuntimePolicy`, `LoyaltyProgramRules` | Deactivation, or replacement by a new version | The version that applied at a given time must stay known |
 | `Branch`, `Employee`, `Role`, `Permission`, `RegisteredDevice`, `Customer`, `LoyaltyAccount` | Restricted Delete; suspended, ended, revoked or deactivated | BRS-ORG-005 and BRS-ORG-010 for branches and employees; the others carry access, customer or points history |
 | `BranchConnection` and its keys | Restricted Delete; a key is revoked | They show which key gave access, and when |
 | `EmployeeSession` | Restricted Delete | Access history |
 | `StockTransfer`, `Stocktake`, `InventoryDisposalReview`, `StockIncreaseRequestReview` | Restricted Delete | NFR-DAT-003 |
 | `PurchaseOrder`, `PurchaseRequestReview`, `PurchaseReceiptReview`, `SupplierInvoiceReview`, `SupplierPayment`, `SupplierReturn` | Restricted Delete | NFR-DAT-003 and TD-04 section 6 |
 | `PurchaseOrderLine` | Hard Delete when the lines are replaced | A draft line has no history, and every approved line stays in its revision (TD-60) |
+| `PriceVersion` | Replacement by a new list | A published price must stay known (TD-64) |
+| `ProductPrice` | Hard Delete when the prices of a draft are replaced | A draft has no history, and approved prices never change (TD-64) |
 | `PurchaseOrderSequence` | Restricted Delete | Order numbering |
 | `BranchPurchaseReceipt` | Restricted Delete | A fact that happened in the branch (TD-63) |
 | `OnlineOrder`, `OrderCancellationRequest`, `FulfillmentTask`, `DeliveryDispute`, `PickupNonCollectionCase` | Restricted Delete | Order history |
@@ -59,6 +61,7 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `PromotionRedemption`, `CouponRedemption` | Restricted Delete; reversed when needed | Redemption history |
 | `BranchEmployeeSession` | Restricted Delete | Access history |
 | `BranchProduct` and its units, barcodes and conversions | Deactivation, decided in Central | Stock refers to them (TD-61) |
+| `BranchPriceVersion` and its prices | Restricted Delete | A copy of a published list, which never changes (TD-64) |
 | `BranchPurchaseOrder` | Restricted Delete; cancelled in Central | Receipts refer to it |
 | `BranchPurchaseOrderLine` | Hard Delete when a new revision arrives | Central keeps every approved revision (TD-60) |
 | `SyncCheckpoint` | Restricted Delete | State of the synchronization (TD-10) |
@@ -78,7 +81,7 @@ These rules describe the current EF Core model:
 
 - Do not add a delete endpoint, or expose `BaseRepository.Remove` through an aggregate repository, for an entity classified as Deactivation or Restricted Delete.
 - Do not add deletion fields to `EntityBase` or a global query filter for deleted rows.
-- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, `PurchaseOrder` and `BranchPurchaseOrder` for their lines, and `Cart` needs the same when it is mapped.
+- Relationships use `DeleteBehavior.NoAction` unless a configuration chooses another behavior explicitly. A child whose policy is Hard Delete needs `ClientCascade` on its owner relationship; without it, saving the removal fails. `Role` uses it for permission links, `PurchaseOrder` and `BranchPurchaseOrder` for their lines, `PriceVersion` for its prices, and `Cart` needs the same when it is mapped.
 
 ## Open questions
 
