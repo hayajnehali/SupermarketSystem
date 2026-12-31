@@ -14,7 +14,7 @@ public static class SaveConflicts
     private const int ConstraintViolation = 547;
 
     /// <summary>The expected conflict behind a failed save, or null.</summary>
-    public static PersistenceConflictException? Find(DbUpdateException exception) => exception switch
+    public static PersistenceConflictException? FindConflict(DbUpdateException exception) => exception switch
     {
         DbUpdateConcurrencyException => new(PersistenceConflictException.ConcurrentChange,
             "The record was changed by another operation. Reload it and try again.", exception),

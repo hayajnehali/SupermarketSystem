@@ -61,7 +61,7 @@ public sealed class PurchaseReceiptService(
 
         var now = clock.UtcNow.UtcDateTime;
         var received = await receipts.GetReceivedLinesAsync(order.PurchaseOrderId, cancellationToken);
-        var started = ApplicationResults.FromDomain(PurchaseReceiptErrors.RuleViolation,
+        var started = ApplicationResults.RunDomainAction(PurchaseReceiptErrors.RuleViolation,
             () => order.RegisterReceipt(received.Select(x => x.RevisionNumber), now));
         if (!started.IsSuccess)
             return Result<Guid>.Failure(started.Errors);
@@ -70,12 +70,12 @@ public sealed class PurchaseReceiptService(
         if (!resolved.IsSuccess)
             return Result<Guid>.Failure(resolved.Errors);
 
-        var created = ApplicationResults.FromDomain(PurchaseReceiptErrors.RuleViolation, () =>
+        var created = ApplicationResults.RunDomainAction(PurchaseReceiptErrors.RuleViolation, () =>
         {
             var receipt = PurchaseReceipt.Receive(order.PurchaseOrderId, order.RevisionNumber, order.SupplierId, actor.RequireBranchId(),
                 request.DeliveryNoteNumber, actor.RequireEmployeeId(), now, [.. resolved.Data.Select(x => x.Item)]);
             var lines = receipt.Lines.Zip(resolved.Data, (line, source) => CreateBatchAndBalance(line, source, now)).ToArray();
-            recorder.Record(InventoryMovementType.Receipt, InventorySources.PurchaseReceipt, receipt.Id, request.OperationId, lines);
+            recorder.RecordMovement(InventoryMovementType.Receipt, InventorySources.PurchaseReceipt, receipt.Id, request.OperationId, lines);
             return receipt;
         });
         if (!created.IsSuccess)
@@ -93,7 +93,7 @@ public sealed class PurchaseReceiptService(
             return Result.Failure(PurchaseReceiptErrors.NotFound(purchaseReceiptId));
 
         var now = clock.UtcNow.UtcDateTime;
-        var returned = ApplicationResults.FromDomain(PurchaseReceiptErrors.RuleViolation,
+        var returned = ApplicationResults.RunDomainAction(PurchaseReceiptErrors.RuleViolation,
             () => receipt.ReturnRefusedExcess(actor.RequireEmployeeId(), now));
         if (!returned.IsSuccess)
             return returned;
@@ -102,7 +102,7 @@ public sealed class PurchaseReceiptService(
         var sources = await batches.GetByReceiptLineIdsAsync(lineIds, cancellationToken);
         var stock = (await balances.GetByBatchesAsync([.. sources.Values.Select(x => x.Id)], cancellationToken)).ToLookup(x => x.InventoryBatchId);
         var owners = await warehouses.GetByLocationIdsAsync([.. returned.Data.Select(x => x.WarehouseLocationId).Distinct()], cancellationToken);
-        var issued = ApplicationResults.FromDomain(PurchaseReceiptErrors.RuleViolation, () =>
+        var issued = ApplicationResults.RunDomainAction(PurchaseReceiptErrors.RuleViolation, () =>
         {
             var lines = returned.Data.Select(line =>
             {
@@ -114,7 +114,7 @@ public sealed class PurchaseReceiptService(
                 return new InventoryMovementLineInput(batch, quantity, SourceLocation: FindActiveLocation(owners, line.WarehouseLocationId));
             }).ToArray();
             // The receipt already prevents a second return, so the operation needs no identity from the client.
-            recorder.Record(InventoryMovementType.ExcessReturn, InventorySources.PurchaseReceipt, receipt.Id, Guid.NewGuid(), lines);
+            recorder.RecordMovement(InventoryMovementType.ExcessReturn, InventorySources.PurchaseReceipt, receipt.Id, Guid.NewGuid(), lines);
         });
         return issued.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : issued;
     }

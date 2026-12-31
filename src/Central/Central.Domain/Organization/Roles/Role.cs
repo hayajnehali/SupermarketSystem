@@ -37,14 +37,14 @@ public sealed class Role : AggregateRoot
 
     public static Role Create(string roleCode, string name, string normalizedName, string concurrencyStamp, bool isSystemRole, string? description = null)
     {
-        Required(roleCode, 50, nameof(roleCode)); Required(name, 120, nameof(name)); Required(normalizedName, 256, nameof(normalizedName));
-        Required(concurrencyStamp, 64, nameof(concurrencyStamp)); if (description?.Length > 500) throw new ArgumentOutOfRangeException(nameof(description));
+        EnsureRequiredText(roleCode, 50, nameof(roleCode)); EnsureRequiredText(name, 120, nameof(name)); EnsureRequiredText(normalizedName, 256, nameof(normalizedName));
+        EnsureRequiredText(concurrencyStamp, 64, nameof(concurrencyStamp)); if (description?.Length > 500) throw new ArgumentOutOfRangeException(nameof(description));
         return new Role { RoleCode = roleCode, Name = name, NormalizedName = normalizedName, ConcurrencyStamp = concurrencyStamp,
             IsSystemRole = isSystemRole, Description = description };
     }
     public void Rename(string name, string normalizedName, string concurrencyStamp)
     {
-        EnsureActive(); Required(name, 120, nameof(name)); Required(normalizedName, 256, nameof(normalizedName)); Required(concurrencyStamp, 64, nameof(concurrencyStamp));
+        EnsureActive(); EnsureRequiredText(name, 120, nameof(name)); EnsureRequiredText(normalizedName, 256, nameof(normalizedName)); EnsureRequiredText(concurrencyStamp, 64, nameof(concurrencyStamp));
         Name = name; NormalizedName = normalizedName; ConcurrencyStamp = concurrencyStamp;
     }
     public void GrantPermission(Guid permissionId)
@@ -70,19 +70,19 @@ public sealed class Role : AggregateRoot
             RevokePermission(removed);
         foreach (var added in permissionIds.Where(x => _permissions.All(p => p.PermissionId != x)).ToList())
             GrantPermission(added);
-        Touch(changedAtUtc);
+        MarkUpdated(changedAtUtc);
     }
 
     /// <summary>
     /// Allows an administrator to lose the role or their access (BRS-ORG-020). It changes the role row, so two
     /// administrators who remove each other at the same moment conflict instead of both succeeding.
     /// </summary>
-    public void ReleaseAdministrator(int otherActiveAdministrators, DateTime changedAtUtc)
+    public void RegisterAdministratorRemoval(int otherActiveAdministrators, DateTime changedAtUtc)
     {
         if (RoleCode != CentralAdminCode) throw new InvalidOperationException("Only the Central Admin role has administrators.");
         if (otherActiveAdministrators < 1)
             throw new RuleViolationException("Role.LastAdministrator", "The last active central administrator cannot lose access.");
-        Touch(changedAtUtc);
+        MarkUpdated(changedAtUtc);
     }
 
     public void Deactivate()
@@ -90,13 +90,13 @@ public sealed class Role : AggregateRoot
         EnsureActive(); if (IsSystemRole) throw new InvalidOperationException("A system role cannot be deactivated.");
         IsActive = false;
     }
-    private void Touch(DateTime atUtc)
+    private void MarkUpdated(DateTime atUtc)
     {
         if (atUtc.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", nameof(atUtc));
         UpdatedAtUtc = atUtc;
     }
     private void EnsureActive() { if (!IsActive) throw new RuleViolationException("Role.Inactive", "An inactive role cannot be modified."); }
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > max) throw new ArgumentOutOfRangeException(name);

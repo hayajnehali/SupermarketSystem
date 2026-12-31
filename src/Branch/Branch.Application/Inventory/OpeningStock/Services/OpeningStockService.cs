@@ -34,7 +34,7 @@ public sealed class OpeningStockService(
     IClock clock,
     RequestValidator validator)
 {
-    public async Task<Result> EnterAsync(OpeningStockRequest request, CancellationToken cancellationToken = default)
+    public async Task<Result> EnterOpeningStockAsync(OpeningStockRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
@@ -46,21 +46,21 @@ public sealed class OpeningStockService(
             return Result.Failure(StockErrors.OpeningStockClosed);
 
         var owners = await warehouses.GetByLocationIdsAsync([.. request.Lines.Select(x => x.WarehouseLocationId).Distinct()], cancellationToken);
-        var locations = request.Lines.Select(x => FindLocation(owners, x.WarehouseLocationId)).ToArray();
-        var errors = request.Lines.SelectMany((line, index) => ErrorsOf(line, index, product, locations[index])).ToArray();
+        var locations = request.Lines.Select(x => FindActiveLocation(owners, x.WarehouseLocationId)).ToArray();
+        var errors = request.Lines.SelectMany((line, index) => ValidateLine(line, index, product, locations[index])).ToArray();
         if (errors.Length > 0)
             return Result.Failure(errors);
 
-        var received = ApplicationResults.FromDomain(StockErrors.RuleViolation, () =>
+        var received = ApplicationResults.RunDomainAction(StockErrors.RuleViolation, () =>
         {
-            var lines = request.Lines.Select((line, index) => Receive(product, line, locations[index]!)).ToArray();
+            var lines = request.Lines.Select((line, index) => CreateBatchAndBalance(product, line, locations[index]!)).ToArray();
             // The product identifies the operation, so two parallel entries for it cannot both be saved.
-            recorder.Record(InventoryMovementType.OpeningStock, InventorySources.OpeningStock, product.ProductId, product.ProductId, lines);
+            recorder.RecordMovement(InventoryMovementType.OpeningStock, InventorySources.OpeningStock, product.ProductId, product.ProductId, lines);
         });
         return received.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : received;
     }
 
-    private InventoryMovementLineInput Receive(StockProduct product, OpeningStockLineRequest line, WarehouseLocation location)
+    private InventoryMovementLineInput CreateBatchAndBalance(StockProduct product, OpeningStockLineRequest line, WarehouseLocation location)
     {
         var now = clock.UtcNow.UtcDateTime;
         var batch = InventoryBatch.Create(product.ProductId, product.BaseUnitId, location.WarehouseId, now, line.Quantity,
@@ -72,14 +72,14 @@ public sealed class OpeningStockService(
         return new InventoryMovementLineInput(batch, line.Quantity, DestinationLocation: location);
     }
 
-    private static WarehouseLocation? FindLocation(IReadOnlyList<Warehouse> owners, Guid locationId)
+    private static WarehouseLocation? FindActiveLocation(IReadOnlyList<Warehouse> owners, Guid locationId)
         => owners.Select(x => x.FindActiveLocation(locationId)).FirstOrDefault(x => x is not null);
 
-    private static IEnumerable<Error> ErrorsOf(
+    private static IEnumerable<Error> ValidateLine(
         OpeningStockLineRequest line, int index, StockProduct product, WarehouseLocation? location)
     {
         string Field(string name) => $"{nameof(OpeningStockRequest.Lines)}[{index}].{name}";
-        if (!product.Allows(line.Quantity))
+        if (!product.HasAllowedPrecision(line.Quantity))
             yield return StockErrors.QuantityTooPrecise(Field(nameof(line.Quantity)), product.QuantityPrecision);
         if (product.RequiresExpiryTracking && line.ExpiryDate is null)
             yield return StockErrors.ExpiryDateRequired(Field(nameof(line.ExpiryDate)));

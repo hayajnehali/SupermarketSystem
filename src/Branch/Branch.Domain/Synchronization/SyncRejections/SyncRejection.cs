@@ -30,16 +30,16 @@ public sealed class SyncRejection : AggregateRoot
 
     public void RejectAgain(string reason, DateTime atUtc)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(reason); Utc(atUtc);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason); EnsureUtc(atUtc);
         Reason = reason.Length <= MaxReasonLength ? reason : reason[..MaxReasonLength];
         RejectedAtUtc = atUtc; ResolvedAtUtc = null;
     }
 
     public void Resolve(DateTime atUtc)
     {
-        Utc(atUtc);
+        EnsureUtc(atUtc);
         ResolvedAtUtc ??= atUtc;
     }
 
-    private static void Utc(DateTime value) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(value)); }
+    private static void EnsureUtc(DateTime value) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(value)); }
 }

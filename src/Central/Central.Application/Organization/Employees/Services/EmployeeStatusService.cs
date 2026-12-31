@@ -26,7 +26,7 @@ public sealed class EmployeeStatusService(
     RequestValidator validator)
 {
     public Task<Result> SuspendAsync(Guid employeeId, CancellationToken cancellationToken = default)
-        => RemoveAccessAsync(employeeId, EmployeeParts.None, (employee, _) => employee.Suspend(), "Employee suspended.", cancellationToken);
+        => ChangeStatusAndRevokeSessionsAsync(employeeId, EmployeeParts.None, (employee, _) => employee.Suspend(), "Employee suspended.", cancellationToken);
 
     public async Task<Result> EndEmploymentAsync(
         Guid employeeId, EndEmploymentRequest request, CancellationToken cancellationToken = default)
@@ -34,7 +34,7 @@ public sealed class EmployeeStatusService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await RemoveAccessAsync(
+            ? await ChangeStatusAndRevokeSessionsAsync(
                 employeeId, EmployeeParts.Assignments | EmployeeParts.PermissionGrants, (employee, now) => employee.EndEmployment(request.EndDate, now),
                 "Employment ended.", cancellationToken)
             : validation;
@@ -45,11 +45,11 @@ public sealed class EmployeeStatusService(
         if (await employees.GetByIdAsync(employeeId, EmployeeParts.None, cancellationToken) is not { } employee)
             return Result.Failure(EmployeeErrors.NotFound(employeeId));
 
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => employee.Reactivate());
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () => employee.Reactivate());
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 
-    private async Task<Result> RemoveAccessAsync(
+    private async Task<Result> ChangeStatusAndRevokeSessionsAsync(
         Guid employeeId, EmployeeParts parts, Action<Employee, DateTime> change, string sessionReason,
         CancellationToken cancellationToken)
     {
@@ -59,14 +59,14 @@ public sealed class EmployeeStatusService(
             return Result.Failure(EmployeeErrors.OwnAccount);
 
         var now = clock.UtcNow.UtcDateTime;
-        var changed = ApplicationResults.FromDomain(EmployeeErrors.RuleViolation, () => change(employee, now));
+        var changed = ApplicationResults.RunDomainAction(EmployeeErrors.RuleViolation, () => change(employee, now));
         if (!changed.IsSuccess)
             return changed;
-        var released = await administrators.ReleaseAsync(employee, cancellationToken);
+        var released = await administrators.EnsureAnotherAdministratorRemainsAsync(employee, cancellationToken);
         if (!released.IsSuccess)
             return released;
 
-        await sessions.RevokeAllAsync(employee.UserId, sessionReason, now, cancellationToken);
+        await sessions.RevokeAllSessionsOfUserAsync(employee.UserId, sessionReason, now, cancellationToken);
         return await unitOfWork.CommitAsync(cancellationToken);
     }
 }

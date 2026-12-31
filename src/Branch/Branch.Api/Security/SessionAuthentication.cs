@@ -16,7 +16,7 @@ public static class SessionAuthentication
             "BranchEmployeeSession", "branch-session", EmployeeSessionService.AbsoluteLifetime);
 
     /// <summary>The permissions that were verified for this request.</summary>
-    public static IReadOnlyList<string> Permissions(this ClaimsPrincipal principal)
+    public static IReadOnlyList<string> GetPermissions(this ClaimsPrincipal principal)
         => [.. principal.FindAll(PermissionAuthorizationExtensions.PermissionClaim).Select(x => x.Value)];
 }
 
@@ -26,8 +26,8 @@ public static class SessionAuthentication
 internal sealed class BranchSessionVerifier(
     IEmployeeSessionReadService reads, EmployeeSessionService sessions) : ISessionVerifier
 {
-    public async Task<VerifiedSession?> VerifyAsync(HttpContext context, Guid sessionId)
-        => await reads.GetAccessAsync(sessionId, context.Request.DeviceCredential(), context.RequestAborted) is { IsSuccess: true } access
+    public async Task<VerifiedSession?> VerifySessionAsync(HttpContext context, Guid sessionId)
+        => await reads.GetSessionAccessAsync(sessionId, context.Request.GetDeviceCredential(), context.RequestAborted) is { IsSuccess: true } access
             ? new VerifiedSession(ToClaims(access.Data), access.Data.ActivityIsDue)
             : null;
 

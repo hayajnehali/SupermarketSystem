@@ -32,12 +32,12 @@ public sealed class StockController(
     [Authorize(Policy = BranchPermissions.Stock.View)]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<BatchStockResponse>>>> GetBatches(Guid productId, CancellationToken cancellationToken)
         => this.ToOk(await reads.GetBatchesAsync(
-            productId, User.Permissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
+            productId, User.GetPermissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
 
     [HttpPost("opening")]
     [Authorize(Policy = BranchPermissions.Stock.EnterOpening)]
-    public async Task<IActionResult> EnterOpening(OpeningStockRequest request, CancellationToken cancellationToken)
-        => this.ToNoContent(await openings.EnterAsync(request, cancellationToken));
+    public async Task<IActionResult> EnterOpeningStock(OpeningStockRequest request, CancellationToken cancellationToken)
+        => this.ToNoContent(await openings.EnterOpeningStockAsync(request, cancellationToken));
 
     [HttpPost("location-transfers")]
     [Authorize(Policy = BranchPermissions.Stock.Transfer)]

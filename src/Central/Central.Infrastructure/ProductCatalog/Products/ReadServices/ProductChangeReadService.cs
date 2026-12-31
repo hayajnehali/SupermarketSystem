@@ -13,7 +13,7 @@ namespace Central.Infrastructure.ProductCatalog.Products.ReadServices;
 /// </summary>
 public sealed class ProductChangeReadService(IBaseRepository<Product> products) : IProductChangeReadService
 {
-    public async Task<Result<ChangesResponse<ProductContent>>> GetChangesAsync(
+    public async Task<Result<ChangesResponse<ProductContent>>> GetChangedProductsAsync(
         Guid branchId, ChangesRequest request, CancellationToken cancellationToken)
     {
         // Activating a draft changes its own row, so a product that was left out here is sent then.

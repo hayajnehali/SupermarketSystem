@@ -44,7 +44,7 @@ public sealed class WarehouseService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(warehouseId, warehouse => warehouse.AddLocation(
+            ? await LoadChangeAndSaveAsync(warehouseId, warehouse => warehouse.AddLocation(
                 request.Code, request.Name, request.Type, request.IsSellableLocation, request.ParentLocationId), cancellationToken)
             : validation;
     }
@@ -53,7 +53,7 @@ public sealed class WarehouseService(
         Guid warehouseId, Guid locationId, CancellationToken cancellationToken = default)
         => await balances.AnyStockInAsync([locationId], cancellationToken)
             ? Result.Failure(WarehouseErrors.HasStock)
-            : await ChangeAsync(warehouseId, warehouse => warehouse.DeactivateLocation(locationId), cancellationToken);
+            : await LoadChangeAndSaveAsync(warehouseId, warehouse => warehouse.DeactivateLocation(locationId), cancellationToken);
 
     public async Task<Result> DeactivateAsync(Guid warehouseId, CancellationToken cancellationToken = default)
     {
@@ -61,17 +61,17 @@ public sealed class WarehouseService(
             return Result.Failure(WarehouseErrors.NotFound(warehouseId));
         if (await balances.AnyStockInAsync([.. warehouse.Locations.Select(x => x.Id)], cancellationToken))
             return Result.Failure(WarehouseErrors.HasStock);
-        return await CommitAsync(warehouse, x => x.Deactivate(), cancellationToken);
+        return await ChangeAndSaveAsync(warehouse, x => x.Deactivate(), cancellationToken);
     }
 
-    private async Task<Result> ChangeAsync(Guid warehouseId, Action<Warehouse> change, CancellationToken cancellationToken)
+    private async Task<Result> LoadChangeAndSaveAsync(Guid warehouseId, Action<Warehouse> change, CancellationToken cancellationToken)
         => await warehouses.GetByIdAsync(warehouseId, cancellationToken) is { } warehouse
-            ? await CommitAsync(warehouse, change, cancellationToken)
+            ? await ChangeAndSaveAsync(warehouse, change, cancellationToken)
             : Result.Failure(WarehouseErrors.NotFound(warehouseId));
 
-    private async Task<Result> CommitAsync(Warehouse warehouse, Action<Warehouse> change, CancellationToken cancellationToken)
+    private async Task<Result> ChangeAndSaveAsync(Warehouse warehouse, Action<Warehouse> change, CancellationToken cancellationToken)
     {
-        var changed = ApplicationResults.FromDomain(WarehouseErrors.RuleViolation, () => change(warehouse));
+        var changed = ApplicationResults.RunDomainAction(WarehouseErrors.RuleViolation, () => change(warehouse));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

@@ -21,13 +21,13 @@ public sealed class BranchSignInService(
     IClock clock,
     ICurrentActor actor)
 {
-    public async Task<Result<EmployeeVerificationResponse>> VerifyAsync(
+    public async Task<Result<EmployeeVerificationResponse>> VerifyEmployeeAsync(
         EmployeeVerificationRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var branchId = actor.RequireBranchId();
         var now = clock.UtcNow.UtcDateTime;
-        var verified = await verification.VerifyAsync(
+        var verified = await verification.VerifySignInAsync(
             new SignInRequest(request.UserName, request.Password, branchId), now, cancellationToken);
         if (!verified.IsSuccess)
             return Result<EmployeeVerificationResponse>.Failure(verified.Errors);

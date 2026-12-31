@@ -73,8 +73,8 @@ public sealed class Stocktake : AggregateRoot
 
     public static Stocktake Create(Guid branchId, string code, StocktakeType type, Guid actorId, DateTime createdAtUtc)
     {
-        Identity(branchId, nameof(branchId)); Identity(actorId, nameof(actorId)); Required(code, 50, nameof(code));
-        if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureIdentity(branchId, nameof(branchId)); EnsureIdentity(actorId, nameof(actorId)); EnsureRequiredText(code, 50, nameof(code));
+        if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new Stocktake { BranchId = branchId, StocktakeCode = code, Type = type, CreatedByUserId = actorId, CreatedAtUtc = createdAtUtc };
     }
     public void AddScopeLine(Guid productId, Guid? locationId, Guid unitId)
@@ -88,7 +88,7 @@ public sealed class Stocktake : AggregateRoot
     public void RequestFreeze(DateTime atUtc)
     {
         EnsureDraft(); if (_scopeLines.Count == 0) throw new InvalidOperationException("A stocktake requires at least one scope line.");
-        Utc(atUtc, nameof(atUtc)); if (atUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         FreezeRequestedAtUtc = atUtc; Status = StocktakeStatus.Freezing;
     }
     public StocktakeFreezeAcknowledgement AddFreezeAcknowledgement(Guid branchId, Guid operationId)
@@ -136,7 +136,7 @@ public sealed class Stocktake : AggregateRoot
     public void ConfirmBranchFreeze(IReadOnlyDictionary<Guid, decimal> expectedQuantities, DateTime startedAtUtc)
     {
         if (Status != StocktakeStatus.Freezing) throw new InvalidOperationException("Stocktake is not waiting for Branch freeze acknowledgement.");
-        ArgumentNullException.ThrowIfNull(expectedQuantities); Utc(startedAtUtc, nameof(startedAtUtc));
+        ArgumentNullException.ThrowIfNull(expectedQuantities); EnsureUtc(startedAtUtc, nameof(startedAtUtc));
         if (startedAtUtc < FreezeRequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(startedAtUtc));
         if (expectedQuantities.Count != _scopeLines.Count || _scopeLines.Any(line => !expectedQuantities.ContainsKey(line.Id)))
             throw new ArgumentException("Freeze evidence must contain exactly one quantity for every scope line.", nameof(expectedQuantities));
@@ -254,13 +254,13 @@ public sealed class Stocktake : AggregateRoot
     public void Close(DateTime closedAtUtc)
     {
         if (Status != StocktakeStatus.AwaitingClosure) throw new InvalidOperationException("Only a stocktake awaiting closure can be closed.");
-        Utc(closedAtUtc, nameof(closedAtUtc)); if (closedAtUtc < StartedAtUtc) throw new ArgumentOutOfRangeException(nameof(closedAtUtc));
+        EnsureUtc(closedAtUtc, nameof(closedAtUtc)); if (closedAtUtc < StartedAtUtc) throw new ArgumentOutOfRangeException(nameof(closedAtUtc));
         ClosedAtUtc = closedAtUtc; Status = StocktakeStatus.Closed;
     }
     public void Cancel(DateTime cancelledAtUtc, string reason)
     {
         if (Status is StocktakeStatus.Closed or StocktakeStatus.Cancelled) throw new InvalidOperationException("A terminal stocktake cannot be cancelled.");
-        Utc(cancelledAtUtc, nameof(cancelledAtUtc)); ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        EnsureUtc(cancelledAtUtc, nameof(cancelledAtUtc)); ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (reason.Length > 1000) throw new ArgumentOutOfRangeException(nameof(reason));
         CancelledAtUtc = cancelledAtUtc; CancellationReason = reason; Status = StocktakeStatus.Cancelled;
     }
@@ -279,7 +279,7 @@ public sealed class Stocktake : AggregateRoot
         if (_counts.Any(x => x.OperationId == operationId) || _recounts.Any(x => x.OperationId == operationId))
             throw new InvalidOperationException("Operation identity has already been used in this stocktake.");
     }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

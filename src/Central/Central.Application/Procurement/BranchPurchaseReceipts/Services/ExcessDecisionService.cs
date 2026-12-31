@@ -45,7 +45,7 @@ public sealed class ExcessDecisionService(
             return Result.Failure(errors);
 
         var now = clock.UtcNow.UtcDateTime;
-        var decided = ApplicationResults.FromDomain(BranchPurchaseReceiptErrors.RuleViolation, () =>
+        var decided = ApplicationResults.RunDomainAction(BranchPurchaseReceiptErrors.RuleViolation, () =>
         {
             receipt.DecideExcess(request.Lines.ToDictionary(x => x.PurchaseReceiptLineId, x => x.ApprovedQuantity), now);
             var review = PurchaseReceiptReview.Create(receipt.PurchaseReceiptId);

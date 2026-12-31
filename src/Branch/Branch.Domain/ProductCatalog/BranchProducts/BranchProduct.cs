@@ -113,7 +113,7 @@ public sealed class BranchProduct : AggregateRoot
 
     public static BranchProduct CreateFromCentral(Guid productId, BranchProductDetails details)
     {
-        Identity(productId, nameof(productId));
+        EnsureIdentity(productId, nameof(productId));
         var product = new BranchProduct { ProductId = productId };
         product.Update(details);
         return product;
@@ -125,7 +125,7 @@ public sealed class BranchProduct : AggregateRoot
     /// </summary>
     public void Update(BranchProductDetails details)
     {
-        Validate(details);
+        EnsureValidDetails(details);
 
         Sku = details.Sku; Name = details.Name; RequiresExpiryTracking = details.RequiresExpiryTracking; IsActive = details.IsActive;
         foreach (var unit in details.Units)
@@ -150,7 +150,7 @@ public sealed class BranchProduct : AggregateRoot
     }
 
     // The whole content is checked before the first change, so a refused product stays as it was.
-    private static void Validate(BranchProductDetails details)
+    private static void EnsureValidDetails(BranchProductDetails details)
     {
         ArgumentNullException.ThrowIfNull(details); ArgumentNullException.ThrowIfNull(details.Name);
         ArgumentException.ThrowIfNullOrWhiteSpace(details.Sku);
@@ -158,14 +158,14 @@ public sealed class BranchProduct : AggregateRoot
             throw new ArgumentException("A product needs exactly one inventory base unit.", nameof(details));
         foreach (var unit in details.Units)
         {
-            Identity(unit.ProductUnitId, nameof(unit.ProductUnitId));
+            EnsureIdentity(unit.ProductUnitId, nameof(unit.ProductUnitId));
             ArgumentException.ThrowIfNullOrWhiteSpace(unit.Code); ArgumentNullException.ThrowIfNull(unit.Name);
         }
 
         var units = details.Units.Select(x => x.ProductUnitId).ToHashSet();
         foreach (var barcode in details.Barcodes)
         {
-            Identity(barcode.ProductBarcodeId, nameof(barcode.ProductBarcodeId));
+            EnsureIdentity(barcode.ProductBarcodeId, nameof(barcode.ProductBarcodeId));
             ArgumentException.ThrowIfNullOrWhiteSpace(barcode.Value);
             if (barcode.ProductUnitId is { } unitId && !units.Contains(unitId))
                 throw new ArgumentException("A barcode refers to a unit of another product.", nameof(details));
@@ -173,7 +173,7 @@ public sealed class BranchProduct : AggregateRoot
 
         foreach (var conversion in details.UnitConversions)
         {
-            Identity(conversion.ProductUnitConversionId, nameof(conversion.ProductUnitConversionId));
+            EnsureIdentity(conversion.ProductUnitConversionId, nameof(conversion.ProductUnitConversionId));
             if (!units.Contains(conversion.FromProductUnitId) || !units.Contains(conversion.ToProductUnitId))
                 throw new ArgumentException("A conversion refers to a unit of another product.", nameof(details));
             if (conversion.ConversionFactor <= 0)
@@ -183,5 +183,5 @@ public sealed class BranchProduct : AggregateRoot
         }
     }
 
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
 }

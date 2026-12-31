@@ -33,7 +33,7 @@ public sealed class EmployeeSessionService(
     {
         ArgumentNullException.ThrowIfNull(request);
         var now = clock.UtcNow.UtcDateTime;
-        var verified = await verification.VerifyAsync(request, now, cancellationToken);
+        var verified = await verification.VerifySignInAsync(request, now, cancellationToken);
         if (!verified.IsSuccess)
             return Result<Guid>.Failure(verified.Errors);
 
@@ -54,7 +54,7 @@ public sealed class EmployeeSessionService(
         if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { } session)
             return Result.Failure(EmployeeSessionErrors.NotSignedIn);
 
-        var revoked = ApplicationResults.FromDomain(EmployeeSessionErrors.RuleViolation,
+        var revoked = ApplicationResults.RunDomainAction(EmployeeSessionErrors.RuleViolation,
             () => session.Revoke(session.IdentityUserId, clock.UtcNow.UtcDateTime, "Signed out."));
         if (!revoked.IsSuccess)
             return revoked;
@@ -71,7 +71,7 @@ public sealed class EmployeeSessionService(
         if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { } session)
             return Result.Failure(EmployeeSessionErrors.NotFound(sessionId));
 
-        var revoked = ApplicationResults.FromDomain(EmployeeSessionErrors.RuleViolation, () => session.Revoke(
+        var revoked = ApplicationResults.RunDomainAction(EmployeeSessionErrors.RuleViolation, () => session.Revoke(
             actor.RequireUserId(), clock.UtcNow.UtcDateTime, "Revoked by central administration."));
         return revoked.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : revoked;
     }
@@ -91,7 +91,7 @@ public sealed class EmployeeSessionService(
         if (!await employees.CanWorkInBranchAsync(session.EmployeeId, request.BranchId, now, cancellationToken))
             return Result.Failure(EmployeeSessionErrors.BranchNotAvailable);
 
-        var changed = ApplicationResults.FromDomain(EmployeeSessionErrors.RuleViolation,
+        var changed = ApplicationResults.RunDomainAction(EmployeeSessionErrors.RuleViolation,
             () => session.ChangeActiveBranch(request.BranchId, session.IdentityUserId, now));
         if (!changed.IsSuccess)
             return changed;
@@ -108,7 +108,7 @@ public sealed class EmployeeSessionService(
         if (await sessions.GetByIdAsync(sessionId, cancellationToken) is not { } session)
             return Result.Failure(EmployeeSessionErrors.NotSignedIn);
 
-        var recorded = ApplicationResults.FromDomain(EmployeeSessionErrors.RuleViolation,
+        var recorded = ApplicationResults.RunDomainAction(EmployeeSessionErrors.RuleViolation,
             () => session.RecordAuthenticatedActivity(clock.UtcNow.UtcDateTime));
         return recorded.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : recorded;
     }

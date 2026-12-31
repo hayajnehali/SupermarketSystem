@@ -16,15 +16,15 @@ public sealed class InventoryMovementRecorder(IInventoryMovementRepository movem
     /// <param name="operationId">The same for every repetition of one operation; a second movement with it cannot be saved.</param>
     /// <param name="lines">The batches, quantities and locations.</param>
     /// <param name="reason">Why the employee did it, in free text.</param>
-    public void Record(InventoryMovementType type, string sourceType, Guid sourceId, Guid operationId,
+    public void RecordMovement(InventoryMovementType type, string sourceType, Guid sourceId, Guid operationId,
         IEnumerable<InventoryMovementLineInput> lines, string? reason = null)
     {
         var now = clock.UtcNow.UtcDateTime;
         movements.Add(InventoryMovement.Create(
-            NewNumber(now), type, sourceType, sourceId, operationId, now, now, actor.RequireEmployeeId(), operationId, lines,
+            GenerateMovementNumber(now), type, sourceType, sourceId, operationId, now, now, actor.RequireEmployeeId(), operationId, lines,
             Guid.TryParse(actor.DeviceId, out var deviceId) ? deviceId : null, reasonDescription: reason));
     }
 
     // Not a sequence: parallel sales would wait for each other or fail on the same next number.
-    private static string NewNumber(DateTime now) => $"IM-{now:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}";
+    private static string GenerateMovementNumber(DateTime now) => $"IM-{now:yyyyMMdd}-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}";
 }

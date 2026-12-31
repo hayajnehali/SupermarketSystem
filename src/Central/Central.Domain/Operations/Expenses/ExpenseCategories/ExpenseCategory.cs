@@ -14,7 +14,7 @@ public sealed class ExpenseCategory : AggregateRoot
     public bool IsActive { get; private set; }
     public int DisplayOrder { get; private set; }
     public static ExpenseCategory Create(string code, string name, int order, string? description = null)
-    { Required(code, 50, nameof(code)); Required(name, 150, nameof(name)); if (order < 0) throw new ArgumentOutOfRangeException(nameof(order)); if (description?.Length > 500) throw new ArgumentOutOfRangeException(nameof(description)); return new() { CategoryCode = code, Name = name, DisplayOrder = order, Description = description, IsActive = true }; }
+    { EnsureRequiredText(code, 50, nameof(code)); EnsureRequiredText(name, 150, nameof(name)); if (order < 0) throw new ArgumentOutOfRangeException(nameof(order)); if (description?.Length > 500) throw new ArgumentOutOfRangeException(nameof(description)); return new() { CategoryCode = code, Name = name, DisplayOrder = order, Description = description, IsActive = true }; }
     public void Deactivate() { if (!IsActive) throw new InvalidOperationException("Category is already inactive."); IsActive = false; }
-    private static void Required(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
+    private static void EnsureRequiredText(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
 }

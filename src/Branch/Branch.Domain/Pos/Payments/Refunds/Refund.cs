@@ -72,13 +72,13 @@ public sealed class Refund : AggregateRoot
     {
         if (sourceType is not (PaymentRefundSourceType.PosReturn or PaymentRefundSourceType.PaidInvoiceCancellation))
             throw new ArgumentOutOfRangeException(nameof(sourceType), "Branch POS refunds cannot originate from online-order return/cancellation sources.");
-        Identity(sourceTransactionId, nameof(sourceTransactionId)); Identity(cashRefundPaymentMethodId, nameof(cashRefundPaymentMethodId));
-        Identity(requestedByEmployeeId, nameof(requestedByEmployeeId)); Identity(idempotencyKey, nameof(idempotencyKey));
+        EnsureIdentity(sourceTransactionId, nameof(sourceTransactionId)); EnsureIdentity(cashRefundPaymentMethodId, nameof(cashRefundPaymentMethodId));
+        EnsureIdentity(requestedByEmployeeId, nameof(requestedByEmployeeId)); EnsureIdentity(idempotencyKey, nameof(idempotencyKey));
         if (!refundMethodIsCash) throw new InvalidOperationException("Customer refunds must be paid in cash.");
         if (refundAmount <= 0) throw new ArgumentOutOfRangeException(nameof(refundAmount));
         ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
         if (currencyCode.Length != 3 || currencyCode.Any(c => !char.IsAsciiLetter(c))) throw new ArgumentException("Currency code must contain three ASCII letters.", nameof(currencyCode));
-        Required(reason, 1000, nameof(reason)); Utc(requestedAtUtc, nameof(requestedAtUtc));
+        EnsureRequiredText(reason, 1000, nameof(reason)); EnsureUtc(requestedAtUtc, nameof(requestedAtUtc));
         return new Refund { SourceType = sourceType, SourceTransactionId = sourceTransactionId, RefundAmount = refundAmount,
             CurrencyCode = currencyCode.ToUpperInvariant(), RefundPaymentMethodId = cashRefundPaymentMethodId,
             RequiresCentralApproval = hasElectronicOriginalTender, RequestedByEmployeeId = requestedByEmployeeId,
@@ -114,7 +114,7 @@ public sealed class Refund : AggregateRoot
     public void CompleteCashPayout(DateTime completedAtUtc)
     {
         if (Status != PaymentRefundStatus.Processing) throw new InvalidOperationException("Refund is not approved and ready for cash payout.");
-        Utc(completedAtUtc, nameof(completedAtUtc)); if (completedAtUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(completedAtUtc));
+        EnsureUtc(completedAtUtc, nameof(completedAtUtc)); if (completedAtUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(completedAtUtc));
         CompletedAtUtc = completedAtUtc; Status = PaymentRefundStatus.Completed;
     }
     public void Fail()
@@ -123,7 +123,7 @@ public sealed class Refund : AggregateRoot
         Status = PaymentRefundStatus.Failed;
     }
     private void EnsureRequested() { if (Status != PaymentRefundStatus.Requested) throw new InvalidOperationException("Submitted refund contents are immutable."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

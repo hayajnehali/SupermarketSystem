@@ -12,13 +12,13 @@ namespace Central.Infrastructure.Organization.Roles.Repositories;
 public sealed class RoleRepository(IBaseRepository<Role> repository) : IRoleRepository
 {
     public Task<Role?> GetByIdAsync(Guid roleId, CancellationToken cancellationToken)
-        => FirstAsync(x => x.Id == roleId, cancellationToken);
+        => FindWithPermissionsAsync(x => x.Id == roleId, cancellationToken);
 
     public Task<Role?> GetCentralAdminAsync(CancellationToken cancellationToken)
-        => FirstAsync(x => x.RoleCode == Role.CentralAdminCode, cancellationToken);
+        => FindWithPermissionsAsync(x => x.RoleCode == Role.CentralAdminCode, cancellationToken);
 
     public void Add(Role role) => repository.Add(role);
 
-    private Task<Role?> FirstAsync(Expression<Func<Role, bool>> predicate, CancellationToken cancellationToken)
+    private Task<Role?> FindWithPermissionsAsync(Expression<Func<Role, bool>> predicate, CancellationToken cancellationToken)
         => repository.Query().Include(x => x.Permissions).FirstOrDefaultAsync(predicate, cancellationToken);
 }

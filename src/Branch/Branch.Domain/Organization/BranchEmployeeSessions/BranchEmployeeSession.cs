@@ -26,10 +26,10 @@ public sealed class BranchEmployeeSession : AggregateRoot
     public static BranchEmployeeSession Create(Guid employeeId, Guid deviceId, Guid branchId,
         BranchAccessSnapshot snapshot, DateTime issuedAtUtc, DateTime lastCentralVerifiedAtUtc, DateTime expiresAtUtc)
     {
-        Identity(employeeId, nameof(employeeId)); Identity(deviceId, nameof(deviceId)); Identity(branchId, nameof(branchId));
+        EnsureIdentity(employeeId, nameof(employeeId)); EnsureIdentity(deviceId, nameof(deviceId)); EnsureIdentity(branchId, nameof(branchId));
         ArgumentNullException.ThrowIfNull(snapshot);
-        Utc(issuedAtUtc, nameof(issuedAtUtc));
-        Utc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc)); Utc(expiresAtUtc, nameof(expiresAtUtc));
+        EnsureUtc(issuedAtUtc, nameof(issuedAtUtc));
+        EnsureUtc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc)); EnsureUtc(expiresAtUtc, nameof(expiresAtUtc));
         if (snapshot.BranchId != branchId || !snapshot.ContainsActiveEmployeeAndDevice(employeeId, deviceId, issuedAtUtc))
             throw new InvalidOperationException("Session employee and device must be active in the approved snapshot for this Branch.");
         if (lastCentralVerifiedAtUtc > issuedAtUtc || expiresAtUtc <= issuedAtUtc ||
@@ -43,7 +43,7 @@ public sealed class BranchEmployeeSession : AggregateRoot
 
     public bool IsValidAt(BranchAccessSnapshot activeSnapshot, DateTime atUtc)
     {
-        ArgumentNullException.ThrowIfNull(activeSnapshot); Utc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(activeSnapshot); EnsureUtc(atUtc, nameof(atUtc));
         return !IsRevoked && IsWithinLimitsAt(atUtc) && activeSnapshot.BranchId == BranchId &&
             activeSnapshot.Id == BranchAccessSnapshotId && activeSnapshot.ContainsActiveEmployeeAndDevice(EmployeeId, DeviceId, atUtc);
     }
@@ -57,7 +57,7 @@ public sealed class BranchEmployeeSession : AggregateRoot
 
     public void RebindTo(BranchAccessSnapshot newActiveSnapshot, DateTime atUtc)
     {
-        ArgumentNullException.ThrowIfNull(newActiveSnapshot); Utc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(newActiveSnapshot); EnsureUtc(atUtc, nameof(atUtc));
         if (IsRevoked || !IsWithinLimitsAt(atUtc))
             throw new InvalidOperationException("An expired or revoked session cannot be rebound.");
         if (newActiveSnapshot.BranchId != BranchId || !newActiveSnapshot.ContainsActiveEmployeeAndDevice(EmployeeId, DeviceId, atUtc))
@@ -71,7 +71,7 @@ public sealed class BranchEmployeeSession : AggregateRoot
     /// </summary>
     public void ContinueWith(BranchAccessSnapshot newActiveSnapshot, DateTime atUtc)
     {
-        ArgumentNullException.ThrowIfNull(newActiveSnapshot); Utc(atUtc, nameof(atUtc));
+        ArgumentNullException.ThrowIfNull(newActiveSnapshot); EnsureUtc(atUtc, nameof(atUtc));
         var revokedAt = atUtc < IssuedAtUtc ? IssuedAtUtc : atUtc;
         if (!IsWithinLimitsAt(atUtc))
             Revoke(revokedAt, "The session ended.");
@@ -83,7 +83,7 @@ public sealed class BranchEmployeeSession : AggregateRoot
 
     public void Revoke(DateTime atUtc, string reason)
     {
-        Utc(atUtc, nameof(atUtc)); ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        EnsureUtc(atUtc, nameof(atUtc)); ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         if (reason.Length > 300) throw new ArgumentOutOfRangeException(nameof(reason));
         if (IsRevoked) throw new InvalidOperationException("Session is already revoked.");
         if (atUtc < IssuedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
@@ -95,6 +95,6 @@ public sealed class BranchEmployeeSession : AggregateRoot
             atUtc < LastCentralVerifiedAtUtc + BranchAccessSnapshot.MaximumOfflineValidity &&
             atUtc < LastActivityAtUtc + IdleTimeout;
 
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

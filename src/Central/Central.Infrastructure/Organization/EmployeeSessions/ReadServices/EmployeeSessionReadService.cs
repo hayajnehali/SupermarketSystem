@@ -37,10 +37,10 @@ public sealed class EmployeeSessionReadService(
     // Storing activity on every request would write on every read and make parallel requests conflict.
     private static readonly TimeSpan ActivityInterval = TimeSpan.FromMinutes(1);
 
-    public async Task<Result<SessionAccess>> GetAccessAsync(Guid sessionId, CancellationToken cancellationToken)
+    public async Task<Result<SessionAccess>> GetSessionAccessAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow.UtcDateTime;
-        if (await FindAsync(sessionId, now, cancellationToken) is not { } found || !IsValidAt(found.Session, now))
+        if (await FindSessionWithAccessAsync(sessionId, now, cancellationToken) is not { } found || !IsValidAt(found.Session, now))
             return Result<SessionAccess>.Failure(EmployeeSessionErrors.NotSignedIn);
 
         var (session, access) = found;
@@ -70,10 +70,10 @@ public sealed class EmployeeSessionReadService(
     /// Without a branch, only a central administrator has access.
     /// A permission revoked for the employee is excluded even when the role grants it.
     /// </summary>
-    private Task<SessionWithAccess?> FindAsync(Guid sessionId, DateTime atUtc, CancellationToken cancellationToken)
+    private Task<SessionWithAccess?> FindSessionWithAccessAsync(Guid sessionId, DateTime atUtc, CancellationToken cancellationToken)
     {
         var current = sessions.Query().Where(x => x.Id == sessionId);
-        var available = branches.Query().AvailableTo(EmployeeOf(current), atUtc);
+        var available = branches.Query().AvailableTo(GetEmployeeOfSession(current), atUtc);
         var centralAdmins = userRoles.Query().CentralAdminUserIds(roles.Query());
         var allPermissions = permissions.Query();
         var allRoles = roles.Query();
@@ -104,7 +104,7 @@ public sealed class EmployeeSessionReadService(
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private IQueryable<Employee> EmployeeOf(IQueryable<EmployeeSession> session)
+    private IQueryable<Employee> GetEmployeeOfSession(IQueryable<EmployeeSession> session)
         => employees.Query().Where(x => session.Any(s => s.EmployeeId == x.Id));
 
     private sealed record SessionWithAccess(EmployeeSession Session, EffectiveAccess Access);
@@ -137,7 +137,7 @@ public sealed class EmployeeSessionReadService(
         Guid sessionId, EffectiveAccess access, CancellationToken cancellationToken)
     {
         var current = sessions.Query().Where(x => x.Id == sessionId);
-        var available = branches.Query().AvailableTo(EmployeeOf(current), clock.UtcNow.UtcDateTime);
+        var available = branches.Query().AvailableTo(GetEmployeeOfSession(current), clock.UtcNow.UtcDateTime);
         var found = await current.AsNoTracking()
             .Join(employees.Query(), x => x.EmployeeId, e => e.Id, (x, e) => new
             {

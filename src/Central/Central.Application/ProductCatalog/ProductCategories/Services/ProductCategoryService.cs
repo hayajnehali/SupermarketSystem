@@ -45,7 +45,7 @@ public sealed class ProductCategoryService(
             return Result<Guid>.Failure(ProductCategoryErrors.ParentNotAvailable(parentId));
 
 
-        var created = ApplicationResults.FromDomain(ProductCategoryErrors.RuleViolation, () => ProductCategory.Create(
+        var created = ApplicationResults.RunDomainAction(ProductCategoryErrors.RuleViolation, () => ProductCategory.Create(
             request.ParentCategoryId,
             categoryCode,
             request.Name,
@@ -65,7 +65,7 @@ public sealed class ProductCategoryService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(
+            ? await LoadChangeAndSaveAsync(
                 categoryId,
                 category => category.UpdateDetails(request.Name, request.Description, request.DisplayOrder),
                 cancellationToken)
@@ -73,15 +73,15 @@ public sealed class ProductCategoryService(
     }
 
     public Task<Result> DeactivateAsync(Guid categoryId, CancellationToken cancellationToken = default)
-        => ChangeAsync(categoryId, category => category.Deactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(categoryId, category => category.Deactivate(), cancellationToken);
 
-    private async Task<Result> ChangeAsync(
+    private async Task<Result> LoadChangeAndSaveAsync(
         Guid categoryId, Action<ProductCategory> change, CancellationToken cancellationToken)
     {
         if (await categories.GetByIdAsync(categoryId, cancellationToken) is not { } category)
             return Result.Failure(ProductCategoryErrors.NotFound(categoryId));
 
-        var changed = ApplicationResults.FromDomain(ProductCategoryErrors.RuleViolation, () => change(category));
+        var changed = ApplicationResults.RunDomainAction(ProductCategoryErrors.RuleViolation, () => change(category));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

@@ -19,16 +19,16 @@ public sealed class ComplaintAssignment : EntityBase
     internal static ComplaintAssignment Create(Guid employeeId, Guid actorId, DateTime atUtc, string? reason)
     {
         if (employeeId == Guid.Empty || actorId == Guid.Empty) throw new ArgumentException("Employee and actor identities are required.");
-        Utc(atUtc, nameof(atUtc)); if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
+        EnsureUtc(atUtc, nameof(atUtc)); if (reason?.Length > 500) throw new ArgumentOutOfRangeException(nameof(reason));
         return new ComplaintAssignment { AssignedEmployeeId = employeeId, AssignedByUserId = actorId, AssignedAtUtc = atUtc, AssignmentReason = reason };
     }
     internal void Unassign(DateTime atUtc)
     {
-        Utc(atUtc, nameof(atUtc)); if (UnassignedAtUtc.HasValue) throw new InvalidOperationException("Assignment is already closed.");
+        EnsureUtc(atUtc, nameof(atUtc)); if (UnassignedAtUtc.HasValue) throw new InvalidOperationException("Assignment is already closed.");
         if (atUtc <= AssignedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         UnassignedAtUtc = atUtc;
     }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }
 
 /// <summary>
@@ -78,16 +78,16 @@ public sealed class CustomerComplaint : AggregateRoot
     public static CustomerComplaint Create(string number, Guid customerId, Guid? relatedOrderId, CustomerComplaintCategory category,
         string description, Guid createdByUserId, DateTime createdAtUtc)
     {
-        Required(number, 50, nameof(number)); Identity(customerId, nameof(customerId));
+        EnsureRequiredText(number, 50, nameof(number)); EnsureIdentity(customerId, nameof(customerId));
         if (relatedOrderId == Guid.Empty) throw new ArgumentException("Related order identity cannot be empty when supplied.", nameof(relatedOrderId));
         if (!Enum.IsDefined(category)) throw new ArgumentOutOfRangeException(nameof(category));
-        Required(description, 2000, nameof(description)); Identity(createdByUserId, nameof(createdByUserId)); Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureRequiredText(description, 2000, nameof(description)); EnsureIdentity(createdByUserId, nameof(createdByUserId)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new CustomerComplaint { ComplaintNumber = number, CustomerId = customerId, RelatedOrderId = relatedOrderId,
             Category = category, Description = description, CreatedByUserId = createdByUserId, CreatedAtUtc = createdAtUtc };
     }
     public void Assign(Guid employeeId, Guid actorUserId, DateTime atUtc, string? reason = null)
     {
-        EnsureNotClosed(); Utc(atUtc, nameof(atUtc));
+        EnsureNotClosed(); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc));
         var assignment = ComplaintAssignment.Create(employeeId, actorUserId, atUtc, reason);
         var previous = ActiveAssignment;
@@ -138,19 +138,19 @@ public sealed class CustomerComplaint : AggregateRoot
     }
     private void AddAction(ComplaintActionType type, string description, Guid actorId, DateTime atUtc)
     {
-        EnsureNotClosed(); Utc(atUtc, nameof(atUtc));
+        EnsureNotClosed(); EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < CreatedAtUtc || (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc)) throw new ArgumentOutOfRangeException(nameof(atUtc));
         _actions.Add(ComplaintAction.Create(ActiveAssignment?.Id, type, description, null, null, actorId, atUtc));
     }
     private void ChangeStatus(CustomerComplaintStatus next, ComplaintActionType type, string description, Guid actorId, DateTime atUtc, Guid? assignmentId = null)
     {
-        Utc(atUtc, nameof(atUtc));
+        EnsureUtc(atUtc, nameof(atUtc));
         if (atUtc < CreatedAtUtc || (_actions.Count > 0 && atUtc < _actions[^1].OccurredAtUtc)) throw new ArgumentOutOfRangeException(nameof(atUtc));
         var action = ComplaintAction.Create(assignmentId ?? ActiveAssignment?.Id, type, description, Status, next, actorId, atUtc);
         _actions.Add(action); Status = next;
     }
     private void EnsureNotClosed() { if (Status == CustomerComplaintStatus.Closed) throw new InvalidOperationException("A closed complaint must be reopened before modification."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

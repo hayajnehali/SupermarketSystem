@@ -32,7 +32,7 @@ internal sealed class UtcTimestampMiddleware(RequestDelegate next)
         }
 
         if (IsJson(context.Request))
-            await CollectFromBodyAsync(context, fields);
+            await CollectNonUtcFieldsFromBodyAsync(context, fields);
 
         if (fields.Count == 0)
         {
@@ -45,17 +45,17 @@ internal sealed class UtcTimestampMiddleware(RequestDelegate next)
         await response.ExecuteResultAsync(new ActionContext(context, context.GetRouteData(), new ActionDescriptor()));
     }
 
-    private static async Task CollectFromBodyAsync(HttpContext context, List<string> fields)
+    private static async Task CollectNonUtcFieldsFromBodyAsync(HttpContext context, List<string> fields)
     {
         // The controller reads the same body again.
         context.Request.EnableBuffering();
         try
         {
             await using var utf8 = Encoding.CreateTranscodingStream(
-                context.Request.Body, EncodingOf(context.Request), Encoding.UTF8, leaveOpen: true);
+                context.Request.Body, GetEncoding(context.Request), Encoding.UTF8, leaveOpen: true);
             using var body = await JsonDocument.ParseAsync(
                 utf8, cancellationToken: context.RequestAborted);
-            Collect(body.RootElement, string.Empty, fields);
+            CollectNonUtcFields(body.RootElement, string.Empty, fields);
         }
         catch (JsonException)
         {
@@ -70,10 +70,10 @@ internal sealed class UtcTimestampMiddleware(RequestDelegate next)
         => request.HasJsonContentType()
             || (request.ContentType is { } type && new MediaType(type).IsSubsetOf(new MediaType("text/json")));
 
-    private static Encoding EncodingOf(HttpRequest request)
+    private static Encoding GetEncoding(HttpRequest request)
         => new MediaType(request.ContentType!).Encoding ?? Encoding.UTF8;
 
-    private static void Collect(JsonElement element, string path, List<string> fields)
+    private static void CollectNonUtcFields(JsonElement element, string path, List<string> fields)
     {
         if (element.ValueKind == JsonValueKind.Object)
         {
@@ -83,14 +83,14 @@ internal sealed class UtcTimestampMiddleware(RequestDelegate next)
                 if (IsTimestampName(property.Name) && IsNotUtc(property.Value))
                     fields.Add(propertyPath);
                 else
-                    Collect(property.Value, propertyPath, fields);
+                    CollectNonUtcFields(property.Value, propertyPath, fields);
             }
         }
         else if (element.ValueKind == JsonValueKind.Array)
         {
             var index = 0;
             foreach (var item in element.EnumerateArray())
-                Collect(item, $"{path}[{index++}]", fields);
+                CollectNonUtcFields(item, $"{path}[{index++}]", fields);
         }
     }
 

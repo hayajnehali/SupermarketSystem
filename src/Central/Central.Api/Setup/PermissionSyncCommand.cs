@@ -13,8 +13,8 @@ internal static class PermissionSyncCommand
     public static async Task<int> RunAsync(IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
-        SetupContext.ActAs(scope.ServiceProvider, PermissionSyncService.DeploymentActorId);
-        var result = await scope.ServiceProvider.GetRequiredService<PermissionSyncService>().RunAsync(SetupContext.Permissions);
-        return SetupContext.Report(result, result.IsSuccess ? $"Permissions added: {result.Data}." : string.Empty);
+        SetupContext.SetActor(scope.ServiceProvider, PermissionSyncService.DeploymentActorId);
+        var result = await scope.ServiceProvider.GetRequiredService<PermissionSyncService>().SyncPermissionsAsync(SetupContext.Permissions);
+        return SetupContext.PrintResultAndGetExitCode(result, result.IsSuccess ? $"Permissions added: {result.Data}." : string.Empty);
     }
 }

@@ -24,7 +24,7 @@ public sealed class BranchAccessReadService(
 {
     private const string BranchPermissionPrefix = "branch.";
 
-    public async Task<BranchAccessContent> GetContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken)
+    public async Task<BranchAccessContent> GetAccessContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken)
     {
         var timeZoneId = await branches.Query().AsNoTracking()
             .Where(x => x.Id == branchId).Select(x => x.TimeZoneId).SingleAsync(cancellationToken);

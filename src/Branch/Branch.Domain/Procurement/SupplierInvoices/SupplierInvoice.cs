@@ -48,12 +48,12 @@ public sealed class SupplierInvoice : AggregateRoot
         string normalizedSupplierInvoiceNumber, DateOnly invoiceDate, string currencyCode, decimal subtotal,
         decimal totalAmount, Guid registeredByEmployeeId, DateTime createdAtUtc)
     {
-        Identity(supplierId, nameof(supplierId)); Identity(sourceBranchId, nameof(sourceBranchId)); Identity(registeredByEmployeeId, nameof(registeredByEmployeeId));
-        Required(supplierInvoiceNumber, 80, nameof(supplierInvoiceNumber)); Required(normalizedSupplierInvoiceNumber, 80, nameof(normalizedSupplierInvoiceNumber));
+        EnsureIdentity(supplierId, nameof(supplierId)); EnsureIdentity(sourceBranchId, nameof(sourceBranchId)); EnsureIdentity(registeredByEmployeeId, nameof(registeredByEmployeeId));
+        EnsureRequiredText(supplierInvoiceNumber, 80, nameof(supplierInvoiceNumber)); EnsureRequiredText(normalizedSupplierInvoiceNumber, 80, nameof(normalizedSupplierInvoiceNumber));
         ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
         if (currencyCode.Length != 3 || currencyCode.Any(c => !char.IsAsciiLetter(c))) throw new ArgumentException("Currency code must contain three ASCII letters.", nameof(currencyCode));
         if (subtotal < 0 || totalAmount < 0) throw new ArgumentOutOfRangeException(nameof(subtotal));
-        Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new SupplierInvoice { SupplierId = supplierId, SourceBranchId = sourceBranchId, SupplierInvoiceNumber = supplierInvoiceNumber,
             NormalizedSupplierInvoiceNumber = normalizedSupplierInvoiceNumber, InvoiceDate = invoiceDate, CurrencyCode = currencyCode.ToUpperInvariant(),
             Subtotal = subtotal, TotalAmount = totalAmount, RegisteredByEmployeeId = registeredByEmployeeId, CreatedAtUtc = createdAtUtc };
@@ -66,11 +66,11 @@ public sealed class SupplierInvoice : AggregateRoot
     {
         EnsureDraft(); if (_lines.Count == 0) throw new InvalidOperationException("A supplier invoice requires at least one line.");
         if (_lines.Sum(x => x.LineAmount) != Subtotal) throw new InvalidOperationException("Invoice subtotal must equal the sum of its line amounts.");
-        Utc(registeredAtUtc, nameof(registeredAtUtc)); if (registeredAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(registeredAtUtc));
+        EnsureUtc(registeredAtUtc, nameof(registeredAtUtc)); if (registeredAtUtc < CreatedAtUtc) throw new ArgumentOutOfRangeException(nameof(registeredAtUtc));
         RegisteredAtUtc = registeredAtUtc; Status = SupplierInvoiceStatus.Registered;
     }
     private void EnsureDraft() { if (Status.HasValue) throw new InvalidOperationException("A registered supplier invoice is immutable."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

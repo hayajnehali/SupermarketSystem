@@ -30,7 +30,7 @@ public sealed class ProductMedia : EntityBase
     internal static ProductMedia Create(Guid productId, string storageKey, ProductMediaType mediaType, string contentType, long sizeBytes,
         ReadOnlySpan<byte> sha256Hash, string? originalFileName, LocalizedString? altText, int displayOrder, bool isPrimary)
     {
-        Required(storageKey, 500, nameof(storageKey)); Required(contentType, 100, nameof(contentType));
+        EnsureRequiredText(storageKey, 500, nameof(storageKey)); EnsureRequiredText(contentType, 100, nameof(contentType));
         if (!Enum.IsDefined(mediaType)) throw new ArgumentOutOfRangeException(nameof(mediaType));
         if (sizeBytes <= 0) throw new ArgumentOutOfRangeException(nameof(sizeBytes));
         if (sha256Hash.Length != 32) throw new ArgumentException("SHA-256 hash must contain exactly 32 bytes.", nameof(sha256Hash));
@@ -48,7 +48,7 @@ public sealed class ProductMedia : EntityBase
         if (atUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(atUtc));
         IsActive = false; IsPrimary = false; DeactivatedAtUtc = atUtc;
     }
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > max) throw new ArgumentOutOfRangeException(name);

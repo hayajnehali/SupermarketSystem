@@ -38,9 +38,9 @@ public sealed class OrderCancellationDecision : EntityBase
     public DateTime DecidedAtUtc { get; private set; }
     public IReadOnlyCollection<OrderCancellationDecisionLine> Lines => _lines.AsReadOnly();
     internal static OrderCancellationDecision Create(OrderCancellationDecisionType decision, string reason, Guid actor, DateTime atUtc, IEnumerable<(Guid LineId, OrderLineCancellationDisposition Disposition, decimal Quantity, string? Reason)> lines)
-    { if (!Enum.IsDefined(decision)) throw new ArgumentOutOfRangeException(nameof(decision)); Required(reason, 1000, nameof(reason)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); Utc(atUtc); ArgumentNullException.ThrowIfNull(lines); var items = lines.ToArray(); if (items.Select(x => x.LineId).Distinct().Count() != items.Length) throw new ArgumentException("Order lines must be unique.", nameof(lines)); var result = new OrderCancellationDecision { Decision = decision, Reason = reason, DecidedByUserId = actor, DecidedAtUtc = atUtc }; if (decision == OrderCancellationDecisionType.Reject && items.Length > 0) throw new ArgumentException("Rejected cancellations cannot carry product disposition lines.", nameof(lines)); foreach (var item in items) result._lines.Add(OrderCancellationDecisionLine.Create(item.LineId, item.Disposition, item.Quantity, item.Reason)); return result; }
-    private static void Required(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
-    private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
+    { if (!Enum.IsDefined(decision)) throw new ArgumentOutOfRangeException(nameof(decision)); EnsureRequiredText(reason, 1000, nameof(reason)); if (actor == Guid.Empty) throw new ArgumentException("Actor identity is required.", nameof(actor)); EnsureUtc(atUtc); ArgumentNullException.ThrowIfNull(lines); var items = lines.ToArray(); if (items.Select(x => x.LineId).Distinct().Count() != items.Length) throw new ArgumentException("Order lines must be unique.", nameof(lines)); var result = new OrderCancellationDecision { Decision = decision, Reason = reason, DecidedByUserId = actor, DecidedAtUtc = atUtc }; if (decision == OrderCancellationDecisionType.Reject && items.Length > 0) throw new ArgumentException("Rejected cancellations cannot carry product disposition lines.", nameof(lines)); foreach (var item in items) result._lines.Add(OrderCancellationDecisionLine.Create(item.LineId, item.Disposition, item.Quantity, item.Reason)); return result; }
+    private static void EnsureRequiredText(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
+    private static void EnsureUtc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }
 
 /// <summary>
@@ -55,9 +55,9 @@ public sealed class OrderCancellationRequest : AggregateRoot
     public string Reason { get; private set; } = string.Empty;
     public OrderCancellationDecision? Decision { get; private set; }
     public static OrderCancellationRequest Request(Guid orderId, Guid employeeId, DateTime atUtc, string reason)
-    { if (orderId == Guid.Empty || employeeId == Guid.Empty) throw new ArgumentException("Order and employee identities are required."); Utc(atUtc); Required(reason, 1000, nameof(reason)); return new() { OrderId = orderId, RequestedByEmployeeId = employeeId, RequestedAtUtc = atUtc, Reason = reason }; }
+    { if (orderId == Guid.Empty || employeeId == Guid.Empty) throw new ArgumentException("Order and employee identities are required."); EnsureUtc(atUtc); EnsureRequiredText(reason, 1000, nameof(reason)); return new() { OrderId = orderId, RequestedByEmployeeId = employeeId, RequestedAtUtc = atUtc, Reason = reason }; }
     public OrderCancellationDecision Decide(OrderCancellationDecisionType decision, string reason, Guid actor, DateTime atUtc, IEnumerable<(Guid LineId, OrderLineCancellationDisposition Disposition, decimal Quantity, string? Reason)> lines)
     { if (Decision is not null) throw new InvalidOperationException("Cancellation request already has a final decision."); if (atUtc < RequestedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); var item = OrderCancellationDecision.Create(decision, reason, actor, atUtc, lines); Decision = item; return item; }
-    private static void Required(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
-    private static void Utc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
+    private static void EnsureRequiredText(string s, int m, string n) { ArgumentException.ThrowIfNullOrWhiteSpace(s); if (s.Length > m) throw new ArgumentOutOfRangeException(n); }
+    private static void EnsureUtc(DateTime t) { if (t.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", nameof(t)); }
 }

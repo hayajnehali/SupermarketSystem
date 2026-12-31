@@ -14,7 +14,7 @@ public static class ApplicationResults
     /// InvalidOperationException. The rule code applies when the exception carries no code of its own.
     /// Pass Domain calls only, so that defects in other code are not hidden.
     /// </summary>
-    public static Result<T> FromDomain<T>(string ruleCode, Func<T> domainCall)
+    public static Result<T> RunDomainAction<T>(string ruleCode, Func<T> domainCall)
     {
         try
         {
@@ -30,8 +30,8 @@ public static class ApplicationResults
         }
     }
 
-    public static Result FromDomain(string ruleCode, Action domainCall)
-        => FromDomain(ruleCode, () =>
+    public static Result RunDomainAction(string ruleCode, Action domainCall)
+        => RunDomainAction(ruleCode, () =>
         {
             domainCall();
             return true;

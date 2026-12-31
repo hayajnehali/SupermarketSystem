@@ -15,7 +15,7 @@ public sealed record AuditFields<TEntityBase>(
     Expression<Func<TEntityBase, Guid?>> UpdatedByUserId)
     where TEntityBase : class
 {
-    public void Apply(ChangeTracker changeTracker, ICurrentActor actor, DateTime now)
+    public void SetAuditFields(ChangeTracker changeTracker, ICurrentActor actor, DateTime now)
     {
         foreach (var entry in changeTracker.Entries<TEntityBase>())
         {

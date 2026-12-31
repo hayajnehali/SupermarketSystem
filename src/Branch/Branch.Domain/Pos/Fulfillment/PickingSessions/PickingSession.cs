@@ -93,7 +93,7 @@ public sealed class PickingSession : AggregateRoot
     public static PickingSession Create(Guid taskId, Guid orderId, Guid employeeId, DateTime startedAtUtc)
     {
         if (taskId == Guid.Empty || orderId == Guid.Empty || employeeId == Guid.Empty) throw new ArgumentException("Task, order and employee identities are required.");
-        Utc(startedAtUtc, nameof(startedAtUtc));
+        EnsureUtc(startedAtUtc, nameof(startedAtUtc));
         return new PickingSession { FulfillmentTaskId = taskId, OrderId = orderId, PickedByEmployeeId = employeeId, StartedAtUtc = startedAtUtc };
     }
     public void AddLine(Guid orderLineId, Guid orderedProductId, decimal orderedQuantity)
@@ -132,11 +132,11 @@ public sealed class PickingSession : AggregateRoot
         EnsureInProgress();
         if (_lines.Any(x => x.Status is not (FulfillmentLineStatus.Completed or FulfillmentLineStatus.Unavailable)))
             throw new InvalidOperationException("Every picking line must be completed or explicitly marked unavailable.");
-        Utc(completedAtUtc, nameof(completedAtUtc)); if (completedAtUtc < StartedAtUtc) throw new ArgumentOutOfRangeException(nameof(completedAtUtc));
+        EnsureUtc(completedAtUtc, nameof(completedAtUtc)); if (completedAtUtc < StartedAtUtc) throw new ArgumentOutOfRangeException(nameof(completedAtUtc));
         CompletedAtUtc = completedAtUtc; Status = PickingSessionStatus.Completed;
     }
     private PickingLine FindLine(Guid id) => id == Guid.Empty ? throw new ArgumentException("Picking-line identity cannot be empty.", nameof(id)) :
         _lines.SingleOrDefault(x => x.Id == id) ?? throw new InvalidOperationException("Picking line does not belong to this session.");
     private void EnsureInProgress() { if (Status != PickingSessionStatus.InProgress) throw new InvalidOperationException("Picking session is not in progress."); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

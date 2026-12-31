@@ -6,5 +6,5 @@ namespace Branch.Application.Procurement.PurchaseReceipts.ReadServices;
 /// <summary>The receipts that changed since Central last confirmed them.</summary>
 public interface IPurchaseReceiptChangeReadService
 {
-    Task<BranchChangesPage<PurchaseReceiptContent>> GetChangesAsync(long knownSequence, CancellationToken cancellationToken);
+    Task<BranchChangesPage<PurchaseReceiptContent>> GetChangedReceiptsAsync(long knownSequence, CancellationToken cancellationToken);
 }

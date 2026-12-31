@@ -31,7 +31,7 @@ public sealed class BranchSynchronizationController(
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<BranchAccessSnapshotResponse>>> GetAccessSnapshot(BranchAccessSnapshotRequest request, CancellationToken cancellationToken)
-        => this.ToOk(await access.PublishAsync(request, cancellationToken));
+        => this.ToOk(await access.PublishAccessSnapshotAsync(request, cancellationToken));
 
     [HttpPost(CentralEndpointsForBranch.ActivateDevice)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
@@ -44,19 +44,19 @@ public sealed class BranchSynchronizationController(
     [EnableRateLimiting(SignInRateLimit.Policy)]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<EmployeeVerificationResponse>>> VerifyEmployee(EmployeeVerificationRequest request, CancellationToken cancellationToken)
-        => this.ToOk(await signIns.VerifyAsync(request, cancellationToken));
+        => this.ToOk(await signIns.VerifyEmployeeAsync(request, cancellationToken));
 
     [HttpPost(CentralEndpointsForBranch.GetChangedProducts)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<ChangesResponse<ProductContent>>>> GetProductChanges(ChangesRequest request, CancellationToken cancellationToken)
-        => this.ToOk(await products.GetChangesAsync(actor.RequireBranchId(), request, cancellationToken));
+        => this.ToOk(await products.GetChangedProductsAsync(actor.RequireBranchId(), request, cancellationToken));
 
     [HttpPost(CentralEndpointsForBranch.GetChangedPurchaseOrders)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<ChangesResponse<PurchaseOrderContent>>>> GetPurchaseOrderChanges(ChangesRequest request, CancellationToken cancellationToken)
-        => this.ToOk(await orders.GetChangesAsync(actor.RequireBranchId(), request, cancellationToken));
+        => this.ToOk(await orders.GetChangedPurchaseOrdersAsync(actor.RequireBranchId(), request, cancellationToken));
 
     [HttpPost(CentralEndpointsForBranch.SendPurchaseReceipts)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]

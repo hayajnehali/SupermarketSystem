@@ -91,7 +91,7 @@ public sealed class CentralDbContext(
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
-        catch (DbUpdateException exception) when (SaveConflicts.Find(exception) is { } conflict)
+        catch (DbUpdateException exception) when (SaveConflicts.FindConflict(exception) is { } conflict)
         {
             throw conflict;
         }
@@ -101,7 +101,7 @@ public sealed class CentralDbContext(
     {
         var now = clock.UtcNow.UtcDateTime;
 
-        Audit.Apply(ChangeTracker, currentActor, now);
+        Audit.SetAuditFields(ChangeTracker, currentActor, now);
 
         foreach (var entry in ChangeTracker.Entries<Product>().Where(x => x.State == EntityState.Modified))
         {

@@ -14,7 +14,7 @@ namespace Central.Application.Organization.Employees.Services;
 public sealed class AdministratorGuard(IEmployeeRepository employees, IRoleRepository roles, IClock clock)
 {
     /// <summary>Succeeds at once for an employee who is not a central administrator. The change is staged only.</summary>
-    public async Task<Result> ReleaseAsync(Employee employee, CancellationToken cancellationToken)
+    public async Task<Result> EnsureAnotherAdministratorRemainsAsync(Employee employee, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(employee);
         if (!await employees.IsCentralAdminAsync(employee.UserId, cancellationToken))
@@ -25,7 +25,7 @@ public sealed class AdministratorGuard(IEmployeeRepository employees, IRoleRepos
         var role = await roles.GetCentralAdminAsync(cancellationToken)
             ?? throw new InvalidOperationException("The Central Admin role does not exist.");
         var others = await employees.CountOtherActiveAdministratorsAsync(employee.Id, cancellationToken);
-        return ApplicationResults.FromDomain(RoleErrors.RuleViolation,
-            () => role.ReleaseAdministrator(others, clock.UtcNow.UtcDateTime));
+        return ApplicationResults.RunDomainAction(RoleErrors.RuleViolation,
+            () => role.RegisterAdministratorRemoval(others, clock.UtcNow.UtcDateTime));
     }
 }

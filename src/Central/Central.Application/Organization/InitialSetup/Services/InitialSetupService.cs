@@ -31,7 +31,7 @@ public sealed class InitialSetupService(
     /// <param name="definitions">Every permission the API enforces; the Central Admin role receives them all.</param>
     /// <param name="actAs">Names the new administrator as the actor of the records saved here.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    public async Task<Result> RunAsync(
+    public async Task<Result> CreateFirstAdministratorAsync(
         InitialSetupRequest request,
         IReadOnlyCollection<PermissionDefinition> definitions,
         Action<Guid> actAs,
@@ -46,13 +46,13 @@ public sealed class InitialSetupService(
         if (await credentials.AnyAccountExistsAsync(cancellationToken))
             return Result.Failure(InitialSetupErrors.AlreadyDone);
 
-        var account = await credentials.CreateAsync(request.UserName, request.Password);
+        var account = await credentials.CreateAccountAsync(request.UserName, request.Password);
         if (!account.IsSuccess)
             return account;
 
         var userId = account.Data;
-        var staged = ApplicationResults.FromDomain(InitialSetupErrors.RuleViolation,
-            () => Stage(request, definitions, userId));
+        var staged = ApplicationResults.RunDomainAction(InitialSetupErrors.RuleViolation,
+            () => AddAdministratorRolesAndPermissions(request, definitions, userId));
         if (!staged.IsSuccess)
             return staged;
 
@@ -60,7 +60,7 @@ public sealed class InitialSetupService(
         return await unitOfWork.CommitAsync(cancellationToken);
     }
 
-    private void Stage(InitialSetupRequest request, IReadOnlyCollection<PermissionDefinition> definitions, Guid userId)
+    private void AddAdministratorRolesAndPermissions(InitialSetupRequest request, IReadOnlyCollection<PermissionDefinition> definitions, Guid userId)
     {
         employees.Add(Employee.Create(userId, request.EmployeeNumber, request.FullName));
 

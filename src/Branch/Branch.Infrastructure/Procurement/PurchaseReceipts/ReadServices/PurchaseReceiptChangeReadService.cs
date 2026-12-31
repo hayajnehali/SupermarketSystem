@@ -13,7 +13,7 @@ namespace Branch.Infrastructure.Procurement.PurchaseReceipts.ReadServices;
 /// </summary>
 public sealed class PurchaseReceiptChangeReadService(IBaseRepository<PurchaseReceipt> receipts) : IPurchaseReceiptChangeReadService
 {
-    public async Task<BranchChangesPage<PurchaseReceiptContent>> GetChangesAsync(long knownSequence, CancellationToken cancellationToken)
+    public async Task<BranchChangesPage<PurchaseReceiptContent>> GetChangedReceiptsAsync(long knownSequence, CancellationToken cancellationToken)
     {
         var submitted = receipts.Query().AsNoTracking().Where(x => x.PurchaseOrderId != null && x.Status != PurchaseReceiptStatus.Draft);
         var page = await ChangeFeed.ReadChangedPageAsync(submitted,

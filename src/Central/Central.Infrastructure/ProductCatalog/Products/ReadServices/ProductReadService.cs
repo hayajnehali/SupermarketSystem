@@ -61,20 +61,20 @@ public sealed class ProductReadService(IBaseRepository<Product> products) : IPro
     }
 
     public async Task<Result<ProductResponse>> GetAsync(Guid productId, CancellationToken cancellationToken)
-        => await FirstProductAsync(products.Query().Where(x => x.Id == productId), cancellationToken) is { } found
+        => await FindProductResponseAsync(products.Query().Where(x => x.Id == productId), cancellationToken) is { } found
             ? Result<ProductResponse>.Success(found)
             : Result<ProductResponse>.Failure(ProductErrors.NotFound(productId));
 
     public async Task<Result<ProductResponse>> GetByBarcodeAsync(string barcode, CancellationToken cancellationToken)
     {
         var value = barcode.Trim();
-        return await FirstProductAsync(
+        return await FindProductResponseAsync(
             products.Query().Where(x => x.Barcodes.Any(b => b.IsActive && b.Value == value)), cancellationToken) is { } found
             ? Result<ProductResponse>.Success(found)
             : Result<ProductResponse>.Failure(ProductErrors.ActiveBarcodeNotFound);
     }
 
     // Split query: one joined query would multiply the rows of the four child collections.
-    private static Task<ProductResponse?> FirstProductAsync(IQueryable<Product> query, CancellationToken cancellationToken)
+    private static Task<ProductResponse?> FindProductResponseAsync(IQueryable<Product> query, CancellationToken cancellationToken)
         => query.AsNoTracking().OrderBy(x => x.Id).Select(ToProduct).AsSplitQuery().FirstOrDefaultAsync(cancellationToken);
 }

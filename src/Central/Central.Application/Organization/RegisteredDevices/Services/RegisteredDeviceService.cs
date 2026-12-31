@@ -41,19 +41,19 @@ public sealed class RegisteredDeviceService(
         if (await devices.ExistsByCodeAsync(request.DeviceCode, cancellationToken))
             return Result<DeviceActivationCodeResponse>.Failure(RegisteredDeviceErrors.CodeInUse(request.DeviceCode));
 
-        var registered = ApplicationResults.FromDomain(RegisteredDeviceErrors.RuleViolation, () => RegisteredDevice.Register(
+        var registered = ApplicationResults.RunDomainAction(RegisteredDeviceErrors.RuleViolation, () => RegisteredDevice.Register(
             request.BranchId, request.DeviceCode, request.DisplayName, request.DeviceType));
         if (!registered.IsSuccess)
             return Result<DeviceActivationCodeResponse>.Failure(registered.Errors);
 
         devices.Add(registered.Data);
-        return await IssueCodeAsync(registered.Data, cancellationToken);
+        return await IssueActivationCodeAndSaveAsync(registered.Data, cancellationToken);
     }
 
     public async Task<Result<DeviceActivationCodeResponse>> IssueActivationCodeAsync(
         Guid deviceId, CancellationToken cancellationToken = default)
         => await devices.GetByIdAsync(deviceId, cancellationToken) is { } device
-            ? await IssueCodeAsync(device, cancellationToken)
+            ? await IssueActivationCodeAndSaveAsync(device, cancellationToken)
             : Result<DeviceActivationCodeResponse>.Failure(RegisteredDeviceErrors.NotFound(deviceId));
 
     /// <summary>Called by the branch with the code that was entered on the device.</summary>
@@ -70,7 +70,7 @@ public sealed class RegisteredDeviceService(
             return Result<DeviceActivationResponse>.Failure(RegisteredDeviceErrors.InvalidActivationCode);
 
         var credential = SecretToken.NewKey();
-        var activated = ApplicationResults.FromDomain(RegisteredDeviceErrors.RuleViolation,
+        var activated = ApplicationResults.RunDomainAction(RegisteredDeviceErrors.RuleViolation,
             () => device.Activate(codeHash, SecretToken.Hash(credential), clock.UtcNow.UtcDateTime));
         if (!activated.IsSuccess)
             return Result<DeviceActivationResponse>.Failure(activated.Errors);
@@ -82,20 +82,20 @@ public sealed class RegisteredDeviceService(
     }
 
     public Task<Result> SuspendAsync(Guid deviceId, CancellationToken cancellationToken = default)
-        => ChangeAsync(deviceId, device => device.Suspend(), cancellationToken);
+        => LoadChangeAndSaveAsync(deviceId, device => device.Suspend(), cancellationToken);
 
     public Task<Result> ReactivateAsync(Guid deviceId, CancellationToken cancellationToken = default)
-        => ChangeAsync(deviceId, device => device.Reactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(deviceId, device => device.Reactivate(), cancellationToken);
 
     public Task<Result> RevokeAsync(Guid deviceId, CancellationToken cancellationToken = default)
-        => ChangeAsync(deviceId, device => device.Revoke(actor.RequireUserId(), clock.UtcNow.UtcDateTime), cancellationToken);
+        => LoadChangeAndSaveAsync(deviceId, device => device.Revoke(actor.RequireUserId(), clock.UtcNow.UtcDateTime), cancellationToken);
 
-    private async Task<Result<DeviceActivationCodeResponse>> IssueCodeAsync(
+    private async Task<Result<DeviceActivationCodeResponse>> IssueActivationCodeAndSaveAsync(
         RegisteredDevice device, CancellationToken cancellationToken)
     {
         var code = SecretToken.NewCode();
         var expiresAt = clock.UtcNow.UtcDateTime + ActivationCodeLifetime;
-        var issued = ApplicationResults.FromDomain(RegisteredDeviceErrors.RuleViolation,
+        var issued = ApplicationResults.RunDomainAction(RegisteredDeviceErrors.RuleViolation,
             () => device.IssueActivationCode(SecretToken.Hash(code), expiresAt));
         if (!issued.IsSuccess)
             return Result<DeviceActivationCodeResponse>.Failure(issued.Errors);
@@ -106,12 +106,12 @@ public sealed class RegisteredDeviceService(
             : Result<DeviceActivationCodeResponse>.Failure(commit.Errors);
     }
 
-    private async Task<Result> ChangeAsync(Guid deviceId, Action<RegisteredDevice> change, CancellationToken cancellationToken)
+    private async Task<Result> LoadChangeAndSaveAsync(Guid deviceId, Action<RegisteredDevice> change, CancellationToken cancellationToken)
     {
         if (await devices.GetByIdAsync(deviceId, cancellationToken) is not { } device)
             return Result.Failure(RegisteredDeviceErrors.NotFound(deviceId));
 
-        var changed = ApplicationResults.FromDomain(RegisteredDeviceErrors.RuleViolation, () => change(device));
+        var changed = ApplicationResults.RunDomainAction(RegisteredDeviceErrors.RuleViolation, () => change(device));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

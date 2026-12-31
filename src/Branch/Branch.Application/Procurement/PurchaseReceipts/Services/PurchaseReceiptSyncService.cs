@@ -30,7 +30,7 @@ public sealed class PurchaseReceiptSyncService(
     public Task<Result<SyncPageResult>> SendReceiptsToCentralAsync(CancellationToken cancellationToken = default)
         => branchToCentral.CopyPageAsync<PurchaseReceiptContent>(
             streamName: ContractNames.PurchaseReceiptSubmitted,
-            readFromBranch: changes.GetChangesAsync,
+            readFromBranch: changes.GetChangedReceiptsAsync,
             getRecordId: fromBranch => fromBranch.PurchaseReceiptId,
             sendToCentral: central.SendPurchaseReceiptsAsync,
             cancellationToken);

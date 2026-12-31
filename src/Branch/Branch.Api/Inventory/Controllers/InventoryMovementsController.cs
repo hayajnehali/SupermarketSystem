@@ -27,5 +27,5 @@ public sealed class InventoryMovementsController(IInventoryMovementReadService r
     [Authorize(Policy = BranchPermissions.Stock.View)]
     public async Task<ActionResult<ApiResponse<InventoryMovementResponse>>> Get(Guid movementId, CancellationToken cancellationToken)
         => this.ToOk(await reads.GetAsync(
-            movementId, User.Permissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
+            movementId, User.GetPermissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
 }

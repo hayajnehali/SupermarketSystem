@@ -35,7 +35,7 @@ public sealed class BranchConnectionService(
         }
 
         var key = SecretToken.NewKey();
-        var issued = ApplicationResults.FromDomain(BranchConnectionErrors.RuleViolation,
+        var issued = ApplicationResults.RunDomainAction(BranchConnectionErrors.RuleViolation,
             () => connection.IssueKey(SecretToken.Hash(key), clock.UtcNow.UtcDateTime));
         if (!issued.IsSuccess)
             return Result<IssuedBranchKeyResponse>.Failure(issued.Errors);
@@ -51,7 +51,7 @@ public sealed class BranchConnectionService(
         if (await connections.GetWithKeysAsync(branchId, cancellationToken) is not { } connection)
             return Result.Failure(BranchConnectionErrors.NotFound(branchId));
 
-        var revoked = ApplicationResults.FromDomain(BranchConnectionErrors.RuleViolation,
+        var revoked = ApplicationResults.RunDomainAction(BranchConnectionErrors.RuleViolation,
             () => connection.RevokeKey(keyId, actor.RequireUserId(), clock.UtcNow.UtcDateTime));
         return revoked.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : revoked;
     }

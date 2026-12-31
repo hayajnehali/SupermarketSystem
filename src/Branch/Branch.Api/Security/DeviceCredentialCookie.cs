@@ -11,7 +11,7 @@ public static class DeviceCredentialCookie
     /// <summary>The longest life that browsers accept; Central ends the credential earlier when the device is revoked.</summary>
     private static readonly TimeSpan Lifetime = TimeSpan.FromDays(400);
 
-    public static string? DeviceCredential(this HttpRequest request) => request.Cookies[Name];
+    public static string? GetDeviceCredential(this HttpRequest request) => request.Cookies[Name];
 
     public static void SetDeviceCredential(this HttpResponse response, string credential)
         => response.Cookies.Append(Name, credential, new CookieOptions

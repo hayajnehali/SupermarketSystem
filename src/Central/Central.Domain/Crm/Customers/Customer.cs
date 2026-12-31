@@ -21,15 +21,15 @@ public sealed class Customer : AggregateRoot
 
     public static Customer Create(Guid userId, string customerNumber, string fullName, string normalizedPhone, DateTime createdAtUtc, string? email = null)
     {
-        Identity(userId, nameof(userId)); Required(customerNumber, 40, nameof(customerNumber)); Required(fullName, 200, nameof(fullName));
-        Required(normalizedPhone, 32, nameof(normalizedPhone)); Optional(email, 254, nameof(email)); Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureIdentity(userId, nameof(userId)); EnsureRequiredText(customerNumber, 40, nameof(customerNumber)); EnsureRequiredText(fullName, 200, nameof(fullName));
+        EnsureRequiredText(normalizedPhone, 32, nameof(normalizedPhone)); EnsureMaxLength(email, 254, nameof(email)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new Customer { UserId = userId, CustomerNumber = customerNumber, FullName = fullName,
             NormalizedPhone = normalizedPhone, Email = email, CreatedAtUtc = createdAtUtc };
     }
     public void UpdateProfile(string fullName, string? email)
     {
         if (Status is CustomerStatus.Merged) throw new InvalidOperationException("A merged customer profile cannot be modified.");
-        Required(fullName, 200, nameof(fullName)); Optional(email, 254, nameof(email)); FullName = fullName; Email = email;
+        EnsureRequiredText(fullName, 200, nameof(fullName)); EnsureMaxLength(email, 254, nameof(email)); FullName = fullName; Email = email;
     }
     public CustomerPhoneVerification IssuePhoneVerification(string phoneNumber, ReadOnlySpan<byte> otpHash,
         string? providerReference, DateTime issuedAtUtc, DateTime expiresAtUtc)
@@ -74,8 +74,8 @@ public sealed class Customer : AggregateRoot
         ? throw new ArgumentException("Verification identity cannot be empty.", nameof(id))
         : _phoneVerifications.SingleOrDefault(x => x.Id == id && x.Status == CustomerPhoneVerificationStatus.Pending)
           ?? throw new InvalidOperationException("Pending verification does not belong to this customer.");
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Optional(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureMaxLength(string? value, int max, string name) { if (value?.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

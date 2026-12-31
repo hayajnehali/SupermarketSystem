@@ -8,7 +8,7 @@ namespace Central.Application.Organization.EmployeeSessions.Services;
 /// </summary>
 public sealed class SessionRevocation(IEmployeeSessionRepository sessions, ICurrentActor actor)
 {
-    public async Task RevokeAllAsync(Guid userId, string reason, DateTime atUtc, CancellationToken cancellationToken)
+    public async Task RevokeAllSessionsOfUserAsync(Guid userId, string reason, DateTime atUtc, CancellationToken cancellationToken)
     {
         foreach (var session in await sessions.GetOpenByUserAsync(userId, atUtc, cancellationToken))
             session.Revoke(actor.RequireUserId(), atUtc, reason);

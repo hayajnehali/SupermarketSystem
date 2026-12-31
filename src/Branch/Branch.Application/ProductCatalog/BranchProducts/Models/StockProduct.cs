@@ -5,5 +5,5 @@ public sealed record StockProduct(
     Guid ProductId, bool IsActive, bool RequiresExpiryTracking, Guid BaseUnitId, byte QuantityPrecision)
 {
     /// <summary>A quantity cannot have more decimals than its unit allows (TD-61, decision 8).</summary>
-    public bool Allows(decimal quantity) => decimal.Round(quantity, QuantityPrecision) == quantity;
+    public bool HasAllowedPrecision(decimal quantity) => decimal.Round(quantity, QuantityPrecision) == quantity;
 }

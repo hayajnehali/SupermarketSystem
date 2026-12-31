@@ -32,21 +32,21 @@ public sealed class BranchProductReadService(IBaseRepository<BranchProduct> prod
     }
 
     public async Task<Result<BranchProductResponse>> GetAsync(Guid productId, CancellationToken cancellationToken)
-        => await FirstAsync(products.Query().Where(x => x.ProductId == productId), cancellationToken) is { } found
+        => await FindProductResponseAsync(products.Query().Where(x => x.ProductId == productId), cancellationToken) is { } found
             ? Result<BranchProductResponse>.Success(found)
             : Result<BranchProductResponse>.Failure(BranchProductErrors.NotFound(productId));
 
     public async Task<Result<BranchProductResponse>> GetByBarcodeAsync(string barcode, CancellationToken cancellationToken)
     {
         var value = barcode.Trim();
-        return await FirstAsync(
+        return await FindProductResponseAsync(
             products.Query().Where(x => x.Barcodes.Any(b => b.IsActive && b.Value == value)), cancellationToken) is { } found
             ? Result<BranchProductResponse>.Success(found)
             : Result<BranchProductResponse>.Failure(BranchProductErrors.ActiveBarcodeNotFound);
     }
 
     // Split query: one joined query would multiply the rows of the three child collections.
-    private static Task<BranchProductResponse?> FirstAsync(IQueryable<BranchProduct> query, CancellationToken cancellationToken)
+    private static Task<BranchProductResponse?> FindProductResponseAsync(IQueryable<BranchProduct> query, CancellationToken cancellationToken)
         => query.AsNoTracking().OrderBy(x => x.Id)
             .Select(x => new BranchProductResponse(
                 x.ProductId, x.Sku, x.Name, x.RequiresExpiryTracking, x.IsActive,

@@ -44,7 +44,7 @@ public sealed class BranchConnection : AggregateRoot
 
     public static BranchConnection Create(Guid branchId)
     {
-        Identity(branchId, nameof(branchId));
+        EnsureIdentity(branchId, nameof(branchId));
         return new BranchConnection { BranchId = branchId };
     }
 
@@ -55,22 +55,22 @@ public sealed class BranchConnection : AggregateRoot
             throw new RuleViolationException("BranchConnection.TooManyKeys", "The branch already has two active keys.", MaxActiveKeys);
         var key = BranchConnectionKey.Create(Id, keyHash, atUtc);
         _keys.Add(key);
-        Touch(atUtc);
+        MarkUpdated(atUtc);
         return key.Id;
     }
 
     public void RevokeKey(Guid keyId, Guid actorId, DateTime atUtc)
     {
-        Identity(actorId, nameof(actorId));
+        EnsureIdentity(actorId, nameof(actorId));
         (_keys.SingleOrDefault(x => x.Id == keyId)
             ?? throw new RuleViolationException("BranchConnection.KeyNotFound", "The key does not belong to this branch.")).Revoke(actorId, atUtc);
-        Touch(atUtc);
+        MarkUpdated(atUtc);
     }
 
     /// <summary>Records a contact of the branch and gives changed access content the next version.</summary>
     public long PublishAccess(string contentHash, DateTime atUtc)
     {
-        Hash(contentHash, nameof(contentHash)); Utc(atUtc, nameof(atUtc));
+        Hash(contentHash, nameof(contentHash)); EnsureUtc(atUtc, nameof(atUtc));
         LastSeenAtUtc = atUtc;
         if (contentHash != AccessHash)
         {
@@ -81,8 +81,8 @@ public sealed class BranchConnection : AggregateRoot
     }
 
     // Two parallel key changes would each miss the other, so every key change also changes this row.
-    private void Touch(DateTime atUtc) { Utc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Identity cannot be empty.", name); }
+    private void MarkUpdated(DateTime atUtc) { EnsureUtc(atUtc, nameof(atUtc)); UpdatedAtUtc = atUtc; }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Identity cannot be empty.", name); }
     private static void Hash(string value, string name) { if (value?.Length != 64) throw new ArgumentException("A SHA-256 hash in hexadecimal is required.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }

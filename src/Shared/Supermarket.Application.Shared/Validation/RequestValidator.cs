@@ -32,11 +32,11 @@ public sealed class RequestValidator(IServiceProvider services)
 
     private static Error ToError(ValidationFailure failure)
         => BuiltInRules.TryGetValue(failure.ErrorCode, out var messageKey)
-            ? Error.Validation(messageKey, failure.ErrorMessage, failure.PropertyName, LimitOf(failure))
+            ? Error.Validation(messageKey, failure.ErrorMessage, failure.PropertyName, GetLimitArguments(failure))
             : Error.Validation(failure.ErrorCode, failure.ErrorMessage, failure.PropertyName,
                 failure.CustomState as object[] ?? []);
 
-    private static object[] LimitOf(ValidationFailure failure)
+    private static object[] GetLimitArguments(ValidationFailure failure)
         => failure.FormattedMessagePlaceholderValues.TryGetValue("MaxLength", out var limit)
             || failure.FormattedMessagePlaceholderValues.TryGetValue("ComparisonValue", out limit)
                 ? [limit]

@@ -47,9 +47,9 @@ public sealed class SupplierPayment : AggregateRoot
     public IReadOnlyCollection<SupplierPaymentAllocation> Allocations => _allocations.AsReadOnly();
     public static SupplierPayment Create(Guid supplierId, Guid actorId, string reference, decimal amount, string currency, SupplierPaymentMethod method, DateTime atUtc)
     {
-        Identity(supplierId, nameof(supplierId)); Identity(actorId, nameof(actorId)); ArgumentException.ThrowIfNullOrWhiteSpace(reference); if (reference.Length > 100) throw new ArgumentOutOfRangeException(nameof(reference));
+        EnsureIdentity(supplierId, nameof(supplierId)); EnsureIdentity(actorId, nameof(actorId)); ArgumentException.ThrowIfNullOrWhiteSpace(reference); if (reference.Length > 100) throw new ArgumentOutOfRangeException(nameof(reference));
         if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount)); if (currency?.Length != 3 || currency.Any(c => !char.IsAsciiLetter(c))) throw new ArgumentException("Currency must contain three ASCII letters.", nameof(currency));
-        if (!Enum.IsDefined(method)) throw new ArgumentOutOfRangeException(nameof(method)); Utc(atUtc, nameof(atUtc));
+        if (!Enum.IsDefined(method)) throw new ArgumentOutOfRangeException(nameof(method)); EnsureUtc(atUtc, nameof(atUtc));
         return new() { SupplierId = supplierId, CreatedByUserId = actorId, PaymentReference = reference.Trim(), PaymentAmount = amount, CurrencyCode = currency.ToUpperInvariant(), Method = method, Status = SupplierPaymentStatus.Draft };
     }
     public SupplierPaymentAllocation AddAllocation(Guid invoiceId, Guid invoiceSupplierId, decimal amount, decimal outstanding)
@@ -60,16 +60,16 @@ public sealed class SupplierPayment : AggregateRoot
     }
     public void Approve(Guid actorId, DateTime atUtc)
     {
-        EnsureDraft(); Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc));
+        EnsureDraft(); EnsureIdentity(actorId, nameof(actorId)); EnsureUtc(atUtc, nameof(atUtc));
         if (_allocations.Count == 0 || _allocations.Sum(x => x.Amount) != PaymentAmount) throw new InvalidOperationException("Allocations must equal the payment amount before approval.");
         Status = SupplierPaymentStatus.Approved; ApprovedByUserId = actorId; ApprovedAtUtc = atUtc;
     }
     public void Execute(Guid actorId, DateTime atUtc)
-    { if (Status != SupplierPaymentStatus.Approved) throw new InvalidOperationException("Only an approved payment can be executed."); Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); if (atUtc < ApprovedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = SupplierPaymentStatus.Executed; ExecutedByUserId = actorId; ExecutedAtUtc = atUtc; }
+    { if (Status != SupplierPaymentStatus.Approved) throw new InvalidOperationException("Only an approved payment can be executed."); EnsureIdentity(actorId, nameof(actorId)); EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < ApprovedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = SupplierPaymentStatus.Executed; ExecutedByUserId = actorId; ExecutedAtUtc = atUtc; }
     public void MarkFailed() { if (Status != SupplierPaymentStatus.Approved) throw new InvalidOperationException("Only an approved payment may fail execution."); Status = SupplierPaymentStatus.Failed; }
     public void Reverse(Guid actorId, DateTime atUtc)
-    { if (Status != SupplierPaymentStatus.Executed) throw new InvalidOperationException("Only an executed payment can be reversed."); Identity(actorId, nameof(actorId)); Utc(atUtc, nameof(atUtc)); if (atUtc < ExecutedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = SupplierPaymentStatus.Reversed; }
+    { if (Status != SupplierPaymentStatus.Executed) throw new InvalidOperationException("Only an executed payment can be reversed."); EnsureIdentity(actorId, nameof(actorId)); EnsureUtc(atUtc, nameof(atUtc)); if (atUtc < ExecutedAtUtc) throw new ArgumentOutOfRangeException(nameof(atUtc)); Status = SupplierPaymentStatus.Reversed; }
     private void EnsureDraft() { if (Status != SupplierPaymentStatus.Draft) throw new InvalidOperationException("Only draft payment allocations can change."); }
-    private static void Identity(Guid v, string n) { if (v == Guid.Empty) throw new ArgumentException("Identity is required.", n); }
-    private static void Utc(DateTime v, string n) { if (v.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", n); }
+    private static void EnsureIdentity(Guid v, string n) { if (v == Guid.Empty) throw new ArgumentException("Identity is required.", n); }
+    private static void EnsureUtc(DateTime v, string n) { if (v.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", n); }
 }

@@ -29,7 +29,7 @@ public sealed class PurchaseReceiptsController(PurchaseReceiptService receipts, 
     [Authorize(Policy = BranchPermissions.PurchaseReceipts.View)]
     public async Task<ActionResult<ApiResponse<PurchaseReceiptResponse>>> Get(Guid purchaseReceiptId, CancellationToken cancellationToken)
         => this.ToOk(await reads.GetAsync(
-            purchaseReceiptId, User.Permissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
+            purchaseReceiptId, User.GetPermissions().Contains(BranchPermissions.Stock.ViewCosts), cancellationToken));
 
     [HttpPost]
     [Authorize(Policy = BranchPermissions.PurchaseReceipts.Create)]

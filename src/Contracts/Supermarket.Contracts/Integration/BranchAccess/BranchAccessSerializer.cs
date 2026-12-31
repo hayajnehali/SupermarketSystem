@@ -20,7 +20,7 @@ public static class BranchAccessSerializer
     };
 
     /// <summary>Orders the lists by their identities first, so that the same content always gives the same bytes.</summary>
-    public static byte[] Write(BranchAccessContent content)
+    public static byte[] Serialize(BranchAccessContent content)
     {
         ArgumentNullException.ThrowIfNull(content);
         return JsonSerializer.SerializeToUtf8Bytes(content with
@@ -32,7 +32,7 @@ public static class BranchAccessSerializer
     }
 
     /// <summary>Throws JsonException when the content is not exactly the expected contract.</summary>
-    public static BranchAccessContent Read(ReadOnlySpan<byte> payload)
+    public static BranchAccessContent Deserialize(ReadOnlySpan<byte> payload)
         => JsonSerializer.Deserialize<BranchAccessContent>(payload, Options)
             ?? throw new JsonException("The access content is empty.");
 }

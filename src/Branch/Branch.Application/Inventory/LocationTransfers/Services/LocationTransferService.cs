@@ -48,7 +48,7 @@ public sealed class LocationTransferService(
             return Result.Failure(StockErrors.BatchNotFound);
         if (await products.FindStockProductAsync(batch.ProductId, cancellationToken) is not { } product)
             return Result.Failure(StockErrors.ProductNotAvailable);
-        if (!product.Allows(request.Quantity))
+        if (!product.HasAllowedPrecision(request.Quantity))
             return Result.Failure(StockErrors.QuantityTooPrecise(nameof(request.Quantity), product.QuantityPrecision));
         // The cost and the origin of a batch belong to one warehouse, so both locations must be in it.
         var warehouse = await warehouses.GetByIdAsync(batch.WarehouseId, cancellationToken);
@@ -58,7 +58,7 @@ public sealed class LocationTransferService(
             return Result.Failure(StockErrors.LocationNotAvailable(nameof(request.DestinationLocationId)));
 
         var now = clock.UtcNow.UtcDateTime;
-        var moved = ApplicationResults.FromDomain(StockErrors.RuleViolation, () =>
+        var moved = ApplicationResults.RunDomainAction(StockErrors.RuleViolation, () =>
         {
             source.Issue(request.Quantity, now);
             var destination = batchBalances.SingleOrDefault(x => x.WarehouseLocationId == destinationLocation.Id);
@@ -66,7 +66,7 @@ public sealed class LocationTransferService(
                 balances.Add(destination = InventoryBalance.Create(
                     batch.ProductId, batch.ProductUnitId, destinationLocation.Id, batch.Id, now));
             destination.Receive(request.Quantity, now);
-            recorder.Record(InventoryMovementType.LocationTransfer, InventorySources.LocationTransfer, request.OperationId, request.OperationId,
+            recorder.RecordMovement(InventoryMovementType.LocationTransfer, InventorySources.LocationTransfer, request.OperationId, request.OperationId,
                 [new InventoryMovementLineInput(batch, request.Quantity, sourceLocation, destinationLocation)], request.Reason);
         });
         return moved.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : moved;

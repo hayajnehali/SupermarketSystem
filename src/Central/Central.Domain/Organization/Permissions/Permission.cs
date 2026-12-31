@@ -17,8 +17,8 @@ public sealed class Permission : AggregateRoot
 
     public static Permission Create(string permissionCode, string moduleCode, string resourceCode, string actionCode, string? description = null)
     {
-        Required(permissionCode, 120, nameof(permissionCode)); Required(moduleCode, 60, nameof(moduleCode));
-        Required(resourceCode, 80, nameof(resourceCode)); Required(actionCode, 60, nameof(actionCode));
+        EnsureRequiredText(permissionCode, 120, nameof(permissionCode)); EnsureRequiredText(moduleCode, 60, nameof(moduleCode));
+        EnsureRequiredText(resourceCode, 80, nameof(resourceCode)); EnsureRequiredText(actionCode, 60, nameof(actionCode));
         if (description?.Length > 500) throw new ArgumentOutOfRangeException(nameof(description));
         return new Permission { PermissionCode = permissionCode, ModuleCode = moduleCode, ResourceCode = resourceCode, ActionCode = actionCode, Description = description };
     }
@@ -27,7 +27,7 @@ public sealed class Permission : AggregateRoot
         if (!IsActive) throw new InvalidOperationException("Permission is already inactive.");
         IsActive = false;
     }
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
         if (value.Length > max) throw new ArgumentOutOfRangeException(name);

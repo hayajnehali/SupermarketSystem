@@ -24,7 +24,7 @@ public sealed class BrandService(
         if (!validation.IsSuccess)
             return Result<Guid>.Failure(validation.Errors);
 
-        var created = ApplicationResults.FromDomain(BrandErrors.RuleViolation,
+        var created = ApplicationResults.RunDomainAction(BrandErrors.RuleViolation,
             () => Brand.Create(request.BrandCode, request.Name, request.Description));
         if (!created.IsSuccess)
             return Result<Guid>.Failure(created.Errors);
@@ -44,7 +44,7 @@ public sealed class BrandService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(brandId, brand =>
+            ? await LoadChangeAndSaveAsync(brandId, brand =>
             {
                 brand.UpdateName(request.Name);
                 brand.UpdateDescription(request.Description);
@@ -53,14 +53,14 @@ public sealed class BrandService(
     }
 
     public Task<Result> DeactivateAsync(Guid brandId, CancellationToken cancellationToken = default)
-        => ChangeAsync(brandId, brand => brand.Deactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(brandId, brand => brand.Deactivate(), cancellationToken);
 
-    private async Task<Result> ChangeAsync(Guid brandId, Action<Brand> change, CancellationToken cancellationToken)
+    private async Task<Result> LoadChangeAndSaveAsync(Guid brandId, Action<Brand> change, CancellationToken cancellationToken)
     {
         if (await brands.GetByIdAsync(brandId, cancellationToken) is not { } brand)
             return Result.Failure(BrandErrors.NotFound(brandId));
 
-        var changed = ApplicationResults.FromDomain(BrandErrors.RuleViolation, () => change(brand));
+        var changed = ApplicationResults.RunDomainAction(BrandErrors.RuleViolation, () => change(brand));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

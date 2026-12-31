@@ -19,7 +19,7 @@ public sealed class PermissionSyncService(
     public static readonly Guid DeploymentActorId = new("de910000-0000-4000-8000-000000000001");
 
     /// <summary>Returns how many permissions were added.</summary>
-    public async Task<Result<int>> RunAsync(
+    public async Task<Result<int>> SyncPermissionsAsync(
         IReadOnlyCollection<PermissionDefinition> definitions, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(definitions);

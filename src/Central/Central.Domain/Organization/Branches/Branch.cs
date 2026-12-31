@@ -25,19 +25,19 @@ public sealed class Branch : AggregateRoot
 
     public static Branch Create(string branchCode, LocalizedString name, string timeZoneId, Guid createdByUserId, DateTime createdAtUtc, string? phone = null, string? email = null, string? address = null)
     {
-        Required(branchCode, 10, nameof(branchCode));
+        EnsureRequiredText(branchCode, 10, nameof(branchCode));
         if (branchCode != branchCode.Trim())
             throw new InvalidInputException(ValidationMessageKeys.SurroundingWhitespace, "Branch code cannot contain leading or trailing whitespace.", nameof(branchCode));
-        LocalizedName(name); Required(timeZoneId, 100, nameof(timeZoneId));
-        Optional(phone, 32, nameof(phone)); Optional(email, 254, nameof(email)); Optional(address, 500, nameof(address));
-        Identity(createdByUserId, nameof(createdByUserId)); Utc(createdAtUtc, nameof(createdAtUtc));
+        EnsureNameLength(name); EnsureRequiredText(timeZoneId, 100, nameof(timeZoneId));
+        EnsureMaxLength(phone, 32, nameof(phone)); EnsureMaxLength(email, 254, nameof(email)); EnsureMaxLength(address, 500, nameof(address));
+        EnsureIdentity(createdByUserId, nameof(createdByUserId)); EnsureUtc(createdAtUtc, nameof(createdAtUtc));
         return new Branch { BranchCode = branchCode, Name = name, TimeZoneId = timeZoneId, CreatedByUserId = createdByUserId,
             CreatedAtUtc = createdAtUtc, Phone = phone, Email = email, Address = address };
     }
     public void UpdateContact(LocalizedString name, string timeZoneId, string? phone, string? email, string? address)
     {
-        EnsureActive(); LocalizedName(name); Required(timeZoneId, 100, nameof(timeZoneId));
-        Optional(phone, 32, nameof(phone)); Optional(email, 254, nameof(email)); Optional(address, 500, nameof(address));
+        EnsureActive(); EnsureNameLength(name); EnsureRequiredText(timeZoneId, 100, nameof(timeZoneId));
+        EnsureMaxLength(phone, 32, nameof(phone)); EnsureMaxLength(email, 254, nameof(email)); EnsureMaxLength(address, 500, nameof(address));
         Name = name; TimeZoneId = timeZoneId; Phone = phone; Email = email; Address = address;
     }
     public void Suspend()
@@ -51,21 +51,21 @@ public sealed class Branch : AggregateRoot
         Status = BranchStatus.Active;
     }
     private void EnsureActive() { if (Status != BranchStatus.Active) throw new RuleViolationException("Branch.Suspended", "A suspended branch cannot accept operational changes."); }
-    private static void Required(string value, int max, string name)
+    private static void EnsureRequiredText(string value, int max, string name)
     {
         if (string.IsNullOrWhiteSpace(value)) throw new InvalidInputException(ValidationMessageKeys.Required, "The value is required.", name);
-        Optional(value, max, name);
+        EnsureMaxLength(value, max, name);
     }
-    private static void LocalizedName(LocalizedString name)
+    private static void EnsureNameLength(LocalizedString name)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (name.Arabic.Length > 150 || name.English.Length > 150)
             throw new InvalidInputException(ValidationMessageKeys.TextTooLong, "Each branch name language value cannot exceed 150 characters.", nameof(name), 150);
     }
-    private static void Optional(string? value, int max, string name)
+    private static void EnsureMaxLength(string? value, int max, string name)
     {
         if (value?.Length > max) throw new InvalidInputException(ValidationMessageKeys.TooLong, $"The value cannot exceed {max} characters.", name, max);
     }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Identity cannot be empty.", name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new InvalidInputException(ValidationMessageKeys.Required, "Identity cannot be empty.", name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new InvalidInputException(ValidationMessageKeys.NotUtc, "Timestamp must be UTC.", name); }
 }

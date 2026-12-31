@@ -19,7 +19,7 @@ JWT was rejected because suspension must end active sessions (BRS-ORG-009), so e
 ## How a request is authenticated
 
 1. The cookie is decrypted and gives the session identifier. It carries no user, branch or permission.
-2. `IEmployeeSessionReadService.GetAccessAsync`, implemented in Infrastructure, runs one query, because it runs with every request. The query loads the session, checks that the employee is active, the active branch is active and the assignment is current, or that a session without a branch belongs to a Central Admin, and returns the effective permissions.
+2. `IEmployeeSessionReadService.GetSessionAccessAsync`, implemented in Infrastructure, runs one query, because it runs with every request. The query loads the session, checks that the employee is active, the active branch is active and the assignment is current, or that a session without a branch belongs to a Central Admin, and returns the effective permissions.
 3. `EmployeeSession.EnsureValidAt` applies the revocation, expiry and idle rules to the loaded session.
 4. The request principal is built from that result: `sub`, `employee_id`, `branch_id`, `session_id` and one `permission` claim for each permission.
 

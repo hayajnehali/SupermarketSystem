@@ -131,10 +131,10 @@ public sealed class StockTransfer : AggregateRoot
     public static StockTransfer Create(string transferNumber, Guid sourceBranchId, Guid destinationBranchId,
         Guid requestedByEmployeeId, Guid requestedByUserId, DateTime requestedAtUtc, string reason, Guid operationId)
     {
-        Required(transferNumber, 50, nameof(transferNumber)); Identity(sourceBranchId, nameof(sourceBranchId));
-        Identity(destinationBranchId, nameof(destinationBranchId)); Identity(requestedByEmployeeId, nameof(requestedByEmployeeId)); Identity(requestedByUserId, nameof(requestedByUserId));
+        EnsureRequiredText(transferNumber, 50, nameof(transferNumber)); EnsureIdentity(sourceBranchId, nameof(sourceBranchId));
+        EnsureIdentity(destinationBranchId, nameof(destinationBranchId)); EnsureIdentity(requestedByEmployeeId, nameof(requestedByEmployeeId)); EnsureIdentity(requestedByUserId, nameof(requestedByUserId));
         if (sourceBranchId == destinationBranchId) throw new ArgumentException("Source and destination branches must differ.");
-        Required(reason, 1000, nameof(reason)); Utc(requestedAtUtc, nameof(requestedAtUtc));
+        EnsureRequiredText(reason, 1000, nameof(reason)); EnsureUtc(requestedAtUtc, nameof(requestedAtUtc));
         var transfer = new StockTransfer { TransferNumber = transferNumber, SourceBranchId = sourceBranchId,
             DestinationBranchId = destinationBranchId, RequestedByEmployeeId = requestedByEmployeeId,
             RequestedAtUtc = requestedAtUtc, Reason = reason };
@@ -150,7 +150,7 @@ public sealed class StockTransfer : AggregateRoot
     }
     public void Approve(Guid actorUserId, DateTime atUtc, IReadOnlyDictionary<Guid, decimal> approvedQuantities, Guid operationId)
     {
-        EnsureRequested(); Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
+        EnsureRequested(); EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc));
         ValidateCompleteQuantities(approvedQuantities, (line, quantity) => quantity <= line.RequestedQuantity);
         if (approvedQuantities.Values.Sum() <= 0) throw new InvalidOperationException("At least one positive line quantity must be approved.");
         foreach (var line in _lines) line.Approve(approvedQuantities[line.Id]);
@@ -159,7 +159,7 @@ public sealed class StockTransfer : AggregateRoot
     }
     public void Reject(Guid actorUserId, DateTime atUtc, string reason, Guid operationId)
     {
-        EnsureRequested(); Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
+        EnsureRequested(); EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc)); EnsureRequiredText(reason, 1000, nameof(reason));
         AddEvent(StockTransferEventType.Rejected, actorUserId, atUtc, reason, operationId, null);
         RejectedByUserId = actorUserId; RejectedAtUtc = atUtc; Status = StockTransferStatus.Rejected;
     }
@@ -167,7 +167,7 @@ public sealed class StockTransfer : AggregateRoot
         Guid authorizationOperationId, Guid operationId)
     {
         if (Status != StockTransferStatus.Approved) throw new InvalidOperationException("Only an approved transfer can be dispatched.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc));
         ValidateCompleteQuantities(dispatchedQuantities, (line, quantity) => quantity <= line.ApprovedQuantity);
         if (dispatchedQuantities.Values.Sum() <= 0) throw new InvalidOperationException("At least one positive line quantity must be dispatched.");
         if (authorizationOperationId == operationId) throw new ArgumentException("Dispatch authorization and dispatch events require distinct operation identities.");
@@ -181,7 +181,7 @@ public sealed class StockTransfer : AggregateRoot
     {
         if (Status is not (StockTransferStatus.Dispatched or StockTransferStatus.PartiallyReceived))
             throw new InvalidOperationException("Transfer is not awaiting destination receipt.");
-        Identity(actorUserId, nameof(actorUserId)); Identity(receiptAuthorizationId, nameof(receiptAuthorizationId)); Utc(atUtc, nameof(atUtc));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureIdentity(receiptAuthorizationId, nameof(receiptAuthorizationId)); EnsureUtc(atUtc, nameof(atUtc));
         if (_authorizedReceiptIds.Contains(receiptAuthorizationId) || _receiptLines.Any(x => x.ReceiptAuthorizationId == receiptAuthorizationId))
             throw new InvalidOperationException("Receipt authorization identity has already been used.");
         AddEvent(StockTransferEventType.ReceiptAuthorized, actorUserId, atUtc, null, operationId, null);
@@ -193,7 +193,7 @@ public sealed class StockTransfer : AggregateRoot
     {
         if (Status is not (StockTransferStatus.Dispatched or StockTransferStatus.PartiallyReceived))
             throw new InvalidOperationException("Transfer is not awaiting destination receipt.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(receivedAtUtc, nameof(receivedAtUtc));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(receivedAtUtc, nameof(receivedAtUtc));
         var line = _lines.SingleOrDefault(x => x.Id == transferLineId) ?? throw new InvalidOperationException("Transfer line does not belong to this transfer.");
         if (!_authorizedReceiptIds.Contains(receiptAuthorizationId) || _receiptLines.Any(x => x.ReceiptAuthorizationId == receiptAuthorizationId || x.OperationId == operationId))
             throw new InvalidOperationException("A unique Central receipt authorization is required before recording the Branch receipt.");
@@ -213,7 +213,7 @@ public sealed class StockTransfer : AggregateRoot
     {
         if (Status is not (StockTransferStatus.PartiallyReceived or StockTransferStatus.Received))
             throw new InvalidOperationException("Only a dispatched transfer with receipt evidence can enter difference review.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc)); Required(reason, 1000, nameof(reason));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc)); EnsureRequiredText(reason, 1000, nameof(reason));
         AddEvent(StockTransferEventType.DifferenceRecorded, actorUserId, atUtc, reason, operationId, null);
         Status = StockTransferStatus.DifferenceReview;
     }
@@ -221,7 +221,7 @@ public sealed class StockTransfer : AggregateRoot
     {
         if (Status is not (StockTransferStatus.Received or StockTransferStatus.DifferenceReview))
             throw new InvalidOperationException("Only a received or reconciled transfer can be closed.");
-        Identity(actorUserId, nameof(actorUserId)); Utc(atUtc, nameof(atUtc));
+        EnsureIdentity(actorUserId, nameof(actorUserId)); EnsureUtc(atUtc, nameof(atUtc));
         AddEvent(StockTransferEventType.Closed, actorUserId, atUtc, null, operationId, null);
         Status = StockTransferStatus.Closed;
     }
@@ -243,7 +243,7 @@ public sealed class StockTransfer : AggregateRoot
     private void AddEvent(StockTransferEventType type, Guid actor, DateTime atUtc, string? reason, Guid operationId, string? payload)
         => _events.Add(BuildEvent(type, actor, atUtc, reason, operationId, payload));
     private void EnsureRequested() { if (Status != StockTransferStatus.Requested) throw new InvalidOperationException("Transfer request is no longer editable."); }
-    private static void Identity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
-    private static void Required(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
-    private static void Utc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
+    private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
+    private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
+    private static void EnsureUtc(DateTime value, string name) { if (value.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.", name); }
 }

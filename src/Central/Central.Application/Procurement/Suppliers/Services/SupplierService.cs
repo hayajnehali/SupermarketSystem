@@ -29,7 +29,7 @@ public sealed class SupplierService(
         if (!validation.IsSuccess)
             return Result<Guid>.Failure(validation.Errors);
 
-        var created = ApplicationResults.FromDomain(SupplierErrors.RuleViolation, () => Supplier.Create(
+        var created = ApplicationResults.RunDomainAction(SupplierErrors.RuleViolation, () => Supplier.Create(
             request.SupplierCode, request.LegalName, request.Email, request.Phone, request.Address));
         if (!created.IsSuccess)
             return Result<Guid>.Failure(created.Errors);
@@ -43,54 +43,54 @@ public sealed class SupplierService(
 
     public Task<Result> UpdateAsync(
         Guid supplierId, UpdateSupplierRequest request, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.None, request, supplier => supplier.UpdateDetails(
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.None, request, supplier => supplier.UpdateDetails(
             request.LegalName, request.Email, request.Phone, request.Address), cancellationToken);
 
     public Task<Result> ApproveAsync(Guid supplierId, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.None, supplier => supplier.Approve(actor.RequireUserId(), clock.UtcNow.UtcDateTime), cancellationToken);
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.None, supplier => supplier.Approve(actor.RequireUserId(), clock.UtcNow.UtcDateTime), cancellationToken);
 
     public Task<Result> SuspendAsync(
         Guid supplierId, SupplierSuspensionRequest request, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.None, request, supplier => supplier.Suspend(
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.None, request, supplier => supplier.Suspend(
             actor.RequireUserId(), clock.UtcNow.UtcDateTime, request.Reason), cancellationToken);
 
     public Task<Result> ReactivateAsync(Guid supplierId, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.None, supplier => supplier.Reactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.None, supplier => supplier.Reactivate(), cancellationToken);
 
     public Task<Result> AddContactAsync(
         Guid supplierId, SupplierContactRequest request, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.Contacts, request, supplier => supplier.AddContact(
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.Contacts, request, supplier => supplier.AddContact(
             request.ContactName, request.Position, request.Phone, request.Email, request.IsPrimary), cancellationToken);
 
     public Task<Result> SetPrimaryContactAsync(Guid supplierId, Guid contactId, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.Contacts, supplier => supplier.SetPrimaryContact(contactId), cancellationToken);
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.Contacts, supplier => supplier.SetPrimaryContact(contactId), cancellationToken);
 
     public Task<Result> DeactivateContactAsync(Guid supplierId, Guid contactId, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.Contacts, supplier => supplier.DeactivateContact(contactId), cancellationToken);
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.Contacts, supplier => supplier.DeactivateContact(contactId), cancellationToken);
 
     public Task<Result> AddReturnTermsAsync(
         Guid supplierId, SupplierReturnTermsRequest request, CancellationToken cancellationToken = default)
-        => ChangeAsync(supplierId, SupplierParts.ReturnTerms, request, supplier => supplier.AddReturnTerms(
+        => LoadChangeAndSaveAsync(supplierId, SupplierParts.ReturnTerms, request, supplier => supplier.AddReturnTerms(
             request.AcceptedReasons, request.ReturnWindowDays, request.GoodsConditionRequirements,
             request.PackagingRequirements, request.ExpiryRequirements, request.TransportCostResponsibility,
             request.CompensationMethod, request.EffectiveFromUtc, clock.UtcNow.UtcDateTime, actor.RequireUserId()),
             cancellationToken);
 
-    private async Task<Result> ChangeAsync<TRequest>(
+    private async Task<Result> LoadChangeAndSaveAsync<TRequest>(
         Guid supplierId, SupplierParts parts, TRequest request, Action<Supplier> change, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
-        return validation.IsSuccess ? await ChangeAsync(supplierId, parts, change, cancellationToken) : validation;
+        return validation.IsSuccess ? await LoadChangeAndSaveAsync(supplierId, parts, change, cancellationToken) : validation;
     }
 
-    private async Task<Result> ChangeAsync(
+    private async Task<Result> LoadChangeAndSaveAsync(
         Guid supplierId, SupplierParts parts, Action<Supplier> change, CancellationToken cancellationToken)
     {
         if (await suppliers.GetByIdAsync(supplierId, parts, cancellationToken) is not { } supplier)
             return Result.Failure(SupplierErrors.NotFound(supplierId));
 
-        var changed = ApplicationResults.FromDomain(SupplierErrors.RuleViolation, () => change(supplier));
+        var changed = ApplicationResults.RunDomainAction(SupplierErrors.RuleViolation, () => change(supplier));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

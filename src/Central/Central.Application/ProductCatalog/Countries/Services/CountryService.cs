@@ -24,7 +24,7 @@ public sealed class CountryService(
         if (!validation.IsSuccess)
             return Result<Guid>.Failure(validation.Errors);
 
-        var created = ApplicationResults.FromDomain(CountryErrors.RuleViolation,
+        var created = ApplicationResults.RunDomainAction(CountryErrors.RuleViolation,
             () => Country.Create(request.CountryCode, request.Name));
         if (!created.IsSuccess)
             return Result<Guid>.Failure(created.Errors);
@@ -44,19 +44,19 @@ public sealed class CountryService(
         ArgumentNullException.ThrowIfNull(request);
         var validation = await validator.CheckAsync(request, cancellationToken);
         return validation.IsSuccess
-            ? await ChangeAsync(countryId, country => country.UpdateName(request.Name), cancellationToken)
+            ? await LoadChangeAndSaveAsync(countryId, country => country.UpdateName(request.Name), cancellationToken)
             : validation;
     }
 
     public Task<Result> DeactivateAsync(Guid countryId, CancellationToken cancellationToken = default)
-        => ChangeAsync(countryId, country => country.Deactivate(), cancellationToken);
+        => LoadChangeAndSaveAsync(countryId, country => country.Deactivate(), cancellationToken);
 
-    private async Task<Result> ChangeAsync(Guid countryId, Action<Country> change, CancellationToken cancellationToken)
+    private async Task<Result> LoadChangeAndSaveAsync(Guid countryId, Action<Country> change, CancellationToken cancellationToken)
     {
         if (await countries.GetByIdAsync(countryId, cancellationToken) is not { } country)
             return Result.Failure(CountryErrors.NotFound(countryId));
 
-        var changed = ApplicationResults.FromDomain(CountryErrors.RuleViolation, () => change(country));
+        var changed = ApplicationResults.RunDomainAction(CountryErrors.RuleViolation, () => change(country));
         return changed.IsSuccess ? await unitOfWork.CommitAsync(cancellationToken) : changed;
     }
 }

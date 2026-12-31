@@ -14,7 +14,7 @@ public interface IEmployeeSessionReadService
     /// or when the employee is not active or no longer works in the branch.
     /// With a temporary password, the permissions are empty.
     /// </summary>
-    Task<Result<SessionAccess>> GetAccessAsync(Guid sessionId, CancellationToken cancellationToken);
+    Task<Result<SessionAccess>> GetSessionAccessAsync(Guid sessionId, CancellationToken cancellationToken);
 
     /// <summary>The session with its employee and available branches; the access is the one already verified for this request.</summary>
     Task<Result<EmployeeSessionResponse>> GetCurrentAsync(

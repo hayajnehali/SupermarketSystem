@@ -25,7 +25,7 @@ public sealed class EmployeeSessionsController(
     [EnableRateLimiting(SignInRateLimit.Policy)]
     public async Task<IActionResult> SignIn(SignInRequest request, CancellationToken cancellationToken)
     {
-        var result = await sessions.SignInAsync(request, Request.DeviceCredential(), cancellationToken);
+        var result = await sessions.SignInAsync(request, Request.GetDeviceCredential(), cancellationToken);
         if (result.IsSuccess)
             await HttpContext.StartSessionAsync(result.Data);
         return this.ToNoContent(result);
@@ -34,13 +34,13 @@ public sealed class EmployeeSessionsController(
     [HttpGet("current")]
     [Authorize]
     public async Task<ActionResult<ApiResponse<EmployeeSessionResponse>>> GetCurrent(CancellationToken cancellationToken)
-        => this.ToOk(await reads.GetCurrentAsync(User.SessionId(), User.Permissions(), cancellationToken));
+        => this.ToOk(await reads.GetCurrentAsync(User.GetSessionId(), User.GetPermissions(), cancellationToken));
 
     [HttpDelete("current")]
     [Authorize]
     public async Task<IActionResult> SignOutCurrent(CancellationToken cancellationToken)
     {
-        var result = await sessions.SignOutAsync(User.SessionId(), cancellationToken);
+        var result = await sessions.SignOutAsync(User.GetSessionId(), cancellationToken);
         if (result.IsSuccess)
             await HttpContext.EndSessionAsync();
         return this.ToNoContent(result);
