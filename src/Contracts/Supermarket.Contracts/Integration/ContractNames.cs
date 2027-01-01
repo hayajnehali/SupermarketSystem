@@ -11,6 +11,8 @@ public static class ContractNames
     public const string PurchaseOrderApproved = "procurement.purchase-order.approved";
     public const string PurchaseReceiptSubmitted = "procurement.purchase-receipt.submitted";
     public const string PurchaseReceiptDecisionIssued = "procurement.purchase-receipt.decision-issued";
+    public const string SalesInvoiceCompleted = "sales.invoice.completed";
+    public const string CashierShiftCounted = "sales.cashier-shift.counted";
     public const string StockReservationRequested = "inventory.stock-reservation.requested";
     public const string StockReservationResult = "inventory.stock-reservation.result";
     public const string CentralCommandIssued = "sync.central-command.issued";

@@ -17,6 +17,8 @@ public static class CentralEndpointsForBranch
     public const string GetChangedPurchaseOrders = "purchase-order-changes";
     public const string SendPurchaseReceipts = "purchase-receipts";
     public const string GetExcessQuantityDecisions = "purchase-receipt-decision-changes";
+    public const string SendSalesInvoices = "sales-invoices";
+    public const string SendCashierShifts = "cashier-shifts";
 
     /// <summary>The address of the controller below the address of Central; it ends with a slash, so that the names above follow it.</summary>
     public const string BasePath = "api/BranchSynchronization/";

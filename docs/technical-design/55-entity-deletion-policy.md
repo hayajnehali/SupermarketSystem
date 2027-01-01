@@ -39,6 +39,7 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `ProductPrice` | Hard Delete when the prices of a draft are replaced | A draft has no history, and approved prices never change (TD-64) |
 | `PurchaseOrderSequence` | Restricted Delete | Order numbering |
 | `BranchPurchaseReceipt` | Restricted Delete | A fact that happened in the branch (TD-63) |
+| `BranchSalesInvoice`, `BranchCashierShift` | Restricted Delete | Facts that happened in the branch, and the review of cash differences (TD-66) |
 | `OnlineOrder`, `OrderCancellationRequest`, `FulfillmentTask`, `DeliveryDispute`, `PickupNonCollectionCase` | Restricted Delete | Order history |
 | `OnlinePaymentTransaction`, `PaymentReconciliation`, `RefundMethodExceptionReview`, `CashDeposit`, `ExpenseRequestReview` | Restricted Delete | TD-30.8 financial evidence |
 | `InvoiceCancellationReview`, `SalesReturnExceptionDecision`, `ProductRequest`, `CustomerDuplicateResolution` | Restricted Delete | Approval history, TD-04 section 6 |

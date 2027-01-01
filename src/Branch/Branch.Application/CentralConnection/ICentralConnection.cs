@@ -40,4 +40,12 @@ public interface ICentralConnection
     /// <summary>The decisions on excess quantities that changed after the known sequence, one page at a time.</summary>
     Task<Result<ChangesResponse<PurchaseReceiptDecisionContent>>> GetPurchaseReceiptDecisionChangesAsync(
         ChangesRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Sends completed invoices of this branch; Central answers after it stored them.</summary>
+    Task<Result<UploadResponse>> SendSalesInvoicesAsync(
+        UploadRequest<SalesInvoiceContent> request, CancellationToken cancellationToken);
+
+    /// <summary>Sends counted shifts of this branch; Central answers after it stored them.</summary>
+    Task<Result<UploadResponse>> SendCashierShiftsAsync(
+        UploadRequest<CashierShiftContent> request, CancellationToken cancellationToken);
 }

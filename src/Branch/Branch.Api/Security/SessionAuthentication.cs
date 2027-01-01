@@ -14,10 +14,6 @@ public static class SessionAuthentication
     public static IServiceCollection AddSessionAuthentication(this IServiceCollection services)
         => services.AddSessionCookie<BranchSessionVerifier>(
             "BranchEmployeeSession", "branch-session", EmployeeSessionService.AbsoluteLifetime);
-
-    /// <summary>The permissions that were verified for this request.</summary>
-    public static IReadOnlyList<string> GetPermissions(this ClaimsPrincipal principal)
-        => [.. principal.FindAll(PermissionAuthorizationExtensions.PermissionClaim).Select(x => x.Value)];
 }
 
 /// <summary>

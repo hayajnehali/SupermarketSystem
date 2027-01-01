@@ -65,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<PurchaseReceiptSyncService>();
         services.AddScoped<CashierShiftService>();
         services.AddScoped<SalesInvoiceService>();
+        services.AddScoped<SalesInvoiceSyncService>();
+        services.AddScoped<CashierShiftSyncService>();
 
         services.AddScoped<RequestValidator>();
         services.AddScoped<IValidator<CreateWarehouseRequest>, CreateWarehouseRequestValidator>();

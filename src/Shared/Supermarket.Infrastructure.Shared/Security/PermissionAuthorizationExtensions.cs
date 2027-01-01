@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -12,6 +13,10 @@ namespace Supermarket.Infrastructure.Shared.Security;
 public static class PermissionAuthorizationExtensions
 {
     public const string PermissionClaim = "permission";
+
+    /// <summary>The permissions that were verified for this request.</summary>
+    public static IReadOnlyList<string> GetPermissions(this ClaimsPrincipal principal)
+        => [.. principal.FindAll(PermissionClaim).Select(x => x.Value)];
 
     /// <summary>Registers one policy per permission; the prefix keeps the permissions of the two hosts apart.</summary>
     public static IServiceCollection AddPermissionPolicies(

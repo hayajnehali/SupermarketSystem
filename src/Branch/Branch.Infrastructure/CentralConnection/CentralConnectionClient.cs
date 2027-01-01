@@ -55,6 +55,16 @@ internal sealed class CentralConnectionClient(ApiClient api) : ICentralConnectio
         => SendAsync<ChangesRequest, ChangesResponse<PurchaseReceiptDecisionContent>>(
             CentralEndpointsForBranch.GetExcessQuantityDecisions, request, cancellationToken);
 
+    public Task<Result<UploadResponse>> SendSalesInvoicesAsync(
+        UploadRequest<SalesInvoiceContent> request, CancellationToken cancellationToken)
+        => SendAsync<UploadRequest<SalesInvoiceContent>, UploadResponse>(
+            CentralEndpointsForBranch.SendSalesInvoices, request, cancellationToken);
+
+    public Task<Result<UploadResponse>> SendCashierShiftsAsync(
+        UploadRequest<CashierShiftContent> request, CancellationToken cancellationToken)
+        => SendAsync<UploadRequest<CashierShiftContent>, UploadResponse>(
+            CentralEndpointsForBranch.SendCashierShifts, request, cancellationToken);
+
     private async Task<Result<TResponse>> SendAsync<TRequest, TResponse>(
         string endpoint, TRequest request, CancellationToken cancellationToken)
         where TResponse : class
