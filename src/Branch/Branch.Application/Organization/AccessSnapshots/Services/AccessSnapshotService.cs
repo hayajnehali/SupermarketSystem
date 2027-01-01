@@ -1,6 +1,7 @@
 using Branch.Application.Abstractions;
 using Branch.Application.CentralConnection;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
+using Branch.Application.Organization.BranchClocks.Services;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Supermarket.BuildingBlocks.Results;
@@ -19,6 +20,7 @@ public sealed class AccessSnapshotService(
     ICentralConnection central,
     IBranchAccessSnapshotRepository snapshots,
     IBranchEmployeeSessionRepository sessions,
+    BranchClockService branchClock,
     IBranchUnitOfWork unitOfWork,
     IClock clock)
 {
@@ -35,23 +37,27 @@ public sealed class AccessSnapshotService(
             return Result<AccessSnapshotOutcome>.Failure(CentralConnectionErrors.ClockDifference);
         var published = AlignTimesWithBranchClock(answer.Data, now);
 
+        Guid branchId;
         if (published.Payload is null)
         {
             if (active is null || active.SourceVersion != published.Version || active.PayloadHash != published.PayloadHash)
                 throw new InvalidOperationException("Central confirmed an access version that this branch does not have.");
             active.ConfirmVerified(published.VerifiedAtUtc, published.ValidUntilUtc);
+            branchId = active.BranchId;
         }
         else
         {
             var next = CreateSnapshotFromCentral(published, published.Payload, active, now);
             active?.Deactivate(now);
             next.Activate(now);
+            branchId = next.BranchId;
             snapshots.Add(next);
             // One save for both, so that no open session is left on a snapshot that is no longer active (TD-41).
             foreach (var session in await sessions.GetNotRevokedAsync(cancellationToken))
                 session.ContinueWith(next, now);
         }
 
+        await branchClock.StageTimeConfirmedByCentralAsync(branchId, now, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<AccessSnapshotOutcome>.Success(
             published.Payload is null ? AccessSnapshotOutcome.Confirmed : AccessSnapshotOutcome.Activated);
@@ -80,7 +86,7 @@ public sealed class AccessSnapshotService(
             published.VerifiedAtUtc, appliedAtUtc, published.ValidUntilUtc, payload, published.PayloadHash);
         foreach (var employee in content.Employees)
             snapshot.AddEmployee(employee.EmployeeId, employee.EmployeeNumber, employee.FullName,
-                SnapshotEmploymentStatus.Active, employee.EffectiveAtUtc);
+                SnapshotEmploymentStatus.Active, employee.EffectiveAtUtc, employee.PasswordChangedAtUtc);
         foreach (var permission in content.Permissions)
             snapshot.AddPermission(permission.EmployeeId, content.BranchId, permission.PermissionCode,
                 SnapshotPermissionEffect.Granted, permission.EffectiveFromUtc, permission.EffectiveToUtc);

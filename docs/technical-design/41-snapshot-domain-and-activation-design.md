@@ -119,6 +119,8 @@ Rules:
 
 **Amendment (TD-62, 2026-12-29):** content schema version 2 adds the time zone of the branch. The branch uses it to know its own calendar day, for example for expiry dates. A content with an unknown time zone is refused.
 
+**Amendment (TD-65, 2026-12-31):** content schema version 3 adds when the password of each employee last changed. The branch refuses an offline sign-in with data that is older.
+
 The active-snapshot switch and all session rebinding/revocation effects in §3.4 are one transaction. A failure must leave both the previous active snapshot and all session state unchanged.
 
 ### 3.4 Session continuity across activation

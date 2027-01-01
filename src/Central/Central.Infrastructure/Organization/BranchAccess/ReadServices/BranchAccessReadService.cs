@@ -5,6 +5,7 @@ using Central.Domain.Organization.Permissions;
 using Central.Domain.Organization.RegisteredDevices;
 using Central.Domain.Organization.Roles;
 using Central.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.Contracts.Integration.BranchAccess;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
@@ -20,7 +21,8 @@ public sealed class BranchAccessReadService(
     IBaseRepository<Permission> permissions,
     IBaseRepository<Role> roles,
     IBaseRepository<UserRole> userRoles,
-    IBaseRepository<RegisteredDevice> devices) : IBranchAccessReadService
+    IBaseRepository<RegisteredDevice> devices,
+    UserManager<User> users) : IBranchAccessReadService
 {
     private const string BranchPermissionPrefix = "branch.";
 
@@ -36,10 +38,12 @@ public sealed class BranchAccessReadService(
                 (x, a) => new { Employee = x, Assignment = a });
         var allRoles = roles.Query();
         var allUserRoles = userRoles.Query();
+        var allUsers = users.Users;
 
         var people = await assigned
             .Select(x => new BranchAccessEmployee(
-                x.Employee.Id, x.Employee.EmployeeNumber, x.Employee.FullName, x.Assignment.EffectiveFromUtc))
+                x.Employee.Id, x.Employee.EmployeeNumber, x.Employee.FullName, x.Assignment.EffectiveFromUtc,
+                allUsers.Where(u => u.Id == x.Employee.UserId).Select(u => u.PasswordChangedAtUtc).FirstOrDefault()))
             .ToListAsync(cancellationToken);
         // A withdrawal wins over the role and over a grant, as it does in Central (TD-56).
         var held = await assigned

@@ -13,7 +13,9 @@ using Branch.Application.Inventory.Warehouses.Services;
 using Branch.Application.Inventory.Warehouses.Validators;
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.Devices.Services;
+using Branch.Application.Organization.BranchClocks.Services;
 using Branch.Application.Organization.EmployeeSessions.Services;
+using Branch.Application.Organization.OfflineCredentials.Services;
 using Branch.Application.Pricing.BranchPriceVersions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.Procurement.PurchaseReceipts.Requests;
@@ -38,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<AccessSnapshotService>();
         services.AddScoped<BranchCalendar>();
         services.AddScoped<DeviceActivationService>();
+        services.AddScoped<BranchClockService>();
+        services.AddScoped<OfflineSignInService>();
         services.AddScoped<EmployeeSessionService>();
         services.AddScoped<SyncRejectionRecorder>();
         services.AddScoped<CentralToBranchSync>();

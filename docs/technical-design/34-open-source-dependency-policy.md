@@ -40,7 +40,7 @@ Review the exact version being adopted, not merely the project's current default
 
 The complete dependency graph for the affected ecosystem (NuGet, npm, etc.) must be reviewed. If tooling cannot reliably identify a transitive package's license or terms, mark it unverified and do not silently approve it. Use lock files or equivalent reproducible dependency inventories where supported and appropriate.
 
-## 4. NuGet dependency baseline (2026-12-28)
+## 4. NuGet dependency baseline (2026-12-28, updated 2026-12-31)
 
 This table replaces the baseline of 2026-11-28. Versions come from `Directory.Packages.props` and the restored graph (`dotnet list package --include-transitive`), and each license is the one declared in the package's own metadata for that exact version. None of these packages requires a purchase, subscription or paid tier according to that metadata.
 
@@ -51,6 +51,7 @@ This table replaces the baseline of 2026-11-28. Versions come from `Directory.Pa
 | Microsoft.EntityFrameworkCore.Design | 10.0.16 | Direct | MIT |
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | Direct | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.16 | Direct | MIT |
+| BouncyCastle.Cryptography | 2.7.0 | Direct | MIT |
 | FluentValidation | 12.2.0 | Direct | Apache-2.0 |
 | Microsoft.Data.SqlClient | 6.1.8 | Transitive, pinned | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.16 | Transitive, pinned | MIT |
@@ -63,6 +64,7 @@ These license identifiers are not, on their own, a complete cost/terms review or
 
 ### Manually reviewed package terms
 
+- `BouncyCastle.Cryptography 2.7.0`, direct dependency of Branch.Infrastructure, used for Argon2id (TD-65). The package metadata declares MIT and no dependencies for the .NET versions in use. It is published by the Legion of the Bouncy Castle Inc. No purchase, subscription or usage limit applies; commercial use, hosting and redistribution are permitted, and redistribution must include the copyright and license notice. The library also contains a modified BZIP2 part under Apache-2.0, which this project does not use. `dotnet list package --vulnerable` reported nothing on 2026-12-31. Evidence: [package](https://www.nuget.org/packages/BouncyCastle.Cryptography/2.7.0) and [license](https://www.bouncycastle.org/about/license/).
 - `FluentValidation 12.2.0`, direct dependency of Central.Application, used for Request validation. The package metadata declares Apache-2.0 and no dependencies. No purchase, subscription or usage limit applies; commercial use, hosting and redistribution are permitted, and redistribution must include the license text and keep existing notices. Evidence: [package metadata](https://api.nuget.org/v3-flatcontainer/fluentvalidation/12.2.0/fluentvalidation.nuspec) and [Apache-2.0](https://licenses.nuget.org/Apache-2.0).
 - `Microsoft.Data.SqlClient.SNI.runtime 6.0.3`: proprietary Microsoft .NET Library terms, not an open-source license. The package is available from NuGet without a package purchase/subscription. Microsoft's official SqlClient notice grants installation/use for development and testing and permits object-code redistribution as part of applications, subject to conditions: use only as part of the application (not standalone), pass through protective terms to distributors/end users, and indemnify Microsoft for distribution/use claims (subject to the stated exception). This is a documented proprietary approval for the current dependency role, **not** an open-source approval. Reassess if the package version, deployment model, or use changes. Evidence: [official SqlClient NOTICE.txt](https://github.com/dotnet/SqlClient/blob/main/NOTICE.txt) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Data.SqlClient.SNI.runtime/6.0.3).
 - `Microsoft.Identity.Client.NativeInterop 0.20.6`: NuGet metadata exposes a license-file link rather than an SPDX expression. The package is part of Microsoft's MSAL for .NET project, whose upstream repository publishes the MIT License. It is manually classified as MIT based on that upstream evidence; the exact package terms and bundled broker binaries must be rechecked if the package/version changes. Evidence: [MSAL LICENSE](https://github.com/AzureAD/microsoft-authentication-library-for-dotnet/blob/main/LICENSE) and [NuGet package page](https://www.nuget.org/packages/Microsoft.Identity.Client.NativeInterop/0.20.6).

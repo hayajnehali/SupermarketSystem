@@ -19,12 +19,14 @@ public sealed class BranchEmployeeSession : AggregateRoot
     public DateTime LastActivityAtUtc { get; private set; }
     public DateTime LastCentralVerifiedAtUtc { get; private set; }
     public DateTime ExpiresAtUtc { get; private set; }
+    /// <summary>The branch checked the password itself, because Central could not be reached (TD-65).</summary>
+    public bool SignedInOffline { get; private set; }
     public DateTime? RevokedAtUtc { get; private set; }
     public string? RevocationReason { get; private set; }
     public bool IsRevoked => RevokedAtUtc.HasValue;
 
     public static BranchEmployeeSession Create(Guid employeeId, Guid deviceId, Guid branchId,
-        BranchAccessSnapshot snapshot, DateTime issuedAtUtc, DateTime lastCentralVerifiedAtUtc, DateTime expiresAtUtc)
+        BranchAccessSnapshot snapshot, DateTime issuedAtUtc, DateTime lastCentralVerifiedAtUtc, DateTime expiresAtUtc, bool signedInOffline = false)
     {
         EnsureIdentity(employeeId, nameof(employeeId)); EnsureIdentity(deviceId, nameof(deviceId)); EnsureIdentity(branchId, nameof(branchId));
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -38,7 +40,8 @@ public sealed class BranchEmployeeSession : AggregateRoot
         // The employee signs in, so the session itself names its creator; the branch knows employees and no Central accounts.
         return new() { EmployeeId = employeeId, DeviceId = deviceId, BranchId = branchId,
             BranchAccessSnapshotId = snapshot.Id, IssuedAtUtc = issuedAtUtc, LastActivityAtUtc = issuedAtUtc,
-            LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, ExpiresAtUtc = expiresAtUtc, CreatedByUserId = employeeId };
+            LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, ExpiresAtUtc = expiresAtUtc,
+            SignedInOffline = signedInOffline, CreatedByUserId = employeeId };
     }
 
     public bool IsValidAt(BranchAccessSnapshot activeSnapshot, DateTime atUtc)

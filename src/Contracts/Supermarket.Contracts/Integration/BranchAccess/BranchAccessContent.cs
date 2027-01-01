@@ -12,9 +12,9 @@ public sealed record BranchAccessContent(
     IReadOnlyList<BranchAccessPermission> Permissions,
     IReadOnlyList<BranchAccessDevice> Devices);
 
-/// <summary>An active employee with a current assignment to the branch.</summary>
+/// <summary>An active employee with a current assignment to the branch, and when the password last changed.</summary>
 public sealed record BranchAccessEmployee(
-    Guid EmployeeId, string EmployeeNumber, string FullName, DateTime EffectiveAtUtc);
+    Guid EmployeeId, string EmployeeNumber, string FullName, DateTime EffectiveAtUtc, DateTime? PasswordChangedAtUtc);
 
 /// <summary>A permission that the employee holds; it ends with the assignment.</summary>
 public sealed record BranchAccessPermission(

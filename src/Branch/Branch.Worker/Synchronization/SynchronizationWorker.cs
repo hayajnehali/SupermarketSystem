@@ -1,4 +1,5 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
+using Branch.Application.Organization.BranchClocks.Services;
 using Branch.Application.Pricing.BranchPriceVersions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.Procurement.PurchaseReceipts.Services;
@@ -27,6 +28,7 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
         using var timer = new PeriodicTimer(Interval);
         do
         {
+            await RecordClockAsync(stoppingToken);
             // Access comes first, because it tells this server which branch it is. Products come before the orders
             // that refer to them.
             await RunStepUntilNoMorePagesAsync("access snapshots", CopyAccessFromCentralAsync, stoppingToken);
@@ -42,6 +44,20 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
                 services.GetRequiredService<PurchaseReceiptSyncService>().CopyExcessDecisionsFromCentralAsync(token), stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    // First, and also without Central: an offline sign-in needs a clock that is watched (TD-65).
+    private async Task RecordClockAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<BranchClockService>().RecordSeenTimeAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "The time of this server could not be recorded.");
+        }
     }
 
     /// <summary>Runs a step until it has nothing more to exchange.</summary>

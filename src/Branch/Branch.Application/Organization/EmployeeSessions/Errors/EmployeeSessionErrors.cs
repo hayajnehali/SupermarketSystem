@@ -27,6 +27,14 @@ public static class EmployeeSessionErrors
     public static readonly Error AccessNotReceived = Error.Conflict(
         "EmployeeSession.AccessNotReceived", "The access of this employee has not arrived from Central yet, or it is too old.");
 
+    /// <summary>The same answer for every reason, so that it does not tell which employees exist.</summary>
+    public static readonly Error OfflineSignInRefused = Error.Unauthorized(
+        "EmployeeSession.OfflineSignInRefused",
+        "Central cannot be reached, and the user name or password is incorrect, the employee is locked, or did not sign in here in the last 24 hours.");
+
+    public static readonly Error ClockNotTrusted = Error.Conflict(
+        "EmployeeSession.ClockNotTrusted", "The clock of this server went back or was not watched, so an offline sign-in waits for Central.");
+
     public static readonly Error NotSignedIn = Error.Unauthorized(
         "EmployeeSession.NotSignedIn", "The session has ended. Sign in again.");
 

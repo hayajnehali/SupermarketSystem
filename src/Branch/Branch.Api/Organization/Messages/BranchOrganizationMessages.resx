@@ -51,4 +51,10 @@
   <data name="EmployeeSession.NotSignedIn" xml:space="preserve">
     <value>انتهت الجلسة. سجّل الدخول مرة أخرى.</value>
   </data>
+  <data name="EmployeeSession.OfflineSignInRefused" xml:space="preserve">
+    <value>لا يوجد اتصال بالمركز الآن. اسم المستخدم أو كلمة السر غير صحيحة، أو الحساب مقفل مؤقتاً، أو لم تدخل في هذا الفرع خلال آخر 24 ساعة.</value>
+  </data>
+  <data name="EmployeeSession.ClockNotTrusted" xml:space="preserve">
+    <value>لا يوجد اتصال بالمركز، وساعة خادم الفرع تغيّرت أو لم تُراقَب. اضبط الساعة وحاول بعد دقيقة، أو انتظر عودة الاتصال.</value>
+  </data>
 </root>

@@ -36,6 +36,7 @@
 | [TD-62 — Branch Inventory](62-branch-inventory.md) | Warehouses and locations, opening stock, batches and balances, movements, location transfers and quarantine | Owner-approved (2026-12-29); backend implemented |
 | [TD-63 — Purchase Receiving](63-purchase-receiving.md) | Receiving in the branch, excess quantities, the decision of Central, returns of refused excess and sending receipts to Central | Owner-approved (2026-12-29); backend implemented |
 | [TD-64 — Selling Prices](64-selling-prices.md) | Price lists, approval and publication, the price that applies, and arrival at the branch | Owner-approved (2026-12-31); backend implemented |
+| [TD-65 — Offline Sign-in](65-offline-sign-in.md) | Checking the password in the branch without Central, protection of the data, the clock and wrong attempts | Owner-approved (2026-12-31); backend implemented. The decision about the TPM is postponed |
 
 ## Next implementation sequence
 

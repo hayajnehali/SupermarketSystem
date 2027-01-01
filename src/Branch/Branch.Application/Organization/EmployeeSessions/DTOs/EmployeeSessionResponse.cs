@@ -8,4 +8,5 @@ public sealed record EmployeeSessionResponse(
     Guid BranchId,
     string DeviceCode,
     DateTime ExpiresAtUtc,
+    bool SignedInOffline,
     IReadOnlyList<string> Permissions);

@@ -21,7 +21,7 @@ Domain has the inventory rules, but a branch cannot use them yet:
 | 3 | Direction | The branch always calls Central. Central never opens a connection to a branch (approved in TD-05) |
 | 4 | Devices | Central registers each device. A single-use activation code activates it, and every branch session needs an active device |
 | 5 | Branch sign-in, first version | Needs internet. Central verifies the password |
-| 6 | Offline sign-in | Required before the first real sale at a point of sale. It stays blocked until the security review below is closed |
+| 6 | Offline sign-in | Required before the first real sale at a point of sale. Built after its security review (TD-65) |
 | 7 | Longest offline operation | Starts at 24 hours. Central can change it for all branches together (OFF-002) |
 | 8 | Fractional quantities | A quantity cannot have more decimals than its unit allows (`QuantityPrecision`): 1.5 kg is valid, 1.5 boxes is not |
 | 9 | Products and orders (2026-12-29) | The branch asks for what changed after the last number it stored. No Outbox is needed for this data |
@@ -70,14 +70,14 @@ Card payments depend on the connection of the bank terminal.
 | Sign-in without a Central check | 24 hours after the last successful check | OFF-003 |
 | Selling without internet | Set by Central, 24 hours at first | OFF-002 |
 
-- **Known gap of the first version:** a session ends after 30 idle minutes, and nobody can sign in again until the internet returns. This is acceptable for setting up and testing inventory, but not for a cashier. Decision 6 exists for this reason.
+- **Closed gap of the first version:** nobody could sign in again without internet after 30 idle minutes. TD-65 closes it.
 - When the selling limit ends, sales stop. They resume only after synchronization is complete and Central authorizes it (OFF-013 to OFF-018).
 - **Accepted risk:** a branch without internet does not learn that an employee was suspended. The 24-hour limit reduces this risk but does not remove it.
 - **Recommendation for each branch:** a second internet line over 4G or 5G, and a battery backup for the server and the network.
 
 ## Security review that opens offline sign-in
 
-The approved design is in the [threat model](reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md). Before code is written, choose and review the library and parameters, the storage of the branch key on the real operating system, and the detection of a changed clock. A new package needs the review of TD-34.
+The approved design is in the [threat model](reviews/2026-12-13-offline-credential-verifier-threat-model-proposal.md). Before code is written, choose and review the library and parameters, the storage of the branch key on the real operating system, and the detection of a changed clock. The [implementation review of 2026-12-31](reviews/2026-12-31-offline-sign-in-implementation-review.md) answers these, and [TD-65](65-offline-sign-in.md) describes what was built. The checks on the real branch computer are still needed before the first real sale.
 
 ## Stages
 
@@ -88,7 +88,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 | 3. Reference data (done) | Products, units, barcodes and approved purchase orders arrive at the branch | One |
 | 4. Inventory (done) | Warehouses, locations, batches, balances, movements and quarantine: [TD-62](62-branch-inventory.md) | One |
 | 5. Receiving (done) | Receiving against an order, with batches, expiry and excess quantities: [TD-63](63-purchase-receiving.md) | One |
-| Before the point of sale | Offline sign-in | After its security review |
+| Before the point of sale (done) | Offline sign-in: [TD-65](65-offline-sign-in.md) | One |
 
 The quantity rule (decision 8) is added to purchase orders in stage 1 and applies to receiving and inventory from their first version.
 
@@ -129,7 +129,7 @@ Sign-in runs in this order:
 
 - **Every request** needs both cookies. `EmployeeSessionReadService` loads the session and only its rows of the active snapshot, and the Domain rules decide. The session cookie alone, or on another device, is refused.
 - **A new snapshot** moves the open sessions to it in the same save. It ends those whose employee or device is no longer active, and those whose time is over (TD-41 section 3.4). A changed permission applies without a new sign-in.
-- **Without Central**, open sessions continue until their own limits or the end of the snapshot. Nobody can sign in.
+- **Without Central**, open sessions continue until their own limits or the end of the snapshot. Since TD-65 an employee who signed in here in the last 24 hours can sign in too.
 - **Clocks:** when Central is ahead, the branch moves the verification times back to its own clock. Otherwise a session would be refused until the branch clock catches up.
 - **Recorded user:** the branch knows employees and no Central accounts, so its audit fields hold the employee identity.
 - **Shared with Central:** the session cookie (`SessionCookie`), the detection of save conflicts (`SaveConflicts`, `PersistenceConflicts`) and the address limit exist once. In Central, `SignInVerification` serves both its own sign-in and the branch.

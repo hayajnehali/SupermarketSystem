@@ -4,6 +4,7 @@ using Central.Application.Organization.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Results;
+using Supermarket.BuildingBlocks.Time;
 using Supermarket.Infrastructure.Shared.Persistence.Repositories;
 
 namespace Central.Infrastructure.Identity;
@@ -12,7 +13,7 @@ namespace Central.Infrastructure.Identity;
 /// يطبّق بيانات دخول الموظف عبر ASP.NET Core Identity؛ يحسب المحاولات الفاشلة والقفل المؤقت ولا يحفظ بنفسه.
 /// </summary>
 public sealed class EmployeeCredentials(
-    UserManager<User> users, IBaseRepository<UserRole> userRoles, ISecurityEventLog securityEvents) : IEmployeeCredentials
+    UserManager<User> users, IBaseRepository<UserRole> userRoles, ISecurityEventLog securityEvents, IClock clock) : IEmployeeCredentials
 {
     // No characters that people confuse when they read or type them.
     private const string TemporaryPasswordCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
@@ -54,6 +55,7 @@ public sealed class EmployeeCredentials(
         if (changed.Succeeded)
         {
             user.MustChangePassword = false;
+            user.PasswordChangedAtUtc = clock.UtcNow.UtcDateTime;
             return Result.Success();
         }
 
@@ -85,6 +87,7 @@ public sealed class EmployeeCredentials(
             ?? throw new InvalidOperationException("The employee has no account.");
         var password = GenerateTemporaryPassword();
         user.MustChangePassword = true;
+        user.PasswordChangedAtUtc = clock.UtcNow.UtcDateTime;
         user.LockoutEnd = null;
         user.AccessFailedCount = 0;
         // AddPasswordAsync needs an account without a password, and it updates and validates the account once.
@@ -105,7 +108,10 @@ public sealed class EmployeeCredentials(
 
     private async Task<Result<Guid>> CreateAccountAsync(string userName, string password, bool mustChangePassword)
     {
-        var user = new User(userName, AccountType.Employee) { MustChangePassword = mustChangePassword };
+        var user = new User(userName, AccountType.Employee)
+        {
+            MustChangePassword = mustChangePassword, PasswordChangedAtUtc = clock.UtcNow.UtcDateTime
+        };
         var created = await users.CreateAsync(user, password);
         if (created.Succeeded)
             return Result<Guid>.Success(user.Id);
