@@ -13,6 +13,10 @@ public sealed class InventoryBatchRepository(IBaseRepository<InventoryBatch> rep
     public Task<InventoryBatch?> GetByIdAsync(Guid inventoryBatchId, CancellationToken cancellationToken)
         => repository.GetByIdAsync(inventoryBatchId, cancellationToken);
 
+    public async Task<IReadOnlyList<InventoryBatch>> GetByIdsAsync(
+        IReadOnlyCollection<Guid> inventoryBatchIds, CancellationToken cancellationToken)
+        => await repository.Query().Where(x => inventoryBatchIds.Contains(x.Id)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, InventoryBatch>> GetByReceiptLineIdsAsync(
         IReadOnlyCollection<Guid> receiptLineIds, CancellationToken cancellationToken)
         => await repository.Query()

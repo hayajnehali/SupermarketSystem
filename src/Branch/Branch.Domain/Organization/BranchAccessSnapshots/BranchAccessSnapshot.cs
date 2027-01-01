@@ -121,6 +121,8 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     private BranchAccessSnapshot() { }
 
     public Guid BranchId { get; private set; }
+    /// <summary>The code that starts every invoice number of the branch.</summary>
+    public string BranchCode { get; private set; } = string.Empty;
     /// <summary>The time zone that decides the business day of the branch.</summary>
     public string TimeZoneId { get; private set; } = string.Empty;
     public long SourceVersion { get; private set; }
@@ -137,11 +139,12 @@ public sealed class BranchAccessSnapshot : AggregateRoot
     public IReadOnlyCollection<BranchAccessSnapshotPermission> Permissions => _permissions.AsReadOnly();
     public IReadOnlyCollection<BranchAccessSnapshotDevice> Devices => _devices.AsReadOnly();
 
-    public static BranchAccessSnapshot CreateFromCentral(Guid branchId, string timeZoneId, long sourceVersion, DateTime generatedAtUtc,
+    public static BranchAccessSnapshot CreateFromCentral(Guid branchId, string branchCode, string timeZoneId, long sourceVersion, DateTime generatedAtUtc,
         DateTime lastCentralVerifiedAtUtc, DateTime appliedAtUtc, DateTime validUntilUtc,
         ReadOnlySpan<byte> exactPayloadBytes, string advertisedSha256)
     {
         if (branchId == Guid.Empty) throw new ArgumentException("Branch identity cannot be empty.", nameof(branchId));
+        if (string.IsNullOrWhiteSpace(branchCode) || branchCode.Length > 10) throw new ArgumentException("The branch code is required and cannot exceed 10 characters.", nameof(branchCode));
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _)) throw new ArgumentException("The time zone of the branch is unknown on this server.", nameof(timeZoneId));
         if (sourceVersion <= 0) throw new ArgumentOutOfRangeException(nameof(sourceVersion));
         EnsureUtc(generatedAtUtc, nameof(generatedAtUtc)); EnsureUtc(lastCentralVerifiedAtUtc, nameof(lastCentralVerifiedAtUtc));
@@ -153,7 +156,7 @@ public sealed class BranchAccessSnapshot : AggregateRoot
         if (appliedAtUtc < generatedAtUtc || appliedAtUtc < lastCentralVerifiedAtUtc)
             throw new ArgumentOutOfRangeException(nameof(appliedAtUtc));
 
-        return new() { BranchId = branchId, TimeZoneId = timeZoneId, SourceVersion = sourceVersion, GeneratedAtUtc = generatedAtUtc,
+        return new() { BranchId = branchId, BranchCode = branchCode, TimeZoneId = timeZoneId, SourceVersion = sourceVersion, GeneratedAtUtc = generatedAtUtc,
             LastCentralVerifiedAtUtc = lastCentralVerifiedAtUtc, AppliedAtUtc = appliedAtUtc,
             ValidUntilUtc = validUntilUtc, PayloadHash = actualHash };
     }
@@ -244,6 +247,10 @@ public sealed class BranchAccessSnapshot : AggregateRoot
             _employees.Any(x => x.EmployeeId == employeeId && x.EmploymentStatus == SnapshotEmploymentStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc) &&
             _devices.Any(x => x.DeviceId == deviceId && x.DeviceStatus == SnapshotDeviceStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc);
     }
+
+    /// <summary>Only a point of sale can have a cashier shift; the devices must be loaded.</summary>
+    public bool IsActivePointOfSale(Guid deviceId)
+        => _devices.Any(x => x.DeviceId == deviceId && x is { DeviceType: SnapshotDeviceType.Pos, DeviceStatus: SnapshotDeviceStatus.Active });
 
     /// <summary>When Central last changed the password of an employee of this snapshot.</summary>
     public DateTime? PasswordChangedAtUtcOf(Guid employeeId)

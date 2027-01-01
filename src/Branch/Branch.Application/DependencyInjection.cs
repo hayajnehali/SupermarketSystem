@@ -16,6 +16,12 @@ using Branch.Application.Organization.Devices.Services;
 using Branch.Application.Organization.BranchClocks.Services;
 using Branch.Application.Organization.EmployeeSessions.Services;
 using Branch.Application.Organization.OfflineCredentials.Services;
+using Branch.Application.Pos.Sales.SalesInvoices.Requests;
+using Branch.Application.Pos.Sales.SalesInvoices.Services;
+using Branch.Application.Pos.Sales.SalesInvoices.Validators;
+using Branch.Application.Pos.Shifts.CashierShifts.Requests;
+using Branch.Application.Pos.Shifts.CashierShifts.Services;
+using Branch.Application.Pos.Shifts.CashierShifts.Validators;
 using Branch.Application.Pricing.BranchPriceVersions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.Procurement.PurchaseReceipts.Requests;
@@ -57,6 +63,8 @@ public static class DependencyInjection
         services.AddScoped<InventoryQuarantineService>();
         services.AddScoped<PurchaseReceiptService>();
         services.AddScoped<PurchaseReceiptSyncService>();
+        services.AddScoped<CashierShiftService>();
+        services.AddScoped<SalesInvoiceService>();
 
         services.AddScoped<RequestValidator>();
         services.AddScoped<IValidator<CreateWarehouseRequest>, CreateWarehouseRequestValidator>();
@@ -68,6 +76,12 @@ public static class DependencyInjection
         services.AddScoped<IValidator<QuarantineReleaseRequest>, QuarantineReleaseRequestValidator>();
         services.AddScoped<IValidator<PurchaseReceiptRequest>, PurchaseReceiptRequestValidator>();
         services.AddScoped<IValidator<PurchaseReceiptLineRequest>, PurchaseReceiptLineRequestValidator>();
+        services.AddScoped<IValidator<OpenShiftRequest>, OpenShiftRequestValidator>();
+        services.AddScoped<IValidator<CashCountRequest>, CashCountRequestValidator>();
+        services.AddScoped<IValidator<CashDifferenceReasonRequest>, CashDifferenceReasonRequestValidator>();
+        services.AddScoped<IValidator<CashMovementRequest>, CashMovementRequestValidator>();
+        services.AddScoped<IValidator<CashSaleRequest>, CashSaleRequestValidator>();
+        services.AddScoped<IValidator<CashSaleLineRequest>, CashSaleLineRequestValidator>();
         return services;
     }
 }

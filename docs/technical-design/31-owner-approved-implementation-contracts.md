@@ -80,6 +80,7 @@ Required customer verification factors and evidence retention must follow TD-06/
 
 **Approved contract: AwayFromZero at the final invoice rounding boundary.**
 - Internal monetary values remain decimal(18,3).
+- **Amendment (TD-66, 2027-01-01):** the amount of a sales line and the sum of the lines keep six decimals, because three decimals of quantity times three of price give up to six. Only the final total is rounded.
 - Intermediate unit-price, discount and calculation steps retain full approved precision and are not rounded for display.
 - The final invoice payable/display amount is rounded to two decimal places using .NET MidpointRounding.AwayFromZero semantics.
 - The same canonical rounding function and test vectors must be used by Central and Branch. SQL calculations must not independently apply a conflicting rule.

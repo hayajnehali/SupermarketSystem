@@ -11,6 +11,7 @@ public sealed class SalePaymentAllocation : EntityBase
     {
     }
 
+    public Guid SalesInvoiceId { get; private set; }
     public Guid PaymentTransactionId { get; private set; }
     public Guid PaymentMethodId { get; private set; }
     public decimal AllocatedAmount { get; private set; }
@@ -22,12 +23,14 @@ public sealed class SalePaymentAllocation : EntityBase
     /// ينشئ تخصيصاً إيجابياً مرتبطاً بمعاملة دفع مؤكدة تخص الفاتورة نفسها.
     /// </summary>
     internal static SalePaymentAllocation Create(
+        Guid salesInvoiceId,
         Guid paymentTransactionId,
         Guid paymentMethodId,
         decimal amount,
         DateTime allocatedAtUtc,
         Guid operationId)
     {
+        if (salesInvoiceId == Guid.Empty) throw new ArgumentException("Invoice identity cannot be empty.");
         if (paymentTransactionId == Guid.Empty) throw new ArgumentException("Payment transaction identity cannot be empty.");
         if (paymentMethodId == Guid.Empty) throw new ArgumentException("Payment method identity cannot be empty.");
         if (operationId == Guid.Empty) throw new ArgumentException("Operation identity cannot be empty.");
@@ -35,6 +38,7 @@ public sealed class SalePaymentAllocation : EntityBase
         if (allocatedAtUtc.Kind != DateTimeKind.Utc) throw new ArgumentException("Timestamp must be UTC.");
         return new SalePaymentAllocation
         {
+            SalesInvoiceId = salesInvoiceId,
             PaymentTransactionId = paymentTransactionId,
             PaymentMethodId = paymentMethodId,
             AllocatedAmount = amount,

@@ -149,6 +149,10 @@ public sealed class BranchProduct : AggregateRoot
             .Select(x => (decimal?)x.ConversionFactor).SingleOrDefault();
     }
 
+    /// <summary>Whether the base unit can hold this quantity, for example no half pieces.</summary>
+    public bool HasBaseUnitPrecision(decimal baseQuantity)
+        => decimal.Round(baseQuantity, _units.Single(x => x.IsInventoryBaseUnit).QuantityPrecision) == baseQuantity;
+
     // The whole content is checked before the first change, so a refused product stays as it was.
     private static void EnsureValidDetails(BranchProductDetails details)
     {

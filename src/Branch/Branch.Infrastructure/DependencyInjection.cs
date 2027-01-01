@@ -16,6 +16,12 @@ using Branch.Application.Organization.EmployeeSessions.ReadServices;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Application.Organization.OfflineCredentials.Repositories;
 using Branch.Application.Organization.OfflineCredentials.Verification;
+using Branch.Application.Pos.Payments.PaymentTransactions.Repositories;
+using Branch.Application.Pos.Sales.InvoiceSequences.Repositories;
+using Branch.Application.Pos.Sales.SalesInvoices.ReadServices;
+using Branch.Application.Pos.Sales.SalesInvoices.Repositories;
+using Branch.Application.Pos.Shifts.CashierShifts.ReadServices;
+using Branch.Application.Pos.Shifts.CashierShifts.Repositories;
 using Branch.Application.Pricing.BranchPriceVersions.Repositories;
 using Branch.Application.Procurement.BranchPurchaseOrders.ReadServices;
 using Branch.Application.Procurement.BranchPurchaseOrders.Repositories;
@@ -42,6 +48,12 @@ using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
 using Branch.Infrastructure.Organization.OfflineCredentials.Repositories;
 using Branch.Infrastructure.Organization.OfflineCredentials.Verification;
 using Branch.Infrastructure.Persistence;
+using Branch.Infrastructure.Pos.Payments.PaymentTransactions.Repositories;
+using Branch.Infrastructure.Pos.Sales.InvoiceSequences.Repositories;
+using Branch.Infrastructure.Pos.Sales.SalesInvoices.ReadServices;
+using Branch.Infrastructure.Pos.Sales.SalesInvoices.Repositories;
+using Branch.Infrastructure.Pos.Shifts.CashierShifts.ReadServices;
+using Branch.Infrastructure.Pos.Shifts.CashierShifts.Repositories;
 using Branch.Infrastructure.Pricing.BranchPriceVersions.Repositories;
 using Branch.Infrastructure.Procurement.BranchPurchaseOrders.ReadServices;
 using Branch.Infrastructure.Procurement.BranchPurchaseOrders.Repositories;
@@ -110,6 +122,12 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseReceiptRepository, PurchaseReceiptRepository>();
         services.AddScoped<IPurchaseReceiptReadService, PurchaseReceiptReadService>();
         services.AddScoped<IPurchaseReceiptChangeReadService, PurchaseReceiptChangeReadService>();
+        services.AddScoped<ICashierShiftRepository, CashierShiftRepository>();
+        services.AddScoped<ICashierShiftReadService, CashierShiftReadService>();
+        services.AddScoped<IInvoiceSequenceRepository, InvoiceSequenceRepository>();
+        services.AddScoped<IPaymentTransactionRepository, PaymentTransactionRepository>();
+        services.AddScoped<ISalesInvoiceRepository, SalesInvoiceRepository>();
+        services.AddScoped<ISalesInvoiceReadService, SalesInvoiceReadService>();
 
         services.AddOptions<OfflineSignInOptions>()
             .Bind(configuration.GetSection(OfflineSignInOptions.Section))

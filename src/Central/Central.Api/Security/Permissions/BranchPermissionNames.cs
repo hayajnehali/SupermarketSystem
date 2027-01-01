@@ -14,6 +14,11 @@ public static class BranchPermissionNames
             "branch.stock.view", "branch.stock.view-costs", "branch.stock.enter-opening", "branch.stock.transfer",
             "branch.quarantines.create", "branch.quarantines.release"
         ],
+        ["pos"] =
+        [
+            "branch.cashier-shifts.work", "branch.cashier-shifts.view", "branch.cashier-shifts.close-for-others",
+            "branch.cashier-shifts.move-cash", "branch.sales-invoices.create", "branch.sales-invoices.view"
+        ],
         ["procurement"] =
         [
             "branch.purchase-orders.view", "branch.purchase-orders.view-prices",

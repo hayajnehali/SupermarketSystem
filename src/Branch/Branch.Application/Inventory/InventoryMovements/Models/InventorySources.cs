@@ -7,4 +7,5 @@ public static class InventorySources
     public const string LocationTransfer = "LocationTransfer";
     public const string Quarantine = "InventoryQuarantine";
     public const string PurchaseReceipt = "PurchaseReceipt";
+    public const string SalesInvoice = "SalesInvoice";
 }

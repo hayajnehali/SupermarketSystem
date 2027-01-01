@@ -1,10 +1,10 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Pos.Shifts.CashierShifts;
 
 /// <summary>
-/// يمثل التسوية النهائية لدرج النقد عند إغلاق وردية؛ يحتفظ بالرصيد المتوقع والمعدود والفرق وسببه وموظف التسوية.
-/// يُنشأ حصراً من CashierShift ولا يوفر عمليات تعديل بعد الإنشاء.
+/// تسوية درج الوردية: المتوقع والمعدود والفرق ومن عدّ. تُنشأ من CashierShift فقط، ولا يتغير فيها بعد ذلك إلا سبب الفرق مرة واحدة.
 /// </summary>
 public sealed class CashDrawerReconciliation : EntityBase
 {
@@ -15,21 +15,14 @@ public sealed class CashDrawerReconciliation : EntityBase
     public Guid CashierShiftId { get; private set; }
     public decimal ExpectedCashAmount { get; private set; }
     public decimal CountedCashAmount { get; private set; }
+    /// <summary>Counted minus expected: negative when cash is missing.</summary>
     public decimal DifferenceAmount { get; private set; }
     public string? DifferenceReason { get; private set; }
     public Guid ReconciledByEmployeeId { get; private set; }
     public DateTime ReconciledAtUtc { get; private set; }
 
-    /// <summary>
-    /// ينشئ تسوية مرتبطة بالوردية، ويحسب الفرق داخلياً حتى لا يستطيع المستدعي تمرير قيمة فرق غير متوافقة.
-    /// </summary>
     internal static CashDrawerReconciliation Create(
-        Guid cashierShiftId,
-        decimal expectedCashAmount,
-        decimal countedCashAmount,
-        Guid reconciledByEmployeeId,
-        DateTime reconciledAtUtc,
-        string? differenceReason)
+        Guid cashierShiftId, decimal expectedCashAmount, decimal countedCashAmount, Guid reconciledByEmployeeId, DateTime reconciledAtUtc)
     {
         if (cashierShiftId == Guid.Empty)
             throw new ArgumentException("Cashier shift ID cannot be empty.", nameof(cashierShiftId));
@@ -42,21 +35,24 @@ public sealed class CashDrawerReconciliation : EntityBase
         if (reconciledAtUtc.Kind != DateTimeKind.Utc)
             throw new ArgumentException("Timestamp must be UTC.", nameof(reconciledAtUtc));
 
-        var difference = countedCashAmount - expectedCashAmount;
-        if (difference != 0 && string.IsNullOrWhiteSpace(differenceReason))
-            throw new ArgumentException("A reason is required for a cash discrepancy.", nameof(differenceReason));
-        if (differenceReason is { Length: > 1000 })
-            throw new ArgumentOutOfRangeException(nameof(differenceReason));
-
         return new CashDrawerReconciliation
         {
             CashierShiftId = cashierShiftId,
             ExpectedCashAmount = expectedCashAmount,
             CountedCashAmount = countedCashAmount,
-            DifferenceAmount = difference,
-            DifferenceReason = differenceReason,
+            DifferenceAmount = countedCashAmount - expectedCashAmount,
             ReconciledByEmployeeId = reconciledByEmployeeId,
             ReconciledAtUtc = reconciledAtUtc
         };
+    }
+
+    internal void ExplainDifference(string reason)
+    {
+        if (DifferenceAmount == 0 || DifferenceReason is not null)
+            throw new RuleViolationException("CashierShift.NothingToExplain", "There is no open cash difference.");
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        if (reason.Length > 1000)
+            throw new ArgumentOutOfRangeException(nameof(reason));
+        DifferenceReason = reason.Trim();
     }
 }

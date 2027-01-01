@@ -17,6 +17,10 @@ public sealed class InventoryBalanceRepository(IBaseRepository<InventoryBalance>
         IReadOnlyCollection<Guid> inventoryBatchIds, CancellationToken cancellationToken)
         => await repository.Query().Where(x => inventoryBatchIds.Contains(x.InventoryBatchId)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<InventoryBalance>> GetOnHandByProductsAsync(
+        IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken)
+        => await repository.Query().Where(x => productIds.Contains(x.ProductId) && x.OnHandQuantity > 0).ToListAsync(cancellationToken);
+
     public Task<bool> AnyStockInAsync(IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken)
         => repository.ExistsAsync(x => locationIds.Contains(x.WarehouseLocationId) && x.OnHandQuantity > 0, cancellationToken);
 

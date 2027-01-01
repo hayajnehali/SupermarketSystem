@@ -1,10 +1,11 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Pos.Shifts.CashierShifts;
 
 /// <summary>
 /// يمثل وردية كاشير واحدة على جهاز POS محدد؛ يدير دورة حياة الوردية وحركات درج النقد والتسوية النهائية.
-/// منع فتح ورديتين نشطتين للكاشير نفسه يُفرض لاحقاً بفهرس SQL Server فريد مفلتر داخل قاعدة الفرع.
+/// للكاشير وردية واحدة غير مغلقة، وكذلك للجهاز؛ يفرض ذلك فهرسان فريدان في قاعدة الفرع.
 /// </summary>
 public sealed class CashierShift : AggregateRoot
 {
@@ -19,6 +20,11 @@ public sealed class CashierShift : AggregateRoot
     public CashierShiftStatus Status { get; private set; }
     public DateTime OpenedAtUtc { get; private set; }
     public decimal OpeningCashAmount { get; private set; }
+    /// <summary>
+    /// The cash that the drawer should hold now. Every transaction changes it, so a sale and a cash count that run at
+    /// the same time cannot both be saved without knowing of each other.
+    /// </summary>
+    public decimal ExpectedCashAmount { get; private set; }
     public DateTime? ClosedAtUtc { get; private set; }
     public Guid? ClosedByEmployeeId { get; private set; }
     public Guid CreatedOperationId { get; private set; }
@@ -49,6 +55,7 @@ public sealed class CashierShift : AggregateRoot
             PosDeviceId = posDeviceId,
             OpenedAtUtc = openedAtUtc,
             OpeningCashAmount = openingCashAmount,
+            ExpectedCashAmount = openingCashAmount,
             CreatedOperationId = createdOperationId,
             Status = CashierShiftStatus.Open
         };
@@ -72,7 +79,7 @@ public sealed class CashierShift : AggregateRoot
         Guid recordedByEmployeeId,
         DateTime recordedAtUtc,
         Guid operationId,
-        string? sourceTransactionType = null,
+        CashDrawerSourceType? sourceTransactionType = null,
         Guid? sourceTransactionId = null,
         string? reason = null)
     {
@@ -95,8 +102,12 @@ public sealed class CashierShift : AggregateRoot
             recordedAtUtc,
             reason,
             operationId);
+        var expected = ExpectedCashAmount + transaction.GetCashImpact();
+        if (expected < 0)
+            throw new RuleViolationException("CashierShift.NotEnoughCash", "The drawer does not hold this much cash.");
 
         _cashDrawerTransactions.Add(transaction);
+        ExpectedCashAmount = expected;
         return transaction;
     }
 
@@ -107,72 +118,48 @@ public sealed class CashierShift : AggregateRoot
         => _cashDrawerTransactions.Sum(x => x.GetCashImpact());
 
     /// <summary>
-    /// ينقل الوردية المفتوحة إلى حالة Closing لإيقاف عمليات البيع وحركات الدرج قبل عدّ النقد وإتمام التسوية.
+    /// يثبّت النقد الذي عدّه الموظف قبل أن يرى المتوقع، ويوقف البيع. يغلق الوردية فوراً إذا لم يوجد فرق، وإلا ينتظر السبب.
     /// </summary>
-    public void BeginClosing()
+    /// <remarks>Needs all drawer transactions, because the expected amount is proven against them.</remarks>
+    public void CountCash(Guid countedByEmployeeId, decimal countedCashAmount, DateTime countedAtUtc)
     {
         EnsureStatus(CashierShiftStatus.Open);
+        EnsureIdentity(countedByEmployeeId, nameof(countedByEmployeeId));
+        EnsureUtc(countedAtUtc, nameof(countedAtUtc));
+        if (countedAtUtc < OpenedAtUtc)
+            throw new ArgumentException("The count cannot be earlier than the shift opening.", nameof(countedAtUtc));
+        if (ExpectedCashAmount != CalculateExpectedCashAmount())
+            throw new InvalidOperationException("The expected cash does not match the drawer transactions.");
+
+        Reconciliation = CashDrawerReconciliation.Create(Id, ExpectedCashAmount, countedCashAmount, countedByEmployeeId, countedAtUtc);
         Status = CashierShiftStatus.Closing;
+        if (Reconciliation.DifferenceAmount == 0)
+            Close(countedByEmployeeId, countedAtUtc);
     }
 
     /// <summary>
-    /// يغلق الوردية بعد تمرير الرصيد المتوقع المحسوب من سجل حركات الدرج والرصيد المعدود فعلياً؛
-    /// ينشئ تسوية غير قابلة للتعديل ويحفظ سبب أي فرق.
+    /// يسجل سبب الفرق مرة واحدة ويغلق الوردية؛ المبلغ المعدود لا يتغير بعد ظهور الفرق.
     /// </summary>
-    public void CompleteClosing(
-        Guid closedByEmployeeId,
-        DateTime closedAtUtc,
-        decimal expectedCashAmount,
-        decimal countedCashAmount,
-        string? differenceReason = null)
+    public void ExplainCashDifference(Guid explainedByEmployeeId, string reason, DateTime explainedAtUtc)
     {
         EnsureStatus(CashierShiftStatus.Closing);
-        EnsureIdentity(closedByEmployeeId, nameof(closedByEmployeeId));
-        EnsureUtc(closedAtUtc, nameof(closedAtUtc));
+        EnsureIdentity(explainedByEmployeeId, nameof(explainedByEmployeeId));
+        EnsureUtc(explainedAtUtc, nameof(explainedAtUtc));
+        (Reconciliation ?? throw new InvalidOperationException("The cash count of the shift is not loaded.")).ExplainDifference(reason);
+        Close(explainedByEmployeeId, explainedAtUtc);
+    }
 
-        if (closedAtUtc < OpenedAtUtc)
-            throw new ArgumentException("Shift close time cannot be earlier than its opening time.", nameof(closedAtUtc));
-
-        if (_cashDrawerTransactions.Count > 0
-            && closedAtUtc < _cashDrawerTransactions.Max(x => x.RecordedAtUtc))
-        {
-            throw new ArgumentException(
-                "Shift close time cannot be earlier than the latest cash drawer transaction.",
-                nameof(closedAtUtc));
-        }
-
-        if (expectedCashAmount < 0)
-            throw new ArgumentOutOfRangeException(nameof(expectedCashAmount));
-        if (countedCashAmount < 0)
-            throw new ArgumentOutOfRangeException(nameof(countedCashAmount));
-
-        var calculatedExpectedCashAmount = CalculateExpectedCashAmount();
-        if (expectedCashAmount != calculatedExpectedCashAmount)
-            throw new ArgumentException("Expected cash must match the opening float and posted drawer transactions.", nameof(expectedCashAmount));
-
-        var difference = countedCashAmount - expectedCashAmount;
-        if (difference != 0 && string.IsNullOrWhiteSpace(differenceReason))
-            throw new ArgumentException("A reason is required when the counted cash differs from expected cash.", nameof(differenceReason));
-        if (differenceReason is { Length: > 1000 })
-            throw new ArgumentOutOfRangeException(nameof(differenceReason));
-
-        Reconciliation = CashDrawerReconciliation.Create(
-            Id,
-            expectedCashAmount,
-            countedCashAmount,
-            closedByEmployeeId,
-            closedAtUtc,
-            differenceReason);
-
-        ClosedByEmployeeId = closedByEmployeeId;
-        ClosedAtUtc = closedAtUtc;
+    private void Close(Guid employeeId, DateTime atUtc)
+    {
+        ClosedByEmployeeId = employeeId;
+        ClosedAtUtc = atUtc;
         Status = CashierShiftStatus.Closed;
     }
 
     private void EnsureStatus(CashierShiftStatus expected)
     {
         if (Status != expected)
-            throw new InvalidOperationException($"Cashier shift must be in {expected} status to perform this operation.");
+            throw new RuleViolationException("CashierShift.WrongStatus", $"The shift is {Status}, not {expected}.");
     }
 
     private static void EnsureIdentity(Guid value, string parameterName)

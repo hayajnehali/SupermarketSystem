@@ -23,4 +23,10 @@ public static class CurrentActorExtensions
         => actor is { IsAuthenticated: true, EmployeeId: { } employeeId } && employeeId != Guid.Empty
             ? employeeId
             : throw new InvalidOperationException("The operation needs a signed-in employee.");
+
+    /// <summary>The device from which the employee works.</summary>
+    public static Guid RequireDeviceId(this ICurrentActor actor)
+        => actor is { IsAuthenticated: true, DeviceId: { } text } && Guid.TryParse(text, out var deviceId) && deviceId != Guid.Empty
+            ? deviceId
+            : throw new InvalidOperationException("The operation needs a known device.");
 }

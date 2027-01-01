@@ -9,7 +9,7 @@ namespace Supermarket.Contracts.Integration.BranchAccess;
 public static class BranchAccessSerializer
 {
     /// <summary>A change of the content or of its order needs a new version.</summary>
-    public const int SchemaVersion = 3;
+    public const int SchemaVersion = 4;
 
     private static readonly JsonSerializerOptions Options = new()
     {

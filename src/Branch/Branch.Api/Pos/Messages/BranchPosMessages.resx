@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CashierShift.AlreadyOpen" xml:space="preserve">
+    <value>لديك وردية لم تُغلق بعد.</value>
+  </data>
+  <data name="CashierShift.DeviceInUse" xml:space="preserve">
+    <value>توجد على هذا الجهاز وردية موظف آخر لم تُغلق بعد.</value>
+  </data>
+  <data name="CashierShift.MovementAlreadyRecorded" xml:space="preserve">
+    <value>حركة النقد هذه مسجلة من قبل.</value>
+  </data>
+  <data name="CashierShift.NoOpenShift" xml:space="preserve">
+    <value>لا توجد لك وردية مفتوحة. افتح وردية أولاً.</value>
+  </data>
+  <data name="CashierShift.NoUnclosedShift" xml:space="preserve">
+    <value>لا توجد لك وردية مفتوحة.</value>
+  </data>
+  <data name="CashierShift.NotEnoughCash" xml:space="preserve">
+    <value>لا يوجد في الصندوق هذا المبلغ.</value>
+  </data>
+  <data name="CashierShift.NotFound" xml:space="preserve">
+    <value>الوردية غير موجودة.</value>
+  </data>
+  <data name="CashierShift.NothingToExplain" xml:space="preserve">
+    <value>لا يوجد فرق ينتظر سبباً.</value>
+  </data>
+  <data name="CashierShift.NotPointOfSale" xml:space="preserve">
+    <value>تُفتح الوردية على جهاز نقطة بيع فقط.</value>
+  </data>
+  <data name="CashierShift.OpenOnAnotherDevice" xml:space="preserve">
+    <value>ورديتك مفتوحة على جهاز آخر.</value>
+  </data>
+  <data name="CashierShift.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على الوردية.</value>
+  </data>
+  <data name="CashierShift.WrongStatus" xml:space="preserve">
+    <value>حالة الوردية لا تسمح بهذه العملية.</value>
+  </data>
+  <data name="PaymentTransaction.NotEnoughCash" xml:space="preserve">
+    <value>المبلغ المستلم أقل من المطلوب. المطلوب: {0}.</value>
+  </data>
+  <data name="SalesInvoice.InexactConversion" xml:space="preserve">
+    <value>الكمية لا تساوي كمية صحيحة من وحدة المخزون.</value>
+  </data>
+  <data name="SalesInvoice.NoConversion" xml:space="preserve">
+    <value>لا يوجد تحويل سارٍ من هذه الوحدة إلى وحدة المخزون.</value>
+  </data>
+  <data name="SalesInvoice.NoPrice" xml:space="preserve">
+    <value>لا يوجد سعر بيع لهذه الوحدة، فلا يمكن بيعها.</value>
+  </data>
+  <data name="SalesInvoice.NotForSale" xml:space="preserve">
+    <value>المنتج أو الوحدة غير متاح للبيع في هذا الفرع.</value>
+  </data>
+  <data name="SalesInvoice.NotFound" xml:space="preserve">
+    <value>الفاتورة غير موجودة.</value>
+  </data>
+  <data name="SalesInvoice.NothingToPay" xml:space="preserve">
+    <value>إجمالي الفاتورة صفر.</value>
+  </data>
+  <data name="SalesInvoice.PriceChanged" xml:space="preserve">
+    <value>تغيّر السعر. السعر الحالي: {0}.</value>
+  </data>
+  <data name="SalesInvoice.RuleViolation" xml:space="preserve">
+    <value>لا يمكن إتمام هذا البيع.</value>
+  </data>
+  <data name="SalesInvoice.WeightSourceNotAllowed" xml:space="preserve">
+    <value>هذه الوحدة لا تُباع بالوزن.</value>
+  </data>
+  <data name="SalesInvoice.WeightSourceRequired" xml:space="preserve">
+    <value>حدّد هل الوزن من الميزان أم مُدخل يدوياً.</value>
+  </data>
+  <data name="SellableStock.NotEnough" xml:space="preserve">
+    <value>الكمية أكبر من المتاح للبيع. المتاح: {0}.</value>
+  </data>
+</root>

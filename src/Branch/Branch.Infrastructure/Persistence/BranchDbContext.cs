@@ -9,6 +9,10 @@ using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Organization.BranchClocks;
 using Branch.Domain.Organization.BranchEmployeeSessions;
 using Branch.Domain.Organization.OfflineCredentials;
+using Branch.Domain.Pos.Payments.PaymentTransactions;
+using Branch.Domain.Pos.Sales.InvoiceSequences;
+using Branch.Domain.Pos.Sales.SalesInvoices;
+using Branch.Domain.Pos.Shifts.CashierShifts;
 using Branch.Domain.Pricing.BranchPriceVersions;
 using Branch.Domain.Procurement.BranchPurchaseOrders;
 using Branch.Domain.Procurement.PurchaseReceipts;
@@ -52,6 +56,10 @@ public sealed class BranchDbContext(
     public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
     public DbSet<InventoryQuarantine> InventoryQuarantines => Set<InventoryQuarantine>();
     public DbSet<PurchaseReceipt> PurchaseReceipts => Set<PurchaseReceipt>();
+    public DbSet<CashierShift> CashierShifts => Set<CashierShift>();
+    public DbSet<InvoiceSequence> InvoiceSequences => Set<InvoiceSequence>();
+    public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<PurchaseRequest> PurchaseRequests => Set<PurchaseRequest>();
     public DbSet<ExpenseRequest> ExpenseRequests => Set<ExpenseRequest>();
     public DbSet<ExpenseExecution> ExpenseExecutions => Set<ExpenseExecution>();
@@ -68,11 +76,18 @@ public sealed class BranchDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        // Promotions, composite products and printing are not built, so their parts of an invoice get no tables yet.
+        modelBuilder.Ignore<SalesInvoiceDiscount>();
+        modelBuilder.Ignore<SalesInvoiceDiscountLineAllocation>();
+        modelBuilder.Ignore<CompositeSaleComponentIssue>();
+        modelBuilder.Ignore<InvoicePrintRecord>();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(BranchDbContext).Assembly);
 
         modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
         RowVersions.Register(modelBuilder);
     }
+
+    public void DiscardChanges() => ChangeTracker.Clear();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
