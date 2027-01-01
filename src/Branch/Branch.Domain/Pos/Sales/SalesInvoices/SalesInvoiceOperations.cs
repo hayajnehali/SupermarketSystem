@@ -1,3 +1,4 @@
+using Branch.Domain.Inventory.InventoryBatches;
 using Supermarket.Domain.Shared.Entities;
 
 namespace Branch.Domain.Pos.Sales.SalesInvoices;
@@ -13,15 +14,21 @@ public enum InvoicePrintType : byte { Original = 1, Reprint = 2 }
 public sealed class SalesInvoiceBatchIssue : EntityBase
 {
     private SalesInvoiceBatchIssue() { }
+    public Guid SalesInvoiceId { get; private set; }
     public Guid SalesInvoiceLineId { get; private set; }
     public Guid ProductId { get; private set; }
+    /// <summary>The inventory base unit, in which the quantity and the cost are given.</summary>
     public Guid ProductUnitId { get; private set; }
     public Guid InventoryBatchId { get; private set; }
     public decimal QuantityIssued { get; private set; }
     public decimal UnitCostSnapshot { get; private set; }
     public decimal CostAmount { get; private set; }
-    internal static SalesInvoiceBatchIssue Create(Guid lineId, Guid productId, Guid unitId, Guid batchId, decimal quantity, decimal unitCost)
-    { if (lineId == Guid.Empty || productId == Guid.Empty || unitId == Guid.Empty || batchId == Guid.Empty) throw new ArgumentException("Line, product, unit and batch identities are required."); if (quantity <= 0 || unitCost < 0) throw new ArgumentOutOfRangeException(nameof(quantity)); return new() { SalesInvoiceLineId = lineId, ProductId = productId, ProductUnitId = unitId, InventoryBatchId = batchId, QuantityIssued = quantity, UnitCostSnapshot = unitCost, CostAmount = quantity * unitCost }; }
+    internal static SalesInvoiceBatchIssue Create(Guid invoiceId, Guid lineId, InventoryBatch batch, decimal quantity)
+    {
+        if (invoiceId == Guid.Empty || lineId == Guid.Empty) throw new ArgumentException("Invoice and line identities are required.");
+        if (quantity <= 0) throw new ArgumentOutOfRangeException(nameof(quantity));
+        return new() { SalesInvoiceId = invoiceId, SalesInvoiceLineId = lineId, ProductId = batch.ProductId, ProductUnitId = batch.ProductUnitId, InventoryBatchId = batch.Id, QuantityIssued = quantity, UnitCostSnapshot = batch.UnitCost, CostAmount = quantity * batch.UnitCost };
+    }
 }
 
 /// <summary>

@@ -15,7 +15,7 @@ public sealed class CashDrawerTransaction : EntityBase
     public Guid CashierShiftId { get; private set; }
     public CashDrawerTransactionType TransactionType { get; private set; }
     public decimal Amount { get; private set; }
-    public string? SourceTransactionType { get; private set; }
+    public CashDrawerSourceType? SourceTransactionType { get; private set; }
     public Guid? SourceTransactionId { get; private set; }
     public Guid RecordedByEmployeeId { get; private set; }
     public DateTime RecordedAtUtc { get; private set; }
@@ -29,7 +29,7 @@ public sealed class CashDrawerTransaction : EntityBase
         Guid cashierShiftId,
         CashDrawerTransactionType transactionType,
         decimal amount,
-        string? sourceTransactionType,
+        CashDrawerSourceType? sourceTransactionType,
         Guid? sourceTransactionId,
         Guid recordedByEmployeeId,
         DateTime recordedAtUtc,
@@ -46,10 +46,8 @@ public sealed class CashDrawerTransaction : EntityBase
             throw new ArgumentOutOfRangeException(nameof(amount), "Drawer transaction amount must be positive.");
         EnsureUtc(recordedAtUtc, nameof(recordedAtUtc));
 
-        if (sourceTransactionType is { Length: > 80 })
+        if (sourceTransactionType is { } sourceType && !Enum.IsDefined(sourceType))
             throw new ArgumentOutOfRangeException(nameof(sourceTransactionType));
-        if (sourceTransactionType is not null && sourceTransactionType is not ("Invoice" or "Refund" or "Other"))
-            throw new ArgumentException("Source transaction type must be Invoice, Refund, or Other.", nameof(sourceTransactionType));
         if (sourceTransactionId == Guid.Empty)
             throw new ArgumentException("Source transaction ID cannot be empty.", nameof(sourceTransactionId));
         if ((sourceTransactionType is null) != (sourceTransactionId is null))
@@ -58,11 +56,11 @@ public sealed class CashDrawerTransaction : EntityBase
             throw new ArgumentOutOfRangeException(nameof(reason));
 
         if (transactionType == CashDrawerTransactionType.CashSale &&
-            (!string.Equals(sourceTransactionType, "Invoice", StringComparison.Ordinal) || sourceTransactionId is null))
+            (sourceTransactionType != CashDrawerSourceType.Invoice || sourceTransactionId is null))
             throw new ArgumentException("A cash sale must reference its originating invoice.", nameof(sourceTransactionId));
 
         if (transactionType == CashDrawerTransactionType.CashRefund &&
-            (!string.Equals(sourceTransactionType, "Refund", StringComparison.Ordinal) || sourceTransactionId is null))
+            (sourceTransactionType != CashDrawerSourceType.Refund || sourceTransactionId is null))
             throw new ArgumentException("A cash refund must reference its originating refund.", nameof(sourceTransactionId));
 
         if (transactionType is CashDrawerTransactionType.CashIn

@@ -28,8 +28,8 @@ public sealed class BranchAccessReadService(
 
     public async Task<BranchAccessContent> GetAccessContentAsync(Guid branchId, DateTime atUtc, CancellationToken cancellationToken)
     {
-        var timeZoneId = await branches.Query().AsNoTracking()
-            .Where(x => x.Id == branchId).Select(x => x.TimeZoneId).SingleAsync(cancellationToken);
+        var branch = await branches.Query().AsNoTracking()
+            .Where(x => x.Id == branchId).Select(x => new { x.BranchCode, x.TimeZoneId }).SingleAsync(cancellationToken);
         var assigned = employees.Query().AsNoTracking()
             .Where(x => x.Status == EmployeeStatus.Active)
             .SelectMany(
@@ -66,6 +66,6 @@ public sealed class BranchAccessReadService(
             .Select(x => new BranchAccessDevice(
                 x.Id, x.DeviceCode, (byte)x.DeviceType, x.CredentialThumbprint!, x.ActivatedAtUtc!.Value))
             .ToListAsync(cancellationToken);
-        return new BranchAccessContent(BranchAccessSerializer.SchemaVersion, branchId, timeZoneId, people, held, active);
+        return new BranchAccessContent(BranchAccessSerializer.SchemaVersion, branchId, branch.BranchCode, branch.TimeZoneId, people, held, active);
     }
 }

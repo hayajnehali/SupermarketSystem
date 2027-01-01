@@ -1,3 +1,4 @@
+using Branch.Domain.Inventory.InventoryBatches;
 using Branch.Domain.Pos.Payments.PaymentTransactions;
 using System.Collections.ObjectModel;
 using Supermarket.Domain.Shared.Entities;
@@ -33,6 +34,7 @@ public sealed class SalesInvoice : AggregateRoot
     public string CurrencyCode { get; private set; } = "JOD";
     public decimal SubtotalAmount { get; private set; }
     public decimal DiscountAmount { get; private set; }
+    /// <summary>What the customer pays; rounded to two decimals only when the invoice is completed (TD-31, section 7).</summary>
     public decimal FinalAmount { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
     public DateTime? CancelledAtUtc { get; private set; }
@@ -81,36 +83,21 @@ public sealed class SalesInvoice : AggregateRoot
     /// <summary>
     /// يضيف لقطة بند إلى المسودة ويعيد حساب الإجماليات من القيم المحفوظة دون الرجوع إلى الكتالوج الحالي.
     /// </summary>
-    public void AddLine(
-        Guid productId,
-        Guid productUnitId,
-        string sku,
-        string productNameAr,
-        string productNameEn,
-        string unitNameAr,
-        string unitNameEn,
-        string unitCode,
-        decimal quantity,
-        decimal baseQuantity,
-        decimal conversionFactorSnapshot,
-        decimal unitPrice,
-        decimal grossLineAmount,
-        decimal discountAmount,
-        byte? weightSource = null,
-        Guid? manualWeightEnteredByEmployeeId = null)
+    public SalesInvoiceLine AddLine(SalesInvoiceLineItem item)
     {
         EnsureDraft();
         if (_discounts.Count != 0)
             throw new InvalidOperationException("All invoice lines must be added before invoice discount snapshots are recorded.");
-        var line = SalesInvoiceLine.Create(
-            _lines.Count + 1, productId, productUnitId, sku, productNameAr, productNameEn,
-            unitNameAr, unitNameEn, unitCode, quantity, baseQuantity, conversionFactorSnapshot,
-            unitPrice, grossLineAmount, discountAmount, weightSource, manualWeightEnteredByEmployeeId);
+        var line = SalesInvoiceLine.Create(Id, _lines.Count + 1, item);
         _lines.Add(line);
         SubtotalAmount += line.GrossLineAmount;
         DiscountAmount += line.DiscountAmount;
         FinalAmount = SubtotalAmount - DiscountAmount;
+        return line;
     }
+
+    /// <summary>The rounded amount that the payments must cover.</summary>
+    public decimal CalculatePayableAmount() => Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>
     /// يسجل مكون خصم مرتبطاً ببند واحد (عرض منتج أو كوبون محدد للبند).
@@ -276,19 +263,19 @@ public sealed class SalesInvoice : AggregateRoot
             throw new InvalidOperationException("An allocation operation cannot be repeated within the invoice.");
         if (allocatedAmount > paymentTransaction.Amount)
             throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Allocation cannot exceed the payment transaction amount.");
-        var roundedPayableAmount = Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
+        var roundedPayableAmount = CalculatePayableAmount();
         if (_paymentAllocations.Sum(x => x.AllocatedAmount) + allocatedAmount > roundedPayableAmount)
             throw new ArgumentOutOfRangeException(nameof(allocatedAmount), "Total payment allocations cannot exceed the rounded invoice amount.");
 
         var allocation = SalePaymentAllocation.Create(
-            paymentTransaction.Id, paymentTransaction.PaymentMethodId, allocatedAmount, allocatedAtUtc, operationId);
+            Id, paymentTransaction.Id, paymentTransaction.PaymentMethodId, allocatedAmount, allocatedAtUtc, operationId);
         _paymentAllocations.Add(allocation);
     }
 
     /// <summary>
-    /// يكمل الفاتورة بعد توفر البنود وتغطية المبلغ النهائي بالكامل بتخصيصات دفع مؤكدة؛ يستقبل رقم التسلسل المحجوز ضمن المعاملة المحلية.
+    /// يكمل الفاتورة بعد توفر البنود وتغطية المبلغ النهائي بالكامل بتخصيصات دفع مؤكدة؛ ويكوّن رقمها من رمز الفرع والسنة والتسلسل، مثل BR01-2027-000001 (POS-10).
     /// </summary>
-    public void Complete(string invoiceNumber, int sequenceYear, long sequenceNumber, DateTime completedAtUtc)
+    public void Complete(string branchCode, int sequenceYear, long sequenceNumber, DateTime completedAtUtc)
     {
         EnsureDraft();
         if (_lines.Count == 0) throw new InvalidOperationException("An invoice must contain at least one line.");
@@ -314,18 +301,18 @@ public sealed class SalesInvoice : AggregateRoot
         if (_discounts.Sum(x => x.DiscountAmount) != DiscountAmount)
             throw new InvalidOperationException("Invoice discount components must reconcile exactly to the invoice discount total.");
 
-        var roundedPayableAmount = Math.Round(FinalAmount, 2, MidpointRounding.AwayFromZero);
+        var roundedPayableAmount = CalculatePayableAmount();
         if (_paymentAllocations.Count == 0 || _paymentAllocations.Sum(x => x.AllocatedAmount) != roundedPayableAmount)
             throw new InvalidOperationException("Confirmed payment allocations must cover the exact rounded final invoice amount.");
-        if (string.IsNullOrWhiteSpace(invoiceNumber) || invoiceNumber.Length > 40)
-            throw new ArgumentException("Invoice number is required and cannot exceed 40 characters.", nameof(invoiceNumber));
+        if (string.IsNullOrWhiteSpace(branchCode) || branchCode.Length > 10)
+            throw new ArgumentException("The branch code is required and cannot exceed 10 characters.", nameof(branchCode));
         if (sequenceYear <= 0 || sequenceNumber <= 0)
             throw new ArgumentOutOfRangeException(nameof(sequenceNumber), "Invoice sequence values must be positive.");
         EnsureUtc(completedAtUtc, nameof(completedAtUtc));
         if (completedAtUtc < CreatedAtUtc) throw new ArgumentException("Completion cannot precede invoice creation.", nameof(completedAtUtc));
 
         FinalAmount = roundedPayableAmount;
-        InvoiceNumber = invoiceNumber.Trim();
+        InvoiceNumber = $"{branchCode}-{sequenceYear:D4}-{sequenceNumber:D6}";
         SequenceYear = sequenceYear;
         SequenceNumber = sequenceNumber;
         CompletedAtUtc = completedAtUtc;
@@ -335,7 +322,7 @@ public sealed class SalesInvoice : AggregateRoot
     /// <summary>
     /// يكمل البيع مع لقطات صفات الكتالوج التي حُلّت عند الإكمال؛ يجب إدخال مفتاح لكل بند ولو كانت قائمة صفاته فارغة.
     /// </summary>
-    public void CompleteWithAttributeSnapshots(string invoiceNumber, int sequenceYear, long sequenceNumber,
+    public void CompleteWithAttributeSnapshots(string branchCode, int sequenceYear, long sequenceNumber,
         DateTime completedAtUtc,
         IReadOnlyDictionary<Guid, IReadOnlyCollection<SalesInvoiceLineAttributeSnapshotInput>> snapshotsByInvoiceLine)
     {
@@ -354,17 +341,22 @@ public sealed class SalesInvoice : AggregateRoot
             prepared.Add(line, snapshots);
         }
 
-        Complete(invoiceNumber, sequenceYear, sequenceNumber, completedAtUtc);
+        Complete(branchCode, sequenceYear, sequenceNumber, completedAtUtc);
         foreach (var item in prepared) item.Key.AttachCompletionAttributeSnapshots(item.Value);
     }
 
-    public void RecordBatchIssue(Guid invoiceLineId, Guid batchId, decimal quantity, decimal unitCost)
+    /// <summary>
+    /// يسجل ما صُرف من دفعة لبند، بوحدة المخزون الأساسية وبتكلفة الدفعة الفعلية وقت البيع.
+    /// </summary>
+    public void RecordBatchIssue(Guid invoiceLineId, InventoryBatch batch, decimal quantity)
     {
+        ArgumentNullException.ThrowIfNull(batch);
         if (Status != SalesInvoiceStatus.Completed) throw new InvalidOperationException("Batch issues can be recorded only for a completed invoice.");
         var line = _lines.SingleOrDefault(x => x.Id == invoiceLineId) ?? throw new ArgumentException("Invoice line does not belong to this invoice.", nameof(invoiceLineId));
-        if (_batchIssues.Any(x => x.SalesInvoiceLineId == invoiceLineId && x.InventoryBatchId == batchId)) throw new InvalidOperationException("A batch can be allocated once per invoice line.");
-        if (_batchIssues.Where(x => x.SalesInvoiceLineId == invoiceLineId).Sum(x => x.QuantityIssued) + quantity > line.BaseQuantity) throw new ArgumentOutOfRangeException(nameof(quantity), "Batch issue quantity cannot exceed line base quantity.");
-        _batchIssues.Add(SalesInvoiceBatchIssue.Create(invoiceLineId, line.ProductId, line.ProductUnitId, batchId, quantity, unitCost));
+        if (batch.ProductId != line.ProductId) throw new ArgumentException("The batch belongs to another product.", nameof(batch));
+        if (_batchIssues.Any(x => x.SalesInvoiceLineId == invoiceLineId && x.InventoryBatchId == batch.Id)) throw new InvalidOperationException("A batch can be allocated once per invoice line.");
+        if (_batchIssues.Where(x => x.SalesInvoiceLineId == invoiceLineId).Sum(x => x.QuantityIssued) + quantity > line.BaseQuantity) throw new ArgumentOutOfRangeException(nameof(quantity), "Batch issue quantity cannot exceed the sold base quantity.");
+        _batchIssues.Add(SalesInvoiceBatchIssue.Create(Id, invoiceLineId, batch, quantity));
     }
 
     public void RecordCompositeComponentIssue(Guid invoiceLineId, Guid componentProductId, Guid componentUnitId, Guid batchId, decimal quantity, decimal unitCost)

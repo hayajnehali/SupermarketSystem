@@ -145,7 +145,7 @@ public sealed class PurchaseReceiptService(
                 errors.Add(StockErrors.QuantityTooPrecise(Field(nameof(line.Quantity)), unit.QuantityPrecision));
             else if (product.GetFactorToBaseUnit(unit.ProductUnitId, now) is not { } factor)
                 errors.Add(PurchaseReceiptErrors.NoConversion(Field(nameof(line.PurchaseOrderLineId))));
-            else if (!CanBeStoredInBaseUnit(product, line.Quantity * factor))
+            else if (!product.HasBaseUnitPrecision(line.Quantity * factor) || line.Quantity * factor > InventoryLimits.MaxQuantity)
                 errors.Add(PurchaseReceiptErrors.InexactConversion(Field(nameof(line.Quantity))));
             else if (product.RequiresExpiryTracking && line.ExpiryDate is null)
                 errors.Add(StockErrors.ExpiryDateRequired(Field(nameof(line.ExpiryDate))));
@@ -182,10 +182,6 @@ public sealed class PurchaseReceiptService(
         balances.Add(balance);
         return new InventoryMovementLineInput(batch, quantity, DestinationLocation: source.Location);
     }
-
-    private static bool CanBeStoredInBaseUnit(BranchProduct product, decimal baseQuantity)
-        => decimal.Round(baseQuantity, product.Units.Single(x => x.IsInventoryBaseUnit).QuantityPrecision) == baseQuantity
-            && baseQuantity <= InventoryLimits.MaxQuantity;
 
     private static WarehouseLocation? FindActiveLocation(IReadOnlyList<Warehouse> owners, Guid locationId)
         => owners.Select(x => x.FindActiveLocation(locationId)).FirstOrDefault(x => x is not null);

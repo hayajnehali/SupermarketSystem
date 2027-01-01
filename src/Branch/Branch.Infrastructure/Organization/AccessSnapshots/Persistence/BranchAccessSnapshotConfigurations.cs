@@ -11,6 +11,7 @@ public sealed class BranchAccessSnapshotConfiguration : IEntityTypeConfiguration
 {
     public void Configure(EntityTypeBuilder<BranchAccessSnapshot> builder)
     {
+        builder.Property(x => x.BranchCode).HasMaxLength(10);
         builder.Property(x => x.TimeZoneId).HasMaxLength(100);
         builder.Property(x => x.PayloadHash).HasMaxLength(64).IsFixedLength().IsUnicode(false);
         builder.HasIndex(x => new { x.BranchId, x.SourceVersion }).IsUnique();

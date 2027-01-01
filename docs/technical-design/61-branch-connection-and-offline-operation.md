@@ -89,6 +89,7 @@ The approved design is in the [threat model](reviews/2026-12-13-offline-credenti
 | 4. Inventory (done) | Warehouses, locations, batches, balances, movements and quarantine: [TD-62](62-branch-inventory.md) | One |
 | 5. Receiving (done) | Receiving against an order, with batches, expiry and excess quantities: [TD-63](63-purchase-receiving.md) | One |
 | Before the point of sale (done) | Offline sign-in: [TD-65](65-offline-sign-in.md) | One |
+| Cashier shift and cash sale, part A (done) | Shifts, the drawer and cash sales inside the branch: [TD-66](66-cashier-shift-and-cash-sale.md) | One |
 
 The quantity rule (decision 8) is added to purchase orders in stage 1 and applies to receiving and inventory from their first version.
 

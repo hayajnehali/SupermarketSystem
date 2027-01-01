@@ -10,6 +10,9 @@ public interface IInventoryBalanceRepository
 
     /// <summary>The balances of several batches in every location.</summary>
     Task<IReadOnlyList<InventoryBalance>> GetByBatchesAsync(IReadOnlyCollection<Guid> inventoryBatchIds, CancellationToken cancellationToken);
+
+    /// <summary>The balances of these products that still have a quantity, in every location.</summary>
+    Task<IReadOnlyList<InventoryBalance>> GetOnHandByProductsAsync(IReadOnlyCollection<Guid> productIds, CancellationToken cancellationToken);
     Task<bool> AnyStockInAsync(IReadOnlyCollection<Guid> locationIds, CancellationToken cancellationToken);
     void Add(InventoryBalance balance);
 }

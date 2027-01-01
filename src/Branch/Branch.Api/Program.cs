@@ -1,5 +1,6 @@
 using Branch.Api.Inventory.Messages;
 using Branch.Api.Organization.Messages;
+using Branch.Api.Pos.Messages;
 using Branch.Api.Procurement.Messages;
 using Branch.Api.ProductCatalog.Messages;
 using Branch.Api.Security;
@@ -14,7 +15,7 @@ using Supermarket.Infrastructure.Shared.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages), typeof(BranchProductCatalogMessages), typeof(BranchProcurementMessages), typeof(BranchInventoryMessages));
+builder.Services.AddApiLocalization(typeof(BranchOrganizationMessages), typeof(BranchProductCatalogMessages), typeof(BranchProcurementMessages), typeof(BranchInventoryMessages), typeof(BranchPosMessages));
 builder.Services.AddApiConventions(DomainRejections.ToError);
 builder.Services.AddDeviceActivationRateLimit();
 builder.Services.AddSignInRateLimit();

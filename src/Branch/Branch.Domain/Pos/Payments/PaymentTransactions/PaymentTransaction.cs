@@ -1,4 +1,5 @@
 using Supermarket.Domain.Shared.Entities;
+using Supermarket.Domain.Shared.Exceptions;
 
 namespace Branch.Domain.Pos.Payments.PaymentTransactions;
 
@@ -27,6 +28,8 @@ public sealed class PaymentTransaction : AggregateRoot
     public DateTime? ConfirmedAtUtc { get; private set; }
     public PaymentConfirmationSource ConfirmationSource { get; private set; }
     public Guid? ConfirmedByEmployeeId { get; private set; }
+    /// <summary>The cash that the customer handed over; the change is this minus the amount. Null for other methods.</summary>
+    public decimal? CashReceivedAmount { get; private set; }
     public string? FailureCode { get; private set; }
     public string? FailureDescription { get; private set; }
 
@@ -110,6 +113,19 @@ public sealed class PaymentTransaction : AggregateRoot
         FailureCode = null;
         FailureDescription = null;
         TransactionStatus = PaymentTransactionStatus.Confirmed;
+    }
+
+    /// <summary>
+    /// يؤكد دفعاً نقدياً ويحفظ ما سلّمه الزبون؛ يجب أن يغطي المبلغ كاملاً، فلا بيع بالدين (POS-09).
+    /// </summary>
+    public void ConfirmCash(Guid employeeId, decimal cashReceivedAmount, DateTime confirmedAtUtc)
+    {
+        if (PaymentMethodId != PaymentMethodIds.Cash)
+            throw new InvalidOperationException("Only a cash payment can be confirmed with the received cash.");
+        if (cashReceivedAmount < Amount)
+            throw new RuleViolationException("PaymentTransaction.NotEnoughCash", $"The payable amount is {Amount}.", Amount);
+        ConfirmByCashier(employeeId, confirmedAtUtc);
+        CashReceivedAmount = cashReceivedAmount;
     }
 
     /// <summary>

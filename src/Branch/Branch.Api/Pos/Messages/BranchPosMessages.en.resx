@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CashierShift.AlreadyOpen" xml:space="preserve">
+    <value>You already have a shift that is not closed.</value>
+  </data>
+  <data name="CashierShift.DeviceInUse" xml:space="preserve">
+    <value>Another employee has a shift on this device that is not closed.</value>
+  </data>
+  <data name="CashierShift.MovementAlreadyRecorded" xml:space="preserve">
+    <value>This cash movement is already recorded.</value>
+  </data>
+  <data name="CashierShift.NoOpenShift" xml:space="preserve">
+    <value>You have no open shift. Open a shift first.</value>
+  </data>
+  <data name="CashierShift.NoUnclosedShift" xml:space="preserve">
+    <value>You have no open shift.</value>
+  </data>
+  <data name="CashierShift.NotEnoughCash" xml:space="preserve">
+    <value>The drawer does not hold this much cash.</value>
+  </data>
+  <data name="CashierShift.NotFound" xml:space="preserve">
+    <value>The shift does not exist.</value>
+  </data>
+  <data name="CashierShift.NothingToExplain" xml:space="preserve">
+    <value>There is no open cash difference.</value>
+  </data>
+  <data name="CashierShift.NotPointOfSale" xml:space="preserve">
+    <value>A shift can only be opened on a point of sale.</value>
+  </data>
+  <data name="CashierShift.OpenOnAnotherDevice" xml:space="preserve">
+    <value>Your shift is open on another device.</value>
+  </data>
+  <data name="CashierShift.RuleViolation" xml:space="preserve">
+    <value>This operation on the shift is not possible.</value>
+  </data>
+  <data name="CashierShift.WrongStatus" xml:space="preserve">
+    <value>The status of the shift does not allow this operation.</value>
+  </data>
+  <data name="PaymentTransaction.NotEnoughCash" xml:space="preserve">
+    <value>The received cash is less than the total. Total: {0}.</value>
+  </data>
+  <data name="SalesInvoice.InexactConversion" xml:space="preserve">
+    <value>The quantity does not give a valid quantity of the stock unit.</value>
+  </data>
+  <data name="SalesInvoice.NoConversion" xml:space="preserve">
+    <value>The unit has no current conversion to the stock unit.</value>
+  </data>
+  <data name="SalesInvoice.NoPrice" xml:space="preserve">
+    <value>This unit has no selling price, so it cannot be sold.</value>
+  </data>
+  <data name="SalesInvoice.NotForSale" xml:space="preserve">
+    <value>The product or unit is not for sale in this branch.</value>
+  </data>
+  <data name="SalesInvoice.NotFound" xml:space="preserve">
+    <value>The invoice does not exist.</value>
+  </data>
+  <data name="SalesInvoice.NothingToPay" xml:space="preserve">
+    <value>The total of the invoice is zero.</value>
+  </data>
+  <data name="SalesInvoice.PriceChanged" xml:space="preserve">
+    <value>The price changed. Current price: {0}.</value>
+  </data>
+  <data name="SalesInvoice.RuleViolation" xml:space="preserve">
+    <value>This sale is not possible.</value>
+  </data>
+  <data name="SalesInvoice.WeightSourceNotAllowed" xml:space="preserve">
+    <value>This unit is not sold by weight.</value>
+  </data>
+  <data name="SalesInvoice.WeightSourceRequired" xml:space="preserve">
+    <value>Say whether the weight came from the scale or was typed in.</value>
+  </data>
+  <data name="SellableStock.NotEnough" xml:space="preserve">
+    <value>The quantity is higher than what can be sold. Available: {0}.</value>
+  </data>
+</root>

@@ -3,10 +3,12 @@ namespace Supermarket.Contracts.Integration.BranchAccess;
 /// <summary>
 /// من يستطيع العمل في الفرع وبأي أجهزة وصلاحيات؛ الغائب عن المحتوى مرفوض (TD-41).
 /// </summary>
+/// <param name="BranchCode">Every invoice number of the branch starts with it.</param>
 /// <param name="TimeZoneId">The branch counts its own business days, for example for expiry dates.</param>
 public sealed record BranchAccessContent(
     int SchemaVersion,
     Guid BranchId,
+    string BranchCode,
     string TimeZoneId,
     IReadOnlyList<BranchAccessEmployee> Employees,
     IReadOnlyList<BranchAccessPermission> Permissions,

@@ -121,6 +121,8 @@ Rules:
 
 **Amendment (TD-65, 2026-12-31):** content schema version 3 adds when the password of each employee last changed. The branch refuses an offline sign-in with data that is older.
 
+**Amendment (TD-66, 2027-01-01):** content schema version 4 adds the code of the branch, because every invoice number starts with it.
+
 The active-snapshot switch and all session rebinding/revocation effects in §3.4 are one transaction. A failure must leave both the previous active snapshot and all session state unchanged.
 
 ### 3.4 Session continuity across activation
