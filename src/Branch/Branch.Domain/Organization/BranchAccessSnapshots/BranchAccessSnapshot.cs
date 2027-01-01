@@ -32,16 +32,19 @@ public sealed class BranchAccessSnapshotEmployee : EntityBase
     public string DisplayName { get; private set; } = string.Empty;
     public SnapshotEmploymentStatus EmploymentStatus { get; private set; }
     public DateTime SnapshotEffectiveAtUtc { get; private set; }
+    /// <summary>When Central last changed the password, by the clock of Central; null when Central does not know.</summary>
+    public DateTime? PasswordChangedAtUtc { get; private set; }
 
     internal static BranchAccessSnapshotEmployee Create(Guid snapshotId, Guid employeeId, string employeeNumber, string displayName,
-        SnapshotEmploymentStatus status, DateTime effectiveAtUtc)
+        SnapshotEmploymentStatus status, DateTime effectiveAtUtc, DateTime? passwordChangedAtUtc)
     {
         EnsureIdentity(employeeId, nameof(employeeId)); EnsureRequiredText(employeeNumber, 30, nameof(employeeNumber));
         EnsureRequiredText(displayName, 200, nameof(displayName));
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
         EnsureUtc(effectiveAtUtc, nameof(effectiveAtUtc));
+        if (passwordChangedAtUtc is { } changedAt) EnsureUtc(changedAt, nameof(passwordChangedAtUtc));
         return new() { BranchAccessSnapshotId = snapshotId, EmployeeId = employeeId, EmployeeNumber = employeeNumber, DisplayName = displayName,
-            EmploymentStatus = status, SnapshotEffectiveAtUtc = effectiveAtUtc };
+            EmploymentStatus = status, SnapshotEffectiveAtUtc = effectiveAtUtc, PasswordChangedAtUtc = passwordChangedAtUtc };
     }
     private static void EnsureIdentity(Guid value, string name) { if (value == Guid.Empty) throw new ArgumentException("Identity cannot be empty.", name); }
     private static void EnsureRequiredText(string value, int max, string name) { ArgumentException.ThrowIfNullOrWhiteSpace(value); if (value.Length > max) throw new ArgumentOutOfRangeException(name); }
@@ -162,11 +165,12 @@ public sealed class BranchAccessSnapshot : AggregateRoot
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(atUtc, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)));
     }
 
-    public void AddEmployee(Guid employeeId, string employeeNumber, string displayName, SnapshotEmploymentStatus status, DateTime effectiveAtUtc)
+    public void AddEmployee(Guid employeeId, string employeeNumber, string displayName, SnapshotEmploymentStatus status, DateTime effectiveAtUtc,
+        DateTime? passwordChangedAtUtc)
     {
         EnsureStaging();
         if (_employees.Any(x => x.EmployeeId == employeeId)) throw new InvalidOperationException("Employee is already included in this snapshot.");
-        _employees.Add(BranchAccessSnapshotEmployee.Create(Id, employeeId, employeeNumber, displayName, status, effectiveAtUtc));
+        _employees.Add(BranchAccessSnapshotEmployee.Create(Id, employeeId, employeeNumber, displayName, status, effectiveAtUtc, passwordChangedAtUtc));
     }
 
     public void AddPermission(Guid employeeId, Guid branchId, string permissionCode, SnapshotPermissionEffect effect, DateTime fromUtc, DateTime? toUtc)
@@ -240,6 +244,10 @@ public sealed class BranchAccessSnapshot : AggregateRoot
             _employees.Any(x => x.EmployeeId == employeeId && x.EmploymentStatus == SnapshotEmploymentStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc) &&
             _devices.Any(x => x.DeviceId == deviceId && x.DeviceStatus == SnapshotDeviceStatus.Active && x.SnapshotEffectiveAtUtc <= atUtc);
     }
+
+    /// <summary>When Central last changed the password of an employee of this snapshot.</summary>
+    public DateTime? PasswordChangedAtUtcOf(Guid employeeId)
+        => _employees.SingleOrDefault(x => x.EmployeeId == employeeId)?.PasswordChangedAtUtc;
 
     private static void EnsureValidity(DateTime verifiedAtUtc, DateTime validUntilUtc)
     {

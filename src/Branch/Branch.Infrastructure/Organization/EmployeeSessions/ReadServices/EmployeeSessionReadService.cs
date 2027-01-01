@@ -58,13 +58,13 @@ public sealed class EmployeeSessionReadService(
             .Where(x => x.Id == sessionId)
             .Join(snapshots.Query(), x => x.BranchAccessSnapshotId, s => s.Id, (x, s) => new
             {
-                x.EmployeeId, x.BranchId, x.ExpiresAtUtc,
+                x.EmployeeId, x.BranchId, x.ExpiresAtUtc, x.SignedInOffline,
                 Employee = s.Employees.First(e => e.EmployeeId == x.EmployeeId),
                 Device = s.Devices.First(d => d.DeviceId == x.DeviceId)
             })
             .Select(x => new EmployeeSessionResponse(
                 x.EmployeeId, x.Employee.EmployeeNumber, x.Employee.DisplayName, x.BranchId, x.Device.DeviceCode,
-                x.ExpiresAtUtc, permissions))
+                x.ExpiresAtUtc, x.SignedInOffline, permissions))
             .FirstOrDefaultAsync(cancellationToken);
         return current is null
             ? Result<EmployeeSessionResponse>.Failure(EmployeeSessionErrors.NotSignedIn)

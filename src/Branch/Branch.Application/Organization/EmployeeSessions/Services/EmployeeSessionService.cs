@@ -4,8 +4,10 @@ using Branch.Application.Organization.AccessSnapshots.Repositories;
 using Branch.Application.Organization.EmployeeSessions.Errors;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
 using Branch.Application.Organization.EmployeeSessions.Requests;
+using Branch.Application.Organization.OfflineCredentials.Services;
 using Branch.Domain.Organization.BranchAccessSnapshots;
 using Branch.Domain.Organization.BranchEmployeeSessions;
+using Branch.Domain.Organization.OfflineCredentials;
 using Supermarket.Application.Shared.Results;
 using Supermarket.BuildingBlocks.Results;
 using Supermarket.BuildingBlocks.Security;
@@ -15,12 +17,13 @@ using Supermarket.Contracts.Integration.BranchAccess;
 namespace Branch.Application.Organization.EmployeeSessions.Services;
 
 /// <summary>
-/// يفتح جلسة الموظف في الفرع بعد أن يتحقق المركز من كلمة المرور، ويغلقها ويسجّل نشاطها (TD-61).
+/// يفتح جلسة الموظف في الفرع بعد أن يتحقق المركز من كلمة المرور، ويغلقها ويسجّل نشاطها؛ وعند تعذر الوصول إلى المركز يحوّل الدخول إلى OfflineSignInService (TD-61 وTD-65).
 /// </summary>
 public sealed class EmployeeSessionService(
     ICentralConnection central,
     IBranchAccessSnapshotRepository snapshots,
     IBranchEmployeeSessionRepository sessions,
+    OfflineSignInService offline,
     IBranchUnitOfWork unitOfWork,
     IClock clock)
 {
@@ -43,7 +46,10 @@ public sealed class EmployeeSessionService(
         var verified = await central.VerifyEmployeeAsync(
             new EmployeeVerificationRequest(request.UserName, request.Password), cancellationToken);
         if (!verified.IsSuccess)
-            return Result<Guid>.Failure(verified.Errors);
+            // Only a missing answer opens the way without Central. A refusal by Central is final.
+            return offline.IsAvailable && verified.Errors is [{ Code: var code }] && code == CentralConnectionErrors.Unavailable.Code
+                ? await offline.SignInAsync(request, deviceId, cancellationToken)
+                : Result<Guid>.Failure(verified.Errors);
 
         // Loaded after the answer, because a new snapshot can become active while Central checks the password.
         var employeeId = verified.Data.EmployeeId;
@@ -60,7 +66,13 @@ public sealed class EmployeeSessionService(
             employeeId, deviceId, snapshot.BranchId, snapshot, now, verifiedAt, verifiedAt + AbsoluteLifetime);
         sessions.Add(session);
         var saved = await unitOfWork.CommitAsync(cancellationToken);
-        return saved.IsSuccess ? Result<Guid>.Success(session.Id) : Result<Guid>.Failure(saved.Errors);
+        if (!saved.IsSuccess)
+            return Result<Guid>.Failure(saved.Errors);
+
+        await offline.RememberVerifiedPasswordAsync(request.Password, new OfflineCredentialBinding(
+            snapshot.BranchId, employeeId, OfflineCredential.NormalizeUserName(request.UserName),
+            verified.Data.VerifiedAtUtc, verifiedAt), cancellationToken);
+        return Result<Guid>.Success(session.Id);
     }
 
     public async Task<Result> SignOutAsync(Guid sessionId, CancellationToken cancellationToken = default)

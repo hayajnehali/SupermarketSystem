@@ -3,6 +3,7 @@
 **Date:** 2026-12-13
 **Scope:** Branch offline employee authentication; Central-to-Branch verifier publication; local key custody and recovery.
 **Status:** Owner-approved security design baseline (2026-12-15); implementation remains blocked pending deployment-specific security review and required tests.
+**Amended on 2026-12-31:** the branch makes and protects the verifier itself, so sections 3.2 and 4 no longer apply as written (TD-65, decision 1).
 **Authority:** TD-29, TD-41 and TD-54.
 
 ## 1. Owner decision — approved 2026-12-15

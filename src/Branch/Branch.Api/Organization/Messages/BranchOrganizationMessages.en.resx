@@ -51,4 +51,10 @@
   <data name="EmployeeSession.NotSignedIn" xml:space="preserve">
     <value>The session has ended. Sign in again.</value>
   </data>
+  <data name="EmployeeSession.OfflineSignInRefused" xml:space="preserve">
+    <value>Central cannot be reached now. The user name or password is incorrect, the account is temporarily locked, or you did not sign in at this branch in the last 24 hours.</value>
+  </data>
+  <data name="EmployeeSession.ClockNotTrusted" xml:space="preserve">
+    <value>Central cannot be reached, and the clock of the branch server changed or was not watched. Correct the clock and try again in a minute, or wait for the connection.</value>
+  </data>
 </root>

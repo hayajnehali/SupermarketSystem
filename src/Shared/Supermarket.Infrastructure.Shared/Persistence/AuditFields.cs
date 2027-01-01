@@ -33,8 +33,9 @@ public sealed record AuditFields<TEntityBase>(
                 if (updatedAt.CurrentValue == updatedAt.OriginalValue)
                     updatedAt.CurrentValue = now;
                 var updatedBy = entry.Property(UpdatedByUserId);
+                // Without a signed-in user, for example during a sign-in, the user that Domain recorded stays.
                 if (updatedBy.CurrentValue == updatedBy.OriginalValue)
-                    updatedBy.CurrentValue = actor.RequireUserId();
+                    updatedBy.CurrentValue = actor.IsAuthenticated || updatedBy.CurrentValue is null ? actor.RequireUserId() : updatedBy.CurrentValue;
             }
         }
     }

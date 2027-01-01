@@ -11,8 +11,11 @@ using Branch.Application.Inventory.Stock.ReadServices;
 using Branch.Application.Inventory.Warehouses.ReadServices;
 using Branch.Application.Inventory.Warehouses.Repositories;
 using Branch.Application.Organization.AccessSnapshots.Repositories;
+using Branch.Application.Organization.BranchClocks.Repositories;
 using Branch.Application.Organization.EmployeeSessions.ReadServices;
 using Branch.Application.Organization.EmployeeSessions.Repositories;
+using Branch.Application.Organization.OfflineCredentials.Repositories;
+using Branch.Application.Organization.OfflineCredentials.Verification;
 using Branch.Application.Pricing.BranchPriceVersions.Repositories;
 using Branch.Application.Procurement.BranchPurchaseOrders.ReadServices;
 using Branch.Application.Procurement.BranchPurchaseOrders.Repositories;
@@ -33,8 +36,11 @@ using Branch.Infrastructure.Inventory.Stock.ReadServices;
 using Branch.Infrastructure.Inventory.Warehouses.ReadServices;
 using Branch.Infrastructure.Inventory.Warehouses.Repositories;
 using Branch.Infrastructure.Organization.AccessSnapshots.Repositories;
+using Branch.Infrastructure.Organization.BranchClocks.Repositories;
 using Branch.Infrastructure.Organization.EmployeeSessions.ReadServices;
 using Branch.Infrastructure.Organization.EmployeeSessions.Repositories;
+using Branch.Infrastructure.Organization.OfflineCredentials.Repositories;
+using Branch.Infrastructure.Organization.OfflineCredentials.Verification;
 using Branch.Infrastructure.Persistence;
 using Branch.Infrastructure.Pricing.BranchPriceVersions.Repositories;
 using Branch.Infrastructure.Procurement.BranchPurchaseOrders.ReadServices;
@@ -82,6 +88,8 @@ public static class DependencyInjection
         services.AddScoped(typeof(IBaseRepository<>), typeof(BaseRepository<>));
         services.AddScoped<IBranchAccessSnapshotRepository, BranchAccessSnapshotRepository>();
         services.AddScoped<IBranchEmployeeSessionRepository, BranchEmployeeSessionRepository>();
+        services.AddScoped<IOfflineCredentialRepository, OfflineCredentialRepository>();
+        services.AddScoped<IBranchClockRepository, BranchClockRepository>();
         services.AddScoped<IEmployeeSessionReadService, EmployeeSessionReadService>();
         services.AddScoped<ISyncCheckpointRepository, SyncCheckpointRepository>();
         services.AddScoped<ISyncRejectionRepository, SyncRejectionRepository>();
@@ -102,6 +110,13 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseReceiptRepository, PurchaseReceiptRepository>();
         services.AddScoped<IPurchaseReceiptReadService, PurchaseReceiptReadService>();
         services.AddScoped<IPurchaseReceiptChangeReadService, PurchaseReceiptChangeReadService>();
+
+        services.AddOptions<OfflineSignInOptions>()
+            .Bind(configuration.GetSection(OfflineSignInOptions.Section))
+            .Validate(x => !string.IsNullOrWhiteSpace(x.KeyName), "OfflineSignIn:KeyName is missing.")
+            .Validate(x => Enum.IsDefined(x.KeyStorage), "OfflineSignIn:KeyStorage must be Windows or Tpm.");
+        // One instance, because it keeps the keys open.
+        services.AddSingleton<IOfflinePasswordVerifier, OfflinePasswordVerifier>();
 
         services.AddOptions<CentralConnectionOptions>()
             .Bind(configuration.GetSection(CentralConnectionOptions.Section))

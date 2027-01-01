@@ -9,6 +9,7 @@
     <ProjectReference Include="../../Shared/Supermarket.Infrastructure.Shared/Supermarket.Infrastructure.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>

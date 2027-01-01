@@ -1,3 +1,5 @@
+using Branch.Domain.Organization.BranchClocks;
+
 namespace Branch.Application.CentralConnection;
 
 /// <summary>
@@ -5,5 +7,5 @@ namespace Branch.Application.CentralConnection;
 /// </summary>
 internal static class CentralClock
 {
-    public static readonly TimeSpan MaxDifference = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan MaxDifference = BranchClock.MaximumDifference;
 }

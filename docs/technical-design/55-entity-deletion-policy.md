@@ -60,6 +60,8 @@ Adding Soft Delete to an entity later needs a new owner approval that names the 
 | `PurchaseRequest`, `PurchaseReceipt`, `SupplierInvoice`, `ExpenseRequest`, `ExpenseExecution`, `ProductRequest` | Restricted Delete | Financial and approval history |
 | `PromotionRedemption`, `CouponRedemption` | Restricted Delete; reversed when needed | Redemption history |
 | `BranchEmployeeSession` | Restricted Delete | Access history |
+| `OfflineCredential` | Replaced by the next sign-in with internet | It is useful for 24 hours and is not history (TD-65) |
+| `BranchClock` | Restricted Delete | One row for each branch, for a changed clock (TD-65) |
 | `BranchProduct` and its units, barcodes and conversions | Deactivation, decided in Central | Stock refers to them (TD-61) |
 | `BranchPriceVersion` and its prices | Restricted Delete | A copy of a published list, which never changes (TD-64) |
 | `BranchPurchaseOrder` | Restricted Delete; cancelled in Central | Receipts refer to it |

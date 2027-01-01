@@ -24,4 +24,7 @@ public sealed class User : IdentityUser<Guid>
 
     /// <summary>The password is temporary: until it is replaced, the account can do nothing else.</summary>
     public bool MustChangePassword { get; set; }
+
+    /// <summary>Branches refuse an offline sign-in that Central checked before this time (TD-65).</summary>
+    public DateTime? PasswordChangedAtUtc { get; set; }
 }

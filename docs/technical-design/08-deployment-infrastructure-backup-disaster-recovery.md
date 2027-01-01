@@ -290,6 +290,8 @@ TD-08 establishes deployment topology, backup/recovery principles and operationa
 
 ## 15. Owner-selected operating system baseline — 2026-12-15
 
+**Amended on 2026-12-31:** section 17 replaces this baseline for branches. Central stays on Windows Server 2025.
+
 The owner selected **Windows Server 2025** as the target server operating system for the Central and Branch production environments. This is an operating-system baseline decision; it does not select a cloud/hosting provider, server hardware model, SQL Server edition/license, or final capacity profile.
 
 - Central.Api, Central.Worker, Branch.Api and Branch.Worker are to be deployed on supported Windows Server 2025 hosts, using the approved .NET runtime and service identities. Angular applications remain browser/client assets and are not tied to the server OS.
@@ -308,6 +310,8 @@ This decision does not authorize cryptographic implementation or Offline enablem
 
 ## 16. Owner decision — Offline verifier settings and key protection — 2026-12-15
 
+**Amended on 2026-12-31 (TD-65):** the keys are found by their name, not by a certificate thumbprint. Windows keeps them until the owner decides about the TPM (BRC-38). This is the explicitly chosen alternative that section 15 asks for. The settings hold only the name, the place, and whether offline sign-in is on.
+
 The owner requested that Offline verifier key configuration be held in `appsettings.json`. The implementation contract is:
 
 - Store only non-secret configuration and opaque key references in JSON: key identifier/version, certificate thumbprint, store name/location, algorithm/profile identifiers and non-secret policy settings.
@@ -317,3 +321,36 @@ The owner requested that Offline verifier key configuration be held in `appsetti
 - Missing or inaccessible key material must fail closed; no plaintext-file or embedded-key fallback is permitted.
 
 This resolves the configuration-location preference, not the deployment security gate. The actual host/TPM capability, cryptographic library and parameters, key lifecycle/custody procedures and security/runtime test evidence remain required. Offline verification remains disabled until those requirements are met.
+
+## 17. Owner decision — Windows 11 Pro for branch servers — 2026-12-31
+
+The owner chose an ordinary computer with **Windows 11 Pro** as the server of a branch. This replaces section 15 for branches only. Central stays on Windows Server 2025.
+
+**Open condition: the licence.** The Microsoft licence terms for preinstalled Windows 11 (last updated April 2024) were read after this decision:
+
+- Section 2(c)(v) does not allow the use of Windows 11 as server software, or of the device as a server, except as section 2(d)(iii) permits.
+- Section 2(d)(iii) lets up to 20 other devices use a few features of the device for internal purposes. Internet Information Services is one of them.
+
+A branch application behind IIS with at most 20 devices may fall under this exception, but the terms do not say so for a business application with its own database. **Get a written answer from the licence seller before the first computer is bought.** Terms that come with another kind of licence can differ.
+
+The alternative to ask for is **Windows Server 2025 Essentials**. Microsoft describes it as a first server for a small business with up to 25 users and 50 devices, and it is sold only with a new server. Ask the seller whether it needs client access licences.
+
+The program itself runs on both systems. Nothing in the code depends on this choice.
+
+| Subject | Requirement for a branch computer |
+|---|---|
+| Edition | Windows 11 Pro. Home has no BitLocker management and less control over updates |
+| TPM 2.0 | Recommended, so that the choice stays open. Whether it is used is decided at the end of the work (TD-65, BRC-37) |
+| Memory and disk | 16 GB and a 512 GB SSD as a first estimate. No branch load has been measured |
+| Network and power | Cable, and a UPS for the computer and the router |
+| Use | Only as the server. Not for browsing, and preferably not as a cash register |
+| Updates | Installed outside opening hours. Sleep is turned off |
+| Disk | BitLocker, with the recovery key kept by Central |
+| Backup | Copied to another place, because sales that did not reach Central exist only here |
+
+The SQL Server edition stays open. SQL Server 2025 Express is free, with a limit of 50 GB for a database and about 1.4 GB of memory for its cache.
+
+Sources read on 2026-12-31:
+- Windows 11 licence terms: https://microsoft.com/content/dam/microsoft/usetm/documents/windows/11/oem-(pre-installed)/UseTerms_OEM_Windows_11_English.pdf
+- Windows Server 2025 licensing: https://www.microsoft.com/licensing/guidance/Windows-Server-2025
+- SQL Server 2025 editions: https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025
