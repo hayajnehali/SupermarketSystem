@@ -108,6 +108,11 @@ public sealed class OnlineOrder : AggregateRoot
         if (Reservation is not null) throw new InvalidOperationException("An order can have one reservation only.");
         Reservation = OrderReservation.Create(Id, SourceType, requestedAtUtc, operationId); return Reservation;
     }
+    public void AcceptReservation() => RequireReservation().Accept();
+    public void ConfirmReservationPayment(DateTime atUtc) => RequireReservation().ConfirmPayment(atUtc);
+    public void ReleaseReservation(OrderReservationReleaseReason reason, DateTime atUtc) => RequireReservation().Release(reason, atUtc);
+    public void ExpireReservation(DateTime atUtc) => RequireReservation().Expire(atUtc);
+    private OrderReservation RequireReservation() => Reservation ?? throw new InvalidOperationException("The order has no reservation.");
 
     public OrderNotification AddNotification(OrderNotificationType type, OrderNotificationChannel channel, string? subject, string messageReference, DateTime createdAtUtc)
     {
