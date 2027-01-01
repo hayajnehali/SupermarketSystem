@@ -2,6 +2,7 @@ using Central.Api.Organization.Messages;
 using Central.Api.Pricing.Messages;
 using Central.Api.Procurement.Messages;
 using Central.Api.ProductCatalog.Messages;
+using Central.Api.Sales.Messages;
 using Central.Api.Security.Authentication;
 using Central.Api.Security.Permissions;
 using Central.Api.Setup;
@@ -15,7 +16,7 @@ using Supermarket.Infrastructure.Shared.Security;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddApiLocalization(typeof(ProductCatalogMessages), typeof(OrganizationMessages), typeof(ProcurementMessages), typeof(PricingMessages));
+builder.Services.AddApiLocalization(typeof(ProductCatalogMessages), typeof(OrganizationMessages), typeof(ProcurementMessages), typeof(PricingMessages), typeof(SalesMessages));
 builder.Services.AddApiConventions(DomainRejections.ToError);
 builder.Services.AddSessionAuthentication();
 builder.Services.AddBranchKeyAuthentication();

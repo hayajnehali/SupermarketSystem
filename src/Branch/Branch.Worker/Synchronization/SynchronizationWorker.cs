@@ -1,5 +1,7 @@
 using Branch.Application.Organization.AccessSnapshots.Services;
 using Branch.Application.Organization.BranchClocks.Services;
+using Branch.Application.Pos.Sales.SalesInvoices.Services;
+using Branch.Application.Pos.Shifts.CashierShifts.Services;
 using Branch.Application.Pricing.BranchPriceVersions.Services;
 using Branch.Application.Procurement.BranchPurchaseOrders.Services;
 using Branch.Application.Procurement.PurchaseReceipts.Services;
@@ -14,7 +16,7 @@ using Supermarket.BuildingBlocks.Results;
 namespace Branch.Worker.Synchronization;
 
 /// <summary>
-/// يستلم من المركز كل دقيقة وصول الموظفين والمنتجات والأسعار وأوامر الشراء، ثم يرسل إليه الاستلامات ويستلم قراراته فيها؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
+/// يستلم من المركز كل دقيقة وصول الموظفين والمنتجات والأسعار وأوامر الشراء، ثم يرسل إليه الاستلامات والفواتير والورديات ويستلم قراراته؛ فشل خطوة لا يوقف غيرها، وتبقى آخر بيانات محفوظة كما هي.
 /// </summary>
 internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger<SynchronizationWorker> logger) : BackgroundService
 {
@@ -42,6 +44,11 @@ internal sealed class SynchronizationWorker(IServiceScopeFactory scopes, ILogger
                 services.GetRequiredService<PurchaseReceiptSyncService>().SendReceiptsToCentralAsync(token), stoppingToken);
             await RunStepUntilNoMorePagesAsync("receipt decisions", (services, token) =>
                 services.GetRequiredService<PurchaseReceiptSyncService>().CopyExcessDecisionsFromCentralAsync(token), stoppingToken);
+            // Invoices come before the shifts that they belong to, so Central can compare their cash at once.
+            await RunStepUntilNoMorePagesAsync("sales invoices", (services, token) =>
+                services.GetRequiredService<SalesInvoiceSyncService>().SendInvoicesToCentralAsync(token), stoppingToken);
+            await RunStepUntilNoMorePagesAsync("cashier shifts", (services, token) =>
+                services.GetRequiredService<CashierShiftSyncService>().SendShiftsToCentralAsync(token), stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }

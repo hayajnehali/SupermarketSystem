@@ -29,7 +29,7 @@ public static class SessionAuthentication
     /// <summary>The access that was verified for this request.</summary>
     public static EffectiveAccess GetEffectiveAccess(this ClaimsPrincipal principal)
         => new(principal.HasClaim(x => x.Type == TemporaryPasswordClaim),
-            [.. principal.FindAll(PermissionAuthorizationExtensions.PermissionClaim).Select(x => x.Value)]);
+            principal.GetPermissions());
 }
 
 /// <summary>

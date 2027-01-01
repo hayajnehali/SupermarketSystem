@@ -1,5 +1,7 @@
 # المرحلة التاسعة — شرائح backend وfrontend المتكاملة
 
+> ترتيب المراحل وحالتها في [خطة تنفيذ المشروع](PROJECT-EXECUTION-PLAN.md).
+
 ## الهدف
 
 إكمال التطبيق على شكل Vertical Slices من Domain حتى واجهة المستخدم، مع إعادة بناء persistence وفق TD-54. لا تُعد هذه المرحلة مجرد إضافة EF configurations؛ تشمل Application Services وAPI Controllers والواجهة الخاصة بكل ميزة.

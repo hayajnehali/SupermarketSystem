@@ -128,6 +128,8 @@ public static class DependencyInjection
         services.AddScoped<IPaymentTransactionRepository, PaymentTransactionRepository>();
         services.AddScoped<ISalesInvoiceRepository, SalesInvoiceRepository>();
         services.AddScoped<ISalesInvoiceReadService, SalesInvoiceReadService>();
+        services.AddScoped<ISalesInvoiceChangeReadService, SalesInvoiceChangeReadService>();
+        services.AddScoped<ICashierShiftChangeReadService, CashierShiftChangeReadService>();
 
         services.AddOptions<OfflineSignInOptions>()
             .Bind(configuration.GetSection(OfflineSignInOptions.Section))

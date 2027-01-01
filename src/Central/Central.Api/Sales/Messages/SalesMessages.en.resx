@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CashierShift.NotFound" xml:space="preserve">
+    <value>The shift does not exist in Central.</value>
+  </data>
+  <data name="CashierShift.OwnShift" xml:space="preserve">
+    <value>You cannot review a shift that you worked on, counted or closed.</value>
+  </data>
+  <data name="CashierShift.ReviewNotPossible" xml:space="preserve">
+    <value>The status of the review does not allow this operation.</value>
+  </data>
+  <data name="CashierShift.RuleViolation" xml:space="preserve">
+    <value>This operation on the shift is not possible.</value>
+  </data>
+  <data name="SalesInvoice.NoOpenIssue" xml:space="preserve">
+    <value>The invoice has no open issue.</value>
+  </data>
+  <data name="SalesInvoice.NotFound" xml:space="preserve">
+    <value>The invoice does not exist in Central.</value>
+  </data>
+  <data name="SalesInvoice.RuleViolation" xml:space="preserve">
+    <value>This operation on the invoice is not possible.</value>
+  </data>
+</root>

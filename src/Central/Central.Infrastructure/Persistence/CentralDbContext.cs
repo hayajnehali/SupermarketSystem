@@ -17,6 +17,8 @@ using Central.Domain.Procurement.PurchaseOrderSequences;
 using Central.Domain.Procurement.PurchaseReceiptReviews;
 using Central.Domain.Procurement.Suppliers;
 using Central.Infrastructure.Identity;
+using Central.Domain.Sales.BranchCashierShifts;
+using Central.Domain.Sales.BranchSalesInvoices;
 using Microsoft.EntityFrameworkCore;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.BuildingBlocks.Time;
@@ -49,6 +51,8 @@ public sealed class CentralDbContext(
     public DbSet<PurchaseOrderSequence> PurchaseOrderSequences => Set<PurchaseOrderSequence>();
     public DbSet<BranchPurchaseReceipt> BranchPurchaseReceipts => Set<BranchPurchaseReceipt>();
     public DbSet<PurchaseReceiptReview> PurchaseReceiptReviews => Set<PurchaseReceiptReview>();
+    public DbSet<BranchSalesInvoice> BranchSalesInvoices => Set<BranchSalesInvoice>();
+    public DbSet<BranchCashierShift> BranchCashierShifts => Set<BranchCashierShift>();
     public DbSet<PriceVersion> PriceVersions => Set<PriceVersion>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<BranchConnection> BranchConnections => Set<BranchConnection>();

@@ -1,4 +1,3 @@
-using Branch.Api.Security;
 using Branch.Api.Security.Permissions;
 using Branch.Application.Inventory.LocationTransfers.Requests;
 using Branch.Application.Inventory.LocationTransfers.Services;
@@ -12,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Supermarket.BuildingBlocks.Paging;
 using Supermarket.Contracts.Api;
 using Supermarket.Infrastructure.Shared.Api;
+using Supermarket.Infrastructure.Shared.Security;
 
 namespace Branch.Api.Inventory.Controllers;
 

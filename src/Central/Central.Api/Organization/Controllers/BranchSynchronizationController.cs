@@ -6,6 +6,8 @@ using Central.Application.Procurement.BranchPurchaseReceipts.ReadServices;
 using Central.Application.Procurement.BranchPurchaseReceipts.Services;
 using Central.Application.Procurement.PurchaseOrders.ReadServices;
 using Central.Application.ProductCatalog.Products.ReadServices;
+using Central.Application.Sales.BranchCashierShifts.Services;
+using Central.Application.Sales.BranchSalesInvoices.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,7 +28,8 @@ namespace Central.Api.Organization.Controllers;
 public sealed class BranchSynchronizationController(
     BranchAccessService access, RegisteredDeviceService devices, BranchSignInService signIns,
     IProductChangeReadService products, IPriceVersionChangeReadService prices, IPurchaseOrderChangeReadService orders,
-    BranchPurchaseReceiptUploadService receipts, IBranchPurchaseReceiptReadService receiptReads, ICurrentActor actor) : ControllerBase
+    BranchPurchaseReceiptUploadService receipts, IBranchPurchaseReceiptReadService receiptReads,
+    BranchSalesInvoiceUploadService invoices, BranchCashierShiftUploadService shifts, ICurrentActor actor) : ControllerBase
 {
     [HttpPost(CentralEndpointsForBranch.GetEmployeesAndPermissions)]
     [Authorize(Policy = BranchKeyAuthentication.Policy)]
@@ -76,4 +79,16 @@ public sealed class BranchSynchronizationController(
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<ApiResponse<ChangesResponse<PurchaseReceiptDecisionContent>>>> GetPurchaseReceiptDecisionChanges(ChangesRequest request, CancellationToken cancellationToken)
         => this.ToOk(await receiptReads.GetDecisionChangesAsync(actor.RequireBranchId(), request, cancellationToken));
+
+    [HttpPost(CentralEndpointsForBranch.SendSalesInvoices)]
+    [Authorize(Policy = BranchKeyAuthentication.Policy)]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ApiResponse<UploadResponse>>> StoreSalesInvoices(UploadRequest<SalesInvoiceContent> request, CancellationToken cancellationToken)
+        => this.ToOk(await invoices.StoreInvoicesAsync(request, cancellationToken));
+
+    [HttpPost(CentralEndpointsForBranch.SendCashierShifts)]
+    [Authorize(Policy = BranchKeyAuthentication.Policy)]
+    [ResponseCache(NoStore = true)]
+    public async Task<ActionResult<ApiResponse<UploadResponse>>> StoreCashierShifts(UploadRequest<CashierShiftContent> request, CancellationToken cancellationToken)
+        => this.ToOk(await shifts.StoreShiftsAsync(request, cancellationToken));
 }

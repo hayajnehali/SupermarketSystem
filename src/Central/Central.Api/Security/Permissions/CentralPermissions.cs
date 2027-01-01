@@ -13,7 +13,8 @@ public static partial class CentralPermissions
         ["organization"] = Organization,
         ["pricing"] = Pricing,
         ["procurement"] = Procurement,
-        ["product-catalog"] = ProductCatalog
+        ["product-catalog"] = ProductCatalog,
+        ["sales"] = Sales
     };
 
     public static IReadOnlyCollection<string> All => [.. ByModule.Values.SelectMany(x => x)];

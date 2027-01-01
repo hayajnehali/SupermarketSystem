@@ -47,6 +47,12 @@ using Central.Application.ProductCatalog.Products.Requests;
 using Central.Application.ProductCatalog.Products.Services;
 using Central.Application.ProductCatalog.Products.Validators;
 using Supermarket.Application.Shared.Validation;
+using Central.Application.Sales.BranchCashierShifts.Requests;
+using Central.Application.Sales.BranchCashierShifts.Services;
+using Central.Application.Sales.BranchCashierShifts.Validators;
+using Central.Application.Sales.BranchSalesInvoices.Requests;
+using Central.Application.Sales.BranchSalesInvoices.Services;
+using Central.Application.Sales.BranchSalesInvoices.Validators;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Supermarket.Contracts.Integration.BranchAccess;
@@ -82,6 +88,10 @@ public static class DependencyInjection
         services.AddScoped<PurchaseOrderService>();
         services.AddScoped<BranchPurchaseReceiptUploadService>();
         services.AddScoped<ExcessDecisionService>();
+        services.AddScoped<BranchSalesInvoiceUploadService>();
+        services.AddScoped<InvoiceIssueService>();
+        services.AddScoped<BranchCashierShiftUploadService>();
+        services.AddScoped<CashDifferenceReviewService>();
         services.AddScoped<PriceVersionService>();
         services.AddScoped<BranchConnectionService>();
         services.AddScoped<RegisteredDeviceService>();
@@ -137,6 +147,8 @@ public static class DependencyInjection
         services.AddScoped<IValidator<SupplierProductIdentifierRequest>, SupplierProductIdentifierRequestValidator>();
         services.AddScoped<IValidator<SupplierReturnTermsRequest>, SupplierReturnTermsRequestValidator>();
 
+        services.AddScoped<IValidator<InvoiceIssueResolutionRequest>, InvoiceIssueResolutionRequestValidator>();
+        services.AddScoped<IValidator<CashReviewNoteRequest>, CashReviewNoteRequestValidator>();
         return services;
     }
 }

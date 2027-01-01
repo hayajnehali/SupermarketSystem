@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CashierShift.NotFound" xml:space="preserve">
+    <value>الوردية غير موجودة في المركز.</value>
+  </data>
+  <data name="CashierShift.OwnShift" xml:space="preserve">
+    <value>لا يمكنك مراجعة وردية عملت عليها أو عددت نقدها أو أغلقتها.</value>
+  </data>
+  <data name="CashierShift.ReviewNotPossible" xml:space="preserve">
+    <value>حالة مراجعة الوردية لا تسمح بهذه العملية.</value>
+  </data>
+  <data name="CashierShift.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على الوردية.</value>
+  </data>
+  <data name="SalesInvoice.NoOpenIssue" xml:space="preserve">
+    <value>لا توجد مشكلة مفتوحة في هذه الفاتورة.</value>
+  </data>
+  <data name="SalesInvoice.NotFound" xml:space="preserve">
+    <value>الفاتورة غير موجودة في المركز.</value>
+  </data>
+  <data name="SalesInvoice.RuleViolation" xml:space="preserve">
+    <value>لا يمكن تنفيذ هذه العملية على الفاتورة.</value>
+  </data>
+</root>
