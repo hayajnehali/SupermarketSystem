@@ -26,8 +26,7 @@ public sealed class BranchPurchaseOrderReadService(
         var query = orders.Query().AsNoTracking();
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.PurchaseOrderNumber.Contains(term) || x.SupplierName.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.PurchaseOrderNumber, x => x.SupplierName);
 
         var page = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.PurchaseOrderNumber)
             .Select(x => new BranchPurchaseOrderSummaryResponse(

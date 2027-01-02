@@ -8,6 +8,7 @@ using Central.Domain.Organization.RegisteredDevices;
 using Central.Domain.Organization.Roles;
 using Central.Domain.ProductCatalog.Brands;
 using Central.Domain.ProductCatalog.Countries;
+using Central.Domain.ProductCatalog.ProductAttributeDefinitions;
 using Central.Domain.ProductCatalog.ProductCategories;
 using Central.Domain.ProductCatalog.Products;
 using Central.Domain.Pricing.PriceVersions;
@@ -76,11 +77,21 @@ public sealed class CentralDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(CentralDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsExceptFor(typeof(CentralDbContext).Assembly, FeaturesWithoutServices);
 
         modelBuilder.ApplyEntityConventions<EntityBase>(x => x.RowVersion);
         RowVersions.Register(modelBuilder);
+        NameSearch.Register(modelBuilder);
     }
+
+    // The database holds only what the program uses. Each stage of the execution plan removes its own lines (TD-67).
+    private static readonly Type[] FeaturesWithoutServices =
+    [
+        typeof(ProductAttribute),
+        typeof(ProductAttributeDefinition),
+        typeof(ProductMedia),
+        typeof(ProductBranchAvailability)
+    ];
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

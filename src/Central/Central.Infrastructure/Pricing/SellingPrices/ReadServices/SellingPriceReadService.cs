@@ -27,8 +27,7 @@ public sealed class SellingPriceReadService(
             .Where(x => x.Status == ProductStatus.Active)
             .SelectMany(x => x.Units, (x, unit) => new { Product = x, Unit = unit })
             .Where(x => x.Unit.IsActive && x.Unit.IsSellable);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.Product.Sku.Contains(term) || x.Product.Name.Arabic.Contains(term) || x.Product.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.Product.Sku, x => x.Product.Name.Arabic, x => x.Product.Name.English);
         if (filter.HasPrice is { } hasPrice)
             query = query.Where(x => effective.Any(e => e.ProductId == x.Product.Id && e.ProductUnitId == x.Unit.Id) == hasPrice);
 

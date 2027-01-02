@@ -51,8 +51,7 @@ public sealed class ProductReadService(IBaseRepository<Product> products) : IPro
             query = query.Where(x => x.CategoryId == categoryId);
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.Sku.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.Sku, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.Sku)
             .Select(x => new ProductSummaryResponse(x.Id, x.Sku, x.Name, x.CategoryId, x.BrandId, x.Status))

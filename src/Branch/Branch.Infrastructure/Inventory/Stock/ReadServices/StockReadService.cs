@@ -31,8 +31,7 @@ public sealed class StockReadService(
         if (filter.WarehouseLocationId is { } locationId)
             stock = stock.Where(x => x.WarehouseLocationId == locationId);
         var query = products.Query().AsNoTracking().Where(x => stock.Any(b => b.ProductId == x.ProductId));
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.Sku.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.Sku, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.Sku).ThenBy(x => x.Id)
             .Select(x => new { x.ProductId, x.Sku, x.Name, UnitCode = x.Units.Where(u => u.IsInventoryBaseUnit).Select(u => u.Code).First() })

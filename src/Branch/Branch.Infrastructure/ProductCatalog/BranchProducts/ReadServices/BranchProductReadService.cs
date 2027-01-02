@@ -26,8 +26,7 @@ public sealed class BranchProductReadService(
         var query = products.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
             query = query.Where(x => x.IsActive == isActive);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.Sku.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.Sku, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.Sku).ThenBy(x => x.Id)
             .Select(x => new BranchProductSummaryResponse(x.ProductId, x.Sku, x.Name, x.RequiresExpiryTracking, x.IsActive))

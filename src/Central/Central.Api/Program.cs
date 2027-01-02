@@ -11,6 +11,7 @@ using Supermarket.Application.Shared.Results;
 using Central.Infrastructure;
 using Supermarket.Infrastructure.Shared.Api;
 using Supermarket.Infrastructure.Shared.Localization;
+using Supermarket.Infrastructure.Shared.Persistence;
 using Supermarket.Infrastructure.Shared.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +27,14 @@ builder.Services.AddCentralApplication();
 builder.Services.AddCentralInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+if (args is [DatabaseVersions.UpdateCommand, ..])
+{
+    await app.Services.UpdateDatabaseAsync();
+    return;
+}
+
+await app.Services.EnsureDatabaseVersionAsync();
 
 if (args is [InitialSetupCommand.Name, ..])
 {
