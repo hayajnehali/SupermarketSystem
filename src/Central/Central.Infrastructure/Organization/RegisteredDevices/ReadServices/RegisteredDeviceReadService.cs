@@ -26,8 +26,7 @@ public sealed class RegisteredDeviceReadService(
             query = query.Where(x => x.BranchId == branchId);
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.DeviceCode.Contains(term) || x.DisplayName.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.DeviceCode, x => x.DisplayName);
 
         var page = await ToResponse(query.OrderBy(x => x.DeviceCode)).ToPagedResultAsync(filter, cancellationToken);
         return Result<PagedResult<RegisteredDeviceResponse>>.Success(page);

@@ -25,8 +25,7 @@ public sealed class SupplierReadService(
         var query = suppliers.Query().AsNoTracking();
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.SupplierCode.Contains(term) || x.LegalName.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.SupplierCode, x => x.LegalName);
 
         var page = await query.OrderBy(x => x.SupplierCode)
             .Select(x => new SupplierSummaryResponse(x.Id, x.SupplierCode, x.LegalName, x.Status))

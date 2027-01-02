@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Supermarket.BuildingBlocks.Identity;
 using Supermarket.Infrastructure.Shared.Execution;
+using Supermarket.Infrastructure.Shared.Persistence;
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -15,4 +16,5 @@ builder.Services.AddSingleton<ICurrentActor>(new ServiceActor(SynchronizationWor
 builder.Services.AddHostedService<SynchronizationWorker>();
 
 var host = builder.Build();
+await host.Services.EnsureDatabaseVersionAsync();
 await host.RunAsync();

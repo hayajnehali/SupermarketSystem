@@ -25,8 +25,7 @@ public sealed class BrandReadService(IBaseRepository<Brand> brands) : IBrandRead
         var query = brands.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
             query = query.Where(x => x.IsActive == isActive);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.BrandCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.BrandCode, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.BrandCode).Select(ToBrand).ToPagedResultAsync(filter, cancellationToken);
         return Result<PagedResult<BrandResponse>>.Success(page);

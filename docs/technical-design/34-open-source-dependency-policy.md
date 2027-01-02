@@ -52,6 +52,7 @@ This table replaces the baseline of 2026-11-28. Versions come from `Directory.Pa
 | Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.16 | Direct | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.16 | Direct | MIT |
 | BouncyCastle.Cryptography | 2.7.0 | Direct | MIT |
+| dotnet-ef (tool of the repository, not part of the product) | 10.0.16 | Development only | MIT |
 | FluentValidation | 12.2.0 | Direct | Apache-2.0 |
 | Microsoft.Data.SqlClient | 6.1.8 | Transitive, pinned | MIT |
 | System.Security.Cryptography.Pkcs | 10.0.16 | Transitive, pinned | MIT |

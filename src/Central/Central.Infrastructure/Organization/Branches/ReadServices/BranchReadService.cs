@@ -25,8 +25,7 @@ public sealed class BranchReadService(IBaseRepository<Branch> branches) : IBranc
         var query = branches.Query().AsNoTracking();
         if (filter.Status is { } status)
             query = query.Where(x => x.Status == status);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.BranchCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.BranchCode, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.BranchCode).Select(ToBranch).ToPagedResultAsync(filter, cancellationToken);
         return Result<PagedResult<BranchResponse>>.Success(page);

@@ -44,9 +44,7 @@ public sealed class EmployeeReadService(
         if (filter.BranchId is { } branchId)
             query = query.Where(x => x.Assignments.Any(a => a.BranchId == branchId
                 && a.EffectiveFromUtc <= atUtc && (a.EffectiveToUtc == null || a.EffectiveToUtc > atUtc)));
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.EmployeeNumber.Contains(term) || x.FullName.Contains(term)
-                || allUsers.Any(u => u.Id == x.UserId && u.UserName!.Contains(term)));
+        query = query.WhereAnyTextContains(filter.Search, x => x.EmployeeNumber, x => x.FullName, x => allUsers.Where(u => u.Id == x.UserId).Select(u => u.UserName).FirstOrDefault());
 
         var page = await query.OrderBy(x => x.EmployeeNumber)
             .Select(x => new EmployeeSummaryResponse(

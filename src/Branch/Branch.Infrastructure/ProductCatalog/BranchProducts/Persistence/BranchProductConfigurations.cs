@@ -15,6 +15,9 @@ public sealed class BranchProductConfiguration : IEntityTypeConfiguration<Branch
         builder.Property(x => x.Sku).HasMaxLength(60);
         builder.ComplexProperty(x => x.Name).HasMaxLength(200);
         builder.HasIndex(x => x.ProductId).IsUnique();
+        // Lists are in the order of the SKU. Sorting all products would need much memory, and a small server makes the query
+        // wait up to 25 seconds for it (BRC-30).
+        builder.HasIndex(x => x.Sku);
     }
 }
 

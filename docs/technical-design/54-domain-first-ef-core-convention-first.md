@@ -49,6 +49,8 @@ A supplier's single primary contact needs no filtered index: `Supplier.PrimaryCo
 
 This decision does not remove database integrity requirements or SQL Server compatibility validation. Model verification, migration SQL review and integration tests remain required. Migration generation is part of the new workflow after model verification; applying a migration still requires owner approval. This decision does not authorize production deployment.
 
+**Amendment (TD-67, 2027-01-01):** the first migrations of both databases exist and hold only what the program uses. Applying them to a real server belongs to stage 12 of the execution plan and needs the approval of the owner.
+
 ## Superseded workflow references
 
 Prior requirements that Phase 7 must independently finalize and approve all physical schema details before Phase 9 EF Core work are superseded. The owner later directed removal of the remaining table-level physical specifications and physical audit artifacts. TD-14 now records relationship governance only; Domain entities are the relationship source of truth. Any business requirement needed for implementation must be confirmed from an active approved Domain decision. Any conflict discovered while deriving a model or migration must be reported and resolved without silently changing an approved business requirement.

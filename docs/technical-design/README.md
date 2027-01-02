@@ -38,6 +38,7 @@
 | [TD-64 — Selling Prices](64-selling-prices.md) | Price lists, approval and publication, the price that applies, and arrival at the branch | Owner-approved (2026-12-31); backend implemented |
 | [TD-65 — Offline Sign-in](65-offline-sign-in.md) | Checking the password in the branch without Central, protection of the data, the clock and wrong attempts | Owner-approved (2026-12-31); backend implemented. The decision about the TPM is postponed |
 | [TD-66 — Cashier Shift and Cash Sale](66-cashier-shift-and-cash-sale.md) | Shifts, the drawer, counting cash, cash sales, invoice numbers, the stock they take, and sales and cash differences in Central | Owner-approved (2027-01-01); backend of parts A and B-1 implemented |
+| [TD-67 — Databases, Migrations and Sample Data](67-databases-and-migrations.md) | The first databases, updating them, sample data and searching Arabic names | Owner-approved (2027-01-01); implemented for development |
 
 ## Next implementation sequence
 

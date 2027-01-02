@@ -25,8 +25,7 @@ public sealed class ProductCategoryReadService(IBaseRepository<ProductCategory> 
         var query = categories.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
             query = query.Where(x => x.IsActive == isActive);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.CategoryCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.CategoryCode, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.DisplayOrder).ThenBy(x => x.CategoryCode)
             .Select(ToCategory)

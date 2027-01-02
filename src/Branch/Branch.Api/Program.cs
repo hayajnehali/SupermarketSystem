@@ -10,6 +10,7 @@ using Branch.Infrastructure;
 using Supermarket.Application.Shared.Results;
 using Supermarket.Infrastructure.Shared.Api;
 using Supermarket.Infrastructure.Shared.Localization;
+using Supermarket.Infrastructure.Shared.Persistence;
 using Supermarket.Infrastructure.Shared.Security;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +27,14 @@ builder.Services.AddBranchInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 
+if (args is [DatabaseVersions.UpdateCommand, ..])
+{
+    await app.Services.UpdateDatabaseAsync();
+    return;
+}
+
+await app.Services.EnsureDatabaseVersionAsync();
+
 app.UseApiLocalization();
 app.UseApiErrorResponses();
 app.UseHttpsRedirection();
@@ -37,7 +46,7 @@ app.UseUtcTimestamps();
 app.MapControllers();
 app.EnsureEndpointsDeclareAuthorization();
 
-app.Run();
+await app.RunAsync();
 
 /// <summary>
 /// كلاس نقطة تشغيل واجهة الفرع؛ يهيّئ خدمات HTTP والاعتماديات الوسيطة ثم يشغّل تطبيق الفرع.

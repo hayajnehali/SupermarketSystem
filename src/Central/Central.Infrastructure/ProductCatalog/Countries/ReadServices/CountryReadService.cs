@@ -25,8 +25,7 @@ public sealed class CountryReadService(IBaseRepository<Country> countries) : ICo
         var query = countries.Query().AsNoTracking();
         if (filter.IsActive is { } isActive)
             query = query.Where(x => x.IsActive == isActive);
-        if (SearchTerm.Normalize(filter.Search) is { } term)
-            query = query.Where(x => x.CountryCode.Contains(term) || x.Name.Arabic.Contains(term) || x.Name.English.Contains(term));
+        query = query.WhereAnyTextContains(filter.Search, x => x.CountryCode, x => x.Name.Arabic, x => x.Name.English);
 
         var page = await query.OrderBy(x => x.CountryCode).Select(ToCountry).ToPagedResultAsync(filter, cancellationToken);
         return Result<PagedResult<CountryResponse>>.Success(page);
